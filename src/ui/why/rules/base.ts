@@ -497,7 +497,7 @@ function battleCauses(ix: CauseIndex, i: number): Cand[] {
   const d = decidingCause(h, b)
   if (d) out.push(cond('battle.decided', i, y, B.target[b], d, 1, '', 'rec:battles.course', WhyTier.Recorded))
   const tn = battleTurn(h, b) // lane R5: a relief that came up, a wing that went over (when it did not lead the reasons already)
-  if (tn && !tn.forWinner) out.push(cond('battle.turn', i, y, B.target[b], turnClause(h, b), 0.5, '', 'rec:battles.third', WhyTier.Recorded))
+  if (tn && !tn.decided) out.push(cond('battle.turn', i, y, B.target[b], turnClause(h, b), 0.5, '', 'rec:battles.third', WhyTier.Recorded))
   const att = polName(ix, B.attacker[b]), def = polName(ix, B.defender[b])
   const to = placeName(ix, B.target[b], y)
   const march = B.kind[b] === BattleKind.Siege ? `${att} laid siege to ${to}`

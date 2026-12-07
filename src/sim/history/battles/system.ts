@@ -480,6 +480,7 @@ export function battleFought(s: HistoryState, bs: BattleState, ps: PolityState, 
   let ratio1 = 0, turnAt = 0, inA = 0, inD = 0, a2 = 1, d2 = 1, tau1 = 0
   const won1 = U < x / (x + xs)
   let pWin = x / (x + xs)
+  const pWin1 = pWin
   if (turn !== 0) {
     const tp = twoPhase(x, bA, bD, turn === 1 ? tSide : -1, jUnits, turn === 2 ? tSide : -1, delta, BATTLE.phaseBreakMin, BATTLE.phaseBreakMax)
     ratio1 = x; tau1 = tp.tau1; inA = tp.gainA; inD = tp.gainD; a2 = tp.a2; d2 = tp.d2
@@ -593,7 +594,7 @@ export function battleFought(s: HistoryState, bs: BattleState, ps: PolityState, 
   bs.bAtt.push(p); bs.bDef.push(q); bs.bCmdA.push(cA); bs.bCmdD.push(cD); bs.bMenA.push(menA); bs.bMenD.push(menD); bs.bLossA.push(lossA); bs.bLossD.push(lossD)
   bs.bDead.push(dead); bs.bWinner.push(won ? 0 : 1); bs.bHours.push(hours); bs.bWeather.push(weather); bs.bFlags.push(flags); bs.bRatio.push(xe)
   bs.bBreakA.push(bA); bs.bBreakD.push(bD); bs.bSiegeYear.push(siegeYear > 255 ? 255 : siegeYear); bs.bCourse.push(course)
-  bs.bPWin.push(pWin); bs.bRatio1.push(ratio1); bs.bThird.push(third); bs.bMenJ.push(menJ); bs.bTurnAt.push(turnAt)
+  bs.bPWin.push(pWin); bs.bPWin1.push(pWin1); bs.bRatio1.push(ratio1); bs.bThird.push(third); bs.bMenJ.push(menJ); bs.bTurnAt.push(turnAt)
   bs.diag.battles++
   bs.diag.byKind[kind]++
   bs.diag.byWeather[weather]++

@@ -1838,6 +1838,8 @@ export interface Battles {
    * clash before the turn (0..1).
    */
   pWin?: Float32Array
+  /** Lane R5: the attackers' chance had the day not turned (the first phase's x / (x + x*); pWin when it did not turn). */
+  pWin1?: Float32Array
   ratio1?: Float32Array
   third?: Int16Array
   menJ?: Float32Array

@@ -104,6 +104,7 @@ export interface BattleState {
   bCourse: number[]
   /** Lane R5: History.battles pWin, ratio1, third, menJ, turnAt. */
   bPWin: number[]
+  bPWin1: number[]
   bRatio1: number[]
   bThird: number[]
   bMenJ: number[]
@@ -178,7 +179,7 @@ export function createBattles(s: HistoryState, neutralIn?: boolean, termsIn?: Pa
     tollU: 0, tollV: 0, realmP: 0, realmQ: 0, evSeen: 0, holySeen: 0, holy: new Set(),
     bWar: [], bYear: [], bKind: [], bCounter: [], bSite: [], bTarget: [], bFrom: [], bAtt: [], bDef: [], bCmdA: [], bCmdD: [],
     bMenA: [], bMenD: [], bLossA: [], bLossD: [], bDead: [], bWinner: [], bHours: [], bWeather: [], bFlags: [], bRatio: [],
-    bBreakA: [], bBreakD: [], bSiegeYear: [], bCourse: [], bPWin: [], bRatio1: [], bThird: [], bMenJ: [], bTurnAt: [],
+    bBreakA: [], bBreakD: [], bSiegeYear: [], bCourse: [], bPWin: [], bPWin1: [], bRatio1: [], bThird: [], bMenJ: [], bTurnAt: [],
     wCmd: [], wBattles: [], wSick: [], wDecisive: [], wRecall: [], pVeteran: [],
     cPolity: [], cPeople: [], cReign: [], cDyn: [], cBorn: [], cFemale: [], cSkill: [], cSkill0: [], cFirst: [], cLast: [], cBattles: [], cWins: [],
     cFame: [], cFameYear: [], cPeak: [], cPeakYear: [], cFate: [], cFateYear: [], cFateBattle: [], cFateWar: [], cReignAfter: [],

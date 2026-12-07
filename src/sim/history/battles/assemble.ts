@@ -17,7 +17,7 @@ export function emptyBattleHistory(): BattleHistory {
       cmdD: new Int32Array(0), menA: new Float32Array(0), menD: new Float32Array(0), lossA: new Float32Array(0), lossD: new Float32Array(0),
       dead: new Float32Array(0), winner: new Uint8Array(0), hours: new Float32Array(0), weather: new Uint8Array(0), flags: new Uint16Array(0),
       ratio: new Float32Array(0), breakA: new Float32Array(0), breakD: new Float32Array(0), siegeYear: new Uint8Array(0), course: new Uint16Array(0), name: [],
-      pWin: new Float32Array(0), ratio1: new Float32Array(0), third: new Int16Array(0), menJ: new Float32Array(0), turnAt: new Float32Array(0),
+      pWin: new Float32Array(0), pWin1: new Float32Array(0), ratio1: new Float32Array(0), third: new Int16Array(0), menJ: new Float32Array(0), turnAt: new Float32Array(0),
     },
     commanders: {
       count: 0, polity: new Int16Array(0), people: new Int16Array(0), reign: new Int32Array(0), dynasty: new Int32Array(0), born: new Int16Array(0),
@@ -44,7 +44,7 @@ export function assembleBattles(bs: BattleState, year: number, pEnded: Int32Arra
     winner: Uint8Array.from(bs.bWinner), hours: Float32Array.from(bs.bHours), weather: Uint8Array.from(bs.bWeather), flags: Uint16Array.from(bs.bFlags),
     ratio: Float32Array.from(bs.bRatio), breakA: Float32Array.from(bs.bBreakA), breakD: Float32Array.from(bs.bBreakD), siegeYear: Uint8Array.from(bs.bSiegeYear),
     course: Uint16Array.from({ length: B }, (_, i) => bs.bCourse[i] ?? 0),
-    pWin: Float32Array.from(bs.bPWin), ratio1: Float32Array.from(bs.bRatio1), third: Int16Array.from(bs.bThird), menJ: Float32Array.from(bs.bMenJ), turnAt: Float32Array.from(bs.bTurnAt),
+    pWin: Float32Array.from(bs.bPWin), pWin1: Float32Array.from(bs.bPWin1), ratio1: Float32Array.from(bs.bRatio1), third: Int16Array.from(bs.bThird), menJ: Float32Array.from(bs.bMenJ), turnAt: Float32Array.from(bs.bTurnAt),
     name: Array.from({ length: B }, (_, i) => battleNames[i] ?? ''),
   }
   const C = bs.cPolity.length

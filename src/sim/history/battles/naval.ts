@@ -89,7 +89,7 @@ export function navalBattle(s: HistoryState, bs: BattleState, ps: PolityState, w
   bs.bAtt.push(p); bs.bDef.push(q); bs.bCmdA.push(cA); bs.bCmdD.push(cD); bs.bMenA.push(shA); bs.bMenD.push(shD); bs.bLossA.push(lossA); bs.bLossD.push(lossD)
   bs.bDead.push(0); bs.bWinner.push(won ? 0 : 1); bs.bHours.push(hours); bs.bWeather.push(weather); bs.bFlags.push(flags); bs.bRatio.push(res.xEff)
   bs.bBreakA.push(b0); bs.bBreakD.push(b0); bs.bSiegeYear.push(0); bs.bCourse.push(0)
-  bs.bPWin.push(0); bs.bRatio1.push(0); bs.bThird.push(-1); bs.bMenJ.push(0); bs.bTurnAt.push(0) // (lane R5)
+  bs.bPWin.push(0); bs.bPWin1.push(0); bs.bRatio1.push(0); bs.bThird.push(-1); bs.bMenJ.push(0); bs.bTurnAt.push(0) // (lane R5)
   bs.diag.battles++
   bs.diag.byKind[BattleKind.Naval]++
   bs.diag.byWeather[weather]++

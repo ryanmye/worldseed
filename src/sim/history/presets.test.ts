@@ -71,7 +71,8 @@ describe('presets', () => {
     expect(P('seed=7&v=2&preset=dramatic&battles=0')).toEqual({ preset: 'dramatic', battles: false, presetVersion: 2 })
     expect(P('seed=7&v=2&preset=off')).toEqual({ preset: 'off' })
     expect(P('seed=7&causes=1')).toEqual({ preset: 'off', causes: true }) // (an old causal-explorer link)
-    expect(P('v=2&preset=chaos&finance=yes')).toEqual({})
+    expect(P('v=3&preset=chaos&finance=yes')).toEqual({})
+    expect(P('v=2&preset=chaos&finance=yes')).toEqual({ presetVersion: 2 })
     expect(PRESET_URL_KEYS).toContain('v')
   })
 

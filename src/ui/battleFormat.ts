@@ -76,15 +76,21 @@ export function fortuneDecided(h: History, b: number): boolean {
   return c !== null && c < FORTUNE
 }
 
-/** The turn of the day: a relief came up, or a wing went over (with who and for whom), or null. */
-export function battleTurn(h: History, b: number): { kind: 'joined' | 'defected'; third: number; toDef: boolean; men: number; forWinner: boolean } | null {
+/**
+ * The turn of the day: a relief came up, or a wing went over (with who and for whom), or null. `decided`: it went the victors'
+ * way and they were the likelier losers before it (Battles.pWin1 below one half for them); else it is only told as "Also".
+ */
+export function battleTurn(h: History, b: number): { kind: 'joined' | 'defected'; third: number; toDef: boolean; men: number; forWinner: boolean; decided: boolean } | null {
   const B = h.battles
   const c = B.course?.[b] ?? 0
   if (!(c & (BattleCourse.Joined | BattleCourse.Defected))) return null
   const thirdDef = (c & BattleCourse.ThirdDef) !== 0
   const joined = (c & BattleCourse.Joined) !== 0
   const toDef = joined ? thirdDef : !thirdDef // (a wing that left the defenders went to the attackers)
-  return { kind: joined ? 'joined' : 'defected', third: B.third?.[b] ?? -1, toDef, men: B.menJ?.[b] ?? 0, forWinner: toDef === (B.winner[b] === 1) }
+  const forWinner = toDef === (B.winner[b] === 1)
+  const p1 = B.pWin1?.[b]
+  const before = p1 === undefined ? 0 : B.winner[b] === 0 ? p1 : 1 - p1
+  return { kind: joined ? 'joined' : 'defected', third: B.third?.[b] ?? -1, toDef, men: B.menJ?.[b] ?? 0, forWinner, decided: forWinner && before < 0.5 }
 }
 
 /** The turn as a clause ("the host of Ashtar, some 2,000, came up on the defenders' side"), or ''. */
@@ -92,7 +98,7 @@ export function turnClause(h: History, b: number): string {
   const t = battleTurn(h, b)
   if (!t) return ''
   const side = t.toDef ? 'the defenders' : 'the attackers'
-  if (t.kind === 'joined') return `the host of ${sideName(h, t.third)}, some ${roundMen(t.men)} strong, came up beside ${side}${t.forWinner ? ' and turned the day' : ', too late'}`
+  if (t.kind === 'joined') return `the host of ${sideName(h, t.third)}, some ${roundMen(t.men)} strong, came up beside ${side}${t.decided ? ' and turned the day' : t.forWinner ? '' : ', too late'}`
   const from = t.toDef ? 'the attackers' : 'the defenders'
   return `a wing of ${from}, perhaps ${roundMen(t.men)} men, went over to ${side}${t.forWinner ? '' : ', and still the day was lost'}`
 }
@@ -250,7 +256,7 @@ export function decidingSplit(h: History, b: number): { top: DecidingFactor | nu
 export function decidingShort(h: History, b: number): string | null {
   if (fortuneDecided(h, b)) return h.battles.winner[b] === 0 ? 'fortune favoured the attack against the odds' : 'fortune favoured the defence against the odds'
   const t = battleTurn(h, b)
-  if (t && t.forWinner) return t.kind === 'joined' ? 'a relief came up in time' : 'a wing went over to the victors'
+  if (t && t.decided) return t.kind === 'joined' ? 'a relief came up in time' : 'a wing went over to the victors'
   const { top, con } = decidingSplit(h, b)
   if (top) return factorClause(h, b, top)
   return con[0] ? `${h.battles.winner[b] === 0 ? 'the attackers' : 'the defenders'} won, though ${factorClause(h, b, con[0])}` : null
@@ -327,13 +333,15 @@ export function decidingRows(h: History, b: number): [string, string][] {
   const t = battleTurn(h, b)
   // lane R5: fortune first when the victors had little chance (Mohu); the turn of the day when it went the victors' way
   const lead = fortuneDecided(h, b) ? `fortune: before the day's luck the victors had perhaps ${Math.max(1, Math.round(100 * (victorsChance(h, b) ?? 0)))} chances in 100`
-    : t && t.forWinner ? turnClause(h, b) : null
+    : t && t.decided ? turnClause(h, b) : null
   const also = lead && top ? [top, ...also0] : also0
   if (lead) rows.push(['Decided by', lead])
   else if (top) rows.push(['Decided by', factorClause(h, b, top)])
-  if (also.length) rows.push(['Also', also.map((f) => factorClause(h, b, f, false)).join('; ')])
+  const alsoText = also.map((f) => factorClause(h, b, f, false))
+  if (t && t.forWinner && !t.decided) alsoText.push(turnClause(h, b)) // (a turn that only added to the victors' advantage)
+  if (alsoText.length) rows.push(['Also', alsoText.join('; ')])
   if (t && !t.forWinner) rows.push(['Though', turnClause(h, b)])
-  if (con.length) rows.push([top ? 'Though' : 'Won though', con.map((f) => factorClause(h, b, f, false)).join('; ')])
+  if (con.length) rows.push([top || lead ? 'Though' : 'Won though', con.map((f) => factorClause(h, b, f, false)).join('; ')])
   return rows
 }
 
