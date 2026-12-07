@@ -385,7 +385,7 @@ export function optionExpects(h: History, d: number, option: number): string {
   if (kind === OrderKind.Borrow && (D.kind[d] === DecisionKind.WarChest || D.kind[d] === DecisionKind.Battle || atWarAt(h, d))) return 'The treasury borrows to pay for the war, if lenders will lend.'
   if (kind === OrderKind.Borrow && D.kind[d] === DecisionKind.Credit) return 'The treasury borrows to cover what it lacks, if lenders will lend.' // (lane R4: not "a war chest even in peace")
   if (kind === OrderKind.Seat) return `The court may move to ${townWord(h, D.orderTarget[D.orderStart[o]], D.year[d])}, if the ruler agrees.` // (lane R4: where)
-  if (kind === OrderKind.War) return 'War is declared at once (unless a truce or a bond now forbids it), and their allies and protectors may come to their aid.' // (lane R2: a card's war is declared: orders/strike.ts)
+  if (kind === OrderKind.War) return 'War is declared at once (unless a truce or a bond now forbids it, or our levies at the border are hopelessly outmatched: then the court only leans toward war), and their allies and protectors may come to their aid.' // (lane R2: a card's war is declared: orders/strike.ts)
   if (kind === OrderKind.Purge && D.kind[d] === DecisionKind.Crisis) return 'The old house’s captains and friends at court are broken: no one rises against the new throne while it holds, but the army is weaker.'
   return (info?.effect ?? '') + (n > 1 && kind === OrderKind.Quarantine ? ` (${n} ports)` : '')
 }

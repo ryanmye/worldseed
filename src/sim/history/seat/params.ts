@@ -170,6 +170,9 @@ export const SEAT = {
   openGuard: 1.5,
   // Opening (state check): none while the realm is a vassal or tributary, or within openCalm years of a usurpation or a breakaway (levers.ts unsettled)
   openCalm: 10,
+  // a card's war is declared at once (orders/strike.ts) only when the realm's best front is at least strikeAdv of the enemy's there
+  // and the enemy's own best front below openRevWeak x ours; else it stays a nudge
+  strikeAdv: 0.45,
   // Heir: an old ruler's succession is put to the throne only when it is contested with at least heirOldContest (watch.ts heirMatters)
   heirOldContest: 0.3,
   // ---- lane N3b (throne balance r2) ----

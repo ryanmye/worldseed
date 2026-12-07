@@ -22,6 +22,7 @@ import { whyPending } from '../why.ts'
 import { rulerWar } from '../rulers/system.ts'
 import { holyDrive, holyWarDeclared } from '../religion/system.ts'
 import { ORDERS } from './params.ts'
+import { SEAT } from '../seat/params.ts'
 import type { OrdersState } from './state.ts'
 
 /** Order k was given by a seat card: a Choice order of the same year comes just before it (only its card's orders between). */
@@ -31,23 +32,35 @@ export function cardOrder(ox: OrdersState, k: number): boolean {
   return j >= 0 && ox.year[j] === ox.year[k] && ox.kind[j] === OrderKind.Choice
 }
 
+/** a's best front over b on relation r: [projected power ratio, b's town there] ([0, -1] when none). */
+function bestFront(ps: PolityState, a: number, b: number, r: number): [number, number] {
+  const edges = ps.relEdges[r]
+  let adv = 0, front = -1
+  for (let e = 0; e < edges.length; e += 3) {
+    const x = edges[e], y = edges[e + 1], c = edges[e + 2]
+    const u = ps.polity[x] === a ? x : y, v = u === x ? y : x
+    if (ps.polity[u] !== a || ps.polity[v] !== b) continue
+    const z = projAt(ps, a, ps.dist[u] + c) / (projAt(ps, b, ps.dist[v]) + 1e-9)
+    if (z > adv) { adv = z; front = v }
+  }
+  return [adv, front]
+}
+
 /** At give (ordersBegin): a card's War order a -> t is declared now when it can be. Returns true when it was. */
 export function seatStrike(s: HistoryState, ox: OrdersState, ps: PolityState, k: number): boolean {
   if (ox.kind[k] !== OrderKind.War || !cardOrder(ox, k)) return false
   const a = ox.actor[k], t = ox.target[k]
   const r = relIdx(ps, a, t)
   if (r < 0 || ps.relEdges[r].length === 0 || s.year < ps.relTruce[r] || bound(ps, a, t) || atWar(ps, a, t) || ps.pWars[a] >= WAR.maxWars) return false
+  // (the coordinator's follow-up: seed 1's old power struck the realm its broken-away town went over to and was gone in 4 years:
+  // an Opening is vetted at the border (seat/levers.ts), the other cards' war options are not, so a war is declared at once only
+  // when the realm is not hopeless at the border: its best front at least SEAT.strikeAdv of theirs, theirs below SEAT.openRevWeak x
+  // ours; otherwise the order stays the nudge it was)
+  const [adv, front] = bestFront(ps, a, t, r)
+  const [rev] = bestFront(ps, t, a, r)
+  if (adv < SEAT.strikeAdv || rev >= SEAT.openRevWeak) return false
   if (ps.why) {
     // (causes: the best front, as the declarations weigh it; the order's flag)
-    const edges = ps.relEdges[r]
-    let adv = 0, front = -1
-    for (let e = 0; e < edges.length; e += 3) {
-      const x = edges[e], y = edges[e + 1], c = edges[e + 2]
-      const u = ps.polity[x] === a ? x : y, v = u === x ? y : x
-      if (ps.polity[u] !== a || ps.polity[v] !== t) continue
-      const z = projAt(ps, a, ps.dist[u] + c) / (projAt(ps, t, ps.dist[v]) + 1e-9)
-      if (z > adv) { adv = z; front = v }
-    }
     const e = ps.pExh[a] > 1 ? 1 : ps.pExh[a]
     whyPending(ps.why, ps.relR[r] + ORDERS.warRivalry, adv, e, ORDERS.warMul, inCrisis(s, ps, t), s.rul !== null ? rulerWar(s.rul, a) : 1, s.rel !== null ? holyDrive(s, s.rel, a, t) : 1, true, front, 1)
   }
