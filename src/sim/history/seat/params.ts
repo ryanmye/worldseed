@@ -162,9 +162,12 @@ export const SEAT = {
   claimAdv: 0.45,
   claimPop: 1.5,
   claimExh: 0.3,
-  // Opening (both): no target whose own best front over us reaches openRev (it would strike back at our towns), nor one whose
-  // overlord or ally has more people than we do (seat/levers.ts)
+  // Opening: no claim on a target whose own best front over us reaches openRev (it would strike back at our towns) or whose
+  // overlord or ally has more people than we do; no weak neighbour whose own best front reaches openRevWeak or whose protector
+  // has openGuard times our people (seat/levers.ts; the bots: a3 with one rule for both left seed 7's aggressive one card)
   openRev: 1,
+  openRevWeak: 2,
+  openGuard: 1.5,
   // Heir: an old ruler's succession is put to the throne only when it is contested with at least heirOldContest (watch.ts heirMatters)
   heirOldContest: 0.3,
   // ---- lane N3b (throne balance r2) ----

@@ -31,9 +31,9 @@ export const claimInfo = (adv: number): number => 100 + Math.max(0, Math.min(99,
 /** The border advantage an Opening info of a claim stood for (-1 when the info is not a claim's). */
 export const claimAdvOf = (info: number): number => (info >= 100 && info < 200 ? (info - 100) / 100 : -1)
 
-/** q has a protector (its overlord, an ally: the war system's protectorsOf) with more people than p. */
-function protectedBy(ps: PolityState, q: number, p: number): boolean {
-  for (const x of protectorsOf(ps, q)) if (x !== p && ps.pEnded[x] < 0 && ps.pPop[x] > ps.pPop[p]) return true
+/** q has a protector (its overlord, an ally: the war system's protectorsOf) with more than `mul` times p's people. */
+function protectedBy(ps: PolityState, q: number, p: number, mul: number): boolean {
+  for (const x of protectorsOf(ps, q)) if (x !== p && ps.pEnded[x] < 0 && ps.pPop[x] > mul * ps.pPop[p]) return true
   return false
 }
 
@@ -57,9 +57,9 @@ export function openingCard(
     // (lane R2, the bots: a target that overmatches us at some front of its own, or whose protector, its overlord or an ally,
     // is larger than we are, is no opening: seed 61343's Tidu struck a "claim" and lost its capital the same year; seed 1's
     // old power struck a "weak" neighbour and was gone the next)
-    if (borderAdvantage(q, p) >= SEAT.openRev || protectedBy(ps, q, p)) continue
-    const adv = borderAdvantage(p, q)
-    if (adv >= SEAT.openAdvState) { if (adv > ba) { ba = adv; best = q } continue }
+    const adv = borderAdvantage(p, q), rev = borderAdvantage(q, p)
+    if (adv >= SEAT.openAdvState) { if (rev < SEAT.openRevWeak && !protectedBy(ps, q, p, SEAT.openGuard) && adv > ba) { ba = adv; best = q } continue }
+    if (rev >= SEAT.openRev || protectedBy(ps, q, p, 1)) continue
     // (a claim: the smaller realm that holds its border; the best-held border least, the weakest-held first)
     if (fresh && adv >= SEAT.claimAdv && ps.pPop[p] >= SEAT.claimPop * ps.pPop[q] && adv > ca) { ca = adv; claim = q }
   }
