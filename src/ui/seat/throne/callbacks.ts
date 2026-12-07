@@ -101,11 +101,16 @@ function outcomeLine(h: History, d: number, k: number, year: number): { year: nu
     case OrderKind.Purge: {
       const struck = h.events.some((e) => e.type === EventType.GeneralPurged && e.value === D.polity[d] && e.year >= D.year[d] && e.year <= y && (e.extra ?? 0) === 1)
       const recall = D.chosen[d] >= 0 && D.optKey[D.optStart[d] + D.chosen[d]] === SeatOptionKey.RecallGeneral
+      // (lane R4: "Purge the old court" on a usurper's throne broke the old house's friends, not "the general")
+      if (D.kind[d] === DecisionKind.Crisis) return { year: y, text: struck ? `the old house’s friends struck first (${y})` : `the old house’s friends at court were broken; no one rose against the new throne while it held (to ${y})` }
       return { year: y, text: struck ? `the general struck first (${y})` : recall ? `the beaten general was recalled; no general rose while it held (to ${y})` : `the general was broken; no general rose while it held (to ${y})` }
     }
     case OrderKind.Fortify: return { year: y, text: ok ? `walls rose at ${townWord(h, o.actor, y)} (${y})` : `no walls were raised at ${townWord(h, o.actor, y)} (${why || 'nothing came of it'})` }
     case OrderKind.Quarantine: return { year: y, text: ok ? `the ports were closed to ships (${y})` : `the ports stayed open (${why || 'nothing came of it'})` }
-    case OrderKind.Seat: return { year: y, text: ok ? `the court moved (${y})` : `the court stayed where it was (${why || y})` }
+    case OrderKind.Seat: { // (lane R4: where to)
+      const to = townWord(h, r.product >= 0 ? r.product : o.target ?? -1, y)
+      return { year: y, text: ok ? `the court moved to ${to} (${y})` : `the court stayed where it was, not moving to ${to} (${why || y})` }
+    }
     case OrderKind.Faith: return { year: y, text: ok ? `the ruler took up ${them} (${y})` : `the ruler kept the old faith (${why || y})` }
     case OrderKind.Borrow: return { year: y, text: ok ? `the lenders lent (${y})` : `no one would lend (${why || y})` }
     case OrderKind.Levy: return { year: y, text: `the levy was raised, and the towns grumbled (${y})` }

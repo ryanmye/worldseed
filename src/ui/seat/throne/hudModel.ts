@@ -72,26 +72,31 @@ export const ODDS_WHY = 0.1
 export function oddsWhy(r: ArrayLike<number>, p0: ArrayLike<number>, age: number): string {
   const now = oddsOfRow(r), was = oddsOfRow(p0)
   if (!(Math.abs(now - was) >= ODDS_WHY)) return ''
+  // (lane R4: the part credited moved the odds the way they went, and is said that way: play-test #3 "Why the odds rose: mostly
+  // an open crisis at court", and a child king's lower chance of death read as "the chance of a contested succession")
+  const up = now > was
   const parts: [string, number[]][] = [
-    ['the overthrow hazard', [HUD.Overthrow]],
-    [`the chance of a contested succession${age >= 0 ? ` (the ruler is ${age})` : ''}`, [HUD.Contest, HUD.DeathYear]],
-    ['towns that may break away', [HUD.Breakaway, HUD.LostShare]],
-    ['the war', [HUD.WarLoss]],
-    ['the crown’s debts', [HUD.Default]],
-    [r.length > HUD.Crisis && r[HUD.Crisis] > 0 ? 'an open crisis at court' : 'the crisis at court, now over', [HUD.Crisis]],
+    [up ? 'a lower overthrow hazard' : 'the overthrow hazard', [HUD.Overthrow]],
+    [up ? `a contested succession less near${age >= 0 ? ` (the ruler is ${age}${age < 40 ? ', with years ahead' : ''})` : ''}` : `the chance of a contested succession${age >= 0 ? ` (the ruler is ${age})` : ''}`, [HUD.Contest, HUD.DeathYear]],
+    [up ? 'fewer towns that may break away' : 'towns that may break away', [HUD.Breakaway, HUD.LostShare]],
+    [up ? 'the war going better, or over' : 'the war', [HUD.WarLoss]],
+    [up ? 'the crown’s debts eased' : 'the crown’s debts', [HUD.Default]],
+    [up ? 'the crisis at court, now over' : 'an open crisis at court', [HUD.Crisis]],
   ]
   let best = '', gain = 0
   for (const [label, idx] of parts) {
     const x = Array.from(r)
     for (const i of idx) if (i < x.length && i < p0.length) x[i] = p0[i]
-    const g = Math.abs(oddsOfRow(x) - now)
+    const g = (now - oddsOfRow(x)) * (up ? 1 : -1) // (> 0: putting this part back undoes some of the move)
     if (g > gain) { gain = g; best = label }
   }
   if (!best) return ''
-  return `Why the odds ${now < was ? 'fell' : 'rose'} (${pct(was)} → ${pct(now)}): mostly ${best}.`
+  return `Why the odds ${up ? 'rose' : 'fell'} (${oddsPct(was)} → ${oddsPct(now)}): mostly ${best}.`
 }
 
 const pct = (x: number) => `${x < 0.01 && x > 0 ? '<1' : Math.round(x * 100)}%`
+/** lane R4: odds in words: never a certain "100%" (or "0%") for a chance (play-test #3: "70% → 100%"). */
+export const oddsPct = (x: number): string => (!Number.isFinite(x) ? '?' : x > 0.995 ? '>99%' : x < 0.005 ? '<1%' : `${Math.round(x * 100)}%`)
 const yrPct = (x: number) => (x <= 0 ? 'none' : x < 0.001 ? '<0.1% a year' : `${(x * 100).toFixed(x < 0.1 ? 1 : 0)}% a year`)
 
 /** The HUD row of decision d (HUD_N values; null when not recorded). */
@@ -132,8 +137,9 @@ function trendOf(now: number, before: number, goodUp: boolean, eps: number): -1 
   if (!Number.isFinite(now) || !Number.isFinite(before) || Math.abs(now - before) <= eps) return 0
   return (now > before) === goodUp ? 1 : -1
 }
+// (lane R4: no arrow when the two read the same: play-test #3 "1.1% a year ▼ from 1.1%")
 const arrow = (now: number, before: number, eps: number, fmt: (x: number) => string) =>
-  !Number.isFinite(before) || Math.abs(now - before) <= eps ? '' : `${now > before ? '▲' : '▼'} from ${fmt(before)}`
+  !Number.isFinite(before) || Math.abs(now - before) <= eps || fmt(now) === fmt(before) ? '' : `${now > before ? '▲' : '▼'} from ${fmt(before)}`
 
 /** The seat's decision rows for its polity, in order. */
 function rowsOf(h: History): number[] {
@@ -219,7 +225,7 @@ export function hudModel(h: History, d: number, year: number): HudModel | null {
   return {
     year: y, d, realm, realmAge: y - founded, rulerAge: ruler ? y - ruler.born : -1, meters, hazards,
     oddsWhy: p0 ? oddsWhy(r, p0, ruler ? y - ruler.born : -1) : '',
-    odds, oddsText: `${pct(odds)}`, oddsTrend: trendOf(odds, ob, true, 0.005), oddsChange: arrow(odds, ob, 0.005, pct),
+    odds, oddsText: oddsPct(odds), oddsTrend: trendOf(odds, ob, true, 0.005), oddsChange: arrow(odds, ob, 0.005, oddsPct),
     ageNote: `${realm} has stood ${y - founded} years. Age is not a risk: states do not die of old age.`,
   }
 }
