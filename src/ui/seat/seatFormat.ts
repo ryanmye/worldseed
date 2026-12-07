@@ -337,6 +337,7 @@ export function optionExpects(h: History, d: number, option: number): string {
   // ends"; Borrow in a war is not "a war chest even in peace"; Purge on a usurper's throne is the old house's men, not a general)
   if (key === SeatOptionKey.SendRelief || key === SeatOptionKey.RewardArmy || key === SeatOptionKey.RecallGeneral) return ''
   if (kind === OrderKind.Borrow && (D.kind[d] === DecisionKind.WarChest || D.kind[d] === DecisionKind.Battle)) return 'The treasury borrows to pay for the war, if lenders will lend.'
+  if (kind === OrderKind.War) return 'War is declared at once (unless a truce or a bond now forbids it), and their allies and protectors may come to their aid.' // (lane R2: a card's war is declared: orders/strike.ts)
   if (kind === OrderKind.Purge && D.kind[d] === DecisionKind.Crisis) return 'The old house’s captains and friends at court are broken: no one rises against the new throne while it holds, but the army is weaker.'
   return (info?.effect ?? '') + (n > 1 && kind === OrderKind.Quarantine ? ` (${n} ports)` : '')
 }

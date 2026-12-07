@@ -1,0 +1,58 @@
+// orders: lane R2, a war chosen on a seat card is declared (seat-mode; AI play-test #3 and the bots: "Strike" seldom led to war).
+//
+// A War order is a nudge (orders/system.ts): the pair's rivalry is read higher and the declaration chance of the ordered side is
+// ORDERS.warMul times higher, but polity/war.ts declarations weigh the border with smoothstep(WAR.advLow, WAR.advHigh, adv), so
+// a realm under parity at the border never declares, and one just over it (an Opening's 1.25) about one time in four over the
+// order's 25 years, a decade later. The bots' aggressive persona chose Strike 9 times on seed 7 and began 1 war.
+// A card is the throne's own decision: a War order given by a card (the Choice record of the same year just before it, the
+// player's pick or the court's) is declared the year it is given, when it can be: a land border, no truce, no bond between the
+// two, not at war already and the realm not at WAR.maxWars. Otherwise it stays the nudge it was. The war is fought by the
+// war system's own rules (the defender's allies and protectors may join it: declare), so its risk is the war's.
+// A War order given by hand (the Nudge panel, no Choice before it) is unchanged, and a run with no orders never comes here.
+import { OrderKind } from '../../../contract.ts'
+import type { HistoryState } from '../state.ts'
+import type { PolityState } from '../polity/state.ts'
+import { inCrisis, projAt } from '../polity/state.ts'
+import { atWar } from '../polity/formation.ts'
+import { relIdx } from '../polity/relations.ts'
+import { bound } from '../polity/policy.ts'
+import { WAR } from '../polity/params.ts'
+import { declare } from '../polity/war.ts'
+import { whyPending } from '../why.ts'
+import { rulerWar } from '../rulers/system.ts'
+import { holyDrive, holyWarDeclared } from '../religion/system.ts'
+import { ORDERS } from './params.ts'
+import type { OrdersState } from './state.ts'
+
+/** Order k was given by a seat card: a Choice order of the same year comes just before it (only its card's orders between). */
+export function cardOrder(ox: OrdersState, k: number): boolean {
+  let j = k - 1
+  while (j >= 0 && ox.year[j] === ox.year[k] && ox.kind[j] !== OrderKind.Choice) j--
+  return j >= 0 && ox.year[j] === ox.year[k] && ox.kind[j] === OrderKind.Choice
+}
+
+/** At give (ordersBegin): a card's War order a -> t is declared now when it can be. Returns true when it was. */
+export function seatStrike(s: HistoryState, ox: OrdersState, ps: PolityState, k: number): boolean {
+  if (ox.kind[k] !== OrderKind.War || !cardOrder(ox, k)) return false
+  const a = ox.actor[k], t = ox.target[k]
+  const r = relIdx(ps, a, t)
+  if (r < 0 || ps.relEdges[r].length === 0 || s.year < ps.relTruce[r] || bound(ps, a, t) || atWar(ps, a, t) || ps.pWars[a] >= WAR.maxWars) return false
+  if (ps.why) {
+    // (causes: the best front, as the declarations weigh it; the order's flag)
+    const edges = ps.relEdges[r]
+    let adv = 0, front = -1
+    for (let e = 0; e < edges.length; e += 3) {
+      const x = edges[e], y = edges[e + 1], c = edges[e + 2]
+      const u = ps.polity[x] === a ? x : y, v = u === x ? y : x
+      if (ps.polity[u] !== a || ps.polity[v] !== t) continue
+      const z = projAt(ps, a, ps.dist[u] + c) / (projAt(ps, t, ps.dist[v]) + 1e-9)
+      if (z > adv) { adv = z; front = v }
+    }
+    const e = ps.pExh[a] > 1 ? 1 : ps.pExh[a]
+    whyPending(ps.why, ps.relR[r] + ORDERS.warRivalry, adv, e, ORDERS.warMul, inCrisis(s, ps, t), s.rul !== null ? rulerWar(s.rul, a) : 1, s.rel !== null ? holyDrive(s, s.rel, a, t) : 1, true, front, 1)
+  }
+  const w0 = ps.wKind.length
+  declare(s, ps, r, a, t)
+  if (s.rel !== null) holyWarDeclared(s, s.rel, a, t, w0)
+  return true
+}
