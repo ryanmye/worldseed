@@ -13,7 +13,7 @@ import { resolveRun } from '../../../bots/presets.ts'
 import { callbacksAt, realmNews, worksInProgress } from './callbacks.ts'
 
 const SEED = 61343
-const run = resolveRun('realistic')
+const run = resolveRun('dramatic') // (lane R2: Realistic's treasury now often cannot pay the masons' third ask: tested where it can)
 const seat = { ...decodeSeat('polity:0:700')!, ambitions: [AmbitionKind.Monument] }
 /** Commission whenever it is offered, else leave the matter to the court. */
 const patron: Persona = { ...personaOf('always-defer').persona, choose(card, mem, rng) {
@@ -26,10 +26,13 @@ const monument = (h: History) => h.events.some((e) => e.type === EventType.Ambit
 describe('patronage (lane N3c)', () => {
   let P: BotRun | null = null
   it('the card offers a named work with its cost and odds; the work is begun, rises in the feed, is finished, and meets Monument', async () => {
-    P = await runBot({ seed: SEED, seat, persona: patron, span: 40, historyOptions: run.historyOptions })
+    P = await runBot({ seed: SEED, seat, persona: patron, span: 200, historyOptions: run.historyOptions }) // (lane R2: longer builds, three asks as the treasury stands; the first works may stop)
     const h = P.history
-    const card = P.cards.find((c) => c.model.title.startsWith('A full treasury'))
-    expect(card, 'no Patronage card in 40 years').toBeTruthy()
+    // (lane R2: the first work that was finished, and the card that commissioned it; a war may have stopped an earlier one)
+    const cs0 = commissions(h)
+    const first = cs0.find((x) => x.r.status === OrderStatus.Fulfilled && x.r.year > x.o.year) ?? cs0[0]
+    const card = P.cards.find((c) => c.model.title.startsWith('A full treasury') && (!first || c.model.year + 1 === first.o.year))
+    expect(card, 'no Patronage card in 200 years').toBeTruthy()
     const opt = card!.model.options.find((o) => o.key === SeatOptionKey.Commission)!
     expect(opt.label).toMatch(/^Commission (a victory monument|a great temple|a great library|a market hall) at /)
     expect(opt.stakes.likely).toMatch(/war halts it/)
@@ -39,7 +42,7 @@ describe('patronage (lane N3c)', () => {
     expect(D.kind[card!.model.d]).toBe(DecisionKind.Patronage)
     const cs = commissions(h)
     expect(cs.length).toBeGreaterThan(0)
-    const { o, r } = cs[0]
+    const { o, r } = first!
     expect(o.year).toBe(card!.model.year + 1)
     expect(r.product).toBeGreaterThanOrEqual(0)
     const L = h.landmarks
@@ -51,7 +54,7 @@ describe('patronage (lane N3c)', () => {
     // on the way the masons asked for more, and were paid (a second Commission, done the year it was given)
     const ask = P.cards.find((c) => /masons at work on/.test(c.model.situation))
     expect(ask?.model.options.map((x) => x.label)).toContain('Pay the masons')
-    expect(cs.some((x) => x.k !== cs[0].k && x.r.status === OrderStatus.Fulfilled && x.r.year === x.o.year && x.r.product === r.product)).toBe(true)
+    expect(cs.some((x) => x.k !== first!.k && x.r.status === OrderStatus.Fulfilled && x.r.year === x.o.year && x.r.product === r.product)).toBe(true)
     // the feed: begun, rising (at a year while it was building), and the "Because you…" line of its end
     const p = D.polity[card!.model.d]
     expect(realmNews(h, p, seat.from, h.years).some((n) => n.kind === 'works' && /the masons begin/.test(n.text))).toBe(true)
@@ -74,15 +77,16 @@ describe('patronage (lane N3c)', () => {
 
   it('a Commission given after a deferral (as if the court had picked it) builds, but does not meet Monument', () => {
     const o = decodeOrders(P!.o)
-    const k = o.findIndex((x) => x.kind === OrderKind.Commission)
+    const fin = commissions(P!.history).find((x) => x.r.status === OrderStatus.Fulfilled && x.r.year > x.o.year)! // (lane R2: the work that was finished)
+    const k = fin.k
     const choice = o.slice(0, k).reverse().find((x) => x.kind === OrderKind.Choice)!
-    let k2 = -1 // (the masons' pay: the last Commission of the run)
-    o.forEach((x, i) => { if (x.kind === OrderKind.Commission) k2 = i })
+    let k2 = -1 // (the masons' pay: the last Commission of the run at that town until it was finished)
+    o.forEach((x, i) => { if (x.kind === OrderKind.Commission && x.target === o[k].target && x.year <= fin.r.year) k2 = i })
     const forged = o.map((x) => (x === choice ? { ...x, target: Math.floor(x.target! / 8) * 8 + 7 } : x)).filter((_, i) => i <= (k2 >= 0 ? k2 : k))
     const h = simulateHistory(generateWorld(SEED, { subdivisions: 48 }), { ...run.historyOptions, years: P!.history.years, seat, orders: forged })
     const c = commissions(h)
     expect(c.length).toBeGreaterThanOrEqual(1)
-    expect(c[0].r.status).toBe(OrderStatus.Fulfilled)
+    expect(c.some((x) => x.k === k && x.r.status === OrderStatus.Fulfilled)).toBe(true)
     expect(monument(h)).toBe(false)
   }, 900_000)
 })

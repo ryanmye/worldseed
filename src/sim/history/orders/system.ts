@@ -31,6 +31,7 @@ import { createOrdersState } from './state.ts'
 import { isSeatKind, seatCheck, seatSystemOff, seatGive, seatInForce, seatMatch, seatPolityTarget, seatState } from './seatOrders.ts' // seat: the court kinds
 import type { OrdersState } from './state.ts'
 import { commissionEnd } from './commission.ts' // lane N3c: the patronage order
+import { seatStrike } from './strike.ts' // lane R2
 
 const YEARS = describeOrderKinds().map((k) => k.years)
 const RESERVED = describeOrderKinds().map((k) => k.reserved === true)
@@ -207,6 +208,7 @@ export function ordersBegin(s: HistoryState, ox: OrdersState): void {
       const st = seatGive(s, ox, s.pol!, k)
       if (st !== OrderStatus.Active) { resolve(s, ox, k, st, st === OrderStatus.Fulfilled ? OrderReason.Done : ox.reason[k], seat); continue }
     }
+    if (kd === OrderKind.War && s.pol !== null) seatStrike(s, ox, s.pol, k) // lane R2: a card's war is declared now when it can be (orders/strike.ts)
     if (kd === OrderKind.Settle || kd === OrderKind.Explore) {
       // (the nearest settlement of the people to the target so far: progress; the nearest able one: which towns the order moves)
       let d = Infinity

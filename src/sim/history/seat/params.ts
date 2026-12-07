@@ -5,8 +5,8 @@ import { DECISION_KIND_COUNT, DecisionKind, SeatOptionKey } from '../../../contr
 const cool = new Int32Array(DECISION_KIND_COUNT) // (every registered kind: a kind past the table would be dropped)
 // (years before the same kind may come again; 0: whenever it happens)
 cool[DecisionKind.WarOnUs] = 0
-cool[DecisionKind.Opening] = 25
-cool[DecisionKind.Heir] = 20
+cool[DecisionKind.Opening] = 20 // (lane R2: was 25; the state lever is checked every year now)
+cool[DecisionKind.Heir] = 35 // (lane R2: was 20; the succession was 28% of the play-test's cards)
 cool[DecisionKind.Crisis] = 0
 cool[DecisionKind.AllianceMade] = 30
 cool[DecisionKind.AllianceSought] = 30
@@ -55,7 +55,8 @@ export const SEAT = {
   plagueQuarantine: 3,
   // Heir: the ruler is old (age from the birth year only), or the succession may well be contested
   oldAge: 60, // (lane N3: was 58)
-  heirContest: 0.35, // (lane N3: was 0.25; with short reigns the Heir card was 40% of all cards)
+  heirContest: 0.45, // (lane N3: was 0.25; with short reigns the Heir card was 40% of all cards; lane R2: was 0.35, still 28%: seed 61343's
+  // contest stays 0.25-0.47 for 300 years (runs/r2/tools/probe-heir.ts), so every reign got the card)
   // General: a throne whose yearly overthrow chance is at least riseX, at war or with a war lost in the last generalLost years
   riseX: 0.015,
   generalLost: 10,
@@ -154,6 +155,26 @@ export const SEAT = {
   // with Unify as the first ambition, Opening's cooldown is openCoolUnify instead of cool[Opening]
   openAdvState: 1.25,
   openCoolUnify: 10,
+  // ---- lane R2 (throne war levers; seat/levers.ts) ----
+  // Opening, a claim to press: no neighbour we overmatch at the border, but one with at most 1/claimPop of our people that holds
+  // its border at advantage >= claimAdv (war is possible, and hard: the card says so), the realm at peace and its exhaustion
+  // below claimExh (the probe, runs/r2: seed 61343's Tidu met only borders at 0.25-0.5 from 790 to 870; seed 1's old power 0.5)
+  claimAdv: 0.45,
+  claimPop: 1.5,
+  claimExh: 0.3,
+  // Opening: no claim on a target whose own best front over us reaches openRev (it would strike back at our towns) or whose
+  // overlord or ally has more people than we do; no weak neighbour whose own best front reaches openRevWeak or whose protector
+  // has openGuard times our people (seat/levers.ts; the bots: a3 with one rule for both left seed 7's aggressive one card)
+  openRev: 1,
+  openRevWeak: 2,
+  openGuard: 1.5,
+  // Opening (state check): none while the realm is a vassal or tributary, or within openCalm years of a usurpation or a breakaway (levers.ts unsettled)
+  openCalm: 10,
+  // a card's war is declared at once (orders/strike.ts) only when the realm's best front is at least strikeAdv of the enemy's there
+  // and the enemy's own best front below openRevWeak x ours; else it stays a nudge
+  strikeAdv: 0.45,
+  // Heir: an old ruler's succession is put to the throne only when it is contested with at least heirOldContest (watch.ts heirMatters)
+  heirOldContest: 0.3,
   // ---- lane N3b (throne balance r2) ----
   // Overlord, looming: a vassal bond within absorbWarn years of VASSAL.absorbYears whose overlord already projects absorbNear x
   // VASSAL.absorb x the realm's mass at its capital (the absorption test, a little early); the card comes every absorbEvery years
@@ -181,17 +202,23 @@ export const SEAT = {
   commissionTown: 0.5,
   // a victory monument after a war won within commissionVictory years
   commissionVictory: 25,
-  // overrunAsks times in the build (a third and two thirds of the way) the masons ask for overrunCost x R° more (the Patronage
-  // card again: Pay the masons / Retrench); unpaid within overrunWait years, the work is given up
-  overrunAsks: 2,
+  // overrunAsks times in the build (evenly on the way) the masons ask for more: overrunCost x R°, or overrunShare of what the
+  // treasury holds if more (a rich crown is asked for more: lane R2) (the Patronage card again: Pay the masons / Retrench); unpaid
+  // within overrunWait years, the work is given up
+  // (lane R2, AI play-test #3: seed 61343's market hall was begun at card 1 and met Monument by 720, card 6, two asks paid out of
+  // a full treasury with no doubt: asks 3, was 2; overrunShare new (bots a4: with overrunCost 1 too, Realistic's greedy Monument
+  // lost five works to unpaid masons in 300 years); builds longer; war stops 0.3, was 0.2)
+  overrunAsks: 3,
   overrunCost: 0.75,
+  overrunShare: 0.3,
   overrunWait: 2,
   // each year the realm is at war while it is building, the work is given up with chance commissionWarStop (orders' stream)
-  commissionWarStop: 0.2,
-  // build years [min, max] of a commissioned work, drawn at give (orders' stream); a year at war adds a year
+  commissionWarStop: 0.3,
+  // build years [min, max] of a commissioned work, drawn at give (orders' stream); a year at war adds a year (lane R2: longer:
+  // monument 5-12, library 10-25, market hall 6-15 before)
   commissionBuild: {
-    monument: [5, 12] as readonly [number, number], temple: [15, 35] as readonly [number, number],
-    library: [10, 25] as readonly [number, number], market: [6, 15] as readonly [number, number],
+    monument: [10, 18] as readonly [number, number], temple: [15, 35] as readonly [number, number],
+    library: [15, 30] as readonly [number, number], market: [14, 24] as readonly [number, number],
   },
   // Patronage: checked every patronageEvery years at peace (and after a war won), the treasury holding patronageTreasury down payments
   patronageEvery: 5,

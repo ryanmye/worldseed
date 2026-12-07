@@ -45,6 +45,10 @@ resolved below.
 | DecisionKind | 0–17, 102–112 (n1 surfacing: the merged systems' cards), **113 Patronage (lane/n3c)** (`DECISION_KIND_COUNT` 114; 18–101 placeholder rows) | 18–54 §3.2; 55 Brink; 56–79 and 86–93 shadow; **80–85 throne arcs**; 94–101 battles-fiction | 114 |
 | SeatOptionKey | 0–39, 160–166 (n1 surfacing), 167 DefyWithAlly and 168 KeepPaying (n3b), **169 Commission (n3c)** | **40–59 throne arcs** (were unassigned); 60–127 shadow; 128–159 battles-fiction | 170 |
 | Seat decision `info` (lane/r1; no new enum ids) | Overlord 1 looming (n3b), **2 bowed as vassal, 3 bowed as tributary, 4 vassal (overlord near), 5 vassal (far), 6 tributary, 7 absorption looms (chiefdom test)**; Crisis 1000+cause (n3d), **2000+cause a seizure after a death**; Revolt 0–1, 2 breakaway (n3d), **3 provinces rise**; AllyCalls **the war id** (`sim/history/seat/hiddenDrama.ts`) | R1's block if new ids are needed: DecisionKind 115–119, SeatOptionKey 170–179, OrderKind 145–149 (114 / 136 taken by R5); **none used** | — |
+
+Phase R blocks (coordinator, 2026-12-07): R5 DecisionKind 114, OrderKind 136; R1 DecisionKind 115–119, SeatOptionKey 170–179,
+OrderKind 145–149; **R2 DecisionKind 120–124, SeatOptionKey 180–189, OrderKind 150–154** (lane/r2 uses none of them: its claim to
+press is an Opening, DecisionKind 1, with `info` 100–199 = 100 + the border advantage x 100; seat/levers.ts claimInfo).
 | AmbitionKind | 0–5 | 6–15 character; 16–29 and **34–39** shadow (confirmed); **30–33 throne arcs** | 40 |
 | SeatEnd | 0–3 | 4 LineEnded (character); 5 Broken, 6 Legitimate, 7 SecretDied, 8 WentOpen (shadow) | 9 |
 | SeatKind | 0–4 | 5 Network (shadow) | 6 |

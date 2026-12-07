@@ -1,6 +1,6 @@
 # worldseed player primer
 
-Version: 14 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
+Version: 15 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
 this file, and nothing else, to learn how to play. Each item was checked against the code named beside it. A lane that
 changes the UI controls, the cards, the orders or the seat options updates this file and bumps the version (see
 _LANE_BRIEF.md "Bots and primer"). `src/bots/coverage.test.ts` fails when a keyboard shortcut or a decision kind is missing here.
@@ -78,6 +78,15 @@ Changelog:
   The feed tells when the realm bows, pays tribute, goes free or its tribute's term ends. "Defy, with an ally" names the ally,
   and its "Because you…" line says whether the ally came. "An ally calls" names the enemy and who began the war, and "Join the
   war on X". (Vassalage now comes as a card.)
+- v15 (2026-12-07, lane/r2, written as v12 in the lane, renumbered at the merges after r4's v12, r3's v13 and r1's v14; throne war levers and balance, from AI play-test #3): **Strike on a card declares the war** the
+  year the order is given (unless a truce or a bond forbids it by then); a War order given by hand in the Nudge panel is still
+  only an urge. "A neighbour is weak" is checked every year past its cooldown (20 years, 10 with Unify first), and a new
+  Opening, **A claim to press: <realm>**, comes when no neighbour is weak but one far smaller holds its border: Strike / Seek an
+  ally / Stay out, its text saying how hard the war would be. The succession card comes less often (a contested succession,
+  or an old ruler's in some doubt; at most every 35 years). Great works take longer, the masons ask three times (three quarters of a year of
+  revenue or about a third of the treasury, whichever is more; the card says which ask it is) and a war takes them 3 times in
+  10 a year. A regency, a disaster and an ally's call are told in other
+  words the second time in a reign.
 
 ## 1. Starting a world
 
@@ -230,7 +239,7 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
   or guildhall after you sought an idea or took up a crop; the castle, palace, a mausoleum or a town's temple do not
   count, they come whatever you do). The **first** ambition is
   the reign's: the dashboard shows how it stands, and with Unify first the "A neighbour is weak" card comes more often (every
-  10 years instead of 25; seat/watch.ts coolOf). Otherwise they are judged only. **Picker:** the dashboard's "Change
+  10 years instead of 20; seat/watch.ts coolOf). Otherwise they are judged only. **Picker:** the dashboard's "Change
   ambition…" list; choosing another one asks first, then restarts the reign from its first year (the address keeps the
   seat, drops `o=` and `year=`).
 - **The loop:** "Reaching your reign…" plays the years up to `from`. The timeline then plays on and pauses at each year
@@ -286,11 +295,19 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
   offer **Reclaim power**, which is risky.
 - **Card kinds** (contract.ts DecisionKind) and their options:
   - War declared on us: Fight on / Sue for peace / Offer tribute / Seek an ally
-  - A neighbour is weak (Opening): Strike / Stay out / Offer a match. It comes when a neighbour is in turmoil, or (lane N3)
-    every 5 years when a neighbour at peace with us is clearly weaker at the border.
+  - A neighbour is weak (Opening): Strike / Stay out / Offer a match. It comes when a neighbour is in turmoil, or (lane N3;
+    lane R2: checked every year once 20 years have passed since the last, 10 with Unify first) when a neighbour at peace with
+    us is clearly weaker at the border. **Strike** declares the war the year the order is given (lane R2, orders/strike.ts:
+    any card's war option, also Join the war, Avenge it, Call the bluff), unless a truce or a bond forbids it by then; the
+    enemy's allies and protectors may join it.
+  - **A claim to press: <realm>** (Opening; lane R2, seat/levers.ts): no neighbour is weak, but one with at most two thirds
+    of our people holds its border with at least about half our strength there, and the realm is at peace and not worn out:
+    Strike / Seek an ally (against it, when one is known) / Stay out. The text says how hard the war would be ("could be won,
+    but not quickly", "could be lost", "outnumbered about two to one … might be lost").
   - Succession (Heir): Name Aru (son, 23) heir[, the law's choice] / Name … / Let the law decide. Heirs have names (made
     from the house's names; a ruler crowned under another name is "Aru, crowned as Tika"). No heir under 3 is offered by
-    name. The card comes once a reign as a rule, but **it can come twice in one reign**: again when the heir it named as the
+    name. Lane R2: it comes only when the succession may well be contested (the lords' doubt high), or the ruler is 60 or
+    more and it is at least in some doubt, and at most every 35 years. The card comes once a reign as a rule, but **it can come twice in one reign**: again when the heir it named as the
     law's has died, or the law now picks another. A named heir's death is news ("Yeler died before the crown passed").
   - Lane R1: **The throne is seized: King X** (a usurper took the throne the year your ruler died, of the same house or a new
     one; the coup card covers a ruler deposed or overthrown): Placate them / Purge the old court / Endure. It comes whatever
@@ -370,19 +387,19 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
     **Commission a monument** (the button names the work and the town: a victory monument at the capital after a war won within 25 years, a
     great temple of the crown's faith where the town follows it, a great library where your people write, else a market hall;
     in the capital, or a town of at least 2,000 people and half the capital's) / Retrench. It costs 2 years of the crown's
-    revenue at once and a quarter of a year's every year it is building (unpaid, the work stops); it takes years (a monument
-    5–12, a market hall 6–15, a library 10–25, a great temple 15–35), each year at war adds a year and has a 1 in 5 chance
-    that the war takes the masons and the coin, and a crown default, a rising of the town, a civil war, a sack or losing the
-    town ends it unfinished. **The masons ask for more** twice, a third and two thirds of the way through the work: the same
+    revenue at once and a quarter of a year's every year it is building (unpaid, the work stops); it takes years (lane R2: a
+    monument 10–18, a market hall 14–24, a library 15–30, a great temple 15–35), each year at war adds a year and has a 3 in 10
+    chance that the war takes the masons and the coin, and a crown default, a rising of the town, a civil war, a sack or losing the
+    town ends it unfinished. **The masons ask for more** three times (lane R2), evenly on the way through the work: the same
     card comes again whatever the gap, titled **The masons ask for more: <town>** (lane R4; "The masons at work on the market
-    hall at … say it has cost more than was reckoned"): **Pay the masons** (badge "−0.75 yr revenue": three quarters of a
-    year's revenue) / Retrench. Unpaid within 2 years (Retrench, or left to the
+    hall at … say it has cost more than was reckoned"; lane R2: it says what they ask and whether it is their first, a later or
+    their last ask): **Pay the masons** (three quarters of a year's revenue, or about a third of what the treasury holds if
+    that is more: lane R2) / Retrench. Unpaid within 2 years (Retrench, or left to the
     court), the work is left unfinished. The option shows **"Odds the work is
     finished: N%"** (from the HUD's yearly hazards; the realm's 50-year odds do not move). Lane R4: the line says the years
-    of work left (at an ask, reckoned from the years so far: a third or two thirds done) and the yearly risk of a coup, a
-    rising or a default behind the figure, so a jump (11% at the commission, >99% at the last ask when the risk has gone)
-    can be read; and how many asks are still to come ("the masons will ask for more twice on the way", "the masons may ask
-    once more", "this is the masons' last ask"). The dashboard's feed shows it rising
+    of work left (at an ask, reckoned from the years so far) and the yearly risk of a coup, a
+    rising or a default behind the figure, so a jump can be read; and how many asks are still to come ("the masons will ask
+    for more 3 times on the way", "the masons may ask once more", "this is the masons' last ask"). The dashboard's feed shows it rising
     ("… is rising: 9 years of work so far (such a work takes 15–35); halted by the war with …"), and a later card's "Because
     you…" line says it was finished or why work stopped. Left to the court, it retrenches.
   - With battles on, a general of yours who wins renown brings the General card (Honour / Purge him / Ignore it).

@@ -11,6 +11,8 @@ import { SEAT } from '../../sim/history/seat/params.ts'
 import { battleName } from '../battlesData.ts' // n4c: battle names as said that year
 import { commissionBuild } from '../../sim/history/orders/commission.ts' // lane N3c: build years of a commissioned work
 import { HUD, HUD_N } from '../../sim/history/seat/hud.ts'
+import { claimAdvOf } from '../../sim/history/seat/levers.ts' // lane R2: the claim to press
+import { allyCallWords, claimWords, disasterWords, masonsAskNo, regencyWords, variantOf } from './throne/variants.ts' // lane R2
 import { hiddenLabel, hiddenSituation, hiddenTitle } from './throne/hiddenText.ts' // lane R1
 import { FIN } from '../../sim/history/finance/params.ts' // lane R4: the Credit card's reasons
 
@@ -155,6 +157,7 @@ export function decisionTitle(h: History, d: number): string {
     return `A new house seizes the throne${now ? `: ${now.name}` : ''}`
   }
   if (D.kind[d] === DecisionKind.Revolt && info === 2) return `A town breaks away: ${townWord(h, D.subject[d], D.year[d])}`
+  if (D.kind[d] === DecisionKind.Opening && claimAdvOf(info) >= 0) return `A claim to press: ${subjectWord(h, D.kind[d], D.subject[d], D.year[d], D.polity[d])}` // lane R2
   // (lane R4: the masons' ask is its own matter, not "A full treasury" again: play-test #3)
   if (D.kind[d] === DecisionKind.Patronage && info >= 16) return `The masons ask for more: ${townWord(h, D.subject[d], D.year[d])}`
   const s = subjectWord(h, D.kind[d], D.subject[d], D.year[d], D.polity[d])
@@ -198,6 +201,21 @@ function treasuryWords(h: History, d: number): string {
   if (t >= 3 && !(db >= 0.5)) return `The treasury holds ${t.toFixed(1)} years of revenue and owes little: it can pay for a while, but a long war empties any chest.`
   if (t >= 1) return `The treasury holds ${t.toFixed(1)} years of revenue${db >= 0.5 ? `, and the crown owes ${db.toFixed(1)}× its revenue` : ''}: a long war will need more.`
   return 'The treasury is nearly empty: the soldiers’ pay will fall behind.'
+}
+
+/**
+ * lane R2: the masons' ask (Patronage info >= 16): what they ask (orders/commission.ts overrunCost: SEAT.overrunCost years of the
+ * crown's revenue, or SEAT.overrunShare of the treasury if more, read from the HUD row) and which of their SEAT.overrunAsks asks it is.
+ */
+function masonsWords(h: History, d: number, work: string, at: string): string {
+  const D = h.seat!.decisions
+  const r = D.hud && D.hud.length >= (d + 1) * HUD_N ? D.hud.subarray(d * HUD_N, (d + 1) * HUD_N) : null
+  const T = r ? r[HUD.Treasury] : NaN
+  const ask = Number.isFinite(T) ? Math.max(SEAT.overrunCost, SEAT.overrunShare * T) : SEAT.overrunCost
+  const n = masonsAskNo(h, d)
+  const which = n >= SEAT.overrunAsks ? 'This is their last ask, they swear' : n === 1 ? 'It is their first ask; they warn there may be more' : 'It is not their first ask, and may not be their last'
+  const coin = ask > SEAT.overrunCost + 1e-9 ? `${ask.toFixed(1)} years of the crown’s revenue, about a third of what the treasury holds,` : `${Math.round(ask * 100)}% of a year of the crown’s revenue`
+  return `The masons at work on ${work} at ${at} say it has cost more than was reckoned: they ask for ${coin} more, or they go home and leave it unfinished. ${which}.`
 }
 
 /**
@@ -257,7 +275,7 @@ export function decisionSituation(h: History, d: number): string {
         const how = why === 1000 + ReignEnd.Overthrown ? 'was overthrown and killed' : 'was driven from the throne'
         return `${old ? rulerTitleOf(old) : `The ruler of ${us}`} ${how}: ${now ? `${now.name}, of a new house,` : 'a usurper'} has seized the throne of ${us}. The old house’s friends are many; the lords wait to see whether the usurper holds.`
       }
-      if (why === EventType.Regency) return `A child sits on the throne of ${us}, and a regency rules in the child's name. The magnates jostle for the regent's ear.`
+      if (why === EventType.Regency) return regencyWords(variantOf(h, d, true), us) // (lane R2: not the same words twice in a reign)
       // (lane N3d: the play-test's "succession disputed" when the lawful heir had taken the throne by right)
       const now = (h.rulers ?? []).filter((r) => r.polity === D.polity[d] && r.acceded <= y && (r.ended < 0 || r.ended >= y)).pop()
       if (now && now.acceded >= y - 1 && now.how === AccessionHow.Inherited) return `${rulerTitleOf(now)} took the throne of ${us} by right, but a rival of the house claims it: magnates take sides and the provinces wait to see who wins.`
@@ -274,7 +292,8 @@ export function decisionSituation(h: History, d: number): string {
     case DecisionKind.Credit: return `The treasury of ${us} is short: ${creditWhy(h, d)}.`
     case DecisionKind.Betrayal: return `${us} fights beside ${name} in its war, and our levies are worn out. The enemy would take our own peace.`
     case DecisionKind.WarOnUs: return `In ${y} ${name} declared war on ${us}. Its armies gather at the border.`
-    case DecisionKind.Opening: return D.info?.[d] === 1 ? `${capFirst(name)} is weaker than we are along the border, and at peace with us. The war party says it will never be weaker.` : `${name} is in turmoil: its court is divided and its levies uncertain. Our forces at the border are the stronger.`
+    case DecisionKind.Opening: if (claimAdvOf(D.info?.[d] ?? -1) >= 0) return claimWords(name, us, claimAdvOf(D.info![d])) // lane R2
+      return D.info?.[d] === 1 ? `${capFirst(name)} is weaker than we are along the border, and at peace with us. The war party says it will never be weaker.` : `${name} is in turmoil: its court is divided and its levies uncertain. Our forces at the border are the stronger.`
     case DecisionKind.Plague: return `${capFirst(name)} has reached ${at}. The sick fill the streets; the ships still come in.`
     case DecisionKind.Faith: return `Many in ${us} now follow ${name}, but the ruler keeps the old faith.`
     case DecisionKind.Revolt: {
@@ -315,8 +334,12 @@ export function decisionSituation(h: History, d: number): string {
       ? `${capFirst(name)} has seen through our show of strength: the musters were thinner than we let it believe.`
       : `Our envoys and spies say ${name} is weaker than it shows: its musters and rumours were a bluff.`
     case DecisionKind.Intelligence: return `Our agents report on ${name}: a secret pact against us has come to light, or its spies were caught in our towns.`
-    case DecisionKind.Disaster: return `${capFirst(name)} has struck ${at}. Many are dead, the fields and stores are ruined, and the survivors look to the crown.`
-    case DecisionKind.AllyCalls: return `Our ally ${name} is at war, and the treaty binds us to it. Its envoys ask whether ${us} will march.`
+    case DecisionKind.Disaster: return disasterWords(variantOf(h, d), name, at) // (lane R2: varied within a reign)
+    case DecisionKind.AllyCalls: { // (lane R2: the enemy named, the Join the war option's target; varied within a reign)
+      let q = -1
+      for (let o = D.optStart[d]; o < D.optStart[d + 1]; o++) if (D.optKey[o] === SeatOptionKey.JoinWar && D.orderStart[o + 1] > D.orderStart[o]) q = D.orderTarget[D.orderStart[o]]
+      return allyCallWords(variantOf(h, d), name, us, q >= 0 ? otherWord(h, q, D.polity[d]) : '')
+    }
     case DecisionKind.Betrayed: return `${capFirst(name)}, our ally, has made its own peace behind our back and left ${us} to fight alone.`
     case DecisionKind.Commune: return `${capFirst(name)} has thrown off the crown of ${us}: its council rules it now as a free city.`
     case DecisionKind.ColdWar: return `${capFirst(name)} and ${us} arm and watch each other. Neither dares the first blow, but every court must choose a side.`
@@ -324,7 +347,7 @@ export function decisionSituation(h: History, d: number): string {
     case DecisionKind.Patronage: {
       // lane N3c: what the masons would raise, and what it costs; or (info >= 16) the masons ask for more half-way
       const kind = D.info?.[d] ?? -1
-      if (kind >= 16) return `The masons at work on ${workWord(kind - 16).replace(/^an? /, 'the ')} at ${name} say it has cost more than was reckoned: they ask for ${Math.round(SEAT.overrunCost * 100)}% of a year of the crown’s revenue more, or they go home and leave it unfinished.`
+      if (kind >= 16) return masonsWords(h, d, workWord(kind - 16).replace(/^an? /, 'the '), name) // (lane R2: the ask as the treasury stands, and which ask it is)
       const [lo, hi] = commissionBuild(kind)
       const lead = kind === LandmarkKind.Monument ? `${us} has won its war, and the treasury is full.` : `The treasury of ${us} is full, and the realm is at peace.`
       return `${lead} The masons of ${name} could raise ${workWord(kind)}${kind === LandmarkKind.GreatTemple ? ' to the crown’s faith' : ''}, if the crown pays: ${lo}–${hi} years of work, ${COST_WORDS}.`
@@ -362,6 +385,7 @@ export function optionExpects(h: History, d: number, option: number): string {
   if (kind === OrderKind.Borrow && (D.kind[d] === DecisionKind.WarChest || D.kind[d] === DecisionKind.Battle || atWarAt(h, d))) return 'The treasury borrows to pay for the war, if lenders will lend.'
   if (kind === OrderKind.Borrow && D.kind[d] === DecisionKind.Credit) return 'The treasury borrows to cover what it lacks, if lenders will lend.' // (lane R4: not "a war chest even in peace")
   if (kind === OrderKind.Seat) return `The court may move to ${townWord(h, D.orderTarget[D.orderStart[o]], D.year[d])}, if the ruler agrees.` // (lane R4: where)
+  if (kind === OrderKind.War) return 'War is declared at once (unless a truce or a bond now forbids it, or our levies at the border are hopelessly outmatched: then the court only leans toward war), and their allies and protectors may come to their aid.' // (lane R2: a card's war is declared: orders/strike.ts)
   if (kind === OrderKind.Purge && D.kind[d] === DecisionKind.Crisis) return 'The old house’s captains and friends at court are broken: no one rises against the new throne while it holds, but the army is weaker.'
   return (info?.effect ?? '') + (n > 1 && kind === OrderKind.Quarantine ? ` (${n} ports)` : '')
 }
@@ -468,6 +492,7 @@ export const CHOICE_PHRASES: Record<number, Record<number, readonly [string, str
     [K.Strike]: ['{year}: with {them} divided, the court of {us} is said to have chosen war.', '{them} was weak, and {us} struck.'],
     [K.StayOut]: ['{year}: though {them} was in turmoil, {us} seems to have kept its peace.', '{them} bled, and {us} only watched.'],
     [K.OfferMatch]: ['{year}: {us} is said to have offered {them} a marriage while its court was divided.', 'To a {them} in turmoil, {us} offered a bride instead of a sword.'],
+    [K.SeekAlly]: ['{year}: eyeing a claim on {them}, {us} is recorded sending envoys for allies first.', '{us} looked for friends before it pressed its claim on {them}.'], // lane R2
   },
   [DecisionKind.Heir]: {
     [K.NameHeir]: ['{year}: the ruler of {us} named an heir; the lords are said to have murmured.', 'The ruler of {us} chose an heir, and the law was made to bend.'],
@@ -480,6 +505,9 @@ export const CHOICE_PHRASES: Record<number, Record<number, readonly [string, str
     [K.Reclaim]: ['{year}: the ruler of {us} is said to have taken the power back from those who had ruled in the ruler’s name.', 'The ruler of {us} walked into the council chamber and sat down at its head again.'],
     // lane R4: "Purge the old court" on a usurper's throne (the chronicle had no line: "A choice of the court")
     [K.Purge]: ['{year}: the new ruler of {us} is said to have broken the old house’s friends at court.', 'The new ruler of {us} swept the old house’s men from the court.'],
+    // (lane R2: the options of lane N3d's fallen-in-battle card had no phrase)
+    [K.SuePeace]: ['{year}: with its ruler dead in the field, {us} seems to have sought terms.', 'Its king fallen, {us} sent envoys instead of soldiers.'],
+    [K.FightOn]: ['{year}: though its ruler had fallen, {us} is said to have fought on.', '{us} buried its king and marched again.'],
   },
   [DecisionKind.AllianceMade]: {
     [K.Honour]: ['{year}: {us} kept faith with its new ally {them}, as far as the annals tell.', '{us} gave its word to {them} and kept it.'],
@@ -629,12 +657,20 @@ export const CHOICE_PHRASES: Record<number, Record<number, readonly [string, str
   },
 }
 
+/** lane R2: the Opening of a weak neighbour or a claim to press (no turmoil: "while its court was divided" was the crisis's words). */
+const OPENING_STATE_PHRASES: Record<number, readonly [string, string]> = {
+  [K.Strike]: ['{year}: the court of {us} is said to have chosen war on {them}, to press its claims.', '{us} pressed its claim on {them} with the sword.'],
+  [K.StayOut]: ['{year}: though the war party urged it, {us} seems to have kept its peace with {them}.', '{us} could have gone to war with {them}, and did not.'],
+  [K.OfferMatch]: ['{year}: {us} is said to have offered {them} a marriage instead of a war.', '{us} offered {them} a bride instead of a sword.'],
+}
+
 /** The words of a decision's choice: [chronicle, legend] filled for decision d and option `option` (null: no phrase). */
 export function choiceWords(h: History, d: number, option: number, legend: boolean, deferred = false): string | null {
   const D = h.seat?.decisions
   if (!D || d < 0 || d >= D.count) return null
   const key = D.optKey[D.optStart[d] + option]
-  const t = CHOICE_PHRASES[D.kind[d]]?.[key]
+  const oi = D.kind[d] === DecisionKind.Opening ? D.info?.[d] ?? -1 : -1
+  const t = (oi === 1 || claimAdvOf(oi) >= 0 ? OPENING_STATE_PHRASES[key] : undefined) ?? CHOICE_PHRASES[D.kind[d]]?.[key] // (lane R2)
   if (!t) return null
   const y = D.year[d]
   const us = D.polity[d] >= 0 ? polityWord(h, D.polity[d]) : `the ${h.peoples?.[h.seat!.peopleAt[y - h.seat!.seat.from]]?.name ?? 'people'}`
