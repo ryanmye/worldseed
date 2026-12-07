@@ -350,6 +350,10 @@ export const EventType = {
   ScriptReformed: 402, // a people made a new script out of its own (the alphabet idea, invented): `settlement` its largest town; `other` -1; `value` the new script; `extra` the old
   ScriptReplaced: 403, // a people gave up its script for another's: `settlement` its largest town, `other` the donor's capital or holy city; `value` the script now used; `extra` the ScriptCause (Rule, Faith, Idea)
   ScriptLost: 404, // the last people writing a script of the line of script `value` (its family) lost writing or left it for another line: `settlement` its largest town then; `other` -1; `extra` the people
+  // battles-fiction (lane R5; the registry's block 470-478)
+  BattleJoined: 470, // a relief came up mid-battle (A5): `settlement` the battle's target, `other` the joiner's capital, `value` the battle id, `extra` the joiner's men (rounded)
+  WingDefected: 471, // a wing went over mid-battle (A7): `settlement` the battle's target, `other` the receiving side's capital, `value` the battle id, `extra` the turning side's commander (-1: the levies of a town taken from the enemy)
+  GeneralRecalled: 472, // a jealous court recalled a winning general (A9): `settlement` his last battle's target, `other` the realm's capital, `value` the commander id, `extra` the war id
 } as const
 export type EventType = (typeof EventType)[keyof typeof EventType]
 
@@ -1778,7 +1782,11 @@ export type BattleFactor = (typeof BattleFactor)[keyof typeof BattleFactor]
  * battles-fiction §3.1.2 `course`): Winter (fought in the winter months: season), Mud (the field was mud after rain: the
  * battle slowed, the pursuit bogged down), Frozen (the river froze: the crossing gave the defenders nothing). Bits 13-15 spare.
  */
-export const BattleCourse = { Factor: 15, DefFavoured: 16, Factor2Shift: 5, DefFavoured2: 512, Winter: 1024, Mud: 2048, Frozen: 4096 } as const
+export const BattleCourse = {
+  Factor: 15, DefFavoured: 16, Factor2Shift: 5, DefFavoured2: 512, Winter: 1024, Mud: 2048, Frozen: 4096,
+  /** Lane R5: a relief joined (A5; Battles.third the joiner); a wing went over (A7; Battles.third the side it left); ThirdDef: the joiner came to, or the wing left, the defenders. */
+  Joined: 8192, Defected: 16384, ThirdDef: 32768,
+} as const
 
 /**
  * Battles, struct-of-arrays in the order they were fought (the battle id is the index). Every contest of a war-year is
@@ -1823,6 +1831,17 @@ export interface Battles {
   siegeYear: Uint8Array
   /** What decided it and the course of the day (BattleCourse bits; 0 when neutral). Absent in histories cached before n5. */
   course: Uint16Array
+  /**
+   * Lane R5 (absent in histories cached before it): the attackers' chance before the day's luck, x / (x + x*) (the second
+   * phase's when a relief or a defection changed the day); the first phase's x (0 for a one-phase battle); the third party
+   * (Joined: the relief's polity; Defected: the polity whose wing turned; -1); the relief's or the wing's men; the share of the
+   * clash before the turn (0..1).
+   */
+  pWin?: Float32Array
+  ratio1?: Float32Array
+  third?: Int16Array
+  menJ?: Float32Array
+  turnAt?: Float32Array
   /** "the Battle of Vebena Ford", "the Siege of Kubeta", "the Second Battle of Ashtar Field" (names at the battle's year). */
   name: string[]
 }
@@ -1838,6 +1857,8 @@ export const CommanderFate = {
   Rose: 6, // led a rising against the realm (a civil war, Wars id in `fateWar`)
   Turned: 7, // went over to the enemy with the town he held (grudges: a betrayal)
   RealmEnded: 8,
+  // 9 Murdered (shadow-network, reserved)
+  Recalled: 10, // lane R5 (battles-fiction A9): recalled by a jealous court while winning (GeneralRecalled 472)
 } as const
 export type CommanderFate = (typeof CommanderFate)[keyof typeof CommanderFate]
 
@@ -1872,7 +1893,19 @@ export interface Commanders {
   reignAfter: Int32Array
   /** Personal name (a ruler's: his name as ruler); epithets are the UI's. */
   name: string[]
+  /** Lane R5: temperament (CommanderTrait; Steady for every commander when the traits switch is off). Absent in older caches. */
+  trait?: Uint8Array
 }
+
+/** Lane R5 (battles-fiction A20): a commander's temperament (Commanders.trait). */
+export const CommanderTrait = {
+  Steady: 0, // no marked temperament
+  Bold: 1, // fights longer (break - 0.02); routs harder when beaten; a relief he leads marches faster
+  Cautious: 2, // breaks sooner but routs less; harder to surprise; picks his ground more often; a relief he leads comes slower
+  Cunning: 3, // surprises more often; draws wavering wings of the enemy over
+  Beloved: 4, // his men stand (break - 0.03) and do not turn; a jealous court fears him most
+} as const
+export type CommanderTrait = (typeof CommanderTrait)[keyof typeof CommanderTrait]
 
 /** Kinds of bond between two polities (History.bonds). */
 export const BondKind = {
@@ -2115,7 +2148,7 @@ export const GrievanceKind = {
   TownCeded: 8, // (beliefs) the offender took `settlement` from the wronged under threat, without war (EventType.Coerced; the towns of one crisis merged: `towns`)
   SpyCaught: 9, // (beliefs) the wronged caught the offender's spies (EventType.SpyCaught)
   ClaimForged: 10, // (beliefs) the offender's forged claim on the wronged was exposed (EventType.ClaimExposed)
-  GeneralTurned: 11, // (battles) a famous general of the wronged polity went over to the offender with the town `settlement` he held (GeneralTurned 226)
+  GeneralTurned: 11, // (battles) a famous general of the wronged polity went over to the offender with the town `settlement` he held (GeneralTurned 226); lane R5: or a wing of its army went over in battle at `settlement` (WingDefected 471)
   // 12-16 reserved (MASTER-PLAN §3.2: riots, court, MIR, FP, infrastructure)
   ProxyAid: 17, // (cold wars) the offender, a cold-war principal, backed the wronged's enemy in a war it did not fight (EventType.ProxyWar)
 } as const

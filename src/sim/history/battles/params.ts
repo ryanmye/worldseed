@@ -35,8 +35,25 @@ export const BATTLE_MODE: { neutral: boolean; toll: 'baseline' | 'split' | 'esca
  *   frozen  in deep cold (snow or winter, the site below frozenT) the river froze: no ford bonus for the defenders and no
  *           river behind the beaten attackers.
  */
-export interface BattleTerms { season: boolean; height: boolean; mud: boolean; frozen: boolean }
-export const BATTLE_TERMS: BattleTerms = { season: false, height: false, mud: false, frozen: false }
+/*
+ * Lane R5 (battles-fiction §2 A5, A7, A9, A20; §3.1-3.3), each its own switch like the terms above, not neutral only:
+ *   rainCap  the rain's compression of the odds (x -> x^(3/4)) moves x by at most rainCap either way (the Mohu credibility
+ *            fix: at 9 to 1 the uncapped compression cut the odds threefold, and the chronicle said the rain decided it).
+ *   traits   a commander's temperament (Commanders.trait: Steady, Bold, Cautious, Cunning, Beloved), one course draw at a
+ *            general's appointment (a ruler's from his warlike trait, no draw); small, side-symmetric effects on the break,
+ *            the surprise, the choice of ground, the rout, the relief's march, defection and recall.
+ *   relief   A5: the would-be loser's ally (a polity at war with the same enemy, a town within joinHops of the target) may
+ *            arrive mid-battle: two-phase Lanchester (lanchester.ts twoPhase), the same single war draw U.
+ *   defect   A7: a wing of a side goes over mid-battle: levies of a front town taken from the enemy while the enemy still
+ *            holds the grievance (grudges, oaths on), or a commander of the enemy's people. Two-phase; the same U.
+ *   recall   A9: a jealous court recalls a winning general (fame, wins this war, the enemy's capital near; the ruler's
+ *            suspicion from the coup factor). AI realms draw; the seat is asked (the Recall card, OrderKind.Recall).
+ * The course stream ('history-battles-course') exists when any of season, traits, relief, defect or recall is on. Its draws, in
+ * order: the season draw (season on), a trait draw per general appointed (traits on), four course draws [c0 defect A, c1
+ * defect D, c2 relief, c3 spare] per land battle (relief or defect on), and per year a recall draw per eligible general.
+ */
+export interface BattleTerms { season: boolean; height: boolean; mud: boolean; frozen: boolean; rainCap?: boolean; traits?: boolean; relief?: boolean; defect?: boolean; recall?: boolean }
+export const BATTLE_TERMS: BattleTerms = { season: false, height: false, mud: false, frozen: false, rainCap: false, traits: false, relief: false, defect: false, recall: false }
 
 export const BATTLE = {
   /** Strength left when a side breaks (lost 20%) [design default; no fixed breakpoint in the data: Clark 1954, Dupuy 1990]. */
@@ -178,4 +195,52 @@ export const BATTLE = {
   /** Deciding factors (History.battles course): a factor is named when it moved the odds by at least factorMin (x or 1 / x); terrain and weather take the second slot from factorTerrain. */
   factorMin: 1.05,
   factorTerrain: 1.15,
+  // --- Lane R5 (battles-fiction; every value a design default [A] unless a source is named) ---
+  /** rainCap: the rain's compression changes x by at most this factor either way. */
+  rainCap: 1.5,
+  /** traits: weights of Steady, Bold, Cautious, Cunning, Beloved at a general's appointment (battles-fiction A20, Beloved added). */
+  traitW: [0.4, 0.2, 0.2, 0.1, 0.1] as readonly number[],
+  /** A ruler is Bold when warlike >= traitBold, Cautious when <= traitCautious. */
+  traitBold: 0.7,
+  traitCautious: 0.3,
+  /** Break offsets (b + offset: lower fights longer): Bold, Cautious, Beloved. */
+  boldBreak: -0.02,
+  cautiousBreak: 0.02,
+  belovedBreak: -0.03,
+  /** Surprise: a Cunning commander's side x cunningSurprise; a Cautious one is surprised x cautiousSurprised. */
+  cunningSurprise: 1.5,
+  cautiousSurprised: 0.7,
+  /** A Cautious commander's ground choice weight x cautiousGround. */
+  cautiousGround: 1.2,
+  /** Rout when the side loses: Bold x boldRout, Cautious x cautiousRout. */
+  boldRout: 1.15,
+  cautiousRout: 0.85,
+  /** relief: arrival chance join x sJ / (sJ + 1) (sJ the joiner's commander's skill, 1 without one; Bold x 1.2, Cautious x 0.8). */
+  join: 0.25,
+  /** relief: hops (town graph) from the target to the joiner's nearest town. */
+  joinHops: 3,
+  /** relief: the joiner's detachment, a share of its army (WAR.army x mass, clamped like the attackers'); J capped at joinMax. */
+  joinShare: 0.5,
+  joinMax: 1.5,
+  /** Two-phase: phase-2 break fractions clamped to [phaseBreakMin, phaseBreakMax]. */
+  phaseBreakMin: 0.3,
+  phaseBreakMax: 0.95,
+  /** defect: chance defect x (1 + min(defectG, G)) (x fogDefect in fog; Beloved own commander x 0.5, Cunning enemy x 1.5), the wing's share. */
+  defect: 0.1,
+  defectG: 2,
+  fogDefect: 2,
+  defectShare: 0.2,
+  /** defect: a front town taken within defectYears; the people-kin case's chance factor. */
+  defectYears: 60,
+  defectKin: 0.5,
+  /** defect: the unrest left in the town whose levies turned. */
+  defectUnrest: 0.2,
+  /** recall: chance recall x zeta x (1 - ability / 1.6) (zeta = battleCoup - 1, 0..2), Beloved x belovedRecall; wins this war, hops to the enemy capital. */
+  recall: 0.15,
+  belovedRecall: 1.5,
+  recallWins: 2,
+  recallHops: 2,
+  /** recall: the next year's peace chance + recallPeace (C6 factor 5, additive; lifts the gates like a decisive battle); the base town's asabiya - recallAsab. */
+  recallPeace: 0.15,
+  recallAsab: 0.1,
 } as const

@@ -34,18 +34,21 @@
 // armies (WAR.army x mass: realm-scaled) x the coalition, charged to the front town then spread over the side's members by
 // population (levies), capped at realmCap of the realm a battle.
 
-import { BattleCourse, BattleFactor, BattleFlag, BattleKind, BattleWeather, Biome, CommanderFate, EventType, ReignEnd } from '../../../contract.ts'
+import { BattleCourse, BattleFactor, BattleFlag, BattleKind, BattleWeather, Biome, CommanderFate, CommanderTrait, EventType, GrievanceKind, ReignEnd } from '../../../contract.ts'
 import type { HistoryState } from '../state.ts'
 import { logEvent } from '../state.ts'
 import type { PolityState } from '../polity/state.ts'
 import { horseOf, isCapital, qualityOf, wallFactor } from '../polity/state.ts'
 import { WAR } from '../polity/params.ts'
 import { membersOf } from '../polity/realm.ts'
-import { resolve } from './lanchester.ts'
+import { resolve, twoPhase } from './lanchester.ts'
 import { BATTLE } from './params.ts'
 import { byWater, pickSite, siteFlags } from './site.ts'
 import type { BattleState } from './state.ts'
-import { commanderOf, fameGain, fameNow } from './commanders.ts'
+import { commanderOf, fameGain, fameNow, traitOf } from './commanders.ts'
+import { atWar } from '../polity/formation.ts' // lane R5: the relief's war
+import { grudge, recordGrievance } from '../polity/grievances.ts' // lane R5: defection (oaths)
+import { OATH } from '../polity/params.ts'
 import { cbBattleX } from '../compose.ts' // CB stack
 import type { CBFactors } from '../compose.ts'
 import { intelEdge } from '../beliefs/system.ts' // beliefs: intelEdge (0 when beliefs is off)
@@ -122,7 +125,8 @@ function sickOf(bs: BattleState, w: number, side: number, year: number): boolean
 function breakOf(ps: PolityState, bs: BattleState, town: number, x: number, zealous: boolean, cmd: number): number {
   let e = ps.pExh[x]
   if (e > 1) e = 1
-  const b = BATTLE.break0 - BATTLE.asabK * (ps.asab[town] - 0.5) - (zealous ? BATTLE.zeal : 0) - (bs.cRenowned[cmd] === 1 ? BATTLE.famed : 0) + BATTLE.exhK * e
+  let b = BATTLE.break0 - BATTLE.asabK * (ps.asab[town] - 0.5) - (zealous ? BATTLE.zeal : 0) - (bs.cRenowned[cmd] === 1 ? BATTLE.famed : 0) + BATTLE.exhK * e
+  if (bs.terms.traits) { const t = traitOf(bs, cmd); b += t === CommanderTrait.Bold ? BATTLE.boldBreak : t === CommanderTrait.Cautious ? BATTLE.cautiousBreak : t === CommanderTrait.Beloved ? BATTLE.belovedBreak : 0 } // lane R5
   return b < BATTLE.breakMin ? BATTLE.breakMin : b > BATTLE.breakMax ? BATTLE.breakMax : b
 }
 
@@ -201,6 +205,92 @@ function decidingBits(fog: boolean): number {
   return bits
 }
 
+// --- Lane R5: relief, defection, recall (battles-fiction A5, A7, A9) ---
+
+const hopSeen: number[] = []
+let hopRun = 0
+const hopQ: number[] = []
+
+/** Lane R5: whether town t is within `hops` town-graph steps of town `from`. */
+function within(ps: PolityState, from: number, t: number, hops: number): boolean {
+  if (from === t) return true
+  hopRun++
+  hopQ.length = 0
+  hopQ.push(from)
+  while (hopSeen.length <= from) hopSeen.push(0)
+  hopSeen[from] = hopRun
+  for (let h = 0, lo = 0; h < hops; h++) {
+    const hi = hopQ.length
+    for (let i = lo; i < hi; i++) {
+      const nb = ps.gNb[hopQ[i]]
+      if (!nb) continue
+      for (let k = 0; k < nb.length; k++) {
+        const j = nb[k]
+        if (j === t) return true
+        while (hopSeen.length <= j) hopSeen.push(0)
+        if (hopSeen[j] === hopRun) continue
+        hopSeen[j] = hopRun
+        hopQ.push(j)
+      }
+    }
+    lo = hi
+  }
+  return false
+}
+
+let joinTown = -1
+/** Lane R5 (A5): the relief for side `l` against `e` at town v: the first polity met within joinHops of v (breadth first) that is at war with e (not l, not e), or -1; its town in joinTown. */
+function joinerOf(s: HistoryState, ps: PolityState, l: number, e: number, v: number): number {
+  hopRun++
+  hopQ.length = 0
+  hopQ.push(v)
+  while (hopSeen.length <= v) hopSeen.push(0)
+  hopSeen[v] = hopRun
+  for (let h = 0, lo = 0; h < BATTLE.joinHops; h++) {
+    const hi = hopQ.length
+    for (let i = lo; i < hi; i++) {
+      const nb = ps.gNb[hopQ[i]]
+      if (!nb) continue
+      for (let k = 0; k < nb.length; k++) {
+        const j = nb[k]
+        while (hopSeen.length <= j) hopSeen.push(0)
+        if (hopSeen[j] === hopRun) continue
+        hopSeen[j] = hopRun
+        hopQ.push(j)
+        if (s.abandoned[j] >= 0) continue
+        const x = ps.polity[j]
+        if (x < 0 || x === l || x === e || ps.pEnded[x] >= 0) continue
+        if (atWar(ps, x, e)) { joinTown = j; return x }
+      }
+    }
+    lo = hi
+  }
+  return -1
+}
+
+/** Lane R5: x's commander in its war with e this year (-1). */
+function warCommander(bs: BattleState, ps: PolityState, x: number, e: number): number {
+  for (let k = 0; k < ps.activeWars.length; k++) {
+    const w = ps.activeWars[k]
+    if (ps.wEnd[w] >= 0) continue
+    const side = ps.wAtt[w] === x && ps.wDef[w] === e ? 0 : ps.wDef[w] === x && ps.wAtt[w] === e ? 1 : -1
+    if (side < 0 || 2 * w + side >= bs.wCmd.length) continue
+    const c = bs.wCmd[2 * w + side]
+    if (c >= 0 && bs.cFate[c] === CommanderFate.Serving && bs.cPolity[c] === x) return c
+  }
+  return -1
+}
+
+/** Lane R5 (A7): the weight of side x's wing turning to y (0: no candidate): a front town taken while y still holds a grudge (oaths), or a commander of y's people. */
+function defectWeight(s: HistoryState, bs: BattleState, ps: PolityState, x: number, y: number, town: number, cmd: number): number {
+  const og = ps.og
+  if (og === null || !og.oaths) return 0
+  const G = grudge(og, y, x)
+  if (G > 0 && s.year - ps.conqueredAt[town] <= BATTLE.defectYears) return 1 + (G < BATTLE.defectG ? G : BATTLE.defectG)
+  if (cmd >= 0 && bs.cPeople[cmd] === ps.pPeople[y] && ps.pPeople[x] !== ps.pPeople[y]) return BATTLE.defectKin
+  return 0
+}
+
 /**
  * The battle of war w in which p strikes q's v from u (attacker: the war's attacker strikes; else a counterstroke), with
  * the war's odds r (after siege attrition), its outcome draw U, the army's path (or null), the front towns' dead (lu, lv:
@@ -229,7 +319,9 @@ export function battleFought(s: HistoryState, bs: BattleState, ps: PolityState, 
   const e = neutral ? 0 : intelEdge(s, p, q)
   const ae = e < 0 ? -e : e
   // Ground and site.
-  let defChooses = gDraw < sD / (sA + sD)
+  const tA = bs.terms.traits ? traitOf(bs, cA) : 0, tD = bs.terms.traits ? traitOf(bs, cD) : 0 // lane R5: temperaments (Steady when off)
+  const gwA = tA === CommanderTrait.Cautious ? sA * BATTLE.cautiousGround : sA, gwD = tD === CommanderTrait.Cautious ? sD * BATTLE.cautiousGround : sD
+  let defChooses = gDraw < gwD / (gwA + gwD)
   let feint = false
   if (ae >= BATTLE.feintEdge) { defChooses = e < 0; feint = true }
   const site = pickSite(s, ps, path, u, v, kind, defChooses)
@@ -258,8 +350,11 @@ export function battleFought(s: HistoryState, bs: BattleState, ps: PolityState, 
   const cover = (flags & (BattleFlag.Wood | BattleFlag.Pass | BattleFlag.Hill)) !== 0
   const hi = sA > sD ? sA : sD, lo = sA > sD ? sD : sA
   let surprise = 0 // (1 the attackers surprised the defenders, -1 the defenders the attackers)
-  if (surDraw < BATTLE.surprise * (fog ? 3 : 1) * (cover ? 2 : 1) * (hi / lo) * (1 + 0.5 * ae)) {
+  const cun = tA === CommanderTrait.Cunning || tD === CommanderTrait.Cunning ? BATTLE.cunningSurprise : 1
+  const cau = tA === CommanderTrait.Cautious || tD === CommanderTrait.Cautious ? BATTLE.cautiousSurprised : 1
+  if (surDraw < BATTLE.surprise * (fog ? 3 : 1) * (cover ? 2 : 1) * (hi / lo) * (1 + 0.5 * ae) * cun * cau) {
     let pd = 0.5 + 0.25 * (sD - sA) - 0.2 * e
+    if (tA !== 0 || tD !== 0) pd += 0.15 * ((tD === CommanderTrait.Cunning ? 1 : 0) - (tA === CommanderTrait.Cunning ? 1 : 0) + (tD === CommanderTrait.Cautious ? 1 : 0) - (tA === CommanderTrait.Cautious ? 1 : 0)) // lane R5: the cunning side surprises, the cautious side is not surprised
     pd = pd < 0.25 ? 0.25 : pd > 0.75 ? 0.75 : pd
     flags |= BattleFlag.Surprise
     if (sideDraw < pd) { flags |= BattleFlag.SurpriseByDefender; surprise = -1; if (kind === BattleKind.Field) kind = BattleKind.Ambush }
@@ -296,7 +391,11 @@ export function battleFought(s: HistoryState, bs: BattleState, ps: PolityState, 
     x = x * mGround * mCmd * mSupply * mSick * mSurprise * mWeather * mHeight * mWinter
     const rain = weather === BattleWeather.Rain || weather === BattleWeather.Snow
     let mRain = 1
-    if (rain) { const x1 = Math.sqrt(x); const x2 = x1 * Math.sqrt(x1); mRain = x2 / x; x = x2 } // (mud and wet strings blunt horse and missile alike: the advantage is compressed, x -> x^(3/4))
+    if (rain) {
+      const x1 = Math.sqrt(x); const x2 = x1 * Math.sqrt(x1); mRain = x2 / x // (mud and wet strings blunt horse and missile alike: the advantage is compressed, x -> x^(3/4))
+      if (bs.terms.rainCap && (mRain > BATTLE.rainCap || mRain < 1 / BATTLE.rainCap)) { mRain = mRain > 1 ? BATTLE.rainCap : 1 / BATTLE.rainCap; bs.diag.rainCapped++ } // lane R5: the rain blunts, it does not overturn
+      x = bs.terms.rainCap ? x * mRain : x2
+    }
     const holy = bs.holy.has(w)
     const att = ps.wAtt[w]
     bA = breakOf(ps, bs, u, p, holy && p === att, cA)
@@ -323,8 +422,7 @@ export function battleFought(s: HistoryState, bs: BattleState, ps: PolityState, 
     add(BattleFactor.Winter, mWinter)
     course |= decidingBits(weather === BattleWeather.Fog)
   }
-  const won = U < x / (x + xs)
-  // Men.
+  // Men (no draws: computed before the outcome for the relief's strength).
   let men0 = WAR.army * ps.pMass[p]
   let menA = men0
   if (menA < WAR.armyMin) menA = WAR.armyMin
@@ -335,14 +433,83 @@ export function battleFought(s: HistoryState, bs: BattleState, ps: PolityState, 
   if (kind === BattleKind.Siege) menD /= wallFactor(ps, v, isCapital(ps, v))
   if (menD < WAR.armyMin * BATTLE.menDLo) menD = WAR.armyMin * BATTLE.menDLo
   if (menD > WAR.armyMax * BATTLE.menDHi) menD = WAR.armyMax * BATTLE.menDHi
+  // Lane R5: the turn of the day (A5 relief, A7 defection): four course draws a battle while either switch is on.
+  let turn = 0, tSide = -1, third = -1, menJ = 0, jUnits = 0, delta = 0, defCmd = -1
+  if (!neutral && (bs.terms.relief || bs.terms.defect)) {
+    const crng = bs.crng!
+    const c0 = crng.next(), c1 = crng.next(), c2 = crng.next()
+    crng.next() // (c3: spare, drawn so the count stays fixed)
+    const defLoses = x >= xs
+    if (bs.terms.relief) {
+      const l = defLoses ? q : p, en = defLoses ? p : q
+      const j = joinerOf(s, ps, l, en, v)
+      if (j >= 0) {
+        bs.diag.joinCand++
+        const jc = warCommander(bs, ps, j, en)
+        const sJ = jc >= 0 ? bs.cSkill[jc] : 1
+        const tj = bs.terms.traits && jc >= 0 ? traitOf(bs, jc) : 0
+        const chance = BATTLE.join * (sJ / (sJ + 1)) * (tj === CommanderTrait.Bold ? 1.2 : tj === CommanderTrait.Cautious ? 0.8 : 1)
+        if (c2 < chance) {
+          let mj = WAR.army * ps.pMass[j] * BATTLE.joinShare
+          if (mj < WAR.armyMin) mj = WAR.armyMin
+          if (mj > WAR.armyMax) mj = WAR.armyMax
+          const menL = defLoses ? menD : menA, qL = defLoses ? qD : qA
+          let J = (mj * qualityOf(s, joinTown)) / (menL * qL)
+          if (J > BATTLE.joinMax) J = BATTLE.joinMax
+          turn = 1; tSide = defLoses ? 1 : 0; third = j; menJ = mj; jUnits = J
+        }
+      }
+    }
+    if (turn === 0 && bs.terms.defect) {
+      const fogM = weather === BattleWeather.Fog ? BATTLE.fogDefect : 1
+      for (let side = 0; side < 2 && turn === 0; side++) {
+        const x0 = side === 0 ? p : q, y0 = side === 0 ? q : p, own = side === 0 ? cA : cD, foe = side === 0 ? cD : cA
+        const wgt = defectWeight(s, bs, ps, x0, y0, side === 0 ? u : v, own)
+        if (wgt <= 0) continue
+        bs.diag.defectCand++
+        const to = bs.terms.traits ? traitOf(bs, own) : 0, tf = bs.terms.traits ? traitOf(bs, foe) : 0
+        const chance = BATTLE.defect * wgt * fogM * (to === CommanderTrait.Beloved ? 0.5 : 1) * (tf === CommanderTrait.Cunning ? 1.5 : 1)
+        if ((side === 0 ? c0 : c1) < chance) {
+          turn = 2; tSide = side; third = x0; delta = BATTLE.defectShare
+          defCmd = wgt === BATTLE.defectKin ? own : -1
+          menJ = delta * (side === 0 ? menA : menD)
+        }
+      }
+    }
+  }
+  let ratio1 = 0, turnAt = 0, inA = 0, inD = 0, a2 = 1, d2 = 1, tau1 = 0
+  const won1 = U < x / (x + xs)
+  let pWin = x / (x + xs)
+  if (turn !== 0) {
+    const tp = twoPhase(x, bA, bD, turn === 1 ? tSide : -1, jUnits, turn === 2 ? tSide : -1, delta, BATTLE.phaseBreakMin, BATTLE.phaseBreakMax)
+    ratio1 = x; tau1 = tp.tau1; inA = tp.gainA; inD = tp.gainD; a2 = tp.a2; d2 = tp.d2
+    x = tp.x2; xs = tp.xs2; bA = tp.bA2; bD = tp.bD2
+    pWin = x / (x + xs)
+    course |= turn === 1 ? BattleCourse.Joined : BattleCourse.Defected
+    if (tSide === 1) course |= BattleCourse.ThirdDef
+    if (turn === 1) bs.diag.joins++
+    else bs.diag.defects++
+  }
+  const won = U < x / (x + xs)
+  if (turn === 1 && won !== won1) bs.diag.joinFlips++
+  if (turn === 2 && won !== won1) bs.diag.defectFlips++
   // Rout (losses only, never the outcome) and the Lanchester solution.
   const hU = horseOf(s, u), hV = horseOf(s, v)
   let hr = 1 + (won ? hU - hV : hV - hU)
   hr = hr < 0.5 ? 0.5 : hr > 2 ? 2 : hr
-  const rho = BATTLE.rout * hr * ((flags & BattleFlag.Ford) !== 0 && !won && !frozen ? 1.5 : 1) * (weather === BattleWeather.Snow || (flags & BattleFlag.Wood) !== 0 ? 0.6 : 1) * (mud ? BATTLE.mudRout : 1)
+  const tL = won ? tD : tA // lane R5: the beaten commander's temperament
+  const rho = BATTLE.rout * hr * ((flags & BattleFlag.Ford) !== 0 && !won && !frozen ? 1.5 : 1) * (weather === BattleWeather.Snow || (flags & BattleFlag.Wood) !== 0 ? 0.6 : 1) * (mud ? BATTLE.mudRout : 1) * (tL === CommanderTrait.Bold ? BATTLE.boldRout : tL === CommanderTrait.Cautious ? BATTLE.cautiousRout : 1)
   const res = resolve(x, xs, bA, bD, rho, U)
   const xe = res.xEff
   let fA = res.fA, fD = res.fD
+  let lossJ = 0
+  if (turn !== 0) {
+    // lane R5: phase-2 shares of the strengths at the turn, back to each side's own men (the joiner and the turned wing apart)
+    const ownA = a2 - inA, ownD = d2 - inD
+    if (turn === 1) lossJ = menJ * (tSide === 0 ? fA : fD)
+    fA = 1 - ownA * (1 - fA); fD = 1 - ownD * (1 - fD)
+    turnAt = tau1 + res.tau > 0 ? tau1 / (tau1 + res.tau) : 0
+  }
   if (!neutral) {
     // The opening volley of a surprise, before the square-law phase; a decisive defeat annihilates part of what is left.
     const sl = BATTLE.surpriseLoss
@@ -354,7 +521,7 @@ export function battleFought(s: HistoryState, bs: BattleState, ps: PolityState, 
     if (winter) fA += BATTLE.winterLoss * kCold * (1 - fA)
   }
   const lossA = fA * menA, lossD = fD * menD
-  let hours = BATTLE.hourScale * res.tau * (mud ? BATTLE.mudHours : 1)
+  let hours = BATTLE.hourScale * (res.tau + tau1) * (mud ? BATTLE.mudHours : 1)
   if (hours < BATTLE.minHours) hours = BATTLE.minHours
   if (hours > BATTLE.maxHours) hours = BATTLE.maxHours
   // Course flags.
@@ -400,6 +567,7 @@ export function battleFought(s: HistoryState, bs: BattleState, ps: PolityState, 
     }
     bs.tollU = tu; bs.tollV = tv; bs.realmP = rp; bs.realmQ = rq
     dead = tu + tv + rp + rq
+    if (turn === 1 && esc && lossJ > 0) { const rj = levyDead(s, ps, third, -1, BATTLE.realmShare * BATTLE.kill * lossJ); bs.diag.realmDead += rj; dead += rj } // lane R5: the relief's dead, from its own realm
   } else { bs.tollU = lu; bs.tollV = lv; bs.realmP = 0; bs.realmQ = 0 }
   // Siege laid (the first assault of a siege).
   const siegeYear = kind === BattleKind.Siege && attacker ? ps.wSiegeYears[w] : 0
@@ -425,6 +593,7 @@ export function battleFought(s: HistoryState, bs: BattleState, ps: PolityState, 
   bs.bAtt.push(p); bs.bDef.push(q); bs.bCmdA.push(cA); bs.bCmdD.push(cD); bs.bMenA.push(menA); bs.bMenD.push(menD); bs.bLossA.push(lossA); bs.bLossD.push(lossD)
   bs.bDead.push(dead); bs.bWinner.push(won ? 0 : 1); bs.bHours.push(hours); bs.bWeather.push(weather); bs.bFlags.push(flags); bs.bRatio.push(xe)
   bs.bBreakA.push(bA); bs.bBreakD.push(bD); bs.bSiegeYear.push(siegeYear > 255 ? 255 : siegeYear); bs.bCourse.push(course)
+  bs.bPWin.push(pWin); bs.bRatio1.push(ratio1); bs.bThird.push(third); bs.bMenJ.push(menJ); bs.bTurnAt.push(turnAt)
   bs.diag.battles++
   bs.diag.byKind[kind]++
   bs.diag.byWeather[weather]++
@@ -432,6 +601,12 @@ export function battleFought(s: HistoryState, bs: BattleState, ps: PolityState, 
   bs.wBattles[w]++
   const renA = served(s, bs, cA, b, won, gainA, u)
   const renD = served(s, bs, cD, b, !won, gainD, v)
+  if (bs.terms.recall) {
+    // lane R5 (A9): wins this war, and a town taken near the enemy's capital
+    if (bs.cWar[cA] !== w) bs.cWarWins[cA] = 0
+    if (bs.cWar[cD] !== w) bs.cWarWins[cD] = 0
+    if (won) { bs.cWarWins[cA]++; if (capD >= 0 && within(ps, capD, v, BATTLE.recallHops)) bs.cNearCap[cA] = s.year } else bs.cWarWins[cD]++
+  }
   bs.cWar[cA] = w; bs.cWar[cD] = w
   let rulerFell = false
   const fallen = (c: number, fate: number, x: number): void => {
@@ -468,7 +643,16 @@ export function battleFought(s: HistoryState, bs: BattleState, ps: PolityState, 
     }
   }
   // Events.
-  if (menA + menD >= BATTLE.logMen || fell || (won && siege) || first) logEx(s, EventType.BattleFought, v, u, b, kind | ((won ? 0 : 1) << 3))
+  if (menA + menD >= BATTLE.logMen || fell || (won && siege) || first || turn !== 0) logEx(s, EventType.BattleFought, v, u, b, kind | ((won ? 0 : 1) << 3))
+  if (turn === 1) logEx(s, EventType.BattleJoined, v, ps.pCapital[third], b, Math.round(menJ)) // lane R5
+  else if (turn === 2) {
+    const recv = tSide === 0 ? q : p, town = tSide === 0 ? u : v
+    logEx(s, EventType.WingDefected, v, ps.pCapital[recv], b, defCmd)
+    const og = ps.og
+    if (og !== null && og.oaths) recordGrievance(s, ps, og, GrievanceKind.GeneralTurned, third, recv, OATH.wTown, town, w) // oaths: the realm holds the turning of its levies against the enemy
+    const un = ps.unrest[town] + BATTLE.defectUnrest
+    ps.unrest[town] = un > 1 ? 1 : un
+  }
   const fellEv = (c: number, fate: number): void => {
     if (fate !== CommanderFate.Serving && bs.cBattles[c] >= 2) logEx(s, EventType.CommanderFell, v, -1, c, fate === CommanderFate.Slain ? 0 : 1)
   }

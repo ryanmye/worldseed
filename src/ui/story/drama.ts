@@ -25,7 +25,7 @@ export const MERGED_SYSTEMS: readonly (readonly [string, (t: number) => boolean]
   ['oaths', (t) => t >= 190 && t <= 194],
   ['governments', (t) => t >= 200 && t <= 205],
   ['finance', (t) => t >= 210 && t <= 217],
-  ['battles', (t) => t >= 220 && t <= 229],
+  ['battles', (t) => (t >= 220 && t <= 229) || (t >= 470 && t <= 479)],
   ['beliefs', (t) => t >= 230 && t <= 238],
   ['society', (t) => t >= 240 && t <= 246],
   ['disasters', (t) => t >= 260 && t <= 269],
@@ -335,6 +335,10 @@ R(T.GeneralSeized, { cat: DramaCat.Dynasty, base: 7 })
 R(T.GeneralRose, { cat: DramaCat.War, base: 6 })
 R(T.GeneralTurned, { cat: DramaCat.War, base: 5, scale: DramaScale.Town })
 R(T.CommanderDismissed, { cat: DramaCat.War, base: 2 })
+// lane R5 (battles-fiction 470-472; bases from the plan's §4.1): a relief that came up, a wing that turned, a general recalled in victory
+R(T.BattleJoined, { cat: DramaCat.War, base: 5, scale: DramaScale.Town, polities: (c, e) => { const B = c.h.battles; return B && e.value >= 0 && e.value < B.count ? [B.attacker[e.value], B.defender[e.value]] : [] } })
+R(T.WingDefected, { cat: DramaCat.War, base: 5, scale: DramaScale.Town, polities: (c, e) => { const B = c.h.battles; return B && e.value >= 0 && e.value < B.count ? [B.attacker[e.value], B.defender[e.value]] : [] } })
+R(T.GeneralRecalled, { cat: DramaCat.War, base: 6, polities: (c, e) => warSides(c, e.extra ?? -1) })
 R(T.Revolt, { cat: DramaCat.Politics, base: 3, scale: DramaScale.Town })
 R(T.Seceded, { cat: DramaCat.Politics, base: 6, polities: (c, e) => [e.value, e.other >= 0 ? c.polityBefore(e.other, e.year) : -1], mag: (c, e) => c.polityPeak(e.value, e.year, e.year + PEAK_HORIZON) }) // (surfacing: a breakaway is its parent's story too)
 R(T.SuccessionCrisis, { cat: DramaCat.Dynasty, base: 3, polities: (_c, e) => [e.value], mag: (c, e) => c.polityPop(e.value, e.year) })

@@ -11,7 +11,7 @@
 // be slain or taken, a beaten general may be relieved. While neutral, rulers are never killed here (their deaths in battle
 // are the rulers system's own draw, linked at assembly), so nothing outside History.battles/commanders changes.
 
-import { CommanderFate } from '../../../contract.ts'
+import { CommanderFate, CommanderTrait } from '../../../contract.ts'
 import type { HistoryState } from '../state.ts'
 import type { PolityState } from '../polity/state.ts'
 import { tierOf } from '../polity/state.ts'
@@ -30,6 +30,7 @@ function newRow(bs: BattleState, s: HistoryState, ps: PolityState, p: number, re
   bs.cFame.push(0); bs.cFameYear.push(s.year); bs.cPeak.push(0); bs.cPeakYear.push(s.year)
   bs.cFate.push(CommanderFate.Serving); bs.cFateYear.push(-1); bs.cFateBattle.push(-1); bs.cFateWar.push(-1); bs.cReignAfter.push(-1)
   bs.cRetire.push(retire); bs.cBase.push(-1); bs.cHome.push(-1); bs.cLastBattle.push(-1); bs.cRenowned.push(0); bs.cWar.push(-1)
+  bs.cTrait.push(CommanderTrait.Steady); bs.cWarWins.push(0); bs.cNearCap.push(-1)
   bs.diag.commanders++
   return c
 }
@@ -70,6 +71,7 @@ export function commanderOf(s: HistoryState, bs: BattleState, ps: PolityState, w
       else {
         c = newRow(bs, s, ps, p, reign, R.rDyn[reign], R.rBorn[reign], R.rFemale[reign], clampSkill(0.85 + 0.3 * (R.rAbility[reign] - 1) + 0.3 * (R.rWar[reign] - 0.5)), 999)
         bs.reignCmd.set(reign, c)
+        if (bs.terms.traits) { const wl = R.rWar[reign]; setTrait(bs, c, wl >= BATTLE.traitBold ? CommanderTrait.Bold : wl <= BATTLE.traitCautious ? CommanderTrait.Cautious : CommanderTrait.Steady) } // lane R5: a ruler's temperament from his warlike trait, no draw
       }
     }
   }
@@ -85,9 +87,28 @@ export function commanderOf(s: HistoryState, bs: BattleState, ps: PolityState, w
     const kin = rng.next() < BATTLE.kin
     const retire = BATTLE.retireMin + Math.floor(rng.next() * BATTLE.retireSpan)
     c = newRow(bs, s, ps, p, -1, kin && R !== null && reign >= 0 ? R.rDyn[reign] : -1, s.year - age, female, skill, retire)
+    if (bs.terms.traits) setTrait(bs, c, pickTrait(bs.crng!.next())) // lane R5: one course draw at appointment
   }
   bs.wCmd[2 * w + side] = c
   return c
+}
+
+/** Lane R5: the trait of a course draw u by BATTLE.traitW. */
+function pickTrait(u: number): number {
+  const W = BATTLE.traitW
+  let t = 0, acc = W[0]
+  while (t < W.length - 1 && u >= acc) { t++; acc += W[t] }
+  return t
+}
+
+function setTrait(bs: BattleState, c: number, t: number): void {
+  bs.cTrait[c] = t
+  bs.diag.traits[t]++
+}
+
+/** Lane R5: commander c's trait (Steady when traits are off or c < 0). */
+export function traitOf(bs: BattleState, c: number): number {
+  return c >= 0 && c < bs.cTrait.length ? bs.cTrait[c] : CommanderTrait.Steady
 }
 
 /** Fame won by the victor of a battle (before decay): battles.md 3.9. */

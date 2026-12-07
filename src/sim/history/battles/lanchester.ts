@@ -76,3 +76,72 @@ export function resolve(x: number, xs: number, bA: number, bD: number, rho: numb
   }
   return out
 }
+
+// --- Lane R5: the two-phase day (battles-fiction A5 relief, A7 defection; + - * / sqrt only) ---
+//
+// Units A0 = D0 = 1, ratio x (pre-luck), breaks bA, bD; the would-be loser is the side with x / (x + x*) < 1/2 (the defenders
+// when x >= x*). Phase 1 runs until it falls to s = (1 + b_L) / 2; from the invariant x (1 - a^2) = 1 - d^2 the other side
+// stands at sqrt(1 - (1 - s^2) / x) (defenders falling) or sqrt(1 - x (1 - s^2)) (attackers falling). Then the turn:
+//   join    J (units of the side it joins) comes up on the would-be loser's side (its break measured on 1 + J);
+//   defect  a share delta of side `ds`'s current strength goes over, each unit keeping its fighting worth: sqrt(x) of the
+//           defenders' units for an attackers' unit (the square law's per-unit ratio at A0 = D0), 1 / sqrt(x) the other way.
+// Phase 2 is one Lanchester fight from the new strengths: x2 = x a'^2 / d'^2, breaks rescaled to the strengths now
+// (b2 = b T / now, T the side's original strength with the joiner), clamped to [phaseBreakMin, phaseBreakMax]; x*2 from them.
+// The caller decides with the same U: `U < x2 / (x2 + x*2)` (monotone in U, so the single war draw still orders the outcomes).
+
+/** The result of twoPhase (one reused object: copy what you keep). */
+export interface TwoPhase {
+  /** Strengths at the turn (units of each side's own start), the turn's time, the phase-2 problem. */
+  a1: number
+  d1: number
+  tau1: number
+  a2: number
+  d2: number
+  x2: number
+  xs2: number
+  bA2: number
+  bD2: number
+  /** The units that came over to each side (the joiner, the turned wing): not the side's own men. */
+  gainA: number
+  gainD: number
+}
+
+const tp: TwoPhase = { a1: 1, d1: 1, tau1: 0, a2: 1, d2: 1, x2: 1, xs2: 1, bA2: 0.8, bD2: 0.8, gainA: 0, gainD: 0 }
+
+/**
+ * Phase 1 and the turn: `joinSide` (0 attackers, 1 defenders, -1 none) gets J units; `defSide` (0, 1, -1) loses `delta` of its
+ * strength at the turn to the other side. Phase-2 breaks clamped to [bMin, bMax].
+ */
+export function twoPhase(x: number, bA: number, bD: number, joinSide: number, J: number, defSide: number, delta: number, bMin: number, bMax: number): TwoPhase {
+  const xs = (1 - bD * bD) / (1 - bA * bA)
+  const defLoses = x >= xs
+  let a: number, d: number
+  if (defLoses) {
+    const s = (1 + bD) / 2
+    let k = 1 - (1 - s * s) / x
+    if (k < bA * bA) k = bA * bA
+    a = Math.sqrt(k); d = s
+    tp.tau1 = breakTime(Math.sqrt(x), s)
+  } else {
+    const s = (1 + bA) / 2
+    let k = 1 - x * (1 - s * s)
+    if (k < bD * bD) k = bD * bD
+    a = s; d = Math.sqrt(k)
+    tp.tau1 = breakTime(1 / Math.sqrt(x), s)
+  }
+  tp.a1 = a; tp.d1 = d
+  let TA = 1, TD = 1, gA = 0, gD = 0
+  if (joinSide === 0) { a += J; TA += J; gA = J } else if (joinSide === 1) { d += J; TD += J; gD = J }
+  const rx = Math.sqrt(x)
+  if (defSide === 0) { const m = delta * a; a -= m; d += m * rx; gD += m * rx } else if (defSide === 1) { const m = delta * d; d -= m; a += m / rx; gA += m / rx }
+  if (a < 1e-6) a = 1e-6
+  if (d < 1e-6) d = 1e-6
+  tp.a2 = a; tp.d2 = d; tp.gainA = gA; tp.gainD = gD
+  tp.x2 = (x * a * a) / (d * d)
+  let b2a = (bA * TA) / a, b2d = (bD * TD) / d
+  b2a = b2a < bMin ? bMin : b2a > bMax ? bMax : b2a
+  b2d = b2d < bMin ? bMin : b2d > bMax ? bMax : b2d
+  tp.bA2 = b2a; tp.bD2 = b2d
+  tp.xs2 = (1 - b2d * b2d) / (1 - b2a * b2a)
+  return tp
+}

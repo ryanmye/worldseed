@@ -19,6 +19,7 @@ import { distTo } from '../polity/control.ts'
 import { CIVIL, OATH, POLITY } from '../polity/params.ts'
 import { recordGrievance } from '../polity/grievances.ts'
 import { BATTLE } from './params.ts'
+import { recallYear } from './recall.ts'
 import type { BattleState } from './state.ts'
 import { battleCoup, famousGeneral, fameNow } from './commanders.ts'
 
@@ -67,6 +68,7 @@ export function battleRose(s: HistoryState, bs: BattleState, c: number, base: nu
 
 /** Yearly (after the rulers): every POLITY.step, famous generals passed over may turn to the enemy with the town they hold. */
 export function battlesYear(s: HistoryState, ps: PolityState, bs: BattleState): void {
+  if (bs.terms.recall) recallYear(s, ps, bs) // lane R5: generals recalled in victory (yearly)
   if (!bs.pretenders || s.year % POLITY.step !== 0) return
   const chance = BATTLE.turn * POLITY.step
   const C = bs.cPolity.length

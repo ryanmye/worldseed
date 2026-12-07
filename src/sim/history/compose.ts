@@ -241,13 +241,16 @@ export interface C6Factors {
   converge?: number
   /** 4. battles decisivePeace (additive). */
   decisive?: number
+  /** 5. battles (lane R5, battles-fiction A9): recallPeace the year after the war's general was recalled (additive). */
+  recall?: number
 }
 /** The yearly chance of a tired peace. 8cabf09: WAR.peaceChance. WarBankrupt ends wars directly; it is not a factor. */
 export function c6Peace(chance: number, f?: C6Factors): number {
   if (f === undefined) return chance
   let v = prod(f.tempo !== undefined ? f.tempo : chance, f.debt, f.court, f.converge).v
   if (f.decisive !== undefined) v += f.decisive
-  return f.tempo !== undefined || f.debt !== undefined || f.court !== undefined || f.converge !== undefined || f.decisive !== undefined ? (v > C6_MAX ? C6_MAX : v) : v
+  if (f.recall !== undefined) v += f.recall
+  return f.tempo !== undefined || f.debt !== undefined || f.court !== undefined || f.converge !== undefined || f.decisive !== undefined || f.recall !== undefined ? (v > C6_MAX ? C6_MAX : v) : v
 }
 
 // ---------- C7. Alliance chance (bonds.ts allianceStep). Owner: grudges (balance). ----------
