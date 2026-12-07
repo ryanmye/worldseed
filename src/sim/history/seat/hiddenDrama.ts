@@ -13,7 +13,7 @@
 //                         (a death, the plague): Tidar III of the same house seized it over the heir in 842.
 //   Revolt info 3         "Provinces rise": a province seceded as a realm of its own, or towns broke away in numbers, or a
 //                         town broke away while the Revolt card is cooling down (40 years): urgent, every SEAT.riseCool years.
-import { AccessionHow, BondKind, EventType, OrderKind, ReignEnd, SeatOptionKey } from '../../../contract.ts'
+import { AccessionHow, BondKind, EventType, OrderKind, PolityOrigin, ReignEnd, SeatOptionKey } from '../../../contract.ts'
 import type { HistoryState } from '../state.ts'
 import type { PolityState } from '../polity/state.ts'
 import { FAR, projAt } from '../polity/state.ts'
@@ -96,7 +96,7 @@ export function risingCard(s: HistoryState, st: SeatState, ps: PolityState, p: n
       if (crushed || ps.polity[x.settlement] === p) continue
       gone++
       if (big < 0 || s.pop[x.settlement] > s.pop[big]) big = x.settlement
-    } else if (x.type === EventType.PolityFounded && x.value >= 0 && x.value < ps.pParent.length && ps.pParent[x.value] === p && ps.pEnded[x.value] < 0) {
+    } else if (x.type === EventType.PolityFounded && x.value >= 0 && x.value < ps.pParent.length && ps.pParent[x.value] === p && ps.pEnded[x.value] < 0 && (ps.pOrigin[x.value] === PolityOrigin.Revolt || ps.pOrigin[x.value] === PolityOrigin.Colonial)) { // (not a civil war's pretender, nor an heir's share)
       if (seceded < 0 || ps.pPop[x.value] > ps.pPop[seceded]) seceded = x.value
     }
   }

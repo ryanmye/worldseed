@@ -11,6 +11,7 @@ import { buildStaticDrama } from '../ui/story/drama.ts'
 import { buildStoryPlan } from '../ui/story/plan.ts'
 import { arcEntries, findArcs } from '../ui/story/arcs.ts'
 import type { BotRun } from './headless.ts'
+import { lossCoverage, type LossCoverage } from './losses.ts' // lane R1
 
 export const YEARS_PER_SECOND = 20 / 3
 export const CARD_SECONDS = 8
@@ -71,6 +72,8 @@ export interface RunMetrics {
    */
   commissions: { cards: number; given: number; paid: number; built: number; building: number; stopped: string[] }
   monumentWhy: string
+  /** lane R1: the seat's big losses (vassalage, usurpation, breakaway, absorption) and how many a card told of before or when they happened (losses.ts). */
+  bigLosses: number; bigLossesSeen: number; bigLossKinds: LossCoverage['byKind']; bigLossList: string[]
 }
 
 function seatPolities(h: History): Set<number> {
@@ -210,6 +213,7 @@ export async function measure(run: BotRun, preset: string): Promise<RunMetrics> 
     : `commissioned ${com.given}x: ${[com.built ? `${com.built} built but not counted` : '', com.building ? `${com.building} still building at the end` : '', ...com.stopped.map((x) => `stopped: ${x}`)].filter(Boolean).join('; ')}`
   const r3 = (x: number) => Math.round(x * 1000) / 1000
   const n = Math.max(1, ds.length)
+  const lc = lossCoverage(h, ds) // lane R1
   return {
     seed: run.seed, persona: run.persona, preset, from, years: span, cards: ds.length, decisionsPerReign: r3(ds.length / Math.max(1, reigns.length)),
     ttfcSimS: r3(run.firstCardMs / 1000), ttfcPlayS: r3(firstPlay), ttfcS: r3(run.firstCardMs / 1000 + firstPlay),
@@ -225,5 +229,6 @@ export async function measure(run: BotRun, preset: string): Promise<RunMetrics> 
     nonLegacyPer50: r3(ds.filter((d) => D.kind[d] >= NON_LEGACY_KIND).length / Math.max(1e-9, span / 50)),
     keysChosen: [...new Set(shown.map((c) => c.model.options.find((o) => o.option === c.decision.option)?.key ?? -1))].sort((a, b) => a - b),
     commissions: com, monumentWhy,
+    bigLosses: lc.losses, bigLossesSeen: lc.seen, bigLossKinds: lc.byKind, bigLossList: lc.list.map((x) => `${x.year} ${x.kind}${x.seen ? '' : ' UNSEEN'}`),
   }
 }
