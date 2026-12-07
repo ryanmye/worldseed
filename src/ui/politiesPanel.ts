@@ -1350,7 +1350,8 @@ export function createPolitiesView(deps: PolitiesViewDeps): PolitiesView {
         updateRegions()
       } else if (shownCount !== statStates * 1000 + statWars || namesChanged) updateRows()
       updateDetail()
-      if (revealCard && !collapsed && !detail.classList.contains('hidden')) {
+      if (revealCard && !collapsed && !detail.classList.contains('hidden') && rows.length > 0) {
+        // (once the list is drawn above it: before that the card is at the top and would scroll out of sight after)
         // lane R3 (play-test 3: "Factions shows the realm's card" while following, but the card was under a long list, out of
         // sight): the card's title at the top of the panel's scroll
         revealCard = false

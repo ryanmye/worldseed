@@ -1,6 +1,6 @@
 # worldseed player primer
 
-Version: 11 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
+Version: 12 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
 this file, and nothing else, to learn how to play. Each item was checked against the code named beside it. A lane that
 changes the UI controls, the cards, the orders or the seat options updates this file and bumps the version (see
 _LANE_BRIEF.md "Bots and primer"). `src/bots/coverage.test.ts` fails when a keyboard shortcut or a decision kind is missing here.
@@ -49,6 +49,13 @@ Changelog:
   more; the breakaway hazard's Why? names the towns and the levers; decision 2 of 2 does not repeat the news; named heirs'
   deaths are news; epithets vary and "Child-king" needs a crowned minor; the dashboard is a column's width; the inspector says "By the throne's order" for your orders. Orders are dated the year
   after their card (by design, below). Also: Space twice if playback stalls; SwiftShader timings; seat names.
+- v12 (2026-12-07, lane/r3, fixes from AI play-test #3, watch/UI): `Esc` closes the topmost thing only (a popup, the Why
+  panel, a replay, a selection) and leaves a followed realm last; `Space` always plays or pauses unless you are typing
+  (a focused button or chronicle row no longer takes it; rows open with `Enter`); the realm chip's × and the chronicle's
+  **Only <realm>** toggle keep working while the history extends; Factions scrolls to the followed realm's card; "or follow
+  one realm" picks the realm with the most people over its life and starts at its founding; a quiet stretch shows a ⏩
+  notice; captions go 5 years after their own; the globe's town labels, the ring and landmark names use the name as said
+  that year; hazard arrows only when the numbers differ.
 
 ## 1. Starting a world
 
@@ -113,7 +120,9 @@ Changelog:
   time left at this speed, scaled by how fast the story has really gone on this device, so it counts down as it plays).
   Any camera move of yours (drag, zoom, a panel's fly-to) pauses following: the **Following paused · Resume** chip
   appears, and **Resume** follows again and plays on if the timeline was paused. With
-  Follow on, story notices show too; without it, "Story notices" in the layers toggles them.
+  Follow on, story notices show too; without it, "Story notices" in the layers toggles them. A quiet stretch of 25 years
+  or more says so with a ⏩ notice ("Quiet years: nothing great until 1971; they go by fast"; click it to skip ahead); it
+  goes when the stretch ends. A caption goes once the year shown runs 5 years past its own (not while you read it).
 - **Captions** also have **Share** (a link with `year=` and `follow=1`) and, on battle beats, **Watch the battle** (the 2D
   replay). On a phone, swipe a caption sideways: left is Next, right closes it.
 - **Inline battle replays:** while following, the top three battles replay inline; the timeline pauses and resumes after.
@@ -129,17 +138,19 @@ Changelog:
   camera flight. **Resume** (or Space and a moment's wait) goes on from there.
 - The beats are the ticks on the timeline. The director does not frame for daylight, so set Sun to Follow (§2).
 - **Follow this realm** (lane N4d, ui/story/realmFollow.ts): the faction detail in Factions has a **Follow this realm**
-  button (living realms); the start page has **or follow one realm** under Watch history unfold (the run's greatest
-  long-lived realm, from its founding); the address `follow=realm:<id>` (or `follow=realm:auto`) opens with it. Follow
+  button (living realms); the start page has **or follow one realm** under Watch history unfold (the realm with the most
+  people over its life, people summed over its years: a long-lived great power; the view goes to its founding year); the address `follow=realm:<id>` (or `follow=realm:auto`) opens with it. Follow
   then tells that realm's own story, smaller events included: its rulers' accessions and deaths, heirs, marriages,
   revolts, towns founded, grown and lost, buildings and landmarks, ideas and faith, battles of any size, debts, plagues,
   floods and quakes in its towns, merchant houses and charters. The world's greatest events elsewhere come now and then as
   a **Meanwhile** caption, without a flight. The camera stays on the realm (its capital, or the event's town, in daylight);
   quiet stretches fast-forward more gently (2.5×). The timeline shows a **realm chip** with the realm's name: its **×**,
-  or `Esc`, follows the whole world again. When the realm ends, the story passes to its successor (the conqueror, the
+  or `Esc` once nothing else is open (Esc first closes a popup, the Why panel, a replay or a selected town; the realm's
+  own card in Factions stays), follows the whole world again. When the realm ends, the story passes to its successor (the conqueror, the
   state that kept the capital, or its largest heir) and the chip says so ("The story passes to X"); with none, Follow goes
   back to the world. While following a realm the chronicle lists only its entries (**Only <realm>** above the list; untick
-  it for the whole world), Factions shows the realm's card, and the drama strip shows the realm's own peaks. Share links
+  it for the whole world: your choice stands until another realm is followed), Factions shows the realm's card (the panel
+  scrolls to it, below the list; any other row can still be clicked), and the drama strip shows the realm's own peaks. Share links
   keep `follow=realm:<id>`. **Seated**, Follow follows your own realm (and the realm the seat holds next) unless you chose
   another or pressed ×. Without it, selecting a faction only gives its stories a focus bonus in the world's story.
 
@@ -151,7 +162,8 @@ panels are hidden. On a phone the sheet's tabs put the context panel first and h
 
 Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all keys):
 - `C` **Chronicle**: notable events up to the year shown, newest first. While the pointer is over the list (or a row has
-  the focus) the rows hold still, so a click lands on the line you aimed at; the new lines come in when the pointer leaves. Your choices on the throne appear here in hedged
+  the focus) the rows hold still, so a click lands on the line you aimed at; the new lines come in when the pointer leaves.
+  A focused row opens with `Enter` (`Space` stays play / pause). Your choices on the throne appear here in hedged
   words ("is said to…").
 - `R` **Factions**: the realms alive in the year shown, largest first. A realm's detail shows its ruler, wars, grudges and
   oaths (the grudges, balance and arms lines live here), and **Take this throne**.
@@ -168,7 +180,8 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
 
 ## 5. Time and speed
 
-- `Space` plays or pauses; at the end of the history it simulates further. `←`/`→` step one snapshot, `Shift+←`/`→` ten,
+- `Space` plays or pauses, whatever has the focus (a button, a checkbox, a chronicle row), unless you are typing in a field;
+  at the end of the history it simulates further. `Enter` presses the focused button. `←`/`→` step one snapshot, `Shift+←`/`→` ten,
   and `Home`/`End` go to the first or last year.
 - `1`–`4` set the speed to ¼×, 1×, 4× or 16× (timeline.ts SPEEDS); the speed buttons on the bar do the same. 1× is 6.7
   years a second. In throne mode the timeline plays up to each pause, so 16× shortens the waits between cards.
@@ -334,7 +347,10 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
 - **What you can know:** cards describe what your realm's people know (the fog). A bot or play-tester must judge only from
   the screen: the card, the meter, the chronicle and the map.
 - **Names:** cards, the dashboard and Factions use the same name for a realm (its written name, "North Vashtar"); towns
-  are named as they are said in the year (`lang=1`), so a town's name on a card can differ from an old chronicle line. A
+  are named as they are said in the year (`lang=1`), so a town's name on a card can differ from an old chronicle line.
+  Within one line, card, caption or ring a place has one name: the one said in the event's year; landmark names carry
+  their town in that form ("the Great Temple of Dengifir at Dengi"), and the globe's town labels show the name said in the
+  year shown (lane R3). A
   curated seat names its realm as the dashboard does; if Factions has no such realm at that year, the realm is gone.
 - **Your orders in the inspector** read "By the throne's order: Kidezi, ordered to raise walls" (a Nudge reads "Nudge: …,
   urged to …").
