@@ -71,11 +71,14 @@ describe('seat watcher (seat-mode §3.5)', () => {
       const y = D.year[d], k = h.seat!.peopleAt[y - Y0], kind = D.kind[d]
       expect(y).toBeGreaterThan(Y0)
       perYear.set(y, (perYear.get(y) ?? 0) + 1)
-      if (y !== last) { if (URGENT.indexOf(kind) < 0) expect(y - last).toBeGreaterThanOrEqual(SEAT.minGap) }
+      // (a war of our own declaring, WarChest info 1, comes whatever the gap: lane N3d; lane R2: a card's Strike declares the next year)
+      // (lane N3c: the patronage card neither waits for the gap's end in every case nor holds back the next matter; the masons' ask comes whatever the gap)
+      const free = kind === DecisionKind.Patronage || (kind === DecisionKind.WarChest && D.info![d] === 1)
+      if (y !== last && !free) { if (URGENT.indexOf(kind) < 0) expect(y - last).toBeGreaterThanOrEqual(SEAT.minGap) }
       const lk = lastKind.get(kind)
-      if (lk !== undefined && SEAT.cool[kind] > 0) expect(y - lk).toBeGreaterThanOrEqual(SEAT.cool[kind])
+      if (lk !== undefined && SEAT.cool[kind] > 0 && !free) expect(y - lk).toBeGreaterThanOrEqual(SEAT.cool[kind])
       lastKind.set(kind, y)
-      last = y
+      if (kind !== DecisionKind.Patronage) last = y
       if (kind === DecisionKind.WarOnUs || kind === DecisionKind.Opening) {
         const q = D.subject[d]
         const cap = h.polities[q].capitals.filter((_, i) => h.polities[q].capitalYears[i] <= y).pop()!

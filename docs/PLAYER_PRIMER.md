@@ -54,7 +54,7 @@ Changelog:
   only an urge. "A neighbour is weak" is checked every year past its cooldown (20 years, 10 with Unify first), and a new
   Opening, **A claim to press: <realm>**, comes when no neighbour is weak but one far smaller holds its border: Strike / Seek an
   ally / Stay out, its text saying how hard the war would be. The succession card comes less often (a contested succession,
-  or an old ruler's in some doubt; at most every 35 years). Great works take longer, the masons ask three times (a year of
+  or an old ruler's in some doubt; at most every 35 years). Great works take longer, the masons ask three times (three quarters of a year of
   revenue or about a third of the treasury, whichever is more; the card says which ask it is) and a war takes them 3 times in
   10 a year; the odds a work is finished never show above 95%. A regency, a disaster and an ally's call are told in other
   words the second time in a reign; the ally's call names the enemy.
@@ -324,7 +324,7 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
     chance that the war takes the masons and the coin, and a crown default, a rising of the town, a civil war, a sack or losing the
     town ends it unfinished. **The masons ask for more** three times, evenly on the way through the work: the same
     card comes again whatever the gap ("The masons at work on the market hall at … say it has cost more than was reckoned"; it
-    says whether it is their first, a later or their last ask): **Pay the masons** (a year of the crown's revenue, or about a
+    says whether it is their first, a later or their last ask): **Pay the masons** (three quarters of a year's revenue, or about a
     third of what the treasury holds if that is more) / Retrench. Unpaid within 2 years (Retrench, or left to the
     court), the work is left unfinished. The option shows **"Odds the work is
     finished: N%"** (from the HUD's yearly hazards and a war under way; never above 95%; the realm's 50-year odds do not move). The dashboard's feed shows it rising

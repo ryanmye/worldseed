@@ -208,7 +208,7 @@ function masonsWords(h: History, d: number, work: string, at: string): string {
   const ask = Number.isFinite(T) ? Math.max(SEAT.overrunCost, SEAT.overrunShare * T) : SEAT.overrunCost
   const n = masonsAskNo(h, d)
   const which = n >= SEAT.overrunAsks ? 'This is their last ask, they swear' : n === 1 ? 'It is their first ask; they warn there may be more' : 'It is not their first ask, and may not be their last'
-  const coin = ask > SEAT.overrunCost + 1e-9 ? `${ask.toFixed(1)} years of the crown’s revenue, about a third of what the treasury holds,` : `${ask.toFixed(1)} year${ask === 1 ? '' : 's'} of the crown’s revenue`
+  const coin = ask > SEAT.overrunCost + 1e-9 ? `${ask.toFixed(1)} years of the crown’s revenue, about a third of what the treasury holds,` : `${Math.round(ask * 100)}% of a year of the crown’s revenue`
   return `The masons at work on ${work} at ${at} say it has cost more than was reckoned: they ask for ${coin} more, or they go home and leave it unfinished. ${which}.`
 }
 
@@ -429,6 +429,10 @@ export const CHOICE_PHRASES: Record<number, Record<number, readonly [string, str
     [K.CrushPretender]: ['{year}: {us} is recorded moving against the pretender.', '{us} went after the pretender with fire.'],
     [K.Endure]: ['{year}: the court of {us} seems to have waited the crisis out.', '{us} held its breath and waited.'],
     [K.Reclaim]: ['{year}: the ruler of {us} is said to have taken the power back from those who had ruled in the ruler’s name.', 'The ruler of {us} walked into the council chamber and sat down at its head again.'],
+    // (lane R2: the options of lane N3d's coup and fallen-in-battle cards had no phrase)
+    [K.Purge]: ['{year}: the new court of {us} is said to have broken the old house’s friends.', 'The new masters of {us} cleared the court of the old house’s men.'],
+    [K.SuePeace]: ['{year}: with its ruler dead in the field, {us} seems to have sought terms.', 'Its king fallen, {us} sent envoys instead of soldiers.'],
+    [K.FightOn]: ['{year}: though its ruler had fallen, {us} is said to have fought on.', '{us} buried its king and marched again.'],
   },
   [DecisionKind.AllianceMade]: {
     [K.Honour]: ['{year}: {us} kept faith with its new ally {them}, as far as the annals tell.', '{us} gave its word to {them} and kept it.'],

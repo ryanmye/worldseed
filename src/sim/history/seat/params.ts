@@ -194,9 +194,10 @@ export const SEAT = {
   // treasury holds if more (a rich crown is asked for more: lane R2) (the Patronage card again: Pay the masons / Retrench); unpaid
   // within overrunWait years, the work is given up
   // (lane R2, AI play-test #3: seed 61343's market hall was begun at card 1 and met Monument by 720, card 6, two asks paid out of
-  // a full treasury with no doubt: asks 3, was 2; overrunCost 1, was 0.75; overrunShare new; builds longer; war stops 0.3, was 0.2)
+  // a full treasury with no doubt: asks 3, was 2; overrunShare new (bots a4: with overrunCost 1 too, Realistic's greedy Monument
+  // lost five works to unpaid masons in 300 years); builds longer; war stops 0.3, was 0.2)
   overrunAsks: 3,
-  overrunCost: 1,
+  overrunCost: 0.75,
   overrunShare: 0.3,
   overrunWait: 2,
   // each year the realm is at war while it is building, the work is given up with chance commissionWarStop (orders' stream)
