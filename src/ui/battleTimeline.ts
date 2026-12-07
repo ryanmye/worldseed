@@ -61,6 +61,22 @@ export interface Timeline {
   turn: { kind: 'joined' | 'defected'; side: 0 | 1; t: number; third: number; a1: number; d1: number } | null
 }
 
+/**
+ * Lane R5: the blocks of the larger and the smaller side, in proportion to the men (the Mohu play-test: 5,000 against 650 drew
+ * 6 blocks against 3): the larger side clamp(round(sqrt(men / per)), 3, 12), raised toward the ratio (up to 12) when it reads
+ * under 0.9 of it; the smaller side round(larger / ratio), at least one.
+ */
+export function blockCounts(menA: number, menD: number, per: number): [number, number] {
+  const big = Math.max(menA, menD, 1), small = Math.max(1, Math.min(menA, menD))
+  const ratio = big / small
+  let cntBig = Math.round(Math.sqrt(big / per))
+  cntBig = cntBig < 3 ? 3 : cntBig > 12 ? 12 : cntBig
+  let cntSmall = Math.max(1, Math.round(cntBig / ratio))
+  if (cntBig / cntSmall < 0.9 * ratio && cntBig < 12) cntBig = Math.min(12, Math.max(cntBig, Math.round(ratio * cntSmall)))
+  if (cntSmall > cntBig) cntSmall = cntBig
+  return [cntBig, cntSmall]
+}
+
 /** A hash in [-1, 1] of (a, b) (no RNG stream: replays draw nothing). */
 export function jitter(a: number, b: number): number {
   let h = (a * 374761393 + b * 668265263) | 0
@@ -109,13 +125,8 @@ export function buildTimeline(h: History, w: World, b: number): Timeline {
   const naval = kind === BattleKind.Naval
   const per = naval ? 10 : 150
   const total = menA + menD
-  const big = Math.max(menA, menD, 1), small = Math.max(1, Math.min(menA, menD))
-  const ratio = big / small
-  let cntBig = Math.round(Math.sqrt(big / per))
-  cntBig = cntBig < 3 ? 3 : cntBig > 12 ? 12 : cntBig
-  let cntSmall = Math.max(1, Math.round(cntBig / ratio))
-  if (cntBig / cntSmall < 0.75 * ratio && cntBig < 12) cntBig = Math.min(12, Math.max(cntBig, Math.round(ratio * cntSmall)))
-  if (cntSmall > cntBig) cntSmall = cntBig
+  const big = Math.max(menA, menD, 1)
+  const [cntBig, cntSmall] = blockCounts(menA, menD, per)
   const widthBig = 0.35 + 0.5 * (total > 0 ? big / total : 0.5) // the larger line's half-length, cells
   const unit = widthBig / cntBig // (one block's half-slot: the same size on both sides)
   const course = B.course?.[b] ?? 0
