@@ -1,5 +1,6 @@
 // seat-mode step 6: the watcher (seat/watch.ts). A run paused at each decision and continued with the orders chosen equals the
 // run with those orders from the start; the watcher draws nothing; fog; cadence.
+import { hiddenCool, hiddenUrgent } from './hiddenDrama.ts' // lane R1
 import watchSource from './watch.ts?raw'
 import { describe, expect, it } from 'vitest'
 import { DecisionKind, SeatKind, decisionOrders } from '../../../contract.ts'
@@ -71,9 +72,11 @@ describe('seat watcher (seat-mode §3.5)', () => {
       const y = D.year[d], k = h.seat!.peopleAt[y - Y0], kind = D.kind[d]
       expect(y).toBeGreaterThan(Y0)
       perYear.set(y, (perYear.get(y) ?? 0) + 1)
-      if (y !== last) { if (URGENT.indexOf(kind) < 0) expect(y - last).toBeGreaterThanOrEqual(SEAT.minGap) }
+      const info = D.info?.[d] ?? -1
+      if (y !== last) { if (URGENT.indexOf(kind) < 0 && !hiddenUrgent(kind, info)) expect(y - last).toBeGreaterThanOrEqual(SEAT.minGap) }
       const lk = lastKind.get(kind)
-      if (lk !== undefined && SEAT.cool[kind] > 0) expect(y - lk).toBeGreaterThanOrEqual(SEAT.cool[kind])
+      const hc = hiddenCool(kind, info), cool = hc >= 0 ? hc : SEAT.cool[kind] // (lane R1: the urgent variants' own spacing)
+      if (lk !== undefined && cool > 0) expect(y - lk).toBeGreaterThanOrEqual(cool)
       lastKind.set(kind, y)
       last = y
       if (kind === DecisionKind.WarOnUs || kind === DecisionKind.Opening) {

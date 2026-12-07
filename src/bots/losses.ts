@@ -42,7 +42,7 @@ export function lossCoverage(h: History, shown: readonly number[]): LossCoverage
   for (let e = 0; e < E.length; e++) {
     const x = E[e]
     if (x.year <= from || x.year > Y) continue
-    const p = polAt(x.year)
+    const p = polAt(x.year) >= 0 ? polAt(x.year) : x.type === EventType.PolityEnded ? polAt(x.year - 1) : -1 // (the year the realm ends the seat holds none)
     if (p < 0) continue
     const cap = capitalAt(h, p, x.year)
     if (x.type === EventType.BecameVassal && (x.extra ?? 0) === 0 && x.settlement === cap) {
