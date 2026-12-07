@@ -237,7 +237,9 @@ export function createChronicle(container: HTMLElement, callbacks: ChronicleCall
   list.addEventListener('focusout', (e) => { if (list.contains(e.relatedTarget as Node | null)) return; focused = false; root.classList.toggle('chr-held', hover); release() })
   list.addEventListener('keydown', (e) => {
     if (e.key === '?' && callbacks.onWhy) { const li = (e.target as HTMLElement).closest('li'); const row = rows.find((r) => r.li === li); const w = row ? whyOf(row) : null; if (w) { e.preventDefault(); e.stopPropagation(); callbacks.onWhy(w.event, w.members) } return } // causes:
-    if (e.key !== 'Enter' && e.key !== ' ') return
+    // (lane R3, play-test 3: after a replay opened from a row, Space selected the row instead of playing: Space is always
+    // play / pause (shortcuts.ts); Enter opens the row)
+    if (e.key !== 'Enter') return
     e.preventDefault()
     activate(e)
   })

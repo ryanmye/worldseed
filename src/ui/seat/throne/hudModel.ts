@@ -132,8 +132,10 @@ function trendOf(now: number, before: number, goodUp: boolean, eps: number): -1 
   if (!Number.isFinite(now) || !Number.isFinite(before) || Math.abs(now - before) <= eps) return 0
   return (now > before) === goodUp ? 1 : -1
 }
-const arrow = (now: number, before: number, eps: number, fmt: (x: number) => string) =>
-  !Number.isFinite(before) || Math.abs(now - before) <= eps ? '' : `${now > before ? '▲' : '▼'} from ${fmt(before)}`
+/** "▲ from 31%"; '' when unchanged, or when the two read the same once written (lane R3, play-test 3: "1.1% a year ▼ from
+ * 1.1%"). */
+export const arrow = (now: number, before: number, eps: number, fmt: (x: number) => string) =>
+  !Number.isFinite(before) || Math.abs(now - before) <= eps || fmt(now) === fmt(before) ? '' : `${now > before ? '▲' : '▼'} from ${fmt(before)}`
 
 /** The seat's decision rows for its polity, in order. */
 function rowsOf(h: History): number[] {

@@ -127,6 +127,9 @@ const HEART_HEARTH_YEARS = 250
 /** n4c: a caption goes once the year shown is this far from its own (lane R3, play-test 3: "1982" still up at 1988; a
  * caption's dwell covers at most DIRECTOR.dwellYears = 4, so 5 lets it finish and goes soon after). */
 const CAPTION_LAG_YEARS = 5
+/** lane R3: the quiet-stretch notice's id (plan notes are 0..), and the shortest stretch it is shown for (years). */
+const QUIET_NOTICE = -7
+const QUIET_NOTICE_YEARS = 25
 /** The top battles of a run that play their replay inline while following. */
 const TOP_BATTLES = 3
 
@@ -768,6 +771,7 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
     if (shownNotes.size > 0) {
       const p = plan
       card.pruneNotices((id) => {
+        if (id === QUIET_NOTICE) return director.fastForward
         const keep = year - p.noteYear[id] <= NOTICE_EXPIRE_YEARS && p.noteYear[id] <= year + 1
         if (!keep) shownNotes.delete(id)
         return keep
@@ -804,6 +808,26 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
       })
       break
     }
+  }
+
+  /** lane R3 (play-test 3: following the world at 4×, ~50-year stretches with no caption): a quiet stretch says so, once, as a
+   * notice: "Quiet years: nothing great until 1971" (it goes when the stretch ends; clicking it skips ahead). */
+  function quietNotice(year: number) {
+    if (!plan || !deps.timeline.playing) return
+    const b = nextBeatAfter(year)
+    const until = b >= 0 ? plan.beatYear[b] : Math.min(history?.years ?? year, realm ? realm.endYear : Infinity)
+    if (!(until - year >= QUIET_NOTICE_YEARS)) return
+    card.pruneNotices((id) => id !== QUIET_NOTICE)
+    const y = Math.floor(until)
+    card.addNotice({
+      id: QUIET_NOTICE,
+      icon: '⏩',
+      text: b >= 0 ? `Quiet years: nothing great until ${y}; they go by fast` : `Quiet years to ${y}; they go by fast`,
+      key: QUIET_NOTICE,
+      go() {
+        if (b >= 0) deps.timeline.setYear(Math.max(year, plan!.beatYear[b] - 3))
+      },
+    })
   }
 
   // ---------- plan ----------
@@ -984,9 +1008,13 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
       if (director.on) {
         heartClock += dt
         // a quiet stretch begins: back to where the people are
-        if (director.fastForward && !wasFf) heartShot(year, false)
+        if (director.fastForward && !wasFf) {
+          heartShot(year, false)
+          quietNotice(year)
+        }
         if (deps.timeline.playing && director.state !== DirectorState.Suspended && year > prevYear && year - prevYear < 50) battlesDue(prevYear, year)
       }
+      if (wasFf && !director.fastForward) card.pruneNotices((id) => id !== QUIET_NOTICE)
       syncProgress(dt, year)
       realmChip.tick(dt)
       if (realm && director.on) realmEnded(year)
