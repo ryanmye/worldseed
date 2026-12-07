@@ -154,5 +154,5 @@ export function hiddenCool(kind: number, info: number): number {
 /** lane R1: the variants that come whatever the gap since the last card. */
 export function hiddenUrgent(kind: number, info: number): boolean {
   if (kind === DecisionKind.Overlord) return info === OVERLORD_INFO.Looming || info === OVERLORD_INFO.BowedVassal || info === OVERLORD_INFO.BowedTribute || info === OVERLORD_INFO.Absorb
-  return kind === DecisionKind.Revolt && info === RISE_INFO
+  return kind === DecisionKind.Revolt && (info === RISE_INFO || info === 2) // (a town broken away, lane N3d's info 2, too: the bots found most lone breakaways dropped by the gap)
 }

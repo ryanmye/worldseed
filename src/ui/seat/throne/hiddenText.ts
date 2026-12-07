@@ -60,6 +60,15 @@ function seizure(h: History, p: number, year: number): { old: RulerRow | null; n
   return { old, now }
 }
 
+/** lane N3d's coup card (Crisis info 1000 + Deposed or Overthrown) when the usurper is of the old ruler's own house (its text said "a new house"). */
+function kinsmanCoup(h: History, d: number): boolean {
+  const D = h.seat!.decisions
+  const info = D.info?.[d] ?? -1
+  if (info !== 1000 + ReignEnd.Deposed && info !== 1000 + ReignEnd.Overthrown) return false
+  const { old, now } = seizure(h, D.polity[d], D.year[d])
+  return old !== null && now !== null && old.dynasty >= 0 && old.dynasty === now.dynasty
+}
+
 /** Provinces rise (Revolt info 3): the year's seceded realms ([realm, its capital]) and the towns broken away (not seceding). */
 function risings(h: History, p: number, year: number): { realms: [number, number][]; towns: number[] } {
   const realms: [number, number][] = [], towns: number[] = []
@@ -107,6 +116,7 @@ export function hiddenTitle(h: History, d: number): string | null {
     if (info === I.Absorb) return `To be taken whole: ${o}`
     return null
   }
+  if (k === DecisionKind.Crisis && kinsmanCoup(h, d)) { const { now } = seizure(h, us, y); return `The throne is seized${now ? `: ${titleOf(now)}` : ''}` } // (lane N3d's coup card, by one of the house)
   if (k === DecisionKind.Crisis && info >= SEIZED) {
     const { old, now } = seizure(h, us, y)
     const same = old && now && old.dynasty === now.dynasty
@@ -142,6 +152,11 @@ export function hiddenSituation(h: History, d: number): string | null {
     }
     return null
   }
+  if (k === DecisionKind.Crisis && kinsmanCoup(h, d)) {
+    const { old, now } = seizure(h, p, y)
+    const how = info === 1000 + ReignEnd.Overthrown ? 'was overthrown and killed' : 'was driven from the throne'
+    return `${old ? titleOf(old) : `The ruler of ${us}`} ${how}: ${now ? `${titleOf(now)}, a kinsman of the same house,` : 'a kinsman'} has seized the throne of ${us}. Many doubt the new ruler’s right; the lords wait to see whether it holds.`
+  }
   if (k === DecisionKind.Crisis && info >= SEIZED) {
     const cause = info - SEIZED
     const { old, now } = seizure(h, p, y)
@@ -155,7 +170,7 @@ export function hiddenSituation(h: History, d: number): string | null {
     const parts: string[] = []
     for (const [q, c] of realms) parts.push(`${capFirst(townWord(h, c, y))} rose and broke from the crown: it is the realm of ${polityWord(h, q)} now.`)
     if (towns.length > 0) parts.push(`${andList(towns.map((t) => townWord(h, t, y)))} ${realms.length > 0 ? `broke away too` : 'rose and broke away'}.`)
-    const n = townsAfter(h, p, y + 1)
+    const n = townsAfter(h, p, y)
     if (parts.length === 0) parts.push(`${capFirst(townWord(h, subj, y))} rose and broke from the crown.`)
     return `${parts.join(' ')}${n > 0 ? ` ${us} holds ${n === 1 ? 'one town' : `${n} towns`} now.` : ''} The other towns are watching.`
   }
@@ -197,6 +212,7 @@ export function hiddenLikely(h: History, d: number, option: number): string | nu
     if (key === SeatOptionKey.Endure || key === SeatOptionKey.KeepPaying) return `Things stay as they are: ${o} takes the realm whole at its next reckoning, and the throne is lost.`
     if (key === SeatOptionKey.Strike) return `War with ${o}: no realm is taken whole while it is at war, but our levies may break and our towns fall by force.`
     if (key === SeatOptionKey.Fortify) return 'Walls at the capital: it stands stronger against the pull of the great neighbour, if they rise in time.'
+    if (key === SeatOptionKey.Defy || key === SeatOptionKey.DefyWithAlly) return `The bond is thrown off, but not the pull of ${o}’s might: only a war stops it taking us whole, and ${o} may well bring one.`
   }
   if (k === DecisionKind.Overlord && (info === I.BowedVassal || info === I.BowedTribute) && key === SeatOptionKey.Pay) {
     return info === I.BowedTribute ? 'Things stay as they are: the tribute is paid, and the term runs out.' : 'Things stay as they are: the share is paid, the overlord protects us; a vassal that shrinks may be swallowed whole.'

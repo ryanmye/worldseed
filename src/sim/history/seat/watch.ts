@@ -60,6 +60,8 @@ export interface Card { kind: number; subject: number; place: number; options: O
 
 const RANK = new Int32Array(DECISION_KIND_COUNT).fill(99)
 PRIORITY.forEach((k, i) => { RANK[k] = i })
+/** lane R1: a card's place in the year's order: its kind's, but the absorption warning (Overlord info 7) after the rising that shrank the realm. */
+const rankOf = (c: Card): number => (c.kind === DecisionKind.Overlord && c.info === 7 ? RANK[DecisionKind.Revolt] + 0.5 : RANK[c.kind])
 
 /** The options among `opts` whose orders all pass the check now (a court option, with none, always does). */
 function feasible(s: HistoryState, opts: Option[]): Option[] {
@@ -797,7 +799,7 @@ export function seatWatch(s: HistoryState, st: SeatState): void {
   candidates(s, st, from, cards)
   if (cards.length === 0) return
   // stable by priority (then the order found in)
-  const order = cards.map((_, i) => i).sort((a, b) => RANK[cards[a].kind] - RANK[cards[b].kind] || a - b)
+  const order = cards.map((_, i) => i).sort((a, b) => rankOf(cards[a]) - rankOf(cards[b]) || a - b)
   const seenKind = new Set<number>()
   let blocking = false
   for (const i of order) {
