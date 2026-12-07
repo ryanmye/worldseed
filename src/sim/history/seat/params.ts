@@ -162,6 +162,9 @@ export const SEAT = {
   claimAdv: 0.45,
   claimPop: 1.5,
   claimExh: 0.3,
+  // Opening (both): no target whose own best front over us reaches openRev (it would strike back at our towns), nor one whose
+  // overlord or ally has more people than we do (seat/levers.ts)
+  openRev: 1,
   // Heir: an old ruler's succession is put to the throne only when it is contested with at least heirOldContest (watch.ts heirMatters)
   heirOldContest: 0.3,
   // ---- lane N3b (throne balance r2) ----

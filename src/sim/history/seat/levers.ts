@@ -17,7 +17,7 @@ import type { HistoryState } from '../state.ts'
 import type { PolityState } from '../polity/state.ts'
 import { atWar } from '../polity/formation.ts'
 import { bound } from '../polity/policy.ts'
-import { allied } from '../polity/bonds.ts'
+import { allied, protectorsOf } from '../polity/bonds.ts'
 import { WAR } from '../polity/params.ts'
 import type { SeatState } from './state.ts'
 import { SEAT } from './params.ts'
@@ -31,13 +31,19 @@ export const claimInfo = (adv: number): number => 100 + Math.max(0, Math.min(99,
 /** The border advantage an Opening info of a claim stood for (-1 when the info is not a claim's). */
 export const claimAdvOf = (info: number): number => (info >= 100 && info < 200 ? (info - 100) / 100 : -1)
 
+/** q has a protector (its overlord, an ally: the war system's protectorsOf) with more people than p. */
+function protectedBy(ps: PolityState, q: number, p: number): boolean {
+  for (const x of protectorsOf(ps, q)) if (x !== p && ps.pEnded[x] < 0 && ps.pPop[x] > ps.pPop[p]) return true
+  return false
+}
+
 /**
  * The Opening card as a state lever (lane N3's, every 5 years; lane R2: every year past the cooldown, and the claim to press).
  * `cool` is the kind's cooldown for this seat (watch.ts coolOf); `contacted`, `borderAdvantage`, `allyAgainst` are watch.ts's.
  */
 export function openingCard(
   s: HistoryState, st: SeatState, ps: PolityState, p: number, cool: number,
-  contacted: (q: number) => boolean, borderAdvantage: (q: number) => number, allyAgainst: (q: number) => number, cards: LeverCard[],
+  contacted: (q: number) => boolean, borderAdvantage: (a: number, b: number) => number, allyAgainst: (q: number) => number, cards: LeverCard[],
 ): void {
   const year = s.year
   if (year - st.lastKind[DecisionKind.Opening] < cool || ps.pWars[p] >= WAR.maxWars) return
@@ -48,7 +54,11 @@ export function openingCard(
     if (a !== p && b !== p) continue
     const q = a === p ? b : a
     if (ps.pEnded[q] >= 0 || ps.relEdges[x].length === 0 || year < ps.relTruce[x] || bound(ps, p, q) || atWar(ps, p, q) || allied(ps, p, q) || !contacted(q)) continue
-    const adv = borderAdvantage(q)
+    // (lane R2, the bots: a target that overmatches us at some front of its own, or whose protector, its overlord or an ally,
+    // is larger than we are, is no opening: seed 61343's Tidu struck a "claim" and lost its capital the same year; seed 1's
+    // old power struck a "weak" neighbour and was gone the next)
+    if (borderAdvantage(q, p) >= SEAT.openRev || protectedBy(ps, q, p)) continue
+    const adv = borderAdvantage(p, q)
     if (adv >= SEAT.openAdvState) { if (adv > ba) { ba = adv; best = q } continue }
     // (a claim: the smaller realm that holds its border; the best-held border least, the weakest-held first)
     if (fresh && adv >= SEAT.claimAdv && ps.pPop[p] >= SEAT.claimPop * ps.pPop[q] && adv > ca) { ca = adv; claim = q }

@@ -654,7 +654,7 @@ function courtCards(s: HistoryState, st: SeatState, ps: PolityState, p: number, 
     }
   }
   // Opening (lane N3, a lever for the Unify ambition; lane R2: every year past the cooldown, and a claim to press: seat/levers.ts)
-  openingCard(s, st, ps, p, coolOf(st, DecisionKind.Opening), (q) => contacted(s, ps, k, q), (q) => borderAdvantage(ps, p, q), (q) => allyAgainst(s, ps, k, p, q), cards)
+  openingCard(s, st, ps, p, coolOf(st, DecisionKind.Opening), (q) => contacted(s, ps, k, q), (a, b) => borderAdvantage(ps, a, b), (q) => allyAgainst(s, ps, k, p, q), cards)
   // AllianceSought: a rival at least our size threatens us and a contacted neighbour too, who is calm with us (every 5 years)
   if (!off(st, s, DecisionKind.AllianceSought) && year % 5 === 0) {
     let best = -1, foe = -1
