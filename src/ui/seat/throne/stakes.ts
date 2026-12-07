@@ -3,12 +3,15 @@
 // counsel"). DOM-free (cardModel.ts and the bots read it). Where an option scales one of the HUD's hazards by a known factor
 // of its order (seat/params.ts SEAT: placateMul, designateLaw/Over, the deferral's deference), the card says how the 50-year
 // odds would move, "if things stay as they are": the same estimate as the HUD (hudModel.ts), nothing the court could not know.
-import { DecisionKind, SeatOptionKey } from '../../../contract.ts'
+import { DecisionKind, OrderKind, SeatOptionKey, StructureType } from '../../../contract.ts'
 import type { History } from '../../../contract.ts'
 import { OPTION_RISK, SEAT, deferCost } from '../../../sim/history/seat/params.ts'
-import { HUD, hudRowOf, oddsOfRow } from './hudModel.ts'
+import { HUD, hudRowOf, oddsOfRow, oddsPct } from './hudModel.ts'
 import { commissionBuild } from '../../../sim/history/orders/commission.ts' // lane N3c
 import { heirOf, heirPhrase, heirsAt } from './heirs.ts'
+import { spokenNameAt } from '../../../sim/names/spoken.ts'
+import { WALLS } from '../../../sim/history/polity/params.ts' // lane R4: walls only for a town with the people
+import { ORDERS } from '../../../sim/history/orders/params.ts'
 
 const K = SeatOptionKey
 
@@ -93,7 +96,7 @@ export interface Stakes {
   oddsAfter: number
 }
 
-const pct = (x: number) => `${Math.round(x * 100)}%`
+const pct = oddsPct
 
 /** lane N3b: the surfacing lane's keys whose orders are an older key's (Placate as relief or the army's reward, Purge as the
  * recall, Peace as terms): the odds move as that key's. */
@@ -141,6 +144,10 @@ export function stakesOf(h: History, d: number, option: number): Stakes {
   if (ask) likely = court ? 'The masons go unpaid: they go home, and the work is left unfinished.' : 'The masons are paid, and the work goes on.'
   // (lane N3d: the court moves from a flood or a quake, not "escapes the sickness"; a usurper's purge is of the old house's men)
   if (key === K.MoveCourt && D.kind[d] !== DecisionKind.Plague) likely = 'The court leaves the stricken capital for a sounder seat; the old capital may sulk.'
+  if (key === K.MoveCourt && !court) { // (lane R4: say where: play-test #3 "the court moved" and never where)
+    const t = D.orderTarget[D.orderStart[o]]
+    if (t >= 0 && t < h.settlements.length) likely = likely.replace(/^The court (leaves the stricken capital for a sounder seat|escapes the sickness)/, (m) => `${m} at ${spokenNameAt(h, t, D.year[d])}`)
+  }
   if (key === K.Purge && D.kind[d] === DecisionKind.Crisis) likely = 'The usurper’s throne is safer while it holds; the old house will remember.'
   if (key === K.LawDecides) {
     const law = D.info?.[d] ?? -1
@@ -152,7 +159,11 @@ export function stakesOf(h: History, d: number, option: number): Stakes {
   const after = oddsAfter(h, d, option)
   let odds = Number.isFinite(now) && Number.isFinite(after) && Math.abs(after - now) >= 0.005 ? `Odds the realm stands 50 years: ${pct(now)} → ${pct(after)}` : ''
   let risk = riskWord(key)
-  if (key === K.Commission && !court && r0) odds = workOdds(r0, (D.info?.[d] ?? -1) % 16, ask ? 0.5 : 1) // (lane N3c)
+  if (key === K.Commission && !court && r0) { // (lane N3c; lane R4: the years left and the asks left as the court can reckon them)
+    const kind = (D.info?.[d] ?? -1) % 16
+    if (!ask) odds = workOdds(r0, kind, -1, SEAT.overrunAsks)
+    else { const a = masonsAsk(h, d); odds = workOdds(r0, kind, a.left, SEAT.overrunAsks - a.n) }
+  }
   // (lane N3d: one scale on the succession card: naming the law's own heir is the safest road (fewer contest it), leaving it to the
   // law is the contest as it stands, naming another is the risk; "Let the law decide" says its odds too, unchanged)
   if (D.kind[d] === DecisionKind.Heir) {
@@ -165,13 +176,64 @@ export function stakesOf(h: History, d: number, option: number): Stakes {
 
 /**
  * lane N3c: the odds a commissioned work is finished, if things stay as they are: no crown default, coup or rising (the HUD's
- * yearly hazards: overthrow, default, a town's rising) through the middle of its build years (a rough figure; a war only halts it).
+ * yearly hazards: overthrow, default, a town's rising) through the years of work left (a rough figure; a war only halts it).
+ * lane R4 (play-test #3: 11% → 25% → 100% with no word): the years left (`left`, -1: the middle of its build years) and that
+ * yearly risk are said, so a move is read from the line itself; never "100%"; the masons' asks still to come (`asks`), not
+ * "will ask for more" on the last.
  */
-export function workOdds(r: ArrayLike<number>, kind: number, left = 1): string {
+export function workOdds(r: ArrayLike<number>, kind: number, left = -1, asks: number = SEAT.overrunAsks): string {
   const v = (i: number) => (Number.isFinite(r[i]) ? r[i] : 0)
   const [lo, hi] = commissionBuild(kind)
   const rate = v(HUD.Overthrow) + Math.min(0.05, v(HUD.Default)) + v(HUD.Revolt)
-  return `Odds the work is finished: ${pct(Math.exp(-left * ((lo + hi) / 2) * rate))} (${lo}–${hi} years of work${left < 1 ? ' in all, part of it done' : ''}; the masons will ask for more on the way; the realm’s 50-year odds do not move)`
+  const yrs = left >= 0 ? Math.max(1, Math.round(left)) : Math.round((lo + hi) / 2)
+  const risk = rate < 0.001 ? 'almost nothing threatens it now (no coup, rising or default in sight)' : `a coup, a rising or a default threatens it at ${(rate * 100).toFixed(rate < 0.1 ? 1 : 0)}% a year now`
+  const more = asks <= 0 ? 'this is the masons’ last ask' : asks === 1 ? 'the masons may ask once more' : `the masons will ask for more ${asks === 2 ? 'twice' : `${asks} times`} on the way`
+  const span = left >= 0 ? `about ${yrs} more year${yrs === 1 ? '' : 's'} of a ${lo}–${hi}-year work` : `${lo}–${hi} years of work, about ${yrs}`
+  return `Odds the work is finished: ${pct(Math.exp(-yrs * rate))} (${span}; ${risk}; ${more}; the realm’s 50-year odds do not move)`
+}
+
+/**
+ * lane R4: the masons' ask on Patronage decision d (info >= 16): which ask it is (1-based, at most SEAT.overrunAsks), the card it
+ * follows (the commission, -1 unknown) and the years of work left as the court can reckon them (the asks come a third and two
+ * thirds of the way: the years so far x (asks + 1 - n) / n, within the work's build years).
+ */
+export function masonsAsk(h: History, d: number): { n: number; from: number; left: number } {
+  const D = h.seat!.decisions
+  let n = 1, from = -1
+  for (let x = d - 1; x >= 0; x--) {
+    if (D.kind[x] !== DecisionKind.Patronage || D.polity[x] !== D.polity[d] || D.subject[x] !== D.subject[d]) continue
+    if ((D.info?.[x] ?? -1) >= 16) { n++; continue }
+    from = x
+    break
+  }
+  n = Math.min(n, SEAT.overrunAsks)
+  const [lo, hi] = commissionBuild((D.info?.[d] ?? -1) % 16)
+  const done = from >= 0 ? Math.max(1, D.year[d] - D.year[from] - 1) : NaN
+  const total = Number.isFinite(done) ? Math.min(hi, Math.max(lo, (done * (SEAT.overrunAsks + 1)) / n)) : (lo + hi) / 2
+  const left = Number.isFinite(done) ? Math.max(1, total - done) : (total * (SEAT.overrunAsks + 1 - n)) / (SEAT.overrunAsks + 1)
+  return { n, from, left }
+}
+
+/**
+ * lane R4: an option whose walls would be a no-op (play-test #3: "Garrison the town" offered for a town too small, and the
+ * outcome "no walls were raised (too small a town)"): a Fortify order at a town that already has walls, or with fewer people
+ * than the order needs (ORDERS.fortifyPop of WALLS.pop, a capital's WALLS.capitalPop: polity/danger.ts), at the card's year
+ * (the snapshot's people). '' when it could act, else the reason. The card does not offer it.
+ */
+export function wallsNoop(h: History, d: number, option: number): string {
+  const D = h.seat!.decisions
+  const o = D.optStart[d] + option
+  if (D.orderStart[o + 1] === D.orderStart[o] || D.orderKind[D.orderStart[o]] !== OrderKind.Fortify) return ''
+  const t = D.orderActor[D.orderStart[o]], y = D.year[d]
+  if (t < 0 || t >= h.settlements.length || !h.population) return ''
+  for (const x of h.structures) if (x.type === StructureType.Walls && x.settlement === t && x.builtYear <= y && (x.lostYear < 0 || x.lostYear > y)) return 'its walls are already up'
+  const S = h.settlements.length, q = Math.max(0, Math.min(h.snapshotCount - 1, Math.floor(y / h.snapshotInterval)))
+  const pop = h.population[q * S + t]
+  const P = h.polities?.[D.polity[d]]
+  let cap = -1
+  if (P) for (let i = 0; i < P.capitals.length && P.capitalYears[i] <= y; i++) cap = P.capitals[i]
+  const need = ORDERS.fortifyPop * (t === cap ? WALLS.capitalPop : WALLS.pop)
+  return Number.isFinite(pop) && pop < need ? 'too small a town' : ''
 }
 
 /** The heir option's label: "Name Aru (son, 23) heir, the law's choice". */

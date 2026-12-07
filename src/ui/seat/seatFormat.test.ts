@@ -5,6 +5,7 @@ import { DecisionKind, EventType, OrderKind, SeatKind, SeatOptionKey, decisionOr
 import type { History, Order } from '../../contract.ts'
 import { createHistoryRun, generateWorld } from '../../sim/index.ts'
 import { CHOICE_PHRASES, OPTION_LABEL, choiceStory, decisionSituation, decisionTitle, describeSeatEvent, optionExpects, optionLabel, seatDecisionFacts } from './seatFormat.ts'
+import { stakesOf } from './throne/stakes.ts'
 
 describe('seat words', () => {
   it('a phrase in both registers for every DecisionKind and its option keys; a label for every key', () => {
@@ -34,7 +35,7 @@ describe('seat words', () => {
         expect(decisionTitle(h, d).length).toBeGreaterThan(3)
         expect(decisionSituation(h, d)).not.toMatch(/undefined|\{/)
         const n = D.optStart[d + 1] - D.optStart[d]
-        for (let o = 0; o < n; o++) { expect(optionLabel(h, d, o)).not.toBe('Choose'); expect(optionExpects(h, d, o).length).toBeGreaterThan(5) }
+        for (let o = 0; o < n; o++) { expect(optionLabel(h, d, o)).not.toBe('Choose'); expect((optionExpects(h, d, o) || stakesOf(h, d, o).likely).length).toBeGreaterThan(5) } // (lane R4: a key whose order says another option's words has only its stakes line)
         // every option the watcher offers has its phrase
         for (let o = 0; o < n; o++) expect(CHOICE_PHRASES[D.kind[d]][D.optKey[D.optStart[d] + o]], `kind ${D.kind[d]} key ${D.optKey[D.optStart[d] + o]}`).toBeDefined()
         const add = decisionOrders(h, d, 0)

@@ -110,7 +110,7 @@ export function seatAmbitions(s: HistoryState, st: SeatState): void {
         if (st.share0 < 0) st.share0 = share
         const keep = (st.share0 < SEAT.unifyShare ? st.share0 : SEAT.unifyShare) - SEAT.unifyKeep
         const now = towns >= SEAT.unifyTowns && st.warChoice && st.townsTaken >= SEAT.unifyTaken && share >= keep
-        st.ambitionRun[i] = now ? st.ambitionRun[i] + 1 : 0
+        if (s.year > st.opts.from) st.ambitionRun[i] = now ? st.ambitionRun[i] + 1 : 0 // (lane R4: as Riches)
         ok = st.ambitionRun[i] >= SEAT.unifyYears
         break
       }
@@ -130,7 +130,8 @@ export function seatAmbitions(s: HistoryState, st: SeatState): void {
         for (const id of s.living) { const q = id < ps.polity.length ? ps.polity[id] : -1; if (q >= 0) sum[q] += s.wealth[id] }
         let top = true
         for (const q of ps.alive) if (q !== p && sum[q] > sum[p]) { top = false; break }
-        st.ambitionRun[i] = top ? st.ambitionRun[i] + 1 : 0
+        // (lane R4: the seat's own year is not a year of it: play-test #3 "25 years running" met 24 years into the seat)
+        if (s.year > st.opts.from) st.ambitionRun[i] = top ? st.ambitionRun[i] + 1 : 0
         ok = st.ambitionRun[i] >= SEAT.richesYears
         break
       }
