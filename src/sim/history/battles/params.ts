@@ -216,9 +216,9 @@ export const BATTLE = {
   boldRout: 1.15,
   cautiousRout: 0.85,
   /** relief: arrival chance join x sJ / (sJ + 1) (sJ the joiner's commander's skill, 1 without one; Bold x 1.2, Cautious x 0.8). */
-  join: 0.25,
+  join: 0.5,
   /** relief: hops (town graph) from the target to the joiner's nearest town. */
-  joinHops: 3,
+  joinHops: 4,
   /** relief: the joiner's detachment, a share of its army (WAR.army x mass, clamped like the attackers'); J capped at joinMax. */
   joinShare: 0.5,
   joinMax: 1.5,
@@ -226,20 +226,20 @@ export const BATTLE = {
   phaseBreakMin: 0.3,
   phaseBreakMax: 0.95,
   /** defect: chance defect x (1 + min(defectG, G)) (x fogDefect in fog; Beloved own commander x 0.5, Cunning enemy x 1.5), the wing's share. */
-  defect: 0.1,
+  defect: 0.02,
   defectG: 2,
   fogDefect: 2,
   defectShare: 0.2,
   /** defect: a front town taken within defectYears; the people-kin case's chance factor. */
-  defectYears: 60,
+  defectYears: 30,
   defectKin: 0.5,
   /** defect: the unrest left in the town whose levies turned. */
   defectUnrest: 0.2,
   /** recall: chance recall x zeta x (1 - ability / 1.6) (zeta = battleCoup - 1, 0..2), Beloved x belovedRecall; wins this war, hops to the enemy capital. */
-  recall: 0.15,
+  recall: 0.6,
   belovedRecall: 1.5,
   recallWins: 2,
-  recallHops: 2,
+  recallHops: 3,
   /** recall: the next year's peace chance + recallPeace (C6 factor 5, additive; lifts the gates like a decisive battle); the base town's asabiya - recallAsab. */
   recallPeace: 0.15,
   recallAsab: 0.1,
