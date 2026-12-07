@@ -8,6 +8,7 @@ import type { History } from '../../../contract.ts'
 import { OPTION_RISK, SEAT, deferCost } from '../../../sim/history/seat/params.ts'
 import { HUD, hudRowOf, oddsOfRow } from './hudModel.ts'
 import { commissionBuild } from '../../../sim/history/orders/commission.ts' // lane N3c
+import { masonsAskNo } from './variants.ts' // lane R2
 import { heirOf, heirPhrase, heirsAt } from './heirs.ts'
 
 const K = SeatOptionKey
@@ -149,7 +150,7 @@ export function stakesOf(h: History, d: number, option: number): Stakes {
   const after = oddsAfter(h, d, option)
   let odds = Number.isFinite(now) && Number.isFinite(after) && Math.abs(after - now) >= 0.005 ? `Odds the realm stands 50 years: ${pct(now)} → ${pct(after)}` : ''
   let risk = riskWord(key)
-  if (key === K.Commission && !court && r0) odds = workOdds(r0, (D.info?.[d] ?? -1) % 16, ask ? 0.5 : 1) // (lane N3c)
+  if (key === K.Commission && !court && r0) odds = workOdds(r0, (D.info?.[d] ?? -1) % 16, ask ? 0.5 : 1, ask ? masonsAskNo(h, d) : 0) // (lane N3c; lane R2: which ask)
   // (lane N3d: one scale on the succession card: naming the law's own heir is the safest road (fewer contest it), leaving it to the
   // law is the contest as it stands, naming another is the risk; "Let the law decide" says its odds too, unchanged)
   if (D.kind[d] === DecisionKind.Heir) {
@@ -164,11 +165,15 @@ export function stakesOf(h: History, d: number, option: number): Stakes {
  * lane N3c: the odds a commissioned work is finished, if things stay as they are: no crown default, coup or rising (the HUD's
  * yearly hazards: overthrow, default, a town's rising) through the middle of its build years (a rough figure; a war only halts it).
  */
-export function workOdds(r: ArrayLike<number>, kind: number, left = 1): string {
+export function workOdds(r: ArrayLike<number>, kind: number, left = 1, askNo = 0): string {
   const v = (i: number) => (Number.isFinite(r[i]) ? r[i] : 0)
   const [lo, hi] = commissionBuild(kind)
-  const rate = v(HUD.Overthrow) + Math.min(0.05, v(HUD.Default)) + v(HUD.Revolt)
-  return `Odds the work is finished: ${pct(Math.exp(-left * ((lo + hi) / 2) * rate))} (${lo}–${hi} years of work${left < 1 ? ' in all, part of it done' : ''}; the masons will ask for more on the way; the realm’s 50-year odds do not move)`
+  // (lane R2: at war now, each year may take the masons (SEAT.commissionWarStop); never shown above 95%: a war, a default or a
+  // rising can still stop any work (play-test #3 read "→100%"); the masons' asks told as they stand: their last says so)
+  const rate = v(HUD.Overthrow) + Math.min(0.05, v(HUD.Default)) + v(HUD.Revolt) + (v(HUD.Wars) > 0 ? SEAT.commissionWarStop / 4 : 0)
+  const p = Math.min(0.95, Math.exp(-left * ((lo + hi) / 2) * rate))
+  const asks = askNo >= SEAT.overrunAsks ? 'the masons say this is their last ask' : askNo > 0 ? 'the masons may ask again' : `the masons will ask for more on the way, up to ${SEAT.overrunAsks} times`
+  return `Odds the work is finished: ${pct(p)} (${lo}–${hi} years of work${left < 1 ? ' in all, part of it done' : ''}; ${asks}; the realm’s 50-year odds do not move)`
 }
 
 /** The heir option's label: "Name Aru (son, 23) heir, the law's choice". */

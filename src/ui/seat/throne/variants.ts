@@ -17,6 +17,18 @@ export function variantOf(h: History, d: number, sameInfo = false): number {
   return n
 }
 
+/** The masons' ask decision d is (1 the first; Patronage info >= 16): the asks at its town since the work was commissioned there. */
+export function masonsAskNo(h: History, d: number): number {
+  const D = h.seat!.decisions
+  let n = 1
+  for (let e = d - 1; e >= 0; e--) {
+    if (D.kind[e] !== D.kind[d] || D.subject[e] !== D.subject[d] || D.polity[e] !== D.polity[d]) continue
+    if ((D.info?.[e] ?? -1) >= 16) n++
+    else break
+  }
+  return n
+}
+
 const pick = (v: number, xs: readonly string[]): string => xs[v % xs.length]
 
 /** A regency: a child on the throne (Crisis, EventType.Regency). */

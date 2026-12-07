@@ -12,7 +12,7 @@ import { battleName } from '../battlesData.ts' // n4c: battle names as said that
 import { commissionBuild } from '../../sim/history/orders/commission.ts' // lane N3c: build years of a commissioned work
 import { HUD, HUD_N } from '../../sim/history/seat/hud.ts'
 import { claimAdvOf } from '../../sim/history/seat/levers.ts' // lane R2: the claim to press
-import { allyCallWords, claimWords, disasterWords, regencyWords, variantOf } from './throne/variants.ts' // lane R2
+import { allyCallWords, claimWords, disasterWords, masonsAskNo, regencyWords, variantOf } from './throne/variants.ts' // lane R2
 
 // The story director's rules for the seat events (ui/story/drama.ts; base weights a design default [A]). The court kinds'
 // events (274-279) come with seat steps 8, 9 and 13 and keep the provisional rule until then.
@@ -206,14 +206,9 @@ function masonsWords(h: History, d: number, work: string, at: string): string {
   const r = D.hud && D.hud.length >= (d + 1) * HUD_N ? D.hud.subarray(d * HUD_N, (d + 1) * HUD_N) : null
   const T = r ? r[HUD.Treasury] : NaN
   const ask = Number.isFinite(T) ? Math.max(SEAT.overrunCost, SEAT.overrunShare * T) : SEAT.overrunCost
-  let n = 1 // (the asks before this one since the work was commissioned at this town)
-  for (let e = d - 1; e >= 0; e--) {
-    if (D.kind[e] !== DecisionKind.Patronage || D.subject[e] !== D.subject[d] || D.polity[e] !== D.polity[d]) continue
-    if ((D.info?.[e] ?? -1) >= 16) n++
-    else break
-  }
+  const n = masonsAskNo(h, d)
   const which = n >= SEAT.overrunAsks ? 'This is their last ask, they swear' : n === 1 ? 'It is their first ask; they warn there may be more' : 'It is not their first ask, and may not be their last'
-  const coin = ask > SEAT.overrunCost + 1e-9 ? `${ask.toFixed(1)} years of the crown’s revenue, nearly a third of what the treasury holds,` : `${ask.toFixed(1)} year${ask === 1 ? '' : 's'} of the crown’s revenue`
+  const coin = ask > SEAT.overrunCost + 1e-9 ? `${ask.toFixed(1)} years of the crown’s revenue, about a third of what the treasury holds,` : `${ask.toFixed(1)} year${ask === 1 ? '' : 's'} of the crown’s revenue`
   return `The masons at work on ${work} at ${at} say it has cost more than was reckoned: they ask for ${coin} more, or they go home and leave it unfinished. ${which}.`
 }
 
