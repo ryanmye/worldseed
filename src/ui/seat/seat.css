@@ -61,7 +61,7 @@
 .seat-opt {
   --seat-tint: var(--seat-tint-court);
   position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 6px;
-  width: 210px; aspect-ratio: 3 / 4; padding: 10px 10px 12px; box-sizing: border-box; text-align: left;
+  width: 210px; min-height: 280px; padding: 10px 10px 12px; box-sizing: border-box; text-align: left;
   background: var(--seat-card); color: inherit; font: inherit; cursor: pointer; touch-action: manipulation;
   border: 1px solid color-mix(in srgb, var(--seat-tint) 45%, transparent); border-radius: 12px;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
@@ -86,9 +86,10 @@
 .seat-opt-head { display: flex; align-items: baseline; gap: 6px; min-height: 2.6em; }
 .seat-opt-num { flex: none; font-size: 11px; color: var(--seat-dim); }
 .seat-opt-label { font-weight: 700; font-size: 14px; line-height: 1.25; }
-.seat-opt-frame { display: block; flex: none; height: 38%; border-radius: 6px; overflow: hidden; border: 2px solid color-mix(in srgb, var(--seat-tint) 70%, transparent); }
+.seat-opt-frame { display: block; flex: none; height: 106px; border-radius: 6px; overflow: hidden; border: 2px solid color-mix(in srgb, var(--seat-tint) 70%, transparent); }
 .seat-opt-tag { align-self: flex-start; padding: 1px 7px; font-size: 10px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--seat-tint); border: 1px solid color-mix(in srgb, var(--seat-tint) 50%, transparent); border-radius: 4px; }
-.seat-opt-note { font-size: 12px; line-height: 1.35; color: var(--seat-ink-2); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; }
+/* (lane R4: the line of consequence wraps in full: a 4-line clamp cut the key words with "…"; the card grows instead) */
+.seat-opt-note { font-size: 12px; line-height: 1.35; color: var(--seat-ink-2); overflow-wrap: anywhere; }
 
 /* below the cards: the matter left to the deciding body (Esc), and Show me */
 .seat-actions { display: flex; flex-direction: column; align-items: center; gap: 6px; }
