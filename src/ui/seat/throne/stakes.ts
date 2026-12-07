@@ -9,6 +9,7 @@ import { OPTION_RISK, SEAT, deferCost } from '../../../sim/history/seat/params.t
 import { HUD, hudRowOf, oddsOfRow, oddsPct } from './hudModel.ts'
 import { commissionBuild } from '../../../sim/history/orders/commission.ts' // lane N3c
 import { heirOf, heirPhrase, heirsAt } from './heirs.ts'
+import { hiddenLikely } from './hiddenText.ts' // lane R1
 import { spokenNameAt } from '../../../sim/names/spoken.ts'
 import { WALLS } from '../../../sim/history/polity/params.ts' // lane R4: walls only for a town with the people
 import { ORDERS } from '../../../sim/history/orders/params.ts'
@@ -146,6 +147,7 @@ export function stakesOf(h: History, d: number, option: number): Stakes {
     if (t >= 0 && t < h.settlements.length) likely = likely.replace(/^The court (leaves the stricken capital for a sounder seat|escapes the sickness)/, (m) => `${m} at ${spokenNameAt(h, t, D.year[d])}`)
   }
   if (key === K.Purge && D.kind[d] === DecisionKind.Crisis) likely = 'The usurper’s throne is safer while it holds; the old house will remember.'
+  likely = hiddenLikely(h, d, option) ?? likely // lane R1
   if (key === K.LawDecides) {
     const law = D.info?.[d] ?? -1
     const x = law >= 0 ? heirOf(h, d, law) : null

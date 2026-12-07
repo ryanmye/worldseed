@@ -11,6 +11,7 @@ import { SEAT } from '../../sim/history/seat/params.ts'
 import { battleName } from '../battlesData.ts' // n4c: battle names as said that year
 import { commissionBuild } from '../../sim/history/orders/commission.ts' // lane N3c: build years of a commissioned work
 import { HUD, HUD_N } from '../../sim/history/seat/hud.ts'
+import { hiddenLabel, hiddenSituation, hiddenTitle } from './throne/hiddenText.ts' // lane R1
 import { FIN } from '../../sim/history/finance/params.ts' // lane R4: the Credit card's reasons
 
 // The story director's rules for the seat events (ui/story/drama.ts; base weights a design default [A]). The court kinds'
@@ -145,6 +146,8 @@ function polityIdAt(h: History, id: number, year: number): number {
 export function decisionTitle(h: History, d: number): string {
   const D = h.seat!.decisions
   const info = D.info?.[d] ?? -1
+  const hidden = hiddenTitle(h, d) // lane R1
+  if (hidden !== null) return hidden
   // lane N3d: the throne taken by the sword, or the ruler fallen in battle (Crisis info 1000 + the ReignEnd cause); a town broken away
   if (D.kind[d] === DecisionKind.Crisis && info >= 1000) {
     const { old, now } = throneChange(h, d)
@@ -227,6 +230,8 @@ export function decisionSituation(h: History, d: number): string {
   const y = D.year[d], k = D.kind[d], subj = D.subject[d], at = townWord(h, D.place[d], y)
   const us = D.polity[d] >= 0 ? polityWord(h, D.polity[d]) : 'our people'
   const name = subjectWord(h, k, subj, y, D.polity[d])
+  const hidden = hiddenSituation(h, d) // lane R1
+  if (hidden !== null) return hidden
   switch (k) {
     case DecisionKind.Heir: {
       // (lane N3: "grows old" only when the ruler is old: the evaluator saw it 9 years after a child took the throne)
@@ -371,6 +376,8 @@ export function optionLabel(h: History, d: number, option: number): string {
     const born = D.orderTarget[D.orderStart[o]]
     return `Name the heir born in ${born} (aged ${D.year[d] - born})${option === 0 ? ', the law’s choice' : ''}`
   }
+  const hidden = hiddenLabel(h, d, option) // lane R1: the ally, the enemy named
+  if (hidden !== null) return hidden
   if (D.kind[d] === DecisionKind.General && D.optKey[o] === SeatOptionKey.Honour) return 'Honour him' // (lane N3: a general, not a treaty)
   if (D.optKey[o] === SeatOptionKey.Commission && D.orderStart[o + 1] > D.orderStart[o]) { // (lane N3c: the work and the town)
     const t = D.orderTarget[D.orderStart[o]]
@@ -487,6 +494,11 @@ export const CHOICE_PHRASES: Record<number, Record<number, readonly [string, str
     [K.Defy]: ['{year}: {us} stopped paying {them} its tribute; war, as the chroniclers expected, was not far behind.', '{us} sent {them} an empty chest.'],
     [K.KeepPaying]: ['{year}: {us} is recorded still paying {them}, though its envoys spoke of one realm.', '{us} paid on, and waited for {them} to come.'],
     [K.DefyWithAlly]: ['{year}: {us} is said to have sought friends abroad and stopped paying {them} in the same season.', '{us} found a friend and sent {them} an empty chest.'],
+    // lane R1: the absorption warning before a great neighbour (Overlord info 7)
+    [K.Strike]: ['{year}: rather than bow whole to {them}, {us} is said to have chosen war.', '{us} would not be swallowed by {them}, and struck first.'],
+    [K.Fortify]: ['{year}: with {them} pressing on its borders, {us} is recorded raising walls at its capital.', '{us} raised its walls against the shadow of {them}.'],
+    [K.SeekAlly]: ['{year}: with {them} pressing on its borders, {us} is recorded seeking allies.', '{us} looked for friends against {them}.'],
+    [K.Endure]: ['{year}: {us} seems to have waited, though {them} pressed on its borders.', '{us} waited for {them} to come.'],
   },
   [DecisionKind.Match]: {
     [K.Arrange]: ['{year}: the court of {us} is said to have sought a match with {them}.', '{us} sent envoys to {them} to seek a bride.'], // (lane N3: sought, not made: their court may still say no)
@@ -511,6 +523,7 @@ export const CHOICE_PHRASES: Record<number, Record<number, readonly [string, str
     [K.Fortify]: ['{year}: when {them} rose, {us} is recorded raising walls at its capital.', '{them} rose, and {us} raised its walls high.'],
     [K.Crush]: ['{year}: after {them} rose against the crown of {us}, the annals record a garrison sent and walls raised there.', '{them} rose, and {us} walled the town and left soldiers in it.'],
     [K.Ignore]: ['{year}: {them} rose against the crown of {us}; the court is not recorded doing anything more.', '{them} rose, and {us} shrugged.'],
+    [K.Strike]: ['{year}: when {them} broke away, {us} is said to have sent an army after it.', '{them} broke away, and {us} marched to take it back.'], // (lane R1: the breakaway cards' Strike)
   },
   [DecisionKind.Credit]: {
     [K.Borrow]: ['{year}: the treasury of {us} is said to have borrowed.', '{us} borrowed against the future.'],
