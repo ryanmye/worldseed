@@ -53,6 +53,8 @@ export const OPTION_LABEL: Record<number, string> = {
   [SeatOptionKey.DefyWithAlly]: 'Defy, with an ally', [SeatOptionKey.KeepPaying]: 'Keep paying',
   // lane N3c (the button reads "Commission a great temple at Rilko": optionLabel)
   [SeatOptionKey.Commission]: 'Commission a monument',
+  // lane R5
+  [SeatOptionKey.RecallVictor]: 'Recall him', [SeatOptionKey.LetHimFinish]: 'Let him finish',
 }
 
 /** lane N3c: what a commission costs, in words (SEAT.commissionDown, commissionYearly: the treasury's; without finance the capital pays a share of its wealth instead). */
@@ -105,6 +107,7 @@ export function subjectWord(h: History, kind: number, subject: number, year: num
     case DecisionKind.Idea: return h.ideas?.[subject]?.name ?? 'an idea'
     case DecisionKind.Frontier: return 'the new lands'
     case DecisionKind.Patronage: return townWord(h, subject, year) // lane N3c: the town the work would rise in
+    case DecisionKind.Recall: return h.commanders && subject >= 0 && subject < h.commanders.count ? `the general ${h.commanders.name[subject] || 'of the army'}` : 'the general' // lane R5
   }
   return ''
 }
@@ -289,6 +292,7 @@ export function decisionSituation(h: History, d: number): string {
     case DecisionKind.Commune: return `${capFirst(name)} has thrown off the crown of ${us}: its council rules it now as a free city.`
     case DecisionKind.ColdWar: return `${capFirst(name)} and ${us} arm and watch each other. Neither dares the first blow, but every court must choose a side.`
     case DecisionKind.Houses: return `${capFirst(name)} of ${at} has put its money behind a side in our civil war.`
+    case DecisionKind.Recall: return `${capFirst(name)} has beaten the enemy again and again, and his army stands near ${at}, within reach of the enemy's capital. At court they whisper that a man so loved by the soldiers could take more than the enemy's crown.` // lane R5
     case DecisionKind.Patronage: {
       // lane N3c: what the masons would raise, and what it costs; or (info >= 16) the masons ask for more half-way
       const kind = D.info?.[d] ?? -1
@@ -541,6 +545,11 @@ export const CHOICE_PHRASES: Record<number, Record<number, readonly [string, str
     [K.Ignore]: ['{year}: {them} backed a side in the civil war of {us}; the court seems to have let it be.', '{us} let {them} bet as it liked.'],
   },
   // lane N3c
+  // lane R5
+  [DecisionKind.Recall]: {
+    [K.RecallVictor]: ['{year}: the court of {us} is said to have called {them} home while he was winning.', 'The riders came with the order, and {them} turned his army for home with the enemy\'s capital in sight.'],
+    [K.LetHimFinish]: ['{year}: the court of {us} seems to have let {them} fight on.', 'The ruler of {us} let {them} finish what he had begun.'],
+  },
   [DecisionKind.Patronage]: {
     [K.Commission]: ['{year}: the crown of {us} is said to have paid masons for a great work at {them}.', 'The crown of {us} sent its coin and its masons to {them}, to build something that would outlast it.'],
     [K.Retrench]: ['{year}: the court of {us} seems to have kept its coin.', '{us} kept its gold in the vaults.'],
@@ -650,6 +659,7 @@ const OPTION_KIND: Record<number, readonly [string, OptionTint, string]> = {
   [OrderKind.Crop]: ['Discovery', 'discovery', 'Fields'],
   [OrderKind.Idea]: ['Discovery', 'discovery', 'Learning'],
   [OrderKind.Commission]: ['Works', 'works', `−${SEAT.commissionDown} yrs revenue`], // lane N3c
+  [OrderKind.Recall]: ['Court', 'court', 'Peace likely'], // lane R5
 }
 
 /** The option's card face: type tag, tint, badge text (the court's own course: "Court"). */

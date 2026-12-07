@@ -48,6 +48,7 @@ import { AmbitionKind } from '../../../contract.ts'
 import { RULERS as RP } from '../rulers/params.ts'
 import { HUD_N, hudRow } from './hud.ts'
 import { commissionAfford, commissionOf, commissionPick, commissionTown, waitingCommission, askYear } from '../orders/commission.ts' // lane N3c
+import { recallCandidate } from '../battles/recall.ts' // lane R5
 /** lane N3c: the masons' ask (Patronage, info >= 16) comes whatever the gap, cooldown or deference: unanswered, the work stops. */
 const masons = (c: { kind: number; info?: number }): boolean => c.kind === DecisionKind.Patronage && (c.info ?? -1) >= 16
 
@@ -260,6 +261,16 @@ function candidates(s: HistoryState, st: SeatState, from: number, cards: Card[])
   if (ps !== null && p >= 0) mergedCards(s, st, ps, p, k, cap, from, cards)
   if (ps !== null && p >= 0) courtCards(s, st, ps, p, k, cap, cards)
   if (ps !== null && p >= 0) patronageCard(s, st, ps, p, from, cards) // lane N3c
+  if (ps !== null && p >= 0 && s.bat !== null && s.bat.terms.recall && !off(st, s, DecisionKind.Recall)) { // lane R5: a general too victorious (subject: the commander)
+    const c = recallCandidate(s, s.bat, ps, p)
+    if (c >= 0) {
+      const lb = s.bat.cLastBattle[c]
+      cards.push({ kind: DecisionKind.Recall, subject: c, place: lb >= 0 ? s.bat.bTarget[lb] : ps.pCapital[p], options: [
+        { key: SeatOptionKey.RecallVictor, orders: [[OrderKind.Recall, p, -1]] },
+        { key: SeatOptionKey.LetHimFinish, orders: [] },
+      ] })
+    }
+  }
   // Faith (a state condition, checked when its cooldown has passed): a universal faith holding a large share of the realm, not the ruler's.
   const rel = s.rel
   if (rel !== null && s.rul !== null && ps !== null && p >= 0 && s.year - st.lastKind[DecisionKind.Faith] >= SEAT.cool[DecisionKind.Faith]) {

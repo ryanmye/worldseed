@@ -20,21 +20,27 @@ import { battleCoup, fameNow } from './commanders.ts'
 import { CommanderTrait } from '../../../contract.ts'
 
 /** Whether general c of polity p is recallable this year (see the file comment). */
-function recallable(s: HistoryState, bs: BattleState, ps: PolityState, c: number, p: number): boolean {
+function recallable(s: HistoryState, bs: BattleState, ps: PolityState, c: number, p: number, year: number): boolean {
   if (bs.cPolity[c] !== p || bs.cReign[c] >= 0 || bs.cFate[c] !== CommanderFate.Serving) return false
-  if (bs.cNearCap[c] !== s.year || bs.cWarWins[c] < BATTLE.recallWins) return false
+  if (bs.cNearCap[c] !== year) return false
+  const F = bs.diag.recallFunnel
+  F[0]++
+  if (bs.cWarWins[c] < BATTLE.recallWins) return false
+  F[1]++
   const w = bs.cWar[c]
   if (w < 0 || ps.wEnd[w] >= 0) return false
   if (s.year - bs.cBorn[c] >= bs.cRetire[c]) return false
-  return fameNow(bs, c, s.year) >= BATTLE.renown / 2
+  if (fameNow(bs, c, s.year) < BATTLE.renown / 2) return false
+  F[2]++
+  return true
 }
 
-/** p's recallable general this year (the most famous), or -1. Read by the seat's watcher (the Recall card) and the order. */
-export function recallCandidate(s: HistoryState, bs: BattleState, ps: PolityState, p: number): number {
+/** p's general recallable for his victories of `year` (default this year; the order looks at last year's), the most famous, or -1. Read by the seat's watcher (the Recall card) and the order. */
+export function recallCandidate(s: HistoryState, bs: BattleState, ps: PolityState, p: number, year = s.year): number {
   if (!bs.terms.recall) return -1
   let best = -1, bf = -1
   for (let c = bs.cPolity.length - 1; c >= 0; c--) {
-    if (bs.cLast[c] !== s.year || !recallable(s, bs, ps, c, p)) continue
+    if (bs.cLast[c] !== year || !recallable(s, bs, ps, c, p, year)) continue
     if (bs.cFame[c] > bf) { best = c; bf = bs.cFame[c] }
   }
   return best
@@ -67,8 +73,9 @@ export function recallYear(s: HistoryState, ps: PolityState, bs: BattleState): v
     if (bs.bWinner[b] !== 0) continue // (cNearCap: the attackers took a town)
     const c = bs.bCmdA[b]
     const p = bs.cPolity[c]
-    if (p === bs.seat || !recallable(s, bs, ps, c, p)) continue
     if (bs.cLastBattle[c] !== b) continue // (once a year: at his last battle of the year)
+    if (p === bs.seat || !recallable(s, bs, ps, c, p, s.year)) continue
+    bs.diag.recallFunnel[3]++
     const zeta = battleCoup(s, bs, p) - 1
     const ab = R !== null && p < R.pcap && R.cur[p] >= 0 ? R.rAbility[R.cur[p]] : 1
     let k = 1 - ab / 1.6

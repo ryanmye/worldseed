@@ -51,6 +51,8 @@ export interface BattleDiag {
   /** Lane R5: the rain cap bound (the compression would have moved x further); generals appointed per trait. */
   rainCapped: number
   traits: number[]
+  /** Lane R5: recall's funnel: winners near the enemy capital, with recallWins this war, famous enough (recallable), drawn for (AI). */
+  recallFunnel: number[]
 }
 
 export interface BattleState {
@@ -184,6 +186,6 @@ export function createBattles(s: HistoryState, neutralIn?: boolean, termsIn?: Pa
     seat: -1,
     reignCmd: new Map(),
     diag: { battles: 0, byKind: [0, 0, 0, 0, 0, 0], byWeather: [0, 0, 0, 0, 0], surprises: 0, groundByDefender: 0, commanders: 0, rulerLed: 0, slain: 0, taken: 0, dismissed: 0, renowned: 0, factors: [], winter: 0, mud: 0, frozen: 0, height: 0, terms: [], naval: 0, navalLost: 0, seized: 0, rose: 0, turned: 0, rulersFell: 0, decisive: 0, realmDead: 0,
-      joinCand: 0, joins: 0, joinFlips: 0, defectCand: 0, defects: 0, defectFlips: 0, recalls: 0, recallsSeat: 0, rainCapped: 0, traits: [0, 0, 0, 0, 0] },
+      joinCand: 0, joins: 0, joinFlips: 0, defectCand: 0, defects: 0, defectFlips: 0, recalls: 0, recallsSeat: 0, rainCapped: 0, traits: [0, 0, 0, 0, 0], recallFunnel: [0, 0, 0, 0] },
   }
 }

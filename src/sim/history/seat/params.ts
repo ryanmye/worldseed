@@ -35,6 +35,7 @@ cool[DecisionKind.Commune] = 20
 cool[DecisionKind.ColdWar] = 30
 cool[DecisionKind.Houses] = 20
 cool[DecisionKind.Patronage] = 40 // lane N3c
+cool[DecisionKind.Recall] = 10 // lane R5
 
 export const SEAT = {
   // at most maxCards decisions a year (by PRIORITY), none within minGap years of the last one unless urgent
@@ -200,6 +201,7 @@ export const URGENT: readonly number[] = [
   // surfacing: the merged systems' cards that answer an event of this year (a battle, a default, a disaster, an ally's call,
   // a betrayal, a town's rising) come whatever the gap; their cooldowns keep them rare
   DecisionKind.Battle, DecisionKind.Default, DecisionKind.Disaster, DecisionKind.AllyCalls, DecisionKind.Betrayed, DecisionKind.Commune,
+  DecisionKind.Recall, // lane R5: this year's victories
 ]
 
 /** The order cards are kept in when more than maxCards come in one year (first kept). */
@@ -210,6 +212,7 @@ export const PRIORITY: readonly number[] = [
   DecisionKind.AllyCalls, DecisionKind.Intelligence, DecisionKind.Bluff, DecisionKind.Houses, DecisionKind.ColdWar,
   DecisionKind.Credit, DecisionKind.Charter, DecisionKind.Match, DecisionKind.Faith, DecisionKind.Frontier, DecisionKind.Idea,
   DecisionKind.Crop, DecisionKind.Patronage,
+  DecisionKind.Recall, // lane R5 (after the rest: it is rare, and an Overlord or General card says more)
 ]
 
 /** How divisive each kind of matter is (0..1): every course of it angers someone (a design default). A deferral of a divisive matter costs more authority (deferCost) and its blame falls on the deciding body. */
@@ -224,6 +227,7 @@ export const DIVISIVE: readonly number[] = (() => {
   t[DecisionKind.Intelligence] = 0.4; t[DecisionKind.Disaster] = 0.4; t[DecisionKind.AllyCalls] = 0.7; t[DecisionKind.Betrayed] = 0.6
   t[DecisionKind.Commune] = 0.7; t[DecisionKind.ColdWar] = 0.5; t[DecisionKind.Houses] = 0.6
   t[DecisionKind.Patronage] = 0.2 // lane N3c
+  t[DecisionKind.Recall] = 0.7 // lane R5: the army against the court
   return t
 })()
 
@@ -245,4 +249,6 @@ export const OPTION_RISK: Record<number, number> = {
   [SeatOptionKey.KeepPaying]: 0.95, [SeatOptionKey.DefyWithAlly]: 0.5,
   // lane N3c: a great work ties up the treasury for years (a cautious court keeps its coin)
   [SeatOptionKey.Commission]: 0.45,
+  // lane R5: a cautious court recalls the general (the throne's safety before the war's gains)
+  [SeatOptionKey.RecallVictor]: 0.3, [SeatOptionKey.LetHimFinish]: 0.6,
 }
