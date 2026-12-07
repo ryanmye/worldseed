@@ -15,7 +15,10 @@
 // of the module defaults (DX.feedback, BATTLE_MODE.neutral), so a run never mutates the shared params.
 //
 // Link version (URL `v=`): absent or 1, a link made before the presets (every switch off: preset 'off' unless the link names one);
-// 2, the presets (no `preset=` is realistic). New worlds write v=2.
+// 2, the presets as first deployed (no `preset=` is realistic); 3 (lane R5), the presets with the battles-fiction mechanics
+// (the rain cap, relief, defection, recall in victory; Dramatic also commanders' temperaments). New worlds write v=3. Every older version's
+// expansion stays reachable (MASTER-PLAN addendum "link-version policy"): a v=2 link sets HistoryOptions.presetVersion 2, and
+// the run takes version 2's switches and params, so its history (and G0 hash) is the one it was shared with.
 
 import type { HistoryOptions, PresetName } from '../../contract.ts'
 import type { BattleTerms } from './battles/params.ts'
@@ -23,7 +26,7 @@ import type { BattleTerms } from './battles/params.ts'
 export const PRESET_NAMES: readonly PresetName[] = ['off', 'realistic', 'dramatic']
 
 /** The link version new worlds write (URL `v=`); a link without `v` is version 1 (preset 'off'). */
-export const LINK_VERSION = 2
+export const LINK_VERSION = 3
 
 /** The boolean HistoryOptions switches a preset sets, in URL order (each is also a URL key: `<key>=1` / `<key>=0`). */
 export const PRESET_SWITCHES = [
@@ -64,13 +67,29 @@ export interface PresetParams {
   /** Battle terms (battles/params.ts BATTLE_TERMS, lane N5): campaigning season, height, mud, frozen rivers; unset ones stay off. */
   battleTerms?: Partial<BattleTerms>
 }
-export const PRESET_PARAMS: Record<PresetName, PresetParams> = {
+/** The params of link version 2 (as deployed; frozen: old links replay with them). */
+const PRESET_PARAMS_V2: Readonly<Record<PresetName, PresetParams>> = {
   off: {},
   // battle terms (lane N5): height, mud and frozen rivers pass the noise-aware realism check together (score 0.371 -> 0.325);
   // season alone passes too, but season with height fails it (faith2000.top1), so it is Dramatic-only for now
   realistic: { dxFeedback: true, battleNeutral: false, battleTerms: { height: true, mud: true, frozen: true } },
   dramatic: { dxFeedback: true, battleNeutral: false, battleTerms: { season: true, height: true, mud: true, frozen: true } },
 }
+/**
+ * Lane R5 (battles-fiction): the rain cap, relief, defection and recall in victory each pass the noise-aware realism check,
+ * and together (score 0.350 -> 0.400 against the null ensemble, tol 0.079); commanders' temperaments alone fail it
+ * (gibrat1000.beta WORSE; all five together pass, 0.359), so traits are Dramatic-only for now (lane R5 report).
+ */
+const R5_REALISTIC = { rainCap: true, relief: true, defect: true, recall: true } as const
+const R5_DRAMATIC = { ...R5_REALISTIC, traits: true } as const
+/** The params of the current link version (LINK_VERSION 3). Mutable for harnesses (battleStats, the R5 probes). */
+export const PRESET_PARAMS: Record<PresetName, PresetParams> = {
+  off: {},
+  realistic: { dxFeedback: true, battleNeutral: false, battleTerms: { height: true, mud: true, frozen: true, ...R5_REALISTIC } },
+  dramatic: { dxFeedback: true, battleNeutral: false, battleTerms: { season: true, height: true, mud: true, frozen: true, ...R5_DRAMATIC } },
+}
+/** Older link versions' params (the switches, PRESETS, have not changed since version 2). */
+const PARAMS_BY_VERSION: Readonly<Record<number, Readonly<Record<PresetName, PresetParams>>>> = { 2: PRESET_PARAMS_V2 }
 
 /**
  * The preset of a run whose options name none. Mutable for harnesses and the test setup (src/test/setup.ts pins the unit
@@ -94,23 +113,26 @@ export function expandPreset(o: HistoryOptions | undefined): HistoryOptions {
   return out
 }
 
-/** The preset's params for a run with these options. */
+/** The preset's params for a run with these options (an older link's, HistoryOptions.presetVersion, from its version's table). */
 export function presetParams(o: HistoryOptions | undefined): PresetParams {
-  return PRESET_PARAMS[presetOf(o)]
+  const v = o?.presetVersion
+  const t = v !== undefined && v < LINK_VERSION ? PARAMS_BY_VERSION[v] : undefined
+  return (t ?? PRESET_PARAMS)[presetOf(o)]
 }
 
 /**
  * The preset and per-switch overrides a URL asks for: `v=` (link version), `preset=off|realistic|dramatic` and `<switch>=1|0`
  * for each PRESET_SWITCHES key (`causes=1` is the old causal-explorer flag, unchanged). A link without `v` (version 1, made before
- * the presets) and without `preset` is preset 'off'; with v=2 no preset is realistic, written as none (the default), so its options
- * are `{}`. Unknown values are ignored.
+ * the presets) and without `preset` is preset 'off'; with v>=2 no preset is realistic, written as none (the default), so a
+ * current link's options are `{}`; an older version's (v=2) carry `presetVersion: 2`. Unknown values are ignored.
  */
-export function presetOptionsFromParams(params: URLSearchParams): Pick<HistoryOptions, 'preset' | PresetSwitch> {
-  const o: Pick<HistoryOptions, 'preset' | PresetSwitch> = {}
+export function presetOptionsFromParams(params: URLSearchParams): Pick<HistoryOptions, 'preset' | 'presetVersion' | PresetSwitch> {
+  const o: Pick<HistoryOptions, 'preset' | 'presetVersion' | PresetSwitch> = {}
   const p = params.get('preset')
   const v = Number.parseInt(params.get('v') ?? '1', 10)
   if (p === 'dramatic' || p === 'off') o.preset = p
-  else if (p !== 'realistic' && !(v >= LINK_VERSION)) o.preset = 'off'
+  else if (p !== 'realistic' && !(v >= 2)) o.preset = 'off'
+  if (v >= 2 && v < LINK_VERSION && o.preset !== 'off') o.presetVersion = v // (lane R5: an older link replays its own version's expansion)
   for (const k of PRESET_SWITCHES) {
     const x = params.get(k)
     if (x === '1') o[k] = true

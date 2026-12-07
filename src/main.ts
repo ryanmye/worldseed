@@ -445,6 +445,7 @@ function newWorldVersion(url?: URL) {
     const { preset: _off, ...rest } = presetOpts
     presetOpts = rest
   }
+  if (presetOpts.presetVersion !== undefined) { const { presetVersion: _v, ...rest } = presetOpts; presetOpts = rest } // (lane R5: a new world is the current version's)
 }
 /**
  * presets (src/sim/history/presets.ts): v= (link version: absent, a link made before the presets, replays with preset 'off',

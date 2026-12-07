@@ -2414,6 +2414,11 @@ export interface HistoryOptions {
    * with it). 'dramatic' adds families, cold wars with war restraint, and causes.
    */
   preset?: PresetName
+  /**
+   * Lane R5: the link version whose preset expansion the run uses (presets.ts; a v=2 link sets 2), so an old share or seat link
+   * keeps its history after the presets change. Absent: the current version (LINK_VERSION). Ignored for preset 'off'.
+   */
+  presetVersion?: number
   /** realism null ensemble only (realismStats --noise): discard `draws` draws of the migration (or structures) stream at `year`: the same model, another realisation of the trajectory. Default none: no draws. */
   jitter?: { year: number; draws: number; stream?: 'migration' | 'structures' }
   /** Length of the run in years. Default 2000. */

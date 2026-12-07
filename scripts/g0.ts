@@ -1,5 +1,7 @@
 // G0 (MASTER-PLAN §2.1 R2): hashBase at 2000 years for seeds 1, 42 and 1234, default options (every new option false).
-// Run: node --experimental-strip-types scripts/g0.ts [years] [seeds...] [--preset off|realistic|dramatic]
+// Run: node --experimental-strip-types scripts/g0.ts [years] [seeds...] [--preset off|realistic|dramatic|v2]
+// (lane R5: `--preset v2` runs the realistic preset of link version 2, presetVersion 2: what an old v=2 link replays; its
+// goldens are G0_V2_GOLDENS, the realistic goldens before LINK_VERSION 3.)
 // Default: both identities per seed, the default (realistic preset: G0_GOLDENS) and preset 'off' (every post-8cabf09 system off:
 // G0_OFF_GOLDENS, the 8cabf09 goldens). A lane whose feature is off by default must keep both. --preset runs one only.
 // Exits 1 if a golden seed at 2000 years does not match G0_GOLDENS. Prints hashValue (G1, current defaults) beside it.
@@ -9,7 +11,7 @@
 import { writeFileSync } from 'node:fs'
 import { generateWorld, simulateHistory } from '../src/sim/index.ts'
 import { hashValue } from '../src/historyCache.ts'
-import { G0_GOLDENS, G0_OFF_GOLDENS, G0_YEARS, hashBase, shapeOf } from '../src/hashBase.ts'
+import { G0_GOLDENS, G0_OFF_GOLDENS, G0_V2_GOLDENS, G0_YEARS, hashBase, shapeOf } from '../src/hashBase.ts'
 import { pickOrders } from '../src/sim/history/orders/ordersStats.ts'
 import type { History, PresetName } from '../src/contract.ts'
 
@@ -32,16 +34,16 @@ if (argv[0] === '--schema') {
 } else {
   // default: both identities, the realistic default (G0_GOLDENS) and preset 'off' (G0_OFF_GOLDENS, every post-8cabf09 system off)
   const pi = argv.indexOf('--preset')
-  const only = pi >= 0 ? (argv[pi + 1] as PresetName) : undefined
+  const only = pi >= 0 ? (argv[pi + 1] as PresetName | 'v2') : undefined
   const nums = argv.filter((_, i) => pi < 0 || (i !== pi && i !== pi + 1)).map(Number)
   const years = nums[0] || G0_YEARS
   const seeds = nums.length > 1 ? nums.slice(1) : [1, 42, 1234]
-  const runs: (PresetName | undefined)[] = only ? [only] : [undefined, 'off']
+  const runs: (PresetName | 'v2' | undefined)[] = only ? [only] : [undefined, 'off']
   let ok = true
   for (const seed of seeds) for (const preset of runs) {
-    const h = simulateHistory(generateWorld(seed), preset ? { years, preset } : { years })
+    const h = simulateHistory(generateWorld(seed), preset === 'v2' ? { years, preset: 'realistic', presetVersion: 2 } : preset ? { years, preset } : { years })
     const g0 = hashBase(h), g1 = hashValue(h)
-    const table = preset === 'off' ? G0_OFF_GOLDENS : preset === undefined || preset === 'realistic' ? G0_GOLDENS : undefined
+    const table = preset === 'off' ? G0_OFF_GOLDENS : preset === 'v2' ? G0_V2_GOLDENS : preset === undefined || preset === 'realistic' ? G0_GOLDENS : undefined
     const want = years === G0_YEARS ? table?.[seed] : undefined
     const verdict = want === undefined ? '' : g0 === want ? 'OK' : `FAIL (want ${want})`
     if (want !== undefined && g0 !== want) ok = false

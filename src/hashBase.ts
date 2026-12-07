@@ -28,12 +28,19 @@ export type Shape = 0 | string | { o: Record<string, Shape> } | { a: Shape }
  * re-records it here with the coordinator's sign-off. A lane whose own feature is off keeps it.
  */
 // (re-recorded by lane N5 with the battle terms height, mud, frozen in Realistic; was 086a0ba67ed15ca6 / b81096d393b32e50 / 8b177fd80d554a37; approved by the coordinator at the merge)
-export const G0_GOLDENS: Readonly<Record<number, string>> = { 1: '5e7f05d8ff3ef465', 42: '4411abcb29ca8e1e', 1234: '802f4d68ac303a22' }
+// (re-recorded by lane R5 with LINK_VERSION 3: the battles-fiction terms rainCap, relief, defect, recall in Realistic; was
+// 5e7f05d8ff3ef465 / 4411abcb29ca8e1e / 802f4d68ac303a22, now G0_V2_GOLDENS, which v=2 links keep; PENDING the coordinator's approval)
+export const G0_GOLDENS: Readonly<Record<number, string>> = { 1: 'e76448dfc96f793e', 42: 'd9da44130b1c832e', 1234: '15c9f7f9874da91a' }
 /**
  * G0-off: the same with preset 'off' (every post-8cabf09 system off; what a link without v= replays): the 8cabf09 perf goldens,
  * the stable identity for every lane.
  */
 export const G0_OFF_GOLDENS: Readonly<Record<number, string>> = { 1: '923881e7cd3fe59b', 42: '3bac8db3dfd723b5', 1234: '2bb9f72e9e99433d' }
+/**
+ * Lane R5: the realistic goldens of link version 2 (G0_GOLDENS from the N5 merge until LINK_VERSION 3): a v=2 link sets
+ * presetVersion 2 and replays version 2's expansion, so these stay its identity (`scripts/g0.ts --preset v2`).
+ */
+export const G0_V2_GOLDENS: Readonly<Record<number, string>> = { 1: '5e7f05d8ff3ef465', 42: '4411abcb29ca8e1e', 1234: '802f4d68ac303a22' }
 export const G0_YEARS = 2000
 
 type TypedCtor = new (src: ArrayLike<number>) => ArrayBufferView

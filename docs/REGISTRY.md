@@ -36,24 +36,24 @@ resolved below.
 | 420–449 | shadow-network (449 SecretPassed) | reserved, **parked** |
 | 450–459 | throne arcs (throne-stories-fiction's table 440–447 maps to 450–457) | reserved (Lane 3 may use) |
 | 460–469 | shadow-network A16 (460–466) | reserved, **parked** |
-| 470–478 | battles-fiction | reserved (479 spare) |
+| 470–478 | battles-fiction | **470 BattleJoined, 471 WingDefected, 472 GeneralRecalled (lane/r5)**; 473–478 reserved (479 spare) |
 
 ## Shared enums (code / reserved / next free)
 | enum | in code (main + lanes) | reserved | next |
 |---|---|---|---|
-| OrderKind | 0–20, 22, **143 Commission (lane/n3c)** (`ORDER_KIND_COUNT` 144; 21 Charter reserved; 84–142 placeholder rows) | 23–83 §3.2; 84 Brink; 85–117 and 126–134 shadow; **118–125 throne arcs**; 135–142 battles-fiction | 144 |
-| DecisionKind | 0–17, 102–112 (n1 surfacing: the merged systems' cards), **113 Patronage (lane/n3c)** (`DECISION_KIND_COUNT` 114; 18–101 placeholder rows) | 18–54 §3.2; 55 Brink; 56–79 and 86–93 shadow; **80–85 throne arcs**; 94–101 battles-fiction | 114 |
-| SeatOptionKey | 0–39, 160–166 (n1 surfacing), 167 DefyWithAlly and 168 KeepPaying (n3b), **169 Commission (n3c)** | **40–59 throne arcs** (were unassigned); 60–127 shadow; 128–159 battles-fiction | 170 |
+| OrderKind | 0–20, 22, **136 Recall (lane/r5, battles-fiction's own row)**, **143 Commission (lane/n3c)** (`ORDER_KIND_COUNT` 144; 21 Charter reserved; 84–135 and 137–142 placeholder rows) | 23–83 §3.2; 84 Brink; 85–117 and 126–134 shadow; **118–125 throne arcs**; 135, 137–142 battles-fiction | 144 |
+| DecisionKind | 0–17, 102–112 (n1 surfacing: the merged systems' cards), **113 Patronage (lane/n3c)**, **114 Recall (lane/r5; the next free value, per the coordinator; battles-fiction's 95 stays a placeholder)** (`DECISION_KIND_COUNT` 115; 18–101 placeholder rows) | 18–54 §3.2; 55 Brink; 56–79 and 86–93 shadow; **80–85 throne arcs**; 94–101 battles-fiction | 115 |
+| SeatOptionKey | 0–39, 160–166 (n1 surfacing), 167 DefyWithAlly and 168 KeepPaying (n3b), **169 Commission (n3c)**, **128 RecallVictor, 129 LetHimFinish (lane/r5, from battles-fiction's 128–159)** | **40–59 throne arcs** (were unassigned); 60–127 shadow; 130–159 battles-fiction | 170 |
 | AmbitionKind | 0–5 | 6–15 character; 16–29 and **34–39** shadow (confirmed); **30–33 throne arcs** | 40 |
 | SeatEnd | 0–3 | 4 LineEnded (character); 5 Broken, 6 Legitimate, 7 SecretDied, 8 WentOpen (shadow) | 9 |
 | SeatKind | 0–4 | 5 Network (shadow) | 6 |
 | ReignEnd | 0–8 | 9–15 §3.2; 16 Abdicated (throne arcs) | 17 |
 | AccessionHow | 0–6 | 7–10 §3.2; 11 Restored (throne arcs) | 12 |
-| GrievanceKind | 0–11 | 12–16 §3.2; 17 ProxyAid (coldwar, main); 18 Covert (shadow); 19 Abandoned, 20 Massacre (battles-fiction) | 21 |
+| GrievanceKind | 0–11 (lane/r5: 11 GeneralTurned also records a wing turned in battle, WingDefected 471) | 12–16 §3.2; 17 ProxyAid (coldwar, main); 18 Covert (shadow); 19 Abandoned, 20 Massacre (battles-fiction) | 21 |
 | UnrestPart | 0–13, 22–26, **27 Shock (causal; was missing from §3.2)**, 28 Deference (`UNREST_PARTS` 32) | 14–21 riots and court; 29 Incited, 30 Purge, 31 Denounced (shadow) | full: the next part must raise `UNREST_PARTS` |
 | RivalryPart | 0–14 (13 Secession, 14 Alarm: causal), 15 ColdWar (coldwar, main) | — | full (`RIVALRY_PARTS` 16) |
 | DeferenceCause (`rulers/deference.ts`) | 0–6 | 7 Puppet, 8 Captured, 9 Scandal (shadow) | 10 |
-| CommanderFate | 0–8 | 9 Murdered (shadow); 10 (battles-fiction) | 11 |
+| CommanderFate | 0–8, **10 Recalled (lane/r5)** | 9 Murdered (shadow) | 11 |
 | BattleKind / BattleWeather | 0–5 / 0–4 | 6–7 / 5–6 (battles-fiction) | 8 / 7 |
 | OrderRole | 0–7, 11 Decision, 12 Heir | 8–10 §3.2; 13–18 shadow | 19 |
 | OrderReason | 0–28, **39 Rising, 40 AtWar (lane/n3c)** | 29–31 and 33–38 §3.2; **32 is spare: character reuses 24 OutOfReach** (R4) | 41 |
@@ -62,6 +62,8 @@ resolved below.
 | LenderKind | 0–2 | 3 Person (character), 4 Network (shadow) | 5 |
 | BondKind / BondEnd | 0–2, 3 Charter (lane/citystates) / 0–6 | 4–5 / — (§3.2) | 6 / 7 |
 | WarMotive | 0–6 (6 Crisis) | — | 7 |
+| CommanderTrait (lane/r5, `Commanders.trait`) | 0 Steady, 1 Bold, 2 Cautious, 3 Cunning, 4 Beloved | — | 5 |
+| BattleCourse bits (`Battles.course`, Uint16) | 0–12 (n5), **8192 Joined, 16384 Defected, 32768 ThirdDef (lane/r5)** | — | full |
 
 ## HistoryOptions (§3.3 additions)
 On main: `oaths`, `balance`, `arms`, `families`, `finance`, `society`, `beliefs`, `barriers`, `disasters`, `battles`,
@@ -70,9 +72,9 @@ On main: `oaths`, `balance`, `arms`, `families`, `finance`, `society`, `beliefs`
 oaths, balance, arms, finance, beliefs, barriers, battles, society, and disasters with DX.feedback. Dramatic adds
 families, coldWars, warRestraint, absentee and causes. Off turns them all off.
 
-The URL link version is **`v=2`**. A link without `v` replays with preset off, so old links keep their history. G0 has two
+The URL link version is **`v=3`** (lane/r5: the battles-fiction terms in the presets; a v=2 link sets `presetVersion: 2` and replays with version 2's expansion, presets.ts PARAMS_BY_VERSION). Before lane/r5 it was **`v=2`**. A link without `v` replays with preset off, so old links keep their history. G0 has two
 identities: `G0_GOLDENS` for realistic and `G0_OFF_GOLDENS` for off (the 8cabf09 values). In lanes:
-`governments` (citystates). `absentee` is on main (17ae06d).
+`governments` (citystates). Lane/r5: `presetVersion` (the link version of a preset expansion); battle terms (PresetParams, not options) `rainCap`, `traits`, `relief`, `defect`, `recall`; RNG stream `'history-battles-course'` (n5's, now also lane/r5's draws). `absentee` is on main (17ae06d).
 
 ## Plan collisions resolved (these supersede the plan text)
 1. **Shadow-network "A16 framework" line** (EventType 454–456, OrderKind 121–126, DecisionKind 84–87, AmbitionKind 26–35) is
