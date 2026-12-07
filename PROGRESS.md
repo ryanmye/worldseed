@@ -1,24 +1,18 @@
 # Lane R4 — throne text sweep + primer/personas/LLM brief (journal)
-Worktree /home/claude/wsx-r4, branch lane/r4 from origin/main 30e3fe5. Runs: /home/claude/runs/r4/.
+Worktree /home/claude/wsx-r4, branch lane/r4 from origin/main 30e3fe5. Runs/logs: /home/claude/runs/r4/.
 Input: /home/claude/runs/llmpt3/REPORT-summary.md (THRONE "Text:"), log.md.
 
-## Items (status)
-- [ ] masons card: badge, own title, "will ask for more" on last ask
-- [ ] finish odds explained, no "→ 100%"
-- [ ] wrong prefixes (Refuse the debts, Garrison)
-- [ ] Purge of the old court: callbacks + chronicle
-- [ ] Move the court: where
-- [ ] seat lost: conquered vs submits
-- [ ] flood label scales with deaths / towns
-- [ ] Borrow "even in peace" in a war
-- [ ] The treasury card: real reason
-- [ ] odds-why direction
-- [ ] Garrison/Fortify hidden for too-small towns
-- [ ] Richest 25 years met at 24
-- [ ] reign summary: all decisions, Stay out / Seek an ally outcomes
-- [ ] epithets only for finished works
-- [ ] option lines wrap (no ellipsis)
-- [ ] primer / personas / LLM_PLAYTESTER.md + version bumps
+## Done (commits on lane/r4)
+- 94544b4-ish "r4: throne text sweep…": all 15 text items + Riches off-by-one (sim/history/seat/ambitions.ts) + hazard
+  arrow with equal numbers; tests src/ui/seat/throne/r4.test.ts (synthetic History, no sim).
+- primer v12 + LLM_PLAYTESTER v3 (separate commit); personas v8 (separate commit, no policy change).
+- seatFormat.test.ts: reads the stakes line where optionExpects is '' (Crush, Refuse the debts, masons' ask).
 
-## Next commands
-(see bottom)
+## Gates
+- G0: OK all 3 seeds x both identities (runs/r4/g0.log).
+- vitest: throne/ + seatFormat + decider + coverage (runs/r4/vitest-ui.log, seatFormat fixed after), seat sim tests +
+  bots.test (runs/r4/vitest-sim.log): pass.
+- typecheck/build: rerun after the ?raw import fix in r4.test.ts.
+
+## Next
+- `git fetch origin main && git merge origin/main`, re-run G0 + tests, push.

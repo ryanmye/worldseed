@@ -254,8 +254,8 @@ describe('lane R4: the richest realm, years running', () => {
 
 describe('lane R4: option lines wrap', () => {
   it('the card’s line of consequence is not clamped with an ellipsis', async () => {
-    const { readFileSync } = await import('node:fs')
-    const css = readFileSync(new URL('../seat.css', import.meta.url), 'utf8')
+    const fs = (await import(/* @vite-ignore */ ['node', 'fs'].join(':'))) as { readFileSync(p: URL, e: string): string } // (no Node types in tsconfig; ?raw css is empty under vitest)
+    const css = fs.readFileSync(new URL('../seat.css', import.meta.url), 'utf8')
     const rule = css.match(/\.seat-opt-note \{[^}]*\}/)![0]
     expect(rule).not.toMatch(/line-clamp|ellipsis|overflow: hidden/)
     expect(css.match(/\.seat-opt \{[^}]*\}/)![0]).not.toMatch(/aspect-ratio/)
