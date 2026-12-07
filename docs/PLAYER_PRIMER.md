@@ -120,9 +120,9 @@ Changelog:
   time left at this speed, scaled by how fast the story has really gone on this device, so it counts down as it plays).
   Any camera move of yours (drag, zoom, a panel's fly-to) pauses following: the **Following paused · Resume** chip
   appears, and **Resume** follows again and plays on if the timeline was paused. With
-  Follow on, story notices show too; without it, "Story notices" in the layers toggles them. A quiet stretch of 25 years
-  or more says so with a ⏩ notice ("Quiet years: nothing great until 1971; they go by fast"; click it to skip ahead); it
-  goes when the stretch ends. A caption goes once the year shown runs 5 years past its own (not while you read it).
+  Follow on, story notices show too; without it, "Story notices" in the layers toggles them. A long wait for the next
+  beat (30 years or more, and at least 2 seconds at the speed chosen) says so with a ⏩ notice ("Quiet years: nothing
+  great until 1971"; click it to skip ahead); it goes when that beat comes. A caption goes once the year shown runs 5 years past its own (not while you read it).
 - **Captions** also have **Share** (a link with `year=` and `follow=1`) and, on battle beats, **Watch the battle** (the 2D
   replay). On a phone, swipe a caption sideways: left is Next, right closes it.
 - **Inline battle replays:** while following, the top three battles replay inline; the timeline pauses and resumes after.
