@@ -168,6 +168,8 @@ export const SEAT = {
   openRev: 1,
   openRevWeak: 2,
   openGuard: 1.5,
+  // Opening (state check): none while the realm is a vassal or tributary, or within openCalm years of a usurpation or a breakaway (levers.ts unsettled)
+  openCalm: 10,
   // Heir: an old ruler's succession is put to the throne only when it is contested with at least heirOldContest (watch.ts heirMatters)
   heirOldContest: 0.3,
   // ---- lane N3b (throne balance r2) ----

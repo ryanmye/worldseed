@@ -12,7 +12,7 @@
 //   war is possible but hard, and the card says so (the advantage drives its words: seatFormat.ts). An ally against it may be
 //   sought first (Seek an ally), as on a declaration of war.
 // Pure reads (no stream, no event): the unseated run is the same.
-import { DecisionKind, OrderKind, SeatOptionKey } from '../../../contract.ts'
+import { AccessionHow, BondKind, DecisionKind, EventType, OrderKind, PolityOrigin, SeatOptionKey } from '../../../contract.ts'
 import type { HistoryState } from '../state.ts'
 import type { PolityState } from '../polity/state.ts'
 import { atWar } from '../polity/formation.ts'
@@ -31,6 +31,25 @@ export const claimInfo = (adv: number): number => 100 + Math.max(0, Math.min(99,
 /** The border advantage an Opening info of a claim stood for (-1 when the info is not a claim's). */
 export const claimAdvOf = (info: number): number => (info >= 100 && info < 200 ? (info - 100) / 100 : -1)
 
+/**
+ * lane R2 (coordinator follow-up; the bots: seed 1's old power, a vassal with a province just gone, struck in 1081 and was lost by
+ * 1085): no Opening from the state check while the realm bows to an overlord (vassal or tributary), or within SEAT.openCalm years
+ * of a usurpation of its throne or of towns breaking away (a rising that left the realm, a province or colony seceding).
+ */
+export function unsettled(s: HistoryState, ps: PolityState, p: number): boolean {
+  const sub = ps.pSub[p]
+  if (sub >= 0 && (ps.bKind[sub] === BondKind.Vassal || ps.bKind[sub] === BondKind.Tribute)) return true
+  const R = s.rul, y0 = s.year - SEAT.openCalm
+  if (R !== null && p < R.pcap && R.cur[p] >= 0 && R.rHow[R.cur[p]] === AccessionHow.Usurped && R.rAcc[R.cur[p]] > y0) return true
+  const ev = s.events
+  for (let e = ev.length - 1; e >= 0 && ev[e].year > y0; e--) {
+    const x = ev[e]
+    if (x.type === EventType.Revolt && x.other === ps.pCapital[p] && x.settlement >= 0 && x.settlement < ps.polity.length && ps.polity[x.settlement] !== p) return true
+    if (x.type === EventType.PolityFounded && x.value >= 0 && x.value < ps.pParent.length && ps.pParent[x.value] === p && (ps.pOrigin[x.value] === PolityOrigin.Revolt || ps.pOrigin[x.value] === PolityOrigin.Colonial)) return true
+  }
+  return false
+}
+
 /** q has a protector (its overlord, an ally: the war system's protectorsOf) with more than `mul` times p's people. */
 function protectedBy(ps: PolityState, q: number, p: number, mul: number): boolean {
   for (const x of protectorsOf(ps, q)) if (x !== p && ps.pEnded[x] < 0 && ps.pPop[x] > mul * ps.pPop[p]) return true
@@ -46,7 +65,7 @@ export function openingCard(
   contacted: (q: number) => boolean, borderAdvantage: (a: number, b: number) => number, allyAgainst: (q: number) => number, cards: LeverCard[],
 ): void {
   const year = s.year
-  if (year - st.lastKind[DecisionKind.Opening] < cool || ps.pWars[p] >= WAR.maxWars) return
+  if (year - st.lastKind[DecisionKind.Opening] < cool || ps.pWars[p] >= WAR.maxWars || unsettled(s, ps, p)) return
   let best = -1, ba = 0, claim = -1, ca = 0
   const fresh = ps.pWars[p] === 0 && ps.pExh[p] < SEAT.claimExh
   for (let x = 0; x < ps.relA.length; x++) {
