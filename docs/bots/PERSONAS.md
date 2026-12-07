@@ -1,6 +1,6 @@
 # Fun-harness personas
 
-Version: 7 (src/bots/personas.ts PERSONA_VERSION). The scripted bots (headless and UI) run the policies in personas.ts.
+Version: 8 (src/bots/personas.ts PERSONA_VERSION). The scripted bots (headless and UI) run the policies in personas.ts.
 The LLM play-tester gets the prompt text below. Both read only what the seat UI shows (docs/PLAYER_PRIMER.md): the
 decision screen, the Authority meter, the chronicle and the map, plus their own memory of earlier cards.
 
@@ -39,6 +39,15 @@ Changelog:
   debt (Raise taxes 1, Borrow -1); every persona picks its ambition **before the first card** (the picker restarts the
   reign). The new cards of primer v11 (A new house seizes the throne, Fallen in battle, A town breaks away) use existing
   option keys, so every persona already has a stance on them (Endure sues for peace after its king falls; Unify fights on).
+- v8 (2026-12-07, lane/r1, after LLM play-test #3; primer v12): no stance changes. The new cards of primer v12 (We bow to an
+  overlord, Tribute to a stronger realm, The throne is seized, Provinces rise, To be taken whole) and the truthful plain
+  Overlord card use existing option keys (Pay, Defy, Defy with an ally, Keep paying, Placate, Purge, Endure, Strike, Fortify,
+  Seek an ally, Ignore), so every persona judges them by its tables: before a great neighbour that would take the realm
+  whole, aggressive and Unify strike first, Endure, Riches and Monument fortify or seek an ally, cautious fortifies (the least
+  risky), and a deferral leaves it to the court, which bows (Keep paying / Endure: the realm is absorbed). Labels now name the
+  ally ("Defy, with X as an ally") and the enemy ("Join the war on X", "Strike at X"): aggressive's no-lever count still reads
+  them as warlike (they begin with Defy / Strike). The harness reports the share of the seat's big losses (vassalage,
+  usurpation, breakaway, absorption) a card told of before or when they happened (src/bots/losses.ts: bigLossesSeen / bigLosses).
 
 
 ## Shared setup (every persona, every driver)
