@@ -18,7 +18,12 @@ Worktree /home/claude/wsx-r1, branch lane/r1 from origin/main 30e3fe5. Runs: /ho
 4. acceptance: before (base = 30e3fe5 + metric) / after, 3 seats x 2 presets x all personas x 300 y
 
 ## Done
-(none yet)
+- 505a28b sim hooks (hiddenDrama.ts, looming.ts); 663d1c3 metric (src/bots/losses.ts, funHarness column);
+  fd77990 UI words (throne/hiddenText.ts), primer v12; personas v8 (separate commit); 3683dd1 lone breakaways urgent, kinsman coup text
+- baseline: runs/r1/base = 30e3fe5 + the metric patch; runs/r1/before (bots.sh), nohup, resumable
 
-## Next commands
-see steps
+## Current
+- tests: runs/r1/tests-1.log (r1.test + seat + throne + coverage)
+- then: after run: cd /home/claude/runs/r1 && nohup ./bots.sh /home/claude/runs/r1/after /home/claude/wsx-r1 > after.nohup 2>&1 &
+- compare: python3 /home/claude/runs/r1/compare.py runs/r1/before runs/r1/after
+- gates: simq node --experimental-strip-types scripts/g0.ts; npm run typecheck; npm run build; merge origin/main at the end
