@@ -13,6 +13,11 @@ Worktree /home/claude/wsx-r2, branch lane/r2 from origin/main 30e3fe5; merged or
 - bots runs: a1 (pre-strike, partial), a2 (strike, no filters), a3 (partial), a4 (filters, overrunCost 1)
 - G0 OK x6 (runs/r2/g0.log, pre-merge)
 
-## In flight (after the merge, snapshot runs/r2/snap-a5)
+## Final (after merging main 47587d3 incl. r1; snapshot runs/r2/snap-a6)
+- tests 77/77 (runs/r2/tests-final2.log), G0 OK x6 (g0-final2.log), build OK (build2.log), realism off identical 0.325 (realism.log, pre-r1 merge)
+- bots: runs/r2/a6, compare runs/r2/compare-a6.txt
+- open: realistic old power (seed 1) Strike at 1081 -> lost by 1085 (aggressive, greedy:1, greedy:4, random#1002); suggested fix: no state Opening while the realm is a vassal or within ~10 years of a breakaway
+
+## Earlier (snapshot runs/r2/snap-a5)
 - final bots: runs/r2/a5 (`runs/r2/bots.sh runs/r2/a5 runs/r2/snap-a5`); compare: `python3 runs/r2/compare.py runs/r2/before runs/r2/a5`
 - tests-final.log, g0-final.log, build.log, realism.log (one chained nohup job in snap-a5)
