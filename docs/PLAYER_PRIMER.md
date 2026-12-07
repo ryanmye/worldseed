@@ -1,6 +1,6 @@
 # worldseed player primer
 
-Version: 14 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
+Version: 15 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
 this file, and nothing else, to learn how to play. Each item was checked against the code named beside it. A lane that
 changes the UI controls, the cards, the orders or the seat options updates this file and bumps the version (see
 _LANE_BRIEF.md "Bots and primer"). `src/bots/coverage.test.ts` fails when a keyboard shortcut or a decision kind is missing here.
@@ -68,8 +68,17 @@ Changelog:
   one realm" picks the realm with the most people over its life and starts at its founding; a quiet stretch shows a ⏩
   notice; captions go 5 years after their own; the globe's town labels, the ring and landmark names use the name as said
   that year; hazard arrows only when the numbers differ.
-  following a realm, auto-extension, Space and a focused button, the "Only <realm>" box, vassalage without a card.
-- v14 (2026-12-07, lane/r2, written as v12 in the lane, renumbered at the merges after r4's v12 and r3's v13; throne war levers and balance, from AI play-test #3): **Strike on a card declares the war** the
+- v14 (2026-12-07, lane/r1, written as v12 in the lane, renumbered at the merge after r4 v12 and r3 v13; fixes from AI play-test #3: the throne's hidden drama): the realm's big losses come as cards,
+  whatever the gap since the last card: **We bow to an overlord: X** / **Tribute to a stronger realm: X** the year the realm
+  becomes a vassal or tributary (Pay / Defy / Defy, with <the ally> as an ally); **The throne is seized: King X** when a
+  usurper (of the same house or a new one) takes the throne after a ruler's death; **Provinces rise: <town>** when a province
+  secedes or towns break away even inside the Revolt card's 40 years; **To be taken whole: X** when the realm is small enough
+  to be swallowed by a neighbour of three times its people (it also comes for a fresh vassal, not only after 80 years). The
+  plain Overlord card says what is true (a vassal since a year, the overlord at our gates or far; a tributary until a year).
+  The feed tells when the realm bows, pays tribute, goes free or its tribute's term ends. "Defy, with an ally" names the ally,
+  and its "Because you…" line says whether the ally came. "An ally calls" names the enemy and who began the war, and "Join the
+  war on X". (Vassalage now comes as a card.)
+- v15 (2026-12-07, lane/r2, written as v12 in the lane, renumbered at the merges after r4's v12, r3's v13 and r1's v14; throne war levers and balance, from AI play-test #3): **Strike on a card declares the war** the
   year the order is given (unless a truce or a bond forbids it by then); a War order given by hand in the Nudge panel is still
   only an urge. "A neighbour is weak" is checked every year past its cooldown (20 years, 10 with Unify first), and a new
   Opening, **A claim to press: <realm>**, comes when no neighbour is weak but one far smaller holds its border: Strike / Seek an
@@ -77,7 +86,7 @@ Changelog:
   or an old ruler's in some doubt; at most every 35 years). Great works take longer, the masons ask three times (three quarters of a year of
   revenue or about a third of the treasury, whichever is more; the card says which ask it is) and a war takes them 3 times in
   10 a year. A regency, a disaster and an ally's call are told in other
-  words the second time in a reign; the ally's call names the enemy.
+  words the second time in a reign.
 
 ## 1. Starting a world
 
@@ -300,6 +309,9 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
     name. Lane R2: it comes only when the succession may well be contested (the lords' doubt high), or the ruler is 60 or
     more and it is at least in some doubt, and at most every 35 years. The card comes once a reign as a rule, but **it can come twice in one reign**: again when the heir it named as the
     law's has died, or the law now picks another. A named heir's death is news ("Yeler died before the crown passed").
+  - Lane R1: **The throne is seized: King X** (a usurper took the throne the year your ruler died, of the same house or a new
+    one; the coup card covers a ruler deposed or overthrown): Placate them / Purge the old court / Endure. It comes whatever
+    the gap since the last card.
   - A crisis at court (Crisis): Placate them / Crush the pretender / Endure / Reclaim power. Its text says the cause (a
     disputed succession, naming who took the throne and how, or a regency for a child); the same crisis does not come again
     within 20 years.
@@ -317,7 +329,15 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
     submit whole to its overlord within a few years with no warning, and "The seat is lost" then says it submitted. Lane N3b: when the overlord could soon take the realm whole (a vassal for most of 80 years and
     far the stronger at your capital), the card says so and comes every 10 years: **Keep paying** (what the court does if you leave it
     to them; it ends with the realm absorbed) / Defy / **Defy, with an ally** (the tribute stops and an alliance is sought with the
-    overlord's rival in the same breath; only when such a rival is known).
+    overlord's rival in the same breath; only when such a rival is known; lane R1: the button names the ally, "Defy, with X as
+    an ally", and the "Because you…" line says whether X came).
+    Lane R1: the year your realm bows comes **We bow to an overlord: X** (a vassal: a share of grain and revenue each year,
+    and X protects you) or **Tribute to a stronger realm: X** (a tenth of the capital's revenue for 30 years): Pay / Defy /
+    Defy, with an ally; it comes whatever the gap. The plain card (every 30 years while you bow) says since when, and whether
+    the overlord stands at your gates or is far. **To be taken whole: X**: your realm has fewer than 6 towns and a neighbour of
+    three times its people or more would have its capital bow (the test runs every 10 years; no realm is taken whole while it is
+    at war). Against your overlord: Keep paying / Defy / Defy, with an ally; against another neighbour: **Strike at X first** /
+    Fortify the capital / Seek an ally / Endure (what the court does if you leave it: the realm is absorbed).
   - Match: Arrange the match / Decline
   - General: Honour him / Purge him / Ignore it (Honour gives gold to the court: a Placate order)
   - Plague: Quarantine the ports / Move the court / Endure (Move the court names the town it would move to, and its
@@ -328,6 +348,9 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
     was put down. Lane N3d: a rising that won is **A town breaks away: <town>** ("it governs itself now", or "it is part of
     X now"): Placate them / Strike (when it joined or made a realm) / Fortify the capital / Ignore it; it shares the Revolt
     card's 40-year spacing, so a breakaway may come only as a feed line ("Kidezi rose and broke away from the crown").
+    Lane R1: **Provinces rise: <town>** comes whatever the gap when a province secedes as a realm of its own, or two towns or
+    more break away, or one does inside the 40 years (at most every 5 years): Placate them / **Strike at <the new realm>** /
+    Fortify the capital / Ignore it; it says how many towns the realm still holds.
   - Credit (The treasury): Borrow / Raise taxes / Retrench / Refuse the debts. Lane R4: its text names the reason (the
     soldiers' pay behind, the debts as a multiple of revenue, the war with X, a default lately); Borrow in a war borrows for
     the war.
@@ -352,7 +375,8 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
       / Ignore it; its spies caught, Strike / Renounce it / Fortify the capital / Ignore it
     - Disaster (an eruption, quake, wave or flood that killed at least 200, a town destroyed, a volcanic winter):
       Send relief / Raise taxes / Move the court (if it struck the capital; the line names the new seat) / Endure
-    - An ally calls (AllyCalls; oaths): Join the war / Renounce it / Stay out. The text names the enemy (lane R2).
+    - An ally calls (AllyCalls; oaths): Join the war / Renounce it / Stay out (lane R1: the text names the enemy, who declared
+      the war and when, and since when the ally is yours; the button reads "Join the war on X")
     - Betrayed by an ally (Betrayed; oaths): Avenge it / Seek an ally / Endure
     - A city breaks free (Commune; city-states): Strike / Seek an ally / Stay out
     - A cold war (ColdWar): Seek an ally / Raise taxes / Fortify the capital / Endure

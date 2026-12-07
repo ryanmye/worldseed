@@ -1,6 +1,6 @@
 # Fun-harness personas
 
-Version: 9 (src/bots/personas.ts PERSONA_VERSION). The scripted bots (headless and UI) run the policies in personas.ts.
+Version: 10 (src/bots/personas.ts PERSONA_VERSION). The scripted bots (headless and UI) run the policies in personas.ts.
 The LLM play-tester gets the prompt text below. Both read only what the seat UI shows (docs/PLAYER_PRIMER.md): the
 decision screen, the Authority meter, the chronicle and the map, plus their own memory of earlier cards.
 
@@ -45,7 +45,7 @@ Changelog:
   nothing, so aggressive's revolt answer falls back to its next stance when the town is too small (it no longer "garrisons"
   a hamlet). Shared setup and prompts: `Esc` while following a realm leaves the realm (close Why with its × or `R`); after
   closing a replay or a panel, start playback with the timeline's play button, not `Space`; the history extends itself near
-  its end (not a stall); vassalage can come with no card (read the chronicle with Only <realm>); greedy Monument reads the
+  its end (not a stall); vassalage can come with no card (read the chronicle with Only <realm>; lane R1, v9: it now comes as a card); greedy Monument reads the
   "Odds the work is finished" line's years left and yearly risk; every persona reads each reign summary in full (all
   decisions, an outcome for each).
 - v9 (2026-12-07, lane/r3, primer v13; written as v8 in the lane, renumbered at the merge after r4's v8; the v8 notes on `Esc` and `Space` are superseded): no stance changes. The keys the drivers use changed meaning: `Esc` closes only the
@@ -53,6 +53,15 @@ Changelog:
   open, so a persona may press `Esc` to dismiss a popup while following its realm (it still never presses it with nothing
   open, nor the chip's ×); `Space` always plays or pauses, even with a button or a chronicle row focused (the "Space twice
   if playback stalls" rule stands).
+- v10 (2026-12-07, lane/r1, after LLM play-test #3; written as v8 in the lane, renumbered at the merge after r4's v8 and r3's v9; primer v14): no stance changes. The new cards of primer v13 (We bow to an
+  overlord, Tribute to a stronger realm, The throne is seized, Provinces rise, To be taken whole) and the truthful plain
+  Overlord card use existing option keys (Pay, Defy, Defy with an ally, Keep paying, Placate, Purge, Endure, Strike, Fortify,
+  Seek an ally, Ignore), so every persona judges them by its tables: before a great neighbour that would take the realm
+  whole, aggressive and Unify strike first, Endure, Riches and Monument fortify or seek an ally, cautious fortifies (the least
+  risky), and a deferral leaves it to the court, which bows (Keep paying / Endure: the realm is absorbed). Labels now name the
+  ally ("Defy, with X as an ally") and the enemy ("Join the war on X", "Strike at X"): aggressive's no-lever count still reads
+  them as warlike (they begin with Defy / Strike). The harness reports the share of the seat's big losses (vassalage,
+  usurpation, breakaway, absorption) a card told of before or when they happened (src/bots/losses.ts: bigLossesSeen / bigLosses).
 
 
 ## Shared setup (every persona, every driver)

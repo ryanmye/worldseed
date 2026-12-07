@@ -177,6 +177,13 @@ export const SEAT = {
   absorbWarn: 25,
   absorbNear: 0.8,
   absorbEvery: 10,
+  // lane R1: absorption looms by the chiefdom test (looming.ts: a realm of fewer than POLITY.absorbMembers towns whose capital would
+  // submit to a neighbour of 3x its people; play-test #3's Tidu went from 20 towns to 3 in 845 at a ratio of 3.0 and was taken
+  // whole in 850): the card (Overlord info 7) when the test's ratio is at least absorbSoon, at least absorbSoonEvery years after
+  // the last Overlord card; Provinces rise (Revolt info 3) at most every riseCool years
+  absorbSoon: 0.7,
+  absorbSoonEvery: 4,
+  riseCool: 5,
   // ---- lane N3c: patronage (OrderKind.Commission, orders/commission.ts; the Patronage card) ----
   // the down payment: commissionDown x the crown's ordinary revenue R° from the treasury (without finance: commissionCost of the
   // capital's wealth); each year of building commissionYearly x R° (without: commissionUpkeep of the capital's wealth); unpaid, the

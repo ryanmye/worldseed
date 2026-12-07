@@ -35,7 +35,7 @@ function table(rows: RunMetrics[]): string {
     ['rep k+s', (m) => m.repeatKindSubject], ['rep text', (m) => m.repeatText], ['kinds/reign', (m) => m.distinctKindsPerReign], ['kinds', (m) => m.distinctKinds], ['arcs done', (m) => `${m.arcsDone}/${m.arcs}`], ['rare/h', (m) => m.rarePerHour],
     ['dead air s', (m) => m.deadAirS], ['beats', (m) => m.beats], ['unsurf', (m) => m.unsurfaced], ['unsurf merged', (m) => m.unsurfacedMerged],
     ['blind', (m) => m.blind], ['levers', (m) => m.levers], ['defers', (m) => m.defers], ['wars (ours)', (m) => `${m.warsFought} (${m.warsStarted})`],
-    ['amb met', (m) => m.ambitionsMet.join('.') || '-'], ['lost', (m) => (m.lost ? 'y' : '')], ['wall s', (m) => m.wallS],
+    ['big losses seen', (m) => `${m.bigLossesSeen ?? 0}/${m.bigLosses ?? 0}`], ['amb met', (m) => m.ambitionsMet.join('.') || '-'], ['lost', (m) => (m.lost ? 'y' : '')], ['wall s', (m) => m.wallS],
   ]
   const head = `| ${cols.map((c) => c[0]).join(' | ')} |\n|${cols.map(() => '---').join('|')}|`
   return head + '\n' + rows.map((m) => `| ${cols.map((c) => c[1](m)).join(' | ')} |`).join('\n')
