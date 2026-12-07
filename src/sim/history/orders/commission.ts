@@ -12,7 +12,7 @@
 //                     capital's wealth): unpaid, the work is given up the next year (Refused); each year the realm is at war,
 //                     with chance SEAT.commissionWarStop (orders' stream) the war takes the masons and the coin: given up the
 //                     next year (AtWar). Finished: Fulfilled, product the
-//                     A third and two thirds of the way through its work the masons ask for more (stage = the year x 4 + the
+//                     SEAT.overrunAsks times, evenly on the way through its work, the masons ask for more (stage = the year x 4 + the
 //                     ask, 1 or 2; -ask once paid): the work waits (the
 //                     landmarks put off its due year) for a second Commission order at the same town within SEAT.overrunWait
 //                     years (the Patronage card's "Pay the masons": SEAT.overrunCost x R°, Fulfilled at once, product the work);
@@ -126,9 +126,12 @@ export function commissionOf(s: HistoryState, p: number): number {
   return -1
 }
 
-/** The overrun the masons ask (finance: overrunCost x R°; without: commissionCost of the capital's wealth). */
+/** The overrun the masons ask (finance: overrunCost x R°, or overrunShare of the treasury if more (lane R2); without: commissionCost of the capital's wealth). */
 export function overrunCost(s: HistoryState, ps: PolityState, p: number): number {
-  return s.fin !== null ? SEAT.overrunCost * finRevOrd(s, p) : commissionDown(s, ps, p)
+  const fin = s.fin
+  if (fin === null) return commissionDown(s, ps, p)
+  const base = SEAT.overrunCost * finRevOrd(s, p), share = p < fin.pcap && fin.treas[p] > 0 ? SEAT.overrunShare * fin.treas[p] : 0
+  return share > base ? share : base
 }
 
 /** The year the masons of commission k asked for more and wait for their pay (-1 none). */

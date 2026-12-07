@@ -47,19 +47,23 @@ import { DIVISIVE, OPTION_RISK, PRIORITY, SEAT, URGENT } from './params.ts'
 import { AmbitionKind } from '../../../contract.ts'
 import { RULERS as RP } from '../rulers/params.ts'
 import { HUD_N, hudRow } from './hud.ts'
+import { openingCard } from './levers.ts' // lane R2
+import { absorbCard, bowCard, hiddenCool, hiddenUrgent, plainOverlordInfo, risingCard, seizedCard } from './hiddenDrama.ts' // lane R1
 import { commissionAfford, commissionOf, commissionPick, commissionTown, waitingCommission, askYear } from '../orders/commission.ts' // lane N3c
 import { recallCandidate } from '../battles/recall.ts' // lane R5
 /** lane N3c: the masons' ask (Patronage, info >= 16) comes whatever the gap, cooldown or deference: unanswered, the work stops. */
 const masons = (c: { kind: number; info?: number }): boolean => c.kind === DecisionKind.Patronage && (c.info ?? -1) >= 16
 
 /** An order of an option: kind, actor, target (-1 none). */
-type O = [number, number, number]
-interface Option { key: number; orders: O[] }
+export type O = [number, number, number]
+export interface Option { key: number; orders: O[] }
 /** info: a kind's detail (lane N3: SeatState.dInfo). */
-interface Card { kind: number; subject: number; place: number; options: Option[]; info?: number }
+export interface Card { kind: number; subject: number; place: number; options: Option[]; info?: number }
 
 const RANK = new Int32Array(DECISION_KIND_COUNT).fill(99)
 PRIORITY.forEach((k, i) => { RANK[k] = i })
+/** lane R1: a card's place in the year's order: its kind's, but the absorption warning (Overlord info 7) after the rising that shrank the realm. */
+const rankOf = (c: Card): number => (c.kind === DecisionKind.Overlord && c.info === 7 ? RANK[DecisionKind.Revolt] + 0.5 : RANK[c.kind])
 
 /** The options among `opts` whose orders all pass the check now (a court option, with none, always does). */
 function feasible(s: HistoryState, opts: Option[]): Option[] {
@@ -73,7 +77,7 @@ function peopleOfPolity(s: HistoryState, ps: PolityState, q: number): number {
 }
 
 /** Polity q is of a people k has met (or k's own). */
-function contacted(s: HistoryState, ps: PolityState, k: number, q: number): boolean {
+export function contacted(s: HistoryState, ps: PolityState, k: number, q: number): boolean {
   const pq = peopleOfPolity(s, ps, q)
   return pq >= 0 && (pq === k || s.know.contact[k * s.know.P + pq] >= 0)
 }
@@ -205,6 +209,9 @@ function candidates(s: HistoryState, st: SeatState, from: number, cards: Card[])
             { key: SeatOptionKey.Purge, orders: [[OrderKind.Purge, p, -1]] },
             { key: SeatOptionKey.Endure, orders: [] },
           ] })
+        } else {
+          const c = seizedCard(s, p, cap, x.value, cause) // (lane R1: seized after a death: Tidu's Tidar III, 842)
+          if (c !== null) cards.push(c)
         }
         break
       }
@@ -224,7 +231,7 @@ function candidates(s: HistoryState, st: SeatState, from: number, cards: Card[])
         // Overlord: the realm became a vassal or tributary (extra 0)
         if (ps === null || p < 0 || x.extra !== 0 || x.settlement !== cap) break
         const o = overlordOf(ps, p)
-        if (o >= 0) cards.push(overlordCard(s, ps, p, o))
+        if (o >= 0) cards.push(bowCard(s, ps, k, p, o)) // (lane R1: info 2 / 3, urgent)
         break
       }
       case EventType.ExpeditionReturned: {
@@ -259,6 +266,7 @@ function candidates(s: HistoryState, st: SeatState, from: number, cards: Card[])
     }
   }
   if (ps !== null && p >= 0) mergedCards(s, st, ps, p, k, cap, from, cards)
+  if (ps !== null && p >= 0) { risingCard(s, st, ps, p, k, cap, from, cards); absorbCard(s, ps, p, k, cap, cards) } // lane R1
   if (ps !== null && p >= 0) courtCards(s, st, ps, p, k, cap, cards)
   if (ps !== null && p >= 0) patronageCard(s, st, ps, p, from, cards) // lane N3c
   if (ps !== null && p >= 0 && s.bat !== null && s.bat.terms.recall && !off(st, s, DecisionKind.Recall)) { // lane R5: a general too victorious (subject: the commander)
@@ -361,7 +369,7 @@ function mergedCards(s: HistoryState, st: SeatState, ps: PolityState, p: number,
         if (ps.og !== null && ps.og.oaths && !off(st, s, DecisionKind.AllyCalls)) {
           const a = ps.wDef[w], q = ps.wAtt[w]
           if (a !== p && q !== p && allied(ps, p, a) && !allied(ps, p, q) && !atWar(ps, p, q) && contacted(s, ps, k, a) && contacted(s, ps, k, q)) {
-            cards.push({ kind: DecisionKind.AllyCalls, subject: a, place: ps.pCapital[a], options: [
+            cards.push({ kind: DecisionKind.AllyCalls, subject: a, place: ps.pCapital[a], info: w, options: [ // (lane R1: info, the war: its enemy named)
               { key: K.JoinWar, orders: [[OK.War, p, q]] },
               { key: K.Renounce, orders: [[OK.Repudiate, p, a]] },
               { key: K.StayOut, orders: [] },
@@ -524,7 +532,7 @@ function mergedCards(s: HistoryState, st: SeatState, ps: PolityState, p: number,
 }
 
 /** WarOnUs: an ally to seek against q: the largest contacted realm (not p, not at war with p, not allied) with rivalry >= ALLIANCE.threat with q, -1. */
-function allyAgainst(s: HistoryState, ps: PolityState, k: number, p: number, q: number): number {
+export function allyAgainst(s: HistoryState, ps: PolityState, k: number, p: number, q: number): number {
   let best = -1
   for (let r = 0; r < ps.relA.length; r++) {
     const a = ps.relA[r], b = ps.relB[r]
@@ -545,8 +553,7 @@ function soughtNow(s: HistoryState, kind: number, a: number, t: number): boolean
 }
 
 function overlordCard(s: HistoryState, ps: PolityState, p: number, o: number): Card {
-  void s
-  return { kind: DecisionKind.Overlord, subject: o, place: ps.pCapital[o], options: [
+  return { kind: DecisionKind.Overlord, subject: o, place: ps.pCapital[o], info: plainOverlordInfo(s, ps, p, o), options: [ // (lane R1: near, far or a tributary)
     { key: SeatOptionKey.Pay, orders: [] },
     { key: SeatOptionKey.Defy, orders: [[OrderKind.Defy, p, o]] },
   ] }
@@ -580,11 +587,22 @@ const off = (st: SeatState, s: HistoryState, kind: number): boolean => s.year - 
 export function coolOf(st: SeatState, kind: number, info = -1): number {
   const a = st.opts.ambitions?.[0]
   if (kind === DecisionKind.Overlord && info === 1) return SEAT.absorbEvery
+  const hc = hiddenCool(kind, info) // lane R1
+  if (hc >= 0) return hc
   if (kind === DecisionKind.WarChest && info === 1) return 0 // (lane N3d: each war the realm declares; repeats() keeps one enemy to one card)
   if (kind === DecisionKind.Opening && a === AmbitionKind.Unify) return SEAT.openCoolUnify
   return SEAT.cool[kind]
 }
-const offFor = (st: SeatState, s: HistoryState, kind: number): boolean => s.year - st.lastKind[kind] < coolOf(st, kind)
+
+/**
+ * lane R2: the succession is a matter for the throne: the succession may well be contested (SEAT.heirContest), or the ruler is
+ * old and it is at least in some doubt (SEAT.heirOldContest; an old ruler with an undisputed heir was a third of the play-test's
+ * cards, "The succession" 28% of all).
+ */
+function heirMatters(s: HistoryState, ps: PolityState, R: NonNullable<HistoryState['rul']>, p: number, r: number): boolean {
+  const c = contestChance(s, ps, R, p)
+  return c >= SEAT.heirContest || (s.year - R.rBorn[r] >= SEAT.oldAge && c >= SEAT.heirOldContest)
+}
 
 /**
  * The court's state conditions (seat steps 8, 9, 13), each checked only when its cooldown has passed: Heir, General, Match,
@@ -598,7 +616,7 @@ function courtCards(s: HistoryState, st: SeatState, ps: PolityState, p: number, 
     const r = R.cur[p]
     // Heir: an old ruler, or a succession that may well be contested, with an heir of an age to be named (lane N3: no infant is
     // offered by name, SEAT.heirMinAge; once a reign unless the law's heir has changed since: no "grows old" card every 20 years)
-    if (!off(st, s, DecisionKind.Heir) && (year - R.rBorn[r] >= SEAT.oldAge || contestChance(s, ps, R, p) >= SEAT.heirContest)) {
+    if (!off(st, s, DecisionKind.Heir) && heirMatters(s, ps, R, p, r)) {
       const people = ps.pPeople[p]
       const cog = R.cognatic[people] === 1
       const n = eligibleHeirs(R, p, year, HEIRS, cog)
@@ -654,24 +672,8 @@ function courtCards(s: HistoryState, st: SeatState, ps: PolityState, p: number, 
       }
     }
   }
-  // Opening (lane N3, a lever for the Unify ambition): every 5 years, a contacted neighbour at peace with us that we overmatch at
-  // the border (SEAT.openAdvState) even without turmoil; with Unify as the first ambition the card comes more often
-  if (!offFor(st, s, DecisionKind.Opening) && year % 5 === 0 && ps.pWars[p] < WAR.maxWars) {
-    let best = -1, ba = 0
-    for (let x = 0; x < ps.relA.length; x++) {
-      const a = ps.relA[x], b = ps.relB[x]
-      if (a !== p && b !== p) continue
-      const q = a === p ? b : a
-      if (ps.pEnded[q] >= 0 || ps.relEdges[x].length === 0 || year < ps.relTruce[x] || bound(ps, p, q) || atWar(ps, p, q) || allied(ps, p, q) || !contacted(s, ps, k, q)) continue
-      const adv = borderAdvantage(ps, p, q)
-      if (adv >= SEAT.openAdvState && adv > ba) { ba = adv; best = q }
-    }
-    if (best >= 0) cards.push({ kind: DecisionKind.Opening, subject: best, place: ps.pCapital[best], info: 1, options: [
-      { key: SeatOptionKey.Strike, orders: [[OrderKind.War, p, best]] },
-      { key: SeatOptionKey.StayOut, orders: [] },
-      ...(R !== null ? [{ key: SeatOptionKey.OfferMatch, orders: [[OrderKind.Marry, p, best] as O] }] : []),
-    ] })
-  }
+  // Opening (lane N3, a lever for the Unify ambition; lane R2: every year past the cooldown, and a claim to press: seat/levers.ts)
+  openingCard(s, st, ps, p, coolOf(st, DecisionKind.Opening), (q) => contacted(s, ps, k, q), (a, b) => borderAdvantage(ps, a, b), (q) => allyAgainst(s, ps, k, p, q), cards)
   // AllianceSought: a rival at least our size threatens us and a contacted neighbour too, who is calm with us (every 5 years)
   if (!off(st, s, DecisionKind.AllianceSought) && year % 5 === 0) {
     let best = -1, foe = -1
@@ -802,7 +804,7 @@ export function seatWatch(s: HistoryState, st: SeatState): void {
   candidates(s, st, from, cards)
   if (cards.length === 0) return
   // stable by priority (then the order found in)
-  const order = cards.map((_, i) => i).sort((a, b) => RANK[cards[a].kind] - RANK[cards[b].kind] || a - b)
+  const order = cards.map((_, i) => i).sort((a, b) => rankOf(cards[a]) - rankOf(cards[b]) || a - b)
   const seenKind = new Set<number>()
   let blocking = false
   for (const i of order) {
@@ -811,7 +813,7 @@ export function seatWatch(s: HistoryState, st: SeatState): void {
     if ((st.newRows >= SEAT.maxCards && !masons(c)) || seenKind.has(c.kind)) continue
     if (!masons(c) && s.year - st.lastKind[c.kind] < coolOf(st, c.kind, c.info)) continue
     if (!masons(c) && repeats(st, s.year, c)) continue // (lane N3: the same matter again within SEAT.repeatYears; the masons' second ask is a new one)
-    const urgent = URGENT.indexOf(c.kind) >= 0 || (c.kind === DecisionKind.WarChest && c.info === 1) || masons(c) // (lane N3d: a war of our own declaring; lane N3c: the masons' ask)
+    const urgent = URGENT.indexOf(c.kind) >= 0 || (c.kind === DecisionKind.WarChest && c.info === 1) || masons(c) || hiddenUrgent(c.kind, c.info ?? -1) // (lane R1) // (lane N3d: a war of our own declaring; lane N3c: the masons' ask)
     if (!urgent && s.year - st.lastCard < SEAT.minGap) continue
     if (!urgent && s.defer !== null && figureheadOf(s, st.polity)) continue // (rulers: deference: the deciding body rules; only urgent matters reach the throne)
     const opts = feasible(s, c.options)
@@ -865,6 +867,8 @@ function record(s: HistoryState, st: SeatState, year: number, c: Card, opts: Opt
   for (let i = 1; i < opts.length; i++) if ((OPTION_RISK[opts[i].key] ?? 0.5) < (OPTION_RISK[opts[pick].key] ?? 0.5)) pick = i
   // (lane N3b: left the looming Overlord card, the court bows and pays on: the realm's end is the deferral's, not the court's daring)
   if (c.kind === DecisionKind.Overlord && c.info === 1) { const kp = opts.findIndex((o) => o.key === SeatOptionKey.KeepPaying); if (kp >= 0) pick = kp }
+  // (lane R1: left the absorption warning, the court bows: Keep paying, or Endure before a neighbour)
+  if (c.kind === DecisionKind.Overlord && c.info === 7) { const kp = opts.findIndex((o) => o.key === SeatOptionKey.KeepPaying || o.key === SeatOptionKey.Endure); if (kp >= 0) pick = kp }
   st.dCourt.push(pick)
   st.lastKind[c.kind] = year
   for (const o of opts) {

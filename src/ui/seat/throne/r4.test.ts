@@ -75,17 +75,18 @@ describe('lane R4: the masons', () => {
     expect(optionMeta(h, 1, 0).badge).toBe(`−${SEAT.overrunCost} yr revenue`)
     expect(optionExpects(h, 1, 0)).toBe('') // (not the whole commission sentence again)
   })
-  it('counts the asks and the years left; the last ask says so', () => {
+  it('counts the asks and the years left, and the asks still to come', () => {
     expect(masonsAsk(h, 1).n).toBe(1)
     expect(masonsAsk(h, 2).n).toBe(2)
     expect(masonsAsk(h, 1).from).toBe(0)
-    // (6 years at the first ask: about 18 in all (within 15-35), 12 left; 12 at the second: about 18, 6 left)
-    expect(Math.round(masonsAsk(h, 1).left)).toBe(12)
-    expect(Math.round(masonsAsk(h, 2).left)).toBe(6)
-    expect(stakesOf(h, 0, 0).odds).toMatch(/the masons will ask for more twice on the way/)
-    expect(stakesOf(h, 1, 0).odds).toMatch(/the masons may ask once more/)
-    expect(stakesOf(h, 2, 0).odds).toMatch(/this is the masons’ last ask/)
-    expect(stakesOf(h, 2, 0).odds).not.toMatch(/will ask for more/)
+    // (lane R2: SEAT.overrunAsks 3, the asks a quarter of the way apart: 6 years at the first ask, about 24 in all (within
+    // 15-35), 18 left; 12 at the second: about 24, 12 left)
+    expect(Math.round(masonsAsk(h, 1).left)).toBe(18)
+    expect(Math.round(masonsAsk(h, 2).left)).toBe(12)
+    expect(stakesOf(h, 0, 0).odds).toMatch(/the masons will ask for more 3 times on the way/)
+    expect(stakesOf(h, 1, 0).odds).toMatch(/the masons will ask for more twice on the way/)
+    expect(stakesOf(h, 2, 0).odds).toMatch(/the masons may ask once more/)
+    expect(stakesOf(h, 2, 0).odds).not.toMatch(/last ask/)
   })
   it('the finish odds say the years left and the yearly risk, and never 100%', () => {
     const r = new Float32Array(HUD_N)

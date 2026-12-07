@@ -3,7 +3,8 @@
 // use; the rest are small lookups over it and over the polity, ruler and faith indexes the panels already build.
 
 import { spokenNameAt } from '../../sim/names/spoken.ts' // language: the name as said in the year (settlementNameAt without drift)
-import { landmarkNameAt, RIVER_FLOW_THRESHOLD, type History, type HistoryEvent, type World } from '../../contract.ts'
+import { RIVER_FLOW_THRESHOLD, type History, type HistoryEvent, type World } from '../../contract.ts'
+import { landmarkNameSaid } from '../languageData.ts' // lane R3: its town as said that year
 import { politiesOf, statIndex, tierWord, type PolitiesData } from '../politiesData.ts'
 import { rulersOf, rulerWord, type RulersData } from '../rulersData.ts'
 import { faithName, faithsOf, type FaithsData } from '../faithsData.ts'
@@ -272,7 +273,7 @@ export class Ctx {
     return v === undefined || v === 255 ? -1 : v
   }
   landmark(i: number, y = this.Y): string {
-    return landmarkNameAt(this.h, i, y)
+    return landmarkNameSaid(this.h, i, y)
   }
 }
 

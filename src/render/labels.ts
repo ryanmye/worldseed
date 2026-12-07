@@ -27,7 +27,9 @@ import { surfaceRadius } from './globe.ts'
 import { reliefRadius } from './terrainHeight.ts'
 import { equalEarthKx, equalEarthLat, equalEarthY, flat, flatLam, placeFlat } from './mapProjection.ts'
 import { requestRender } from './invalidate.ts'
-import { renamingsOf } from '../ui/renamingData.ts'
+import { namesEpoch, renamingsOf } from '../ui/renamingData.ts'
+import { spokenName } from '../ui/languageData.ts' // lane R3: with drift, a town's label is its name as said in the year
+import { hasDrift } from '../sim/names/spoken.ts'
 
 /** A newly named feature's label fades in over this many years, and glows for GLOW_YEARS. */
 const FADE_YEARS = 18
@@ -154,6 +156,10 @@ interface SettlementLabel {
   /** renaming: a renamed town's names (null for the rest), and which one `texts` shows. */
   names: NameVariants | null
   shownName: number
+  /** lane R3: with drift, the name as said in the year shown (namesEpoch when last looked up) and its measured texts. */
+  said?: string
+  saidEpoch?: number
+  saidTexts?: Map<string, [Text, Text, Text]>
 }
 
 /** renaming: the names a town bears (the founding name first) from their years on, measured when first shown. */
@@ -350,6 +356,7 @@ export function createLabelLayer(container: HTMLElement, before: Node | null, wo
 
   // ---- settlements (texts measured lazily: most villages are never labelled)
   const settlementLabels: (SettlementLabel | null)[] = new Array(history.settlements.length).fill(null)
+  const drift = hasDrift(history)
   /** onboarding: the leading places this frame (ids, most populous first; -1 none) and their populations. */
   const top = new Int32Array(TOP_TOWNS).fill(-1)
   const topPop = new Float64Array(TOP_TOWNS)
@@ -374,6 +381,24 @@ export function createLabelLayer(container: HTMLElement, before: Node | null, wo
       }
       if (names) names.texts[0] = l.texts
       settlementLabels[id] = l
+    }
+    // lane R3 (play-test 3: the ring said "Ana", the town's label "Ongau"): with drift every town is labelled by its name as
+    // said in the year shown (languageData spokenName: its renamings and its speakers' sound changes), as the chronicle,
+    // the captions and the cards say it; looked up again only when a name in force changes (namesEpoch)
+    if (drift) {
+      const ep = namesEpoch()
+      if (l.saidEpoch !== ep) {
+        l.saidEpoch = ep
+        const n = spokenName(history, id, year)
+        if (n && n !== l.said) {
+          l.said = n
+          const m = (l.saidTexts ??= new Map())
+          let t = m.get(n)
+          if (!t) m.set(n, (t = measureAll(n)))
+          l.texts = t
+        }
+      }
+      return l
     }
     // renaming: the name borne at the year (a swap of measured texts; only renamed towns have variants)
     const v = l.names

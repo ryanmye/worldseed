@@ -1,5 +1,6 @@
 // seat-mode step 6: the watcher (seat/watch.ts). A run paused at each decision and continued with the orders chosen equals the
 // run with those orders from the start; the watcher draws nothing; fog; cadence.
+import { hiddenCool, hiddenUrgent } from './hiddenDrama.ts' // lane R1
 import watchSource from './watch.ts?raw'
 import { describe, expect, it } from 'vitest'
 import { DecisionKind, SeatKind, decisionOrders } from '../../../contract.ts'
@@ -71,11 +72,16 @@ describe('seat watcher (seat-mode §3.5)', () => {
       const y = D.year[d], k = h.seat!.peopleAt[y - Y0], kind = D.kind[d]
       expect(y).toBeGreaterThan(Y0)
       perYear.set(y, (perYear.get(y) ?? 0) + 1)
-      if (y !== last) { if (URGENT.indexOf(kind) < 0) expect(y - last).toBeGreaterThanOrEqual(SEAT.minGap) }
+      const info = D.info?.[d] ?? -1
+      // (a war of our own declaring, WarChest info 1, comes whatever the gap: lane N3d; lane R2: a card's Strike declares the next year)
+      // (lane N3c: the patronage card does not hold back the next matter; the masons' ask comes whatever the gap)
+      const free = kind === DecisionKind.Patronage || (kind === DecisionKind.WarChest && info === 1)
+      if (y !== last && !free) { if (URGENT.indexOf(kind) < 0 && !hiddenUrgent(kind, info)) expect(y - last).toBeGreaterThanOrEqual(SEAT.minGap) }
       const lk = lastKind.get(kind)
-      if (lk !== undefined && SEAT.cool[kind] > 0) expect(y - lk).toBeGreaterThanOrEqual(SEAT.cool[kind])
+      const hc = hiddenCool(kind, info), cool = hc >= 0 ? hc : SEAT.cool[kind] // (lane R1: the urgent variants' own spacing)
+      if (lk !== undefined && cool > 0 && !free) expect(y - lk).toBeGreaterThanOrEqual(cool)
       lastKind.set(kind, y)
-      last = y
+      if (kind !== DecisionKind.Patronage) last = y
       if (kind === DecisionKind.WarOnUs || kind === DecisionKind.Opening) {
         const q = D.subject[d]
         const cap = h.polities[q].capitals.filter((_, i) => h.polities[q].capitalYears[i] <= y).pop()!

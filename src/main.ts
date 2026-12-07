@@ -41,7 +41,7 @@ import { CityState, createCityView } from './render/cityView.ts'
 import type { CityCard } from './ui/cityCard.ts'
 import { lazyObject } from './ui/lazy.ts'
 import { setFlyInHandler } from './ui/flyIn.ts'
-import { landmarkNameAt } from './contract.ts'
+import { landmarkNameSaid } from './ui/languageData.ts' // lane R3: its town as said that year
 import { activeDioramaLayer } from './render/dioramas/active.ts'
 import { createLanding, randomSeed, YEARS_MAX, YEARS_MIN, type Landing } from './ui/landing.ts'
 import { OLD_POWER_START, PLAY_PATHS, PlayPath } from './ui/onboard.ts'
@@ -1205,7 +1205,7 @@ canvas.addEventListener('click', (e) => {
     const lm = cityView.landmarkAt(e.clientX - rect.left, e.clientY - rect.top)
     const h = historyView.debug().history
     const layer = activeDioramaLayer()
-    cityCard.hover(lm && h && layer ? landmarkNameAt(h, lm.lm, Math.floor(layer.year)) : null, e.clientX, e.clientY)
+    cityCard.hover(lm && h && layer ? landmarkNameSaid(h, lm.lm, Math.floor(layer.year)) : null, e.clientX, e.clientY)
     return
   }
   if (cityView.engaged) return
@@ -1224,7 +1224,7 @@ canvas.addEventListener('pointermove', (e) => {
   const lm = cityView.landmarkAt(e.clientX - rect.left, e.clientY - rect.top)
   const h = historyView.debug().history
   const layer = activeDioramaLayer()
-  cityCard.hover(lm && h && layer ? landmarkNameAt(h, lm.lm, Math.floor(layer.year)) : null, e.clientX, e.clientY)
+  cityCard.hover(lm && h && layer ? landmarkNameSaid(h, lm.lm, Math.floor(layer.year)) : null, e.clientX, e.clientY)
 })
 canvas.addEventListener('pointerleave', (e) => {
   // (a finger leaves at every lift: a tapped landmark's name stays)
