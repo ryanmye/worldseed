@@ -29,4 +29,4 @@ Worktree /home/claude/wsx-r1, branch lane/r1 from origin/main 30e3fe5. Runs: /ho
 - tests: tests-1.log (2 failed, fixed), tests-2.log 7/7
 
 ## Current
-- gates: build, G0 (runs/r1/build.log, g0.log); merge origin/main (up to date at 1be839e)
+- DONE: merged origin/main ece0052 (primer v13, personas v9); final tests 63/63 (tests-final.log), G0 6/6 OK after merge (g0-final.log), typecheck, build OK
