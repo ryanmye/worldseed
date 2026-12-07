@@ -3190,10 +3190,10 @@ export const OrderKind = {
   Levy: 20, // seat: a polity's crown raises an extraordinary levy (with finance: taxes pushed to their highest); no target
   // 21 Charter: reserved until city-states lands
   Betray: 22, // seat (oaths): a polity makes a separate peace in an alliance war, deserting its ally (target)
-  // lane N3c (patronage; 143, the registry's next free value; 84–142 stay reserved for barriers, shadow-network, throne arcs, battles-fiction)
-  Commission: 143, // seat (landmarks): a polity's crown commissions a great work (victory monument, great temple, library or market hall) at one of its major towns (target: settlement id)
   // lane R5 (battles-fiction's reserved row 136, its §4.2 Recall)
   Recall: 136, // seat (battles): a polity's crown recalls its winning general (the Recall card); no target
+  // lane N3c (patronage; 143, the registry's next free value; 84–142 stay reserved for barriers, shadow-network, throne arcs, battles-fiction)
+  Commission: 143, // seat (landmarks): a polity's crown commissions a great work (victory monument, great temple, library or market hall) at one of its major towns (target: settlement id)
 } as const
 export type OrderKind = (typeof OrderKind)[keyof typeof OrderKind]
 /**
@@ -3328,11 +3328,11 @@ const RESERVED_ORDER_KINDS_2: readonly (readonly [string, readonly string[]])[] 
   ['shadow-network', Array.from({ length: 33 }, () => '')], // 85–117
   ['throne arcs', Array.from({ length: 8 }, () => '')], // 118–125
   ['shadow-network', ['NetConfide', 'NetDisinherit', 'NetPlaceMarriage', 'NetCrown', 'NetSanction', 'NetUsurpOffice', 'NetRising', 'NetRestore', 'NetGoOpen']], // 126–134
-  ['battles-fiction', ['Relieve']], // 135 (136 Recall is live: lane R5)
+  ['battles-fiction', ['']], // 135 (136 Recall is live: lane R5)
 ]
 /** The reserved order-kind rows 137–142 (battles-fiction). */
 const RESERVED_ORDER_KINDS_3: readonly (readonly [string, readonly string[]])[] = [
-  ['battles-fiction', ['Scorch', 'Stand', 'Suborn', 'Hire', 'Bluff', 'RaidSupply']], // 137–142
+  ['battles-fiction', Array.from({ length: 6 }, () => '')], // 137–142
 ]
 
 function reservedRows<T>(first: number, groups: readonly (readonly [string, readonly string[]])[], row: (kind: number, reservedFor: string) => T): T[] {

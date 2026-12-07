@@ -60,7 +60,7 @@ describe('shared enums (docs/REGISTRY.md)', () => {
 })
 
 describe('reserved order and decision rows (R40)', () => {
-  it('ORDER_KINDS is contiguous 0..143: 0–20, 22 and 143 live, 21 and 23–142 reserved placeholders with no encode key', () => {
+  it('ORDER_KINDS is contiguous 0..143: 0–20, 22, 136 and 143 live, 21, 23–135 and 137–142 reserved placeholders with no encode key', () => {
     const K = describeOrderKinds()
     expect(K.length).toBe(ORDER_KIND_COUNT)
     expect(ORDER_KIND_COUNT).toBe(144)
@@ -91,6 +91,8 @@ describe('reserved order and decision rows (R40)', () => {
     expect(K[135].reservedFor).toBe('battles-fiction')
     expect(K[142].reservedFor).toBe('battles-fiction')
     expect(K[143].key).toBe('commission') // (lane N3c)
+    expect(K[136].key).toBe('recall') // (lane R5: battles-fiction's Recall, live)
+    expect(K[137].reservedFor).toBe('battles-fiction')
   })
 
   it('a reserved kind never encodes to a key, never decodes, and is SystemOff', () => {
@@ -100,10 +102,10 @@ describe('reserved order and decision rows (R40)', () => {
     expect(decodeOrders('10::1:2')).toEqual([])
   })
 
-  it('DecisionKind table is contiguous 0..113: 0–17 seat-mode (live), 18–101 reserved, 102–112 surfacing and 113 patronage (live)', () => {
+  it('DecisionKind table is contiguous 0..114: 0–17 seat-mode (live), 18–101 reserved, 102–112 surfacing, 113 patronage and 114 recall (live)', () => {
     const D = describeDecisionKinds()
     expect(D.length).toBe(DECISION_KIND_COUNT)
-    expect(DECISION_KIND_COUNT).toBe(114)
+    expect(DECISION_KIND_COUNT).toBe(115)
     D.forEach((d, i) => { expect(d.kind).toBe(i); if (i < 18 || i >= 102) { expect(d.reserved).toBeUndefined(); expect(d.key.length).toBeGreaterThan(0) } else { expect(d.reserved).toBe(true); expect(d.reservedFor?.length).toBeGreaterThan(0) } })
     expect(D[0].key).toBe('warOnUs')
     expect(D[17].key).toBe('idea')
@@ -120,5 +122,6 @@ describe('reserved order and decision rows (R40)', () => {
     expect(D[102].key).toBe('default')
     expect(D[112].key).toBe('houses')
     expect(D[113].key).toBe('patronage')
+    expect(D[114].key).toBe('recall') // (lane R5)
   })
 })
