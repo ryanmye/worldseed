@@ -2,14 +2,14 @@
 // (src/bots) reads exactly this, so a bot sees what the seat UI shows at that pause and nothing more (fun-harness rule:
 // the real seat interface, fog included; EVALUATION §4 Lane 2). Every field is a string or number the screen displays
 // (or, for `key`, the option's glyph, which the card draws from the key; `option`, the index the click sends).
-import { DEFER_OPTIONS } from '../../contract.ts'
+import { DEFER_OPTIONS, DecisionKind } from '../../contract.ts'
 import type { History } from '../../contract.ts'
 import { SEAT, deferCost } from '../../sim/history/seat/params.ts'
 import { deciderButton, deciderName } from './decider.ts'
 import { decisionSituation, decisionTitle, optionExpects, optionLabel, optionMeta } from './seatFormat.ts'
 import type { OptionTint } from './seatFormat.ts'
 // lane N3 (throne slice): stakes, callbacks, news and the HUD (src/ui/seat/throne/*; N1's new-system cards keep their own modules)
-import { stakesOf, type Stakes } from './throne/stakes.ts'
+import { stakesOf, wallsNoop, type Stakes } from './throne/stakes.ts'
 import { callbacksAt, realmNews } from './throne/callbacks.ts'
 import { hudModel, type HudModel } from './throne/hudModel.ts'
 import { ambitionLine } from './throne/ambition.ts'
@@ -71,12 +71,33 @@ export function authorityOf(h: History, d: number): CardModel['authority'] {
   return { value: auth, cost, body, why }
 }
 
+/**
+ * The Do nothing button's hint: how grave the matter is and what leaving it costs. lane R4 (play-test #3: a killer flood was
+ * "Routine business"): a disaster is named by its toll (the dead, the towns struck: History.disasters), while the cost words stay
+ * the deferral's own (deferCost of the card's divisiveness), so the label never promises a cost the meter does not take.
+ */
+export function deferHint(h: History, d: number): string {
+  const D = h.seat!.decisions
+  const grave = D.divisive[d] >= 0.5
+  const cost = grave ? 'the blame will fall on them, but the realm sees you stand aside.' : 'little authority is lost by leaving it.'
+  if (D.kind[d] === DecisionKind.Disaster) {
+    const X = h.disasters, row = D.subject[d]
+    const dead = X && row >= 0 && row < X.count ? X.deaths[row] : 0, struck = X && row >= 0 && row < X.count ? X.struck[row] : 0
+    const toll = [dead >= 10 ? `some ${roundDead(dead)} dead` : '', struck >= 2 ? `${struck} towns struck` : ''].filter(Boolean).join(', ')
+    const label = dead >= 5000 || struck >= 5 ? 'A great calamity' : dead >= 500 || struck >= 2 ? 'A calamity' : dead >= 10 ? 'A disaster' : 'A local disaster'
+    return `${label}${toll ? ` (${toll})` : ''}: ${cost}`
+  }
+  return grave ? `A grave matter: ${cost}` : `Routine business: ${cost}`
+}
+const roundDead = (x: number) => (x >= 1000 ? Math.round(x / 100) * 100 : x >= 100 ? Math.round(x / 10) * 10 : Math.round(x)).toLocaleString('en-US')
+
 /** The decision screen for decision d (`n` of `total` this year). */
 export function decisionCardModel(h: History, d: number, n: number, total: number): CardModel {
   const D = h.seat!.decisions
   const count = D.optStart[d + 1] - D.optStart[d]
   const options: CardOptionModel[] = []
   for (let i = 0; i < count; i++) {
+    if (wallsNoop(h, d, i)) continue // (lane R4: walls the town cannot raise, or has: not offered; the keys number what is shown)
     const m = optionMeta(h, d, i)
     const label = optionLabel(h, d, i)
     const stakes = stakesOf(h, d, i)
@@ -86,7 +107,7 @@ export function decisionCardModel(h: History, d: number, n: number, total: numbe
   }
   const words = deciderButton(h, h.seat!.seat, D.year[d])
   const pickLabel = optionLabel(h, d, D.courtPick[d])
-  const hint = D.divisive[d] >= 0.5 ? 'A grave matter: the blame will fall on them, but the realm sees you stand aside.' : 'Routine business: little authority is lost by leaving it.'
+  const hint = deferHint(h, d)
   // lane N3: what came of earlier choices, and the realm's news, since the previous card
   let prev = -1
   for (let x = d - 1; x >= 0; x--) if (D.year[x] < D.year[d]) { prev = D.year[x]; break }

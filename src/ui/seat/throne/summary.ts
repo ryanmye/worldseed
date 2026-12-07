@@ -1,11 +1,11 @@
 // Throne slice (lane N3): the reign's end in words (EVALUATION §4 Lane 3: "a reign-end summary card: what you decided, what
 // came of it, your epithet and a share link"). DOM-free: the controller shows it as a message, the bots log it.
-import { decodeOrders, encodeOrders } from '../../../contract.ts'
+import { DecisionKind, LandmarkRank, OrderStatus, SeatOptionKey, decodeOrders, encodeOrders } from '../../../contract.ts'
 import type { History, Ruler } from '../../../contract.ts'
 import { Ctx } from '../../sagas/facts.ts'
 import { reignFacts, rulerEpithet } from '../../sagas/epithets.ts'
 import { optionLabel, decisionTitle } from '../seatFormat.ts'
-import { callbacksAt, nYears, rulerTitle } from './callbacks.ts'
+import { callbacksAt, choiceClause, nYears, ordersOfDecisions, rulerTitle } from './callbacks.ts'
 import { crownedAs } from './heirs.ts'
 
 export interface ReignSummary {
@@ -30,6 +30,14 @@ const SYNONYMS: Record<string, readonly string[]> = {
   'the Peaceable': ['the Peaceable', 'the Mild'], 'the Great': ['the Great', 'the Wise'], 'the Fallen': ['the Fallen', 'the Slain'],
 }
 
+/** lane R4: the kinds of the great works of reign r finished within it (by `year`): the only ones its epithet may name. */
+export function finishedWorks(h: History, r: Ruler, year: number): number[] {
+  const L = h.landmarks, upTo = r.ended >= 0 ? Math.min(r.ended, year) : year
+  const works: number[] = []
+  if (L) for (let i = 0; i < L.count; i++) if (L.ruler[i] === r.id && L.rank[i] === LandmarkRank.Great && L.begunYear[i] <= year && L.completedYear[i] >= 0 && L.completedYear[i] <= upTo) works.push(L.kind[i])
+  return works
+}
+
 /**
  * lane N3d: the reign summary's epithet (play-test #2: "the Feeble" three reigns running; "the Child-king" for a king crowned at
  * 15 who reigned 32 years). The sagas' own rule (sagas/epithets.ts, unchanged: their golden texts) with: the child-king only for
@@ -41,7 +49,9 @@ export function throneEpithet(h: History, r: Ruler, year: number, depth = 0): st
   const f = reignFacts(c, r.id)
   const crownedMinor = r.acceded - r.born <= MAJORITY - 3
   const childOk = crownedMinor && f.regency >= 3
-  const alt = { ...f, regency: childOk ? f.regency : 0 }
+  // (lane R4: a work's epithet only for one finished in the reign: play-test #3 "Market-maker" for a hall begun and not built,
+  // "Temple-raiser" for a king deposed with the temple barely begun)
+  const alt = { ...f, regency: childOk ? f.regency : 0, works: finishedWorks(h, r, year) }
   let e = rulerEpithet(alt)
   const ended = r.ended >= 0
   const fromTrait = e === 'the Feeble' || e === 'the Devout' || e === 'the Warlike' || e === 'the Peaceable' || e === 'the Great' || e === ''
@@ -60,6 +70,28 @@ export function throneEpithet(h: History, r: Ruler, year: number, depth = 0): st
   return e
 }
 
+const K = SeatOptionKey
+/** lane R4: what came of a choice with no orders (the court's own course), by "kind:key" ("*" any kind). */
+const NO_ORDER: Record<string, string> = {
+  [`${DecisionKind.AllyCalls}:${K.StayOut}`]: 'our ally fought its war without us',
+  [`${DecisionKind.Opening}:${K.StayOut}`]: 'the chance passed, and the peace held',
+  [`${DecisionKind.Bluff}:${K.StayOut}`]: 'we kept the peace',
+  [`${DecisionKind.Commune}:${K.StayOut}`]: 'the town went its own way',
+  [`*:${K.LawDecides}`]: 'the law was left to choose the heir',
+  [`*:${K.Endure}`]: 'nothing was done, and the matter ran its course',
+  [`*:${K.Ignore}`]: 'nothing was done, and the matter ran its course',
+  [`*:${K.Decline}`]: 'nothing was done: no match, no treaty',
+  [`${DecisionKind.Patronage}:${K.Retrench}`]: 'the crown kept its coin',
+  [`*:${K.Retrench}`]: 'no new coin was raised',
+  [`*:${K.Pay}`]: 'the tribute went on being paid',
+  [`*:${K.KeepPaying}`]: 'the tribute went on being paid',
+  [`*:${K.Honour}`]: 'the treaty held',
+  [`*:${K.StandBy}`]: 'we fought on beside the ally',
+  [`*:${K.FightOn}`]: 'the war went on',
+  [`*:${K.KeepWays}`]: 'the ruler kept the old faith',
+  [`*:${K.Stay}`]: 'no one went to the new lands',
+}
+
 /** The summary of reign r of the seat's realm, as of `year`. */
 export function reignSummary(h: History, r: Ruler, year: number): ReignSummary {
   let epithet = ''
@@ -73,12 +105,30 @@ export function reignSummary(h: History, r: Ruler, year: number): ReignSummary {
     ds.push(d)
     decided.push(`${D.year[d]}, ${decisionTitle(h, d)}: ${D.deferred?.[d] === 1 ? `left to the court (${optionLabel(h, d, D.chosen[d]).toLowerCase()})` : optionLabel(h, d, D.chosen[d])}`)
   }
-  const came = callbacksAt(h, end + 1, r.acceded, end - r.acceded + 30, 6).filter((c) => ds.includes(c.d))
+  // (lane R4: every decision of the reign and an outcome for each: play-test #3 "(and 1 more)" hid one, and "Stay out" or a
+  // "Seek an ally" still awaited had no line)
+  const came = callbacksAt(h, end + 1, r.acceded, end - r.acceded + 30, 1000).filter((c) => ds.includes(c.d))
+  const byD = ordersOfDecisions(h)
+  for (const d of ds) {
+    if (came.some((c) => c.d === d)) continue
+    const o = D.optStart[d] + D.chosen[d]
+    const none = D.orderStart[o] === D.orderStart[o + 1]
+    let what: string
+    if (none && D.kind[d] === DecisionKind.Patronage && (D.info?.[d] ?? -1) >= 16) what = 'the masons went unpaid, and they go home'
+    else if (none) what = NO_ORDER[`${D.kind[d]}:${D.optKey[o]}`] ?? NO_ORDER[`*:${D.optKey[o]}`] ?? 'nothing was ordered, and events took their course'
+    else {
+      const ks = byD.get(d) ?? []
+      const open = ks.length === 0 || ks.some((k) => { const x = h.orderOutcomes?.[k]; return !x || x.year < 0 || x.year > end || x.status === OrderStatus.Active || x.status === OrderStatus.Pending })
+      what = open ? 'it was still in hand when the reign ended' : 'nothing more is recorded of it'
+    }
+    came.push({ d, year: D.year[d], text: `Because ${choiceClause(h, d)}: ${what}.` })
+  }
+  came.sort((a, b) => D.year[a.d] - D.year[b.d] || a.d - b.d)
   const lines: string[] = []
   const who = crownedAs(h, r)
   const how = r.end === 2 && r.ended - r.born < 16 ? 'was killed in the fighting' : END[r.end] ?? 'left the throne' // (lane N3d: a child does not lead the army)
   lines.push(`${who}${who.includes(', crowned as') ? ',' : ''} reigned ${nYears(end - r.acceded)} (${r.acceded}–${end})${r.ended >= 0 ? ` and ${how}, aged ${r.ended - r.born}` : ''}.`)
-  if (decided.length) lines.push(`You decided: ${decided.slice(-6).join('; ')}${decided.length > 6 ? ` (and ${decided.length - 6} more)` : ''}.`)
+  if (decided.length) lines.push(`You decided: ${decided.join('; ')}.`)
   else lines.push('No matter of this reign came to you.')
   // (lane N3d: each line its own sentence, capitalised: the play-test's ". you chose…")
   if (came.length) lines.push(`What came of it: ${came.map((c, i) => { const t = c.text.replace(/^Because /, ''); return i === 0 ? t : t.charAt(0).toUpperCase() + t.slice(1) }).join(' ')}`)
