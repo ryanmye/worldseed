@@ -10,9 +10,10 @@ Tools (outside the repo): /home/claude/r5-tools/ (probe.ts, measure.ts, measure-
 - [x] 3 relief two-phase join (relief switch) + third block group + captions/Why
 - [x] 4 mid-battle defection (defect switch)
 - [x] 5 recall in victory (recall switch) + Recall card (DecisionKind 114, OrderKind 136, SeatOptionKey 128/129), primer v12, personas v8
-- [ ] 6 measurement: /home/claude/r5-tools/measure-all.sh -> /home/claude/runs/r5/measure.jsonl (resumable; configs base, all, each switch, dramatic dbase/dall)
+- [x] 6 measurement: /home/claude/r5-tools/measure-all.sh -> /home/claude/runs/r5/measure.jsonl (configs base, all, each switch, r4, dbase/dall); analyse: node --experimental-strip-types /home/claude/r5-tools/analyse.ts. Realism noise check: every switch passes alone except traits (gibrat1000.beta); r4 (no traits) 0.400 ok; all 0.359 ok. Dramatic sanity ok.
 - [ ] 7 tests (lanchester twoPhase, timeline blocks, recall card), screenshots
-- [ ] 8 presets (+ LINK_VERSION 3 if realistic/dramatic change), merge origin/main, push
+- [x] 8a presets v3: realistic + rainCap/relief/defect/recall, dramatic + all five; LINK_VERSION 3; G0 realistic e76448dfc96f793e / d9da44130b1c832e / 15c9f7f9874da91a (pending coordinator); v2 = old goldens (g0.ts --preset v2)
+- [ ] 8b merge origin/main, G0, tests, build, push
 
 ## Current
-step 6 running (nohup measure-all.sh; log /home/claude/runs/r5/measure-all.log). Resume: rerun the script (skips done rows).
+step 7: tests (/home/claude/r5-tools/tests.sh -> runs/r5/testsA.log, testsB.log), screenshots (/home/claude/r5-tools/shots.sh -> eval/r5, runs/r5/shots-*.log; vite dev servers 5381 = r5-before worktree at 30e3fe5, 5382 = wsx-r5).
