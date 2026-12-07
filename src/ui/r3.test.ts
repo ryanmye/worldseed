@@ -110,7 +110,9 @@ describe('R3: one name for a place at a year', () => {
       if (e.settlement < 0) continue
       const said = townNameSaid(h, e.settlement, e.year), written = settlementNameAt(h, e.settlement, e.year)
       const line = withEventNames(e.year, () => describeEvent(h, e))
-      if (said !== written && !said.includes(written)) expect(line, line).not.toContain(written)
+      // (the written form as a word: a realm's or ruler's title may hold it inside a longer name, e.g. 'Tokotaubau' beside 'Tokotau')
+      const asWord = new RegExp(`(^|[^\\p{L}])${written.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^\\p{L}])`, 'u')
+      if (said !== written && !said.includes(written)) expect(asWord.test(line), line).toBe(false)
       lines++
     }
     expect(lines).toBeGreaterThan(0)
