@@ -1,6 +1,6 @@
 # Fun-harness personas
 
-Version: 7 (src/bots/personas.ts PERSONA_VERSION). The scripted bots (headless and UI) run the policies in personas.ts.
+Version: 8 (src/bots/personas.ts PERSONA_VERSION). The scripted bots (headless and UI) run the policies in personas.ts.
 The LLM play-tester gets the prompt text below. Both read only what the seat UI shows (docs/PLAYER_PRIMER.md): the
 decision screen, the Authority meter, the chronicle and the map, plus their own memory of earlier cards.
 
@@ -39,6 +39,15 @@ Changelog:
   debt (Raise taxes 1, Borrow -1); every persona picks its ambition **before the first card** (the picker restarts the
   reign). The new cards of primer v11 (A new house seizes the throne, Fallen in battle, A town breaks away) use existing
   option keys, so every persona already has a stance on them (Endure sues for peace after its king falls; Unify fights on).
+- v8 (2026-12-07, lane/r4, after LLM play-test #3; primer v12): no policy change (the stance tables are as v7). The
+  masons' ask is now its own card, "The masons ask for more: <town>", with the same keys (Pay the masons is Commission's
+  key; greedy Monument pays as before). Fortify the capital and Garrison the town are no longer offered where they would do
+  nothing, so aggressive's revolt answer falls back to its next stance when the town is too small (it no longer "garrisons"
+  a hamlet). Shared setup and prompts: `Esc` while following a realm leaves the realm (close Why with its × or `R`); after
+  closing a replay or a panel, start playback with the timeline's play button, not `Space`; the history extends itself near
+  its end (not a stall); vassalage can come with no card (read the chronicle with Only <realm>); greedy Monument reads the
+  "Odds the work is finished" line's years left and yearly risk; every persona reads each reign summary in full (all
+  decisions, an outcome for each).
 
 
 ## Shared setup (every persona, every driver)
@@ -48,6 +57,11 @@ Act like a sensible player before judging anything (in the browser: **after the 
   list while the first card is still coming (choosing it later restarts the reign and drops your choices).
 - In the browser, set Sun to Follow, turn on Follow the story, and frame the realm's capital on land. Once seated, Follow
   follows your own realm (the realm chip on the timeline); keep it there: do not press its × or `Esc` while following.
+  `Esc` goes to the realm first: to close a Why panel, use its × or `R` (v8).
+- If the year stops moving after you close a replay, Why or a panel, click the play button on the timeline bar: a focused
+  button takes `Space` (v8). "Extending to year N…" under the timeline is the history growing by itself, not a stall.
+- Read each reign summary ("The reign of … ends") in full before **Continue**: it lists every decision of the reign and
+  what came of each; count those as visible consequences (v8).
 - Take the throne of the top realm of the Factions list (most people) alive in the chosen year, so no persona starts on a
   dead seat.
 - Use 16× between cards.
@@ -91,10 +105,13 @@ Act like a sensible player before judging anything (in the browser: **after the 
 - **Defers:** only when no option moves the ambition, the matter is routine and Authority stays at 70 or above. Never when
   Authority is below 60.
 - **Watches:** for Unify, realm size and towns gained; for Riches, crops, ideas, settlers and peace; for Endure, safety and
-  succession; for Union, matches.
+  succession, and an overlord (becoming a vassal can come with no card: read the chronicle with Only <realm>); for Union,
+  matches; for Monument, the "Odds the work is finished" line (years of work left, the yearly risk) and the masons' asks.
 - **Prompt:** "You have one ambition: <ambition>. Declare it before the first card. Judge every card only by whether it
   moves you toward it. Note every card where no option could help ('no lever'), and say so when five cards in a row had
-  none. For Endure: allies against a stronger neighbour and a war paid for by taxes rather than debt keep the realm alive.
+  none. For Endure: allies against a stronger neighbour and a war paid for by taxes rather than debt keep the realm alive,
+  and a realm that bows to an overlord may be absorbed within years. For Monument: commission on 'A full treasury', pay
+  when 'The masons ask for more', and keep the peace while it rises.
   At the end, report whether you achieved it and whether the game ever gave you a real way to."
 
 ## Self-scored competence (reported per run)
