@@ -1,6 +1,6 @@
 # Fun-harness personas
 
-Version: 7 (src/bots/personas.ts PERSONA_VERSION). The scripted bots (headless and UI) run the policies in personas.ts.
+Version: 8 (src/bots/personas.ts PERSONA_VERSION). The scripted bots (headless and UI) run the policies in personas.ts.
 The LLM play-tester gets the prompt text below. Both read only what the seat UI shows (docs/PLAYER_PRIMER.md): the
 decision screen, the Authority meter, the chronicle and the map, plus their own memory of earlier cards.
 
@@ -39,6 +39,11 @@ Changelog:
   debt (Raise taxes 1, Borrow -1); every persona picks its ambition **before the first card** (the picker restarts the
   reign). The new cards of primer v11 (A new house seizes the throne, Fallen in battle, A town breaks away) use existing
   option keys, so every persona already has a stance on them (Endure sues for peace after its king falls; Unify fights on).
+- v8 (2026-12-07, lane/r3, primer v12): no stance changes. The keys the drivers use changed meaning: `Esc` closes only the
+  topmost thing (a popup, the Why panel, a replay, a selected town) and leaves a followed realm only once nothing else is
+  open, so a persona may press `Esc` to dismiss a popup while following its realm (it still never presses it with nothing
+  open, nor the chip's ×); `Space` always plays or pauses, even with a button or a chronicle row focused (the "Space twice
+  if playback stalls" rule stands).
 
 
 ## Shared setup (every persona, every driver)
@@ -47,7 +52,8 @@ Act like a sensible player before judging anything (in the browser: **after the 
 - Declare the persona's ambition **before the first card**: `:amb=<k>` in `seat=`, or the dashboard's "Change ambition…"
   list while the first card is still coming (choosing it later restarts the reign and drops your choices).
 - In the browser, set Sun to Follow, turn on Follow the story, and frame the realm's capital on land. Once seated, Follow
-  follows your own realm (the realm chip on the timeline); keep it there: do not press its × or `Esc` while following.
+  follows your own realm (the realm chip on the timeline); keep it there: do not press its × (nor `Esc` with nothing else
+  open: `Esc` first closes a popup, the Why panel, a replay or a selection) while following.
 - Take the throne of the top realm of the Factions list (most people) alive in the chosen year, so no persona starts on a
   dead seat.
 - Use 16× between cards.
