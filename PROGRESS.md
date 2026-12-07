@@ -12,7 +12,7 @@ Input: /home/claude/runs/llmpt3/REPORT-summary.md (THRONE "Text:"), log.md.
 - G0: OK all 3 seeds x both identities (runs/r4/g0.log).
 - vitest: throne/ + seatFormat + decider + coverage (runs/r4/vitest-ui.log, seatFormat fixed after), seat sim tests +
   bots.test (runs/r4/vitest-sim.log): pass.
-- typecheck/build: rerun after the ?raw import fix in r4.test.ts.
+- typecheck clean; build OK (runs/r4/build.log).
 
-## Next
-- `git fetch origin main && git merge origin/main`, re-run G0 + tests, push.
+## Final
+- origin/main still 30e3fe5 at the end: merge was a no-op. Lane done; pushed.
