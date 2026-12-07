@@ -22,8 +22,11 @@ Worktree /home/claude/wsx-r1, branch lane/r1 from origin/main 30e3fe5. Runs: /ho
   fd77990 UI words (throne/hiddenText.ts), primer v12; personas v8 (separate commit); 3683dd1 lone breakaways urgent, kinsman coup text
 - baseline: runs/r1/base = 30e3fe5 + the metric patch; runs/r1/before (bots.sh), nohup, resumable
 
+## Results (runs/r1/before vs runs/r1/after; compare.py; absorb-{before,after}.jsonl recount the lost runs' absorptions)
+- big losses seen: 247/502 = 49% -> 526/539 = 98% (vassal 38/77 -> 120/124, usurp 108/129 -> 97/99, breakaway 101/296 ->
+  309/316); absorptions (lost runs, replayed): before 6/9 seen, after 3/4
+- lost 18 -> 15 of 78; ambitions/run 2.45 -> 2.67 (Unify 11 -> 17); visible 0.668 -> 0.679; kinds 11.7 -> 12.1; cards 45.2 -> 48.9
+- tests: tests-1.log (2 failed, fixed), tests-2.log 7/7
+
 ## Current
-- tests: runs/r1/tests-1.log (r1.test + seat + throne + coverage)
-- then: after run: cd /home/claude/runs/r1 && nohup ./bots.sh /home/claude/runs/r1/after /home/claude/wsx-r1 > after.nohup 2>&1 &
-- compare: python3 /home/claude/runs/r1/compare.py runs/r1/before runs/r1/after
-- gates: simq node --experimental-strip-types scripts/g0.ts; npm run typecheck; npm run build; merge origin/main at the end
+- gates: build, G0 (runs/r1/build.log, g0.log); merge origin/main (up to date at 1be839e)
