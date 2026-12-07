@@ -124,8 +124,13 @@ const HEART_AHEAD = 100
 const HEART_EVERY = 20
 /** Before this year the heartland shot frames the leading people's hearth (glowing, render/peopleWash.ts). */
 const HEART_HEARTH_YEARS = 250
-/** n4c: a caption goes once the year shown is this far from its own. */
-const CAPTION_LAG_YEARS = 8
+/** n4c: a caption goes once the year shown is this far from its own (lane R3, play-test 3: "1982" still up at 1988; a
+ * caption's dwell covers at most DIRECTOR.dwellYears = 4, so 5 lets it finish and goes soon after). */
+const CAPTION_LAG_YEARS = 5
+/** lane R3: the quiet-stretch notice's id (plan notes are 0..), and the shortest stretch it is shown for (years). */
+const QUIET_NOTICE = -7
+const QUIET_NOTICE_YEARS = 30
+const QUIET_NOTICE_SECONDS = 2
 /** The top battles of a run that play their replay inline while following. */
 const TOP_BATTLES = 3
 
@@ -767,6 +772,7 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
     if (shownNotes.size > 0) {
       const p = plan
       card.pruneNotices((id) => {
+        if (id === QUIET_NOTICE) return quietBeat !== -2
         const keep = year - p.noteYear[id] <= NOTICE_EXPIRE_YEARS && p.noteYear[id] <= year + 1
         if (!keep) shownNotes.delete(id)
         return keep
@@ -805,6 +811,35 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
     }
   }
 
+  /** lane R3 (play-test 3: following the world at 4×, ~50-year stretches with no caption): a long wait for the next beat
+   * says so, once, as a notice ("Quiet years: nothing great until 1971"); it goes when that beat comes (or the plan, the
+   * year or following changes); clicking it skips ahead. Long: QUIET_NOTICE_YEARS or more, and QUIET_NOTICE_SECONDS of
+   * playback at the speed chosen (at 16× a short gap goes by before it could be read). */
+  let quietBeat = -2
+  function syncQuiet(year: number) {
+    const idle = director.on && !!plan && deps.timeline.playing && director.state === DirectorState.Idle
+    const b = idle ? nextBeatAfter(year) : -2
+    if (b === quietBeat) return
+    if (quietBeat !== -2) card.pruneNotices((id) => id !== QUIET_NOTICE)
+    quietBeat = -2
+    // (no beat left: the history extends on before long, or the story ends; nothing to promise)
+    if (!idle || !plan || b < 0) return
+    const until = plan.beatYear[b]
+    const gap = until - year
+    if (!(gap >= QUIET_NOTICE_YEARS && gap >= QUIET_NOTICE_SECONDS * deps.timeline.speed * DIRECTOR.yps1x)) return
+    quietBeat = b
+    const y = Math.floor(until)
+    card.addNotice({
+      id: QUIET_NOTICE,
+      icon: '⏩',
+      text: `Quiet years: nothing great until ${y}`,
+      key: QUIET_NOTICE,
+      go() {
+        if (plan) deps.timeline.setYear(Math.max(deps.timeline.year, plan.beatYear[b] - 3))
+      },
+    })
+  }
+
   // ---------- plan ----------
   function rebuildPlan() {
     drama = worldDrama // (lane N4d: the world's; a realm's story is built over it below)
@@ -822,7 +857,9 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
       // the start page's "or follow one realm": the realm of the run (most people at its peak, long-lived), from its founding
       const pd = politiesOf(history)
       realmWanted = pd ? defaultRealm(pd, 0, history.years) : -1
-      if (realmWanted >= 0 && pd && deps.timeline.year < pd.list[realmWanted].foundedYear - 2) deps.timeline.setYear(Math.max(0, pd.list[realmWanted].foundedYear - 2))
+      // (lane R3, play-test 3: it opened 16 years after the founding: the playback ran on before the pick; the story starts
+      // at the founding, whatever year is shown when the pick is made)
+      if (realmWanted >= 0 && pd) deps.timeline.setYear(Math.max(0, pd.list[realmWanted].foundedYear - 2))
     }
     if (realmWanted >= 0 && index && worldDrama && worldPlan && history) {
       try {
@@ -894,10 +931,11 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
     notifiedStory = realm
     const pd = history ? politiesOf(history) : null
     if (!escAdded && p >= 0) {
-      // (before the Factions panel's Esc, which would only deselect the realm's card: the city view and a battle replay
-      // keep their own Esc)
+      // (lane R3, play-test 3: one Esc closed the Why panel and left the realm too: Esc closes the topmost thing only, so
+      // this one comes last, once no popup, panel, replay or selection is left to close; the Factions panel leaves the
+      // realm's own card to it, politiesPanel keepOnEsc)
       escAdded = true
-      addShortcut({ keys: ['Escape'], label: 'Esc', description: 'Follow the whole world again (while following one realm)', group: 'View', first: true, run: () => {
+      addShortcut({ keys: ['Escape'], label: 'Esc', description: 'Follow the whole world again (while following one realm, once nothing else is open)', group: 'View', last: true, run: () => {
         if (!realm || !director.on || deps.cityEngaged() || deps.battleOpen?.() || card.reading) return false
         setRealm(-1, true)
       } })
@@ -983,12 +1021,13 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
         if (director.fastForward && !wasFf) heartShot(year, false)
         if (deps.timeline.playing && director.state !== DirectorState.Suspended && year > prevYear && year - prevYear < 50) battlesDue(prevYear, year)
       }
+      syncQuiet(year)
       syncProgress(dt, year)
       realmChip.tick(dt)
       if (realm && director.on) realmEnded(year)
       if (pinCell >= 0) syncPin()
       // n4c (play-test 2: "WAR · 1890" still up at 1900): a caption the view has run well past goes (the director's, as Next)
-      if (Number.isFinite(capYear) && Math.abs(year - capYear) > CAPTION_LAG_YEARS) {
+      if (Number.isFinite(capYear) && Math.abs(year - capYear) > CAPTION_LAG_YEARS && !card.reading) {
         if (director.state === DirectorState.Dwell) director.next()
         else hideCap()
       }

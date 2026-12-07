@@ -1031,8 +1031,9 @@ kbd {
   padding: 8px 10px 8px 12px;
 }
 .chronicle:not(.collapsed) {
-  /* the open panels above it give way down to their own minimum before the chronicle drops below a few rows */
-  min-height: min(150px, 15vh);
+  /* the open panels above it give way down to their own minimum before the chronicle drops below a few rows (lane R3,
+     play-test 3: at 1440×900 with a faction's card open it was down to ~3 rows: some 6 two-line rows now) */
+  min-height: min(300px, 32vh);
 }
 .chronicle.collapsed .chr-filter {
   display: none;

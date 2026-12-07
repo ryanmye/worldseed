@@ -7,10 +7,11 @@
 // goes back to the year it was at.
 
 import type { History } from '../contract.ts'
-import { canonicalCradles, CradleOutcome, encodeCradles, settlementNameAt } from '../contract.ts'
+import { canonicalCradles, CradleOutcome, encodeCradles } from '../contract.ts'
 import type { HearthPicker } from './hearthPicker.ts'
 import { cradlesOf } from './cradlesData.ts'
 import { lowerSheet } from './sheet.ts'
+import { townNameSaid } from './languageData.ts' // lane R3: as said that year
 
 export interface HearthsSectionDeps {
   hearths: HearthPicker
@@ -103,7 +104,7 @@ export function createHearthsSection(deps: HearthsSectionDeps): HearthsSection {
       const chip = el('span', `ng-chip ${OUTCOME_CLASS[o] ?? 'expired'}`, OUTCOME[o] ?? '?')
       chip.title = OUTCOME_TITLE[o] ?? ''
       const founder = h.peoples[p]?.founder ?? -1
-      const text = el('span', 'ng-text', `${p + 1} · the ${h.peoples[p]?.name ?? 'people'}${founder >= 0 && o !== CradleOutcome.Rejected ? `, at ${settlementNameAt(h, founder, 0)}` : ''}`)
+      const text = el('span', 'ng-text', `${p + 1} · the ${h.peoples[p]?.name ?? 'people'}${founder >= 0 && o !== CradleOutcome.Rejected ? `, at ${townNameSaid(h, founder, 0)}` : ''}`)
       r.title = OUTCOME_TITLE[o] ?? ''
       const links = el('span', 'ng-links')
       const wished = rec.wish[p]

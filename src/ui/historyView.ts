@@ -431,6 +431,7 @@ export function createHistoryView(deps: HistoryViewDeps, initial: InitialHistory
     initialPolity: initial.polity ?? null,
     onTakeSeat: deps.onTakeSeat,
     onFollowRealm: (p) => story.followRealm(p), // lane N4d
+    keepOnEsc: (p) => p === realmShown && story.realm === p && story.director.on, // lane R3: the followed realm's card: Esc follows the world instead
   })
   /** Fly the camera to a cell (and stop the spin). */
   const goodsFly = (cell: number) => {
@@ -608,9 +609,9 @@ export function createHistoryView(deps: HistoryViewDeps, initial: InitialHistory
     // lane N4d: following one realm: the chronicle lists its entries, the Factions card (the context panel's realm) shows it
     initialRealm: parseFollowRealm(new URLSearchParams(window.location.search).get('follow')),
     onRealm(p, entries, name, changed) {
-      chronicle.setScope(entries, name)
+      chronicle.setScope(entries, name, changed)
       if (!changed) return
-      if (p >= 0) polities.select(p)
+      if (p >= 0) polities.select(p, true) // (lane R3: its card scrolled into sight)
       else if (realmShown >= 0 && polities.selected === realmShown) polities.select(-1)
       realmShown = p
     },

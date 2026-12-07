@@ -57,9 +57,11 @@ export interface Chronicle {
   describe(entry: number, year: number): { year: string; text: string; target: number } | null
   /**
    * lane N4d: following one realm, the chronicle lists only its entries (`entries`, ascending ids) by default, with a toggle
-   * "Only <label>" to show all; null: no realm (every entry).
+   * "Only <label>" to show all; null: no realm (every entry). `reset`: a new realm (the toggle goes back on); else the same
+   * realm's story rebuilt (a longer history, a new focus) and the player's choice stands (lane R3, play-test 3: the toggle
+   * could not be unticked while the history kept extending).
    */
-  setScope(entries: Int32Array | null, label: string): void
+  setScope(entries: Int32Array | null, label: string, reset?: boolean): void
 }
 
 export function createChronicle(container: HTMLElement, callbacks: ChronicleCallbacks): Chronicle {
@@ -235,7 +237,9 @@ export function createChronicle(container: HTMLElement, callbacks: ChronicleCall
   list.addEventListener('focusout', (e) => { if (list.contains(e.relatedTarget as Node | null)) return; focused = false; root.classList.toggle('chr-held', hover); release() })
   list.addEventListener('keydown', (e) => {
     if (e.key === '?' && callbacks.onWhy) { const li = (e.target as HTMLElement).closest('li'); const row = rows.find((r) => r.li === li); const w = row ? whyOf(row) : null; if (w) { e.preventDefault(); e.stopPropagation(); callbacks.onWhy(w.event, w.members) } return } // causes:
-    if (e.key !== 'Enter' && e.key !== ' ') return
+    // (lane R3, play-test 3: after a replay opened from a row, Space selected the row instead of playing: Space is always
+    // play / pause (shortcuts.ts); Enter opens the row)
+    if (e.key !== 'Enter') return
     e.preventDefault()
     activate(e)
   })
@@ -532,12 +536,12 @@ export function createChronicle(container: HTMLElement, callbacks: ChronicleCall
       withEventNames(ix.notableMemberYear[lo + m - 1], () => render(ix, scratchRow, entry, m))
       return { year: scratchRow.year.textContent ?? '', text: scratchRow.text.textContent ?? '', target: scratchRow.target }
     },
-    setScope(entries, label) {
+    setScope(entries, label, reset = true) {
       scope = entries
       scoped.clear()
       scopeRow.classList.toggle('hidden', !entries)
       scopeText.textContent = `Only ${label}`
-      if (entries) scopeBox.checked = true
+      if (entries && reset) scopeBox.checked = true
       for (const r of rows) r.entry = -1
       shownMembers = -1
       api.update(lastYear)

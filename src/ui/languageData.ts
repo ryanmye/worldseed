@@ -7,8 +7,24 @@
 // years at which any name can change (rule years, speech rows, exonym borrowings), which renamingData folds into namesEpoch.
 // Without drift every function here answers null or nothing and the UI names towns as before.
 
-import type { History } from '../contract.ts'
+import { landmarkNameAt, landmarkTownAt, settlementNameAt, type History } from '../contract.ts'
 import { hasDrift, spokenKey, spokenNameAt } from '../sim/names/spoken.ts'
+
+/** lane R3: town `id`'s name as said in `year`: spoken with drift, else the name it bore then (its renamings). One form for
+ * a place everywhere a line, a card, a label or a ring names it at a year (play-test 3: "Dengi … at Dangi" in one line). */
+export function townNameSaid(h: History, id: number, year: number): string {
+  if (id < 0 || id >= h.settlements.length) return 'a settlement'
+  return spokenName(h, id, year) ?? settlementNameAt(h, id, year) ?? h.settlements[id].name
+}
+
+/** lane R3: landmark `id`'s name at `year` with its town as said then (contract landmarkNameAt puts in the written name:
+ * "the Great Temple of Dengifir at Dangi" beside the card's "Dengi"). */
+export function landmarkNameSaid(h: History, id: number, year: number): string {
+  const L = h.landmarks
+  const t = L?.nameTemplate ? L.nameTemplate[id] : undefined
+  if (!t || t.indexOf('{town}') < 0 || !hasDrift(h)) return landmarkNameAt(h, id, year)
+  return t.split('{town}').join(townNameSaid(h, landmarkTownAt(h, id, year), year))
+}
 
 const CACHE_MAX = 8192
 const cache = new Map<string, string>()

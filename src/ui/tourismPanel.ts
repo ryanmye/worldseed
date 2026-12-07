@@ -11,7 +11,8 @@
 // what is shown changes.
 
 import * as THREE from 'three'
-import { landmarkNameAt, SceneryBit, SightKind, type History, type World } from '../contract.ts'
+import { SceneryBit, SightKind, type History, type World } from '../contract.ts'
+import { landmarkNameSaid } from './languageData.ts' // lane R3: its town as said that year
 import { buildTourismLayer, type TourismLayer } from '../render/tourism.ts'
 import { ViewMode } from '../render/palette.ts'
 import type { GlobeMesh } from '../render/globe.ts'
@@ -451,7 +452,7 @@ export function createTourismView(deps: TourismViewDeps): TourismView {
       g.style.color = SIGHT_CSS[x.kind] ?? '#fff'
       const target = sightTarget(k)
       // (a landmark sight by its own name at the year: landmarkNameAt)
-      const nm = x.kind === SightKind.Landmark && x.landmark !== undefined && dd.history.landmarks ? cap(landmarkNameAt(dd.history, x.landmark, year)) : x.name
+      const nm = x.kind === SightKind.Landmark && x.landmark !== undefined && dd.history.landmarks ? cap(landmarkNameSaid(dd.history, x.landmark, year)) : x.name
       const b = row(g, span('gp-name', nm || SIGHT_SHORT[x.kind] || 'Sight'), span('gp-sub', `${SIGHT_SHORT[x.kind] ?? ''} · ${fameWords(x.fame)}`), span('gp-num', String(x.fromYear), 'A sight since'))
       if (target >= 0) b.dataset.sid = String(target)
       else b.dataset.cell = String(x.cell)

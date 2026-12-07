@@ -80,6 +80,8 @@ export interface PolitiesViewDeps {
   onTakeSeat?(polity: number, year: number): void
   /** lane N4d: "Follow this realm" on a faction's detail (absent: no button). */
   onFollowRealm?(polity: number): void
+  /** lane R3: Esc leaves this faction's card selected (the followed realm's card: Esc then follows the whole world again). */
+  keepOnEsc?(polity: number): boolean
 }
 
 export interface PolitiesView {
@@ -91,7 +93,8 @@ export interface PolitiesView {
   commit(b: PolitiesBuilt | null, labels: LabelLayer | null, extend: boolean): void
   setViewMode(mode: ViewMode): void
   setLabelsVisible(on: boolean): void
-  select(p: number): void
+  /** `reveal` (lane R3): scroll the panel to the faction's card (the list runs long; the card is under it). */
+  select(p: number, reveal?: boolean): void
   readonly selected: number
   /** The inspector shows settlement `id` (-1 none). */
   showSettlement(id: number): void
@@ -224,6 +227,8 @@ export function createPolitiesView(deps: PolitiesViewDeps): PolitiesView {
   let viewMode: ViewMode = ViewMode.Terrain
   let selected = -1
   let pendingSelect = deps.initialPolity
+  /** lane R3: scroll the card into sight once it is drawn (select's reveal). */
+  let revealCard = false
   let inspected = -1
   let knownMask: Float32Array | null = null
   let year = 0
@@ -294,7 +299,7 @@ export function createPolitiesView(deps: PolitiesViewDeps): PolitiesView {
     const pl = t.closest('[data-polity]') as HTMLElement | null
     if (pl) {
       const p = Number(pl.dataset.polity)
-      api.select(pl.classList.contains('fp-row') && p === selected ? -1 : p)
+      api.select(pl.classList.contains('fp-row') && p === selected ? -1 : p, true)
       return
     }
     const sl = t.closest('[data-sid]') as HTMLElement | null
@@ -622,7 +627,8 @@ export function createPolitiesView(deps: PolitiesViewDeps): PolitiesView {
     titleEl.className = 'fp-d-title'
     titleEl.append(swatch(selected), polityTitle(pd, selected, s0))
     const under = exists ? polityRulers?.title(selected, year) : '' // rulers: ", under Narun II of House Rilkoik"
-    if (under) titleEl.append(Object.assign(document.createElement('span'), { className: 'fp-under', textContent: under }))
+    // (lane R3, play-test 3: ", under Pakam III of House Nopath" on a line of its own: the comma goes, the ruler line wraps below the name)
+    if (under) titleEl.append(Object.assign(document.createElement('span'), { className: 'fp-under', textContent: under.replace(/^,\s*/, '') }))
     const close = document.createElement('button')
     close.type = 'button'
     close.className = 'fp-d-close'
@@ -1160,7 +1166,7 @@ export function createPolitiesView(deps: PolitiesViewDeps): PolitiesView {
     description: 'Close a popup, else leave the known world, else deselect',
     group: 'Panels',
     run: () => {
-      if (selected < 0) return false
+      if (selected < 0 || deps.keepOnEsc?.(selected)) return false
       api.select(-1)
     },
   })
@@ -1268,8 +1274,9 @@ export function createPolitiesView(deps: PolitiesViewDeps): PolitiesView {
       labelsVisible = on
       shownRegionsKey = -1
     },
-    select(p: number) {
+    select(p: number, reveal = false) {
       if (!data || !(p >= 0 && p < data.count)) p = -1
+      if (reveal && p >= 0) revealCard = true
       if (p === selected) return
       selected = p
       layer?.setSelected(p)
@@ -1343,6 +1350,14 @@ export function createPolitiesView(deps: PolitiesViewDeps): PolitiesView {
         updateRegions()
       } else if (shownCount !== statStates * 1000 + statWars || namesChanged) updateRows()
       updateDetail()
+      if (revealCard && !collapsed && !detail.classList.contains('hidden') && rows.length > 0) {
+        // (once the list is drawn above it: before that the card is at the top and would scroll out of sight after)
+        // lane R3 (play-test 3: "Factions shows the realm's card" while following, but the card was under a long list, out of
+        // sight): the card's title at the top of the panel's scroll
+        revealCard = false
+        const top = detail.getBoundingClientRect().top - body.getBoundingClientRect().top
+        if (top > body.clientHeight - 60 || top < 0) body.scrollTop += top - 2
+      }
       updateInspector()
     },
     stats() {

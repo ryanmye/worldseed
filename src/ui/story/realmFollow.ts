@@ -387,18 +387,20 @@ export function parseFollowRealm(v: string | null): number | null {
   return m ? Number(m[1]) : null
 }
 
-/** The realm "or follow one realm" on the start page picks: of the realms alive at year `at` (or the first founded after),
- * the one with the most people at its peak whose life covers the most of the run after `at`. */
+/** The realm "or follow one realm" on the start page picks: of the realms alive at year `at` or founded after (living 50
+ * years past it), the greatest over the run: the most people-years (its people summed over the snapshots of its life from
+ * `at`), so a long-lived great power beats a late realm with a high peak (lane R3, play-test 3: the peak rule picked a
+ * realm founded in 1600 that was 10th by people when its story began). Ties: the lower id. */
 export function defaultRealm(pd: PolitiesData, at: number, years: number): number {
   let best = -1, bestV = 0
+  const s0 = Math.max(0, Math.floor(at / Math.max(1, pd.interval)))
   for (let p = 0; p < pd.count; p++) {
     const x = pd.list[p]
     const end = x.endedYear >= 0 ? x.endedYear : years
     if (end < at + 50) continue
-    let peak = 0
-    for (let s = Math.max(0, pd.firstSnap[p]); s >= 0 && s <= pd.lastSnap[p] && s < pd.snapshotCount; s++)
-      for (let k = pd.aliveOffsets[s]; k < pd.aliveOffsets[s + 1]; k++) if (pd.aliveId[k] === p) peak = Math.max(peak, pd.alivePop[k])
-    const v = peak * Math.min(1, (end - Math.max(at, x.foundedYear)) / 500)
+    let v = 0
+    for (let s = Math.max(s0, pd.firstSnap[p]); s >= 0 && s <= pd.lastSnap[p] && s < pd.snapshotCount; s++)
+      for (let k = pd.aliveOffsets[s]; k < pd.aliveOffsets[s + 1]; k++) if (pd.aliveId[k] === p) v += pd.alivePop[k]
     if (v > bestV) { bestV = v; best = p }
   }
   return best

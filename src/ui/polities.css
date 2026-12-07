@@ -489,7 +489,7 @@
 
 /* a faction selected: the panel may grow to show its detail (it gives way with the other panels as before) */
 .factions:has(.fp-detail:not(.hidden)) {
-  max-height: max(110px, min(640px, 70vh));
+  max-height: max(110px, min(640px, 56vh)); /* (lane R3: 70vh left the chronicle ~3 rows at 1440×900) */
 }
 /* the detail's title: a long realm name wraps whole, the ruler line goes below it (never cut mid-name) */
 .fp-d-title {
