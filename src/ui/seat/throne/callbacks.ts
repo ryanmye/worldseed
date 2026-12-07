@@ -5,7 +5,7 @@
 import { DEFER_OPTIONS, DecisionKind, EventType, OrderKind, OrderReason, OrderStatus, ReignEnd, SeatOptionKey, WarOutcome } from '../../../contract.ts'
 import type { History, Ruler } from '../../../contract.ts'
 import { reasonWords, statusAt } from '../../nudgeFormat.ts'
-import { landmarkNameAt } from '../../../contract.ts'
+import { landmarkNameSaid } from '../../languageData.ts' // lane R3: its town as said that year
 import { commissionBuild } from '../../../sim/history/orders/commission.ts' // lane N3c
 import { AMBITION_WORDS, optionLabel, polityWord, subjectWord, townWord } from '../seatFormat.ts'
 import { crownedAs, heirName, heirOf, reignAt } from './heirs.ts'
@@ -155,7 +155,7 @@ export interface NewsItem { year: number; kind: 'succession' | 'reign' | 'war' |
 /** lane N3c: a commissioned work by name ("the Laiku Market"), or "the work at Laiku" before it is begun. */
 function workName(h: History, id: number, town: number, year: number): string {
   const L = h.landmarks
-  if (L && id >= 0 && id < L.count) return landmarkNameAt(h, id, year)
+  if (L && id >= 0 && id < L.count) return landmarkNameSaid(h, id, year)
   return `the work at ${townWord(h, town, year)}`
 }
 
@@ -174,7 +174,7 @@ export function worksInProgress(h: History, p: number, year: number): NewsItem[]
     const n = year - L.begunYear[id]
     let war = ''
     for (let w = 0; w < W.count && !war; w++) if ((W.attacker[w] === p || W.defender[w] === p) && W.startYear[w] <= year && (W.endYear[w] < 0 || W.endYear[w] > year)) war = `; halted by the war with ${polityWord(h, W.attacker[w] === p ? W.defender[w] : W.attacker[w])}`
-    out.push({ year, kind: 'works', text: `${year}: ${landmarkNameAt(h, id, year)} is rising: ${n} year${n === 1 ? '' : 's'} of work so far (such a work takes ${lo}–${hi})${war}.` })
+    out.push({ year, kind: 'works', text: `${year}: ${landmarkNameSaid(h, id, year)} is rising: ${n} year${n === 1 ? '' : 's'} of work so far (such a work takes ${lo}–${hi})${war}.` })
   }
   return out
 }

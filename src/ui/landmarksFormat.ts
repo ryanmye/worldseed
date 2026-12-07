@@ -4,7 +4,8 @@
 // and states come from History.landmarks; every function tolerates a history without them (null or '': the caller falls back).
 
 import { spokenNameAt } from '../sim/names/spoken.ts' // language: the name as said in the year
-import { CITY_POPULATION, EventType, LandmarkForm, LandmarkKind, LandmarkRank, LandmarkState, landmarkNameAt, landmarksAt, landmarkTownAt, type History, type HistoryEvent } from '../contract.ts'
+import { CITY_POPULATION, EventType, LandmarkForm, LandmarkKind, LandmarkRank, LandmarkState, landmarksAt, landmarkTownAt, type History, type HistoryEvent } from '../contract.ts'
+import { landmarkNameSaid } from './languageData.ts' // lane R3: its town as said that year
 import { settlementName } from './format.ts'
 import { faithName, faithsOf } from './faithsData.ts'
 import { capitalAt, polityAtYear, politiesOf } from './politiesData.ts'
@@ -63,7 +64,7 @@ const cap = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s)
 
 /** "the Keep of Thesmu at Rilko" at `year` (its name then, landmarkNameAt; the town it belongs to then added unless the name holds it). */
 function called(h: History, i: number, year: number, withTown = true): string {
-  const n = landmarkNameAt(h, i, year)
+  const n = landmarkNameSaid(h, i, year)
   const town = spokenNameAt(h, landmarkTownAt(h, i, year), year)
   return withTown && town && !n.includes(town) ? `${n} at ${town}` : n
 }
@@ -119,7 +120,7 @@ export function describeLandmarkEventFor(h: History, e: HistoryEvent, id: number
     return (e.type as number) === EventType.LandmarkBegun ? `Its realm began ${called(h, i, e.year)}` : (e.type as number) === EventType.LandmarkCompleted ? `Its realm finished ${called(h, i, e.year)}` : describeLandmarkEvent(h, e)
   }
   const L = h.landmarks
-  const name = landmarkNameAt(h, i, e.year)
+  const name = landmarkNameSaid(h, i, e.year)
   const who = ruler(h, L.ruler[i])
   switch (e.type as number) {
     case EventType.LandmarkBegun: return `Work began on ${name}` + (who ? ` under ${who}` : '')
@@ -173,7 +174,7 @@ export function landmarkLines(h: History, id: number, year: number): [string, st
     const done = L.completedYear[i] >= 0 && L.completedYear[i] <= year ? L.completedYear[i] : -1
     const noun = landmarkNoun(L.kind[i], L.form[i])
     const who = ruler(h, L.ruler[i]), realm = polity(h, L.polity[i])
-    let s = `${landmarkNameAt(h, i, year)} (${noun})`
+    let s = `${landmarkNameSaid(h, i, year)} (${noun})`
     if (st === LandmarkState.Building) s += `, being built since ${L.begunYear[i]}`
     else if (done >= 0) s += `, built ${L.begunYear[i]}–${done}`
     else s += `, begun ${L.begunYear[i]}`
@@ -203,7 +204,7 @@ const CENTURIES = ['a century', 'two centuries', 'three centuries', 'four centur
 export function landmarkSightPhrase(h: History, i: number | undefined, year: number): string {
   const L = (h as Partial<History>).landmarks
   if (!L || i === undefined || !(i >= 0 && i < L.count)) return ''
-  const n = landmarkNameAt(h, i, year)
+  const n = landmarkNameSaid(h, i, year)
   const st = landmarkStateAt(h, i, year)
   const adj = st === LandmarkState.Ruined ? 'ruined' : st === LandmarkState.Unfinished ? 'unfinished' : ''
   if (!adj) return n

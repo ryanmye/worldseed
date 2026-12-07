@@ -10,6 +10,7 @@ import { Book, type Saga } from './types.ts'
 import { OMEN_T } from './omens.ts'
 import { Refs } from './refs.ts'
 import { familiesOf, familyHomeAt, headFullName } from '../familiesData.ts'
+import { landmarkNameSaid } from '../languageData.ts'
 
 const T: PhraseTable = {
   title: [['The Chronicle of House {name}'], ['The Saga of the {name}']],
@@ -123,7 +124,7 @@ export function familySaga(c: Ctx, f: number, legend: boolean): Saga {
   const p5: string[] = []
   for (const p of fd.patronsOf[f]) {
     if (F.patronYear[p] > Y || p5.length >= 2) continue
-    const lmName = h.landmarks.name[F.patronLandmark[p]]
+    const lmName = h.landmarks.name[F.patronLandmark[p]] ? landmarkNameSaid(h, F.patronLandmark[p], F.patronYear[p]) : '' // lane R3: its town as said that year
     if (lmName) p5.push(v.p('patron', { lm: lmName.charAt(0).toUpperCase() + lmName.slice(1), year: F.patronYear[p], name }))
   }
   if (p5.length) { book.chapter('Patronage'); book.add(p5.join(' ')) }

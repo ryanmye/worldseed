@@ -4,7 +4,7 @@
 
 import { BattleKind, settlementNameAt } from '../contract.ts'
 import type { Battles, Commanders, History } from '../contract.ts'
-import { spokenName } from './languageData.ts'
+import { townNameSaid } from './languageData.ts'
 import { hasDrift } from '../sim/names/spoken.ts'
 
 export interface SiegeGroup {
@@ -101,8 +101,7 @@ export function notableBattlesOfWar(h: History, w: number, max = 3): number[] {
 
 /** The name of town `id` as said in `year` (spoken with drift, else the name it bore then). */
 export function townAt(h: History, id: number, year: number): string {
-  if (id < 0 || id >= h.settlements.length) return 'a settlement'
-  return spokenName(h, id, year) ?? settlementNameAt(h, id, year) ?? h.settlements[id].name
+  return townNameSaid(h, id, year)
 }
 
 const spokenBattleNames = new WeakMap<History, (string | undefined)[]>()

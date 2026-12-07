@@ -4,6 +4,7 @@
 
 import { FamilyEnd, FamilyRuin, FamilySeatClose, FamilySeatKind, type History } from '../contract.ts'
 import { formatPopulation, settlementName } from './format.ts'
+import { landmarkNameSaid } from './languageData.ts' // lane R3: its town as said that year
 import {
   FamilyTitle, abilityWord, capitalSeries, famSnapAt, familiesOf, familyCapitals, familyHomeAt, familyLives, familyTitle, headAt, headFullName,
   kinWord, laneRunners, lanesRunAt, liveFamilies, seatCapitals, seatsOpenAt, townHouses, type FamilyData,
@@ -157,7 +158,7 @@ export function houseDetail(fd: FamilyData, f: number, y: number, ui: HousesUi, 
     const out = F.backOutcome[b] === 1 && h.wars.endYear[w] <= y ? ': won' : F.backOutcome[b] === 2 && h.wars.endYear[w] <= y ? ': lost' : ''
     line(`Backed the ${F.backSide[b] ? 'pretender' : 'crown'} in the civil war of ${h.wars.startYear[w]}${out}`)
   }
-  for (const p of fd.patronsOf[f]) if (F.patronYear[p] <= y) line(`Paid for ${h.landmarks.name[F.patronLandmark[p]] ?? 'a great work'} (${F.patronYear[p]})`)
+  for (const p of fd.patronsOf[f]) if (F.patronYear[p] <= y) line(`Paid for ${h.landmarks.name[F.patronLandmark[p]] !== undefined ? landmarkNameSaid(h, F.patronLandmark[p], F.patronYear[p]) : 'a great work'} (${F.patronYear[p]})`)
   // heads
   const hs = fd.headsOf[f].filter((k) => F.headFrom[k] <= y)
   if (hs.length > 1) {

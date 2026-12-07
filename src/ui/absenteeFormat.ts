@@ -8,8 +8,9 @@ import { DramaCat, registerDrama } from './story/drama.ts'
 import { rulersOf, rulerWord, his } from './rulersData.ts'
 import { politiesOf } from './politiesData.ts'
 import { polityName } from './polityFormat.ts'
-import { renamedName } from './renamingData.ts'
+import { namesYear } from './renamingData.ts'
 import { DECIDER, deciderNameOf } from './seat/decider.ts'
+import { townNameSaid } from './languageData.ts'
 
 // The story director's rules (ui/story/drama.ts; base weights a design default [A]): a realm governed in its ruler's name is
 // politics, a ruler taken captive in battle a war story.
@@ -27,7 +28,7 @@ export const absenteeOtherIsSettlement = (t: number): boolean => t === EventType
 /** Why the ruler did not rule (CouncilRuled extra: DeferenceCause 1-6). */
 const REASON: Record<number, string> = { 1: 'a child', 2: 'campaigning far from home', 3: 'ruling from afar', 4: 'taking little part in affairs', 5: 'old and failing', 6: 'a captive' }
 
-const townName = (h: History, id: number): string => (id >= 0 && id < h.settlements.length ? renamedName(h, id) ?? (h.settlements[id].name || `Settlement #${id}`) : 'a town')
+const townName = (h: History, id: number): string => (id >= 0 && id < h.settlements.length ? townNameSaid(h, id, namesYear()) : 'a town') // lane R3: as said that year (it gave the written name)
 const capFirst = (t: string): string => (t ? t[0].toUpperCase() + t.slice(1) : t)
 
 /** "King Narun II" for reign r at `year` ('its ruler' without the tables). */
