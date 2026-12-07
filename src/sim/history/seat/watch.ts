@@ -47,6 +47,7 @@ import { DIVISIVE, OPTION_RISK, PRIORITY, SEAT, URGENT } from './params.ts'
 import { AmbitionKind } from '../../../contract.ts'
 import { RULERS as RP } from '../rulers/params.ts'
 import { HUD_N, hudRow } from './hud.ts'
+import { openingCard } from './levers.ts' // lane R2
 import { commissionAfford, commissionOf, commissionPick, commissionTown, waitingCommission, askYear } from '../orders/commission.ts' // lane N3c
 /** lane N3c: the masons' ask (Patronage, info >= 16) comes whatever the gap, cooldown or deference: unanswered, the work stops. */
 const masons = (c: { kind: number; info?: number }): boolean => c.kind === DecisionKind.Patronage && (c.info ?? -1) >= 16
@@ -573,7 +574,16 @@ export function coolOf(st: SeatState, kind: number, info = -1): number {
   if (kind === DecisionKind.Opening && a === AmbitionKind.Unify) return SEAT.openCoolUnify
   return SEAT.cool[kind]
 }
-const offFor = (st: SeatState, s: HistoryState, kind: number): boolean => s.year - st.lastKind[kind] < coolOf(st, kind)
+
+/**
+ * lane R2: the succession is a matter for the throne: the succession may well be contested (SEAT.heirContest), or the ruler is
+ * old and it is at least in some doubt (SEAT.heirOldContest; an old ruler with an undisputed heir was a third of the play-test's
+ * cards, "The succession" 28% of all).
+ */
+function heirMatters(s: HistoryState, ps: PolityState, R: NonNullable<HistoryState['rul']>, p: number, r: number): boolean {
+  const c = contestChance(s, ps, R, p)
+  return c >= SEAT.heirContest || (s.year - R.rBorn[r] >= SEAT.oldAge && c >= SEAT.heirOldContest)
+}
 
 /**
  * The court's state conditions (seat steps 8, 9, 13), each checked only when its cooldown has passed: Heir, General, Match,
@@ -587,7 +597,7 @@ function courtCards(s: HistoryState, st: SeatState, ps: PolityState, p: number, 
     const r = R.cur[p]
     // Heir: an old ruler, or a succession that may well be contested, with an heir of an age to be named (lane N3: no infant is
     // offered by name, SEAT.heirMinAge; once a reign unless the law's heir has changed since: no "grows old" card every 20 years)
-    if (!off(st, s, DecisionKind.Heir) && (year - R.rBorn[r] >= SEAT.oldAge || contestChance(s, ps, R, p) >= SEAT.heirContest)) {
+    if (!off(st, s, DecisionKind.Heir) && heirMatters(s, ps, R, p, r)) {
       const people = ps.pPeople[p]
       const cog = R.cognatic[people] === 1
       const n = eligibleHeirs(R, p, year, HEIRS, cog)
@@ -643,24 +653,8 @@ function courtCards(s: HistoryState, st: SeatState, ps: PolityState, p: number, 
       }
     }
   }
-  // Opening (lane N3, a lever for the Unify ambition): every 5 years, a contacted neighbour at peace with us that we overmatch at
-  // the border (SEAT.openAdvState) even without turmoil; with Unify as the first ambition the card comes more often
-  if (!offFor(st, s, DecisionKind.Opening) && year % 5 === 0 && ps.pWars[p] < WAR.maxWars) {
-    let best = -1, ba = 0
-    for (let x = 0; x < ps.relA.length; x++) {
-      const a = ps.relA[x], b = ps.relB[x]
-      if (a !== p && b !== p) continue
-      const q = a === p ? b : a
-      if (ps.pEnded[q] >= 0 || ps.relEdges[x].length === 0 || year < ps.relTruce[x] || bound(ps, p, q) || atWar(ps, p, q) || allied(ps, p, q) || !contacted(s, ps, k, q)) continue
-      const adv = borderAdvantage(ps, p, q)
-      if (adv >= SEAT.openAdvState && adv > ba) { ba = adv; best = q }
-    }
-    if (best >= 0) cards.push({ kind: DecisionKind.Opening, subject: best, place: ps.pCapital[best], info: 1, options: [
-      { key: SeatOptionKey.Strike, orders: [[OrderKind.War, p, best]] },
-      { key: SeatOptionKey.StayOut, orders: [] },
-      ...(R !== null ? [{ key: SeatOptionKey.OfferMatch, orders: [[OrderKind.Marry, p, best] as O] }] : []),
-    ] })
-  }
+  // Opening (lane N3, a lever for the Unify ambition; lane R2: every year past the cooldown, and a claim to press: seat/levers.ts)
+  openingCard(s, st, ps, p, coolOf(st, DecisionKind.Opening), (q) => contacted(s, ps, k, q), (q) => borderAdvantage(ps, p, q), (q) => allyAgainst(s, ps, k, p, q), cards)
   // AllianceSought: a rival at least our size threatens us and a contacted neighbour too, who is calm with us (every 5 years)
   if (!off(st, s, DecisionKind.AllianceSought) && year % 5 === 0) {
     let best = -1, foe = -1
