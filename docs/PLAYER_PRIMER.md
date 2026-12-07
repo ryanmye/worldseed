@@ -1,6 +1,6 @@
 # worldseed player primer
 
-Version: 12 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
+Version: 13 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
 this file, and nothing else, to learn how to play. Each item was checked against the code named beside it. A lane that
 changes the UI controls, the cards, the orders or the seat options updates this file and bumps the version (see
 _LANE_BRIEF.md "Bots and primer"). `src/bots/coverage.test.ts` fails when a keyboard shortcut or a decision kind is missing here.
@@ -49,14 +49,25 @@ Changelog:
   more; the breakaway hazard's Why? names the towns and the levers; decision 2 of 2 does not repeat the news; named heirs'
   deaths are news; epithets vary and "Child-king" needs a crowned minor; the dashboard is a column's width; the inspector says "By the throne's order" for your orders. Orders are dated the year
   after their card (by design, below). Also: Space twice if playback stalls; SwiftShader timings; seat names.
-- v12 (2026-12-07, lane/r2 throne war levers and balance, from AI play-test #3): **Strike on a card declares the war** the
+- v12 (2026-12-07, lane/r4, fixes from AI play-test #3): the masons' ask is its own card (**The masons ask for more:
+  <town>**, badge "−0.75 yr revenue", "the masons may ask once more" / "this is the masons' last ask"); the odds a work is
+  finished say the years of work left and the yearly risk behind the figure; no odds read "100%" (">99%"); "Refuse the
+  debts" and "Garrison the town" no longer begin with another order's words; Garrison the town and Fortify the capital are
+  not offered where the walls are already up or the town has too few people; "Purge the old court" is told as the old
+  house's friends broken (not "the general"); Move the court names the town; "The seat is lost" says how (conquered by X,
+  submitted to X and absorbed, broke apart…); a disaster's Do nothing hint names its toll; Borrow in a war is for the war;
+  the treasury card names its reason; the odds-why line credits what moved the odds the way they went; the richest realm's
+  25 years start the year after the seat; reign summaries list every decision and an outcome for each; a great work's
+  epithet only when it was finished in the reign; option lines wrap in full. Watch notes from the play-test: `Esc` while
+  following a realm, auto-extension, Space and a focused button, the "Only <realm>" box, vassalage without a card.
+- v13 (2026-12-07, lane/r2, written as v12 in the lane, renumbered at the merge after r4's v12; throne war levers and balance, from AI play-test #3): **Strike on a card declares the war** the
   year the order is given (unless a truce or a bond forbids it by then); a War order given by hand in the Nudge panel is still
   only an urge. "A neighbour is weak" is checked every year past its cooldown (20 years, 10 with Unify first), and a new
   Opening, **A claim to press: <realm>**, comes when no neighbour is weak but one far smaller holds its border: Strike / Seek an
   ally / Stay out, its text saying how hard the war would be. The succession card comes less often (a contested succession,
   or an old ruler's in some doubt; at most every 35 years). Great works take longer, the masons ask three times (three quarters of a year of
   revenue or about a third of the treasury, whichever is more; the card says which ask it is) and a war takes them 3 times in
-  10 a year; the odds a work is finished never show above 95%. A regency, a disaster and an ally's call are told in other
+  10 a year. A regency, a disaster and an ally's call are told in other
   words the second time in a reign; the ally's call names the enemy.
 
 ## 1. Starting a world
@@ -138,17 +149,21 @@ Changelog:
   camera flight. **Resume** (or Space and a moment's wait) goes on from there.
 - The beats are the ticks on the timeline. The director does not frame for daylight, so set Sun to Follow (§2).
 - **Follow this realm** (lane N4d, ui/story/realmFollow.ts): the faction detail in Factions has a **Follow this realm**
-  button (living realms); the start page has **or follow one realm** under Watch history unfold (the run's greatest
-  long-lived realm, from its founding); the address `follow=realm:<id>` (or `follow=realm:auto`) opens with it. Follow
+  button (living realms); the start page has **or follow one realm** under Watch history unfold (a long-lived realm the
+  director picks: not always the largest of its day, and it may open some years after the realm's founding, play-test #3); the address `follow=realm:<id>` (or `follow=realm:auto`) opens with it. Follow
   then tells that realm's own story, smaller events included: its rulers' accessions and deaths, heirs, marriages,
   revolts, towns founded, grown and lost, buildings and landmarks, ideas and faith, battles of any size, debts, plagues,
   floods and quakes in its towns, merchant houses and charters. The world's greatest events elsewhere come now and then as
   a **Meanwhile** caption, without a flight. The camera stays on the realm (its capital, or the event's town, in daylight);
   quiet stretches fast-forward more gently (2.5×). The timeline shows a **realm chip** with the realm's name: its **×**,
-  or `Esc`, follows the whole world again. When the realm ends, the story passes to its successor (the conqueror, the
+  or `Esc`, follows the whole world again (play-test #3: the × did not always respond; `Esc` did). **`Esc` goes to the
+  realm first**: while following a realm, `Esc` with Why open leaves the realm-follow (and may close Why with it); to
+  close only Why, use its × or `R`. A battle replay and the city view keep their own `Esc`. When the realm ends, the story passes to its successor (the conqueror, the
   state that kept the capital, or its largest heir) and the chip says so ("The story passes to X"); with none, Follow goes
   back to the world. While following a realm the chronicle lists only its entries (**Only <realm>** above the list; untick
-  it for the whole world), Factions shows the realm's card, and the drama strip shows the realm's own peaks. Share links
+  it for the whole world; play-test #3 could not untick it: leave the realm with `Esc` instead), Factions highlights the
+  realm's row (it does not open its card, and clicking other rows may do nothing until you leave the realm), and the
+  drama strip shows the realm's own peaks. Share links
   keep `follow=realm:<id>`. **Seated**, Follow follows your own realm (and the realm the seat holds next) unless you chose
   another or pressed ×. Without it, selecting a faction only gives its stories a focus bonus in the world's story.
 
@@ -177,7 +192,13 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
 
 ## 5. Time and speed
 
-- `Space` plays or pauses; at the end of the history it simulates further. `←`/`→` step one snapshot, `Shift+←`/`→` ten,
+- `Space` plays or pauses; at the end of the history it simulates further. **A focused button takes `Space`**: after you
+  close a replay, Why or a panel, the focus can sit on a button, and `Space` then presses that button instead of playing
+  (play-test #3: "Play (Space)" shown, the year not moving). Click the play button on the timeline bar, or click an empty
+  part of the bar first, then use `Space`.
+- **The history extends itself**: as playback nears the end of the history it asks for the next 500 years (up to year
+  6000; historyYears.ts): "Extending to year 2500…" shows under the timeline, and the "~N min" estimate jumps. It is not a
+  stall, and a realm you follow may run on for centuries. `←`/`→` step one snapshot, `Shift+←`/`→` ten,
   and `Home`/`End` go to the first or last year.
 - `1`–`4` set the speed to ¼×, 1×, 4× or 16× (timeline.ts SPEEDS); the speed buttons on the bar do the same. 1× is 6.7
   years a second. In throne mode the timeline plays up to each pause, so 16× shortens the waits between cards.
@@ -194,7 +215,7 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
   war yourself at least once (Strike, Fight on, Join the war, Avenge it or Call the bluff chosen on a card, not left to the
   court), take 8 towns in wars the realm declared since the seat's year, and hold your share of the landmass's people, vassals' and tributaries' counting, at
   most 10 points below your share at the start (or below 60%), 10 years running, with 5 towns of your own), 2 a faith of the
-  realm, 3 the richest realm for 25 years, 4 two crowns at once, 5 a great monument of your doing (lane N3b: a great landmark begun and finished by the realm while
+  realm, 3 the richest realm for 25 years running (counted from the year after the seat's year: lane R4), 4 two crowns at once, 5 a great monument of your doing (lane N3b: a great landmark begun and finished by the realm while
   you hold the seat, within 60 years of your order that leads to it (chosen by you, not left to the court): lane N3c, a great work you
   commissioned on the "A full treasury" card; a victory monument after a war you ordered (Strike,
   Join the war, Avenge it, Call the bluff), a great temple or monastery after you embraced a faith, a library, market hall
@@ -212,7 +233,8 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
     by design; old links decode as before.
   - Reign summaries ("The reign of … ends") queue at the next pause, before its first card. Some blows reach you only
     there or in the feed: when a pause is years away, check **Your realm** on the dashboard.
-  - If playback seems stalled (the play icon shows but the year does not move, no card), press `Space` twice.
+  - If playback seems stalled (the play icon shows but the year does not move, no card), press `Space` twice (or click
+    the timeline's play button: a focused button takes `Space`, §5).
   - On a machine without a GPU (SwiftShader, headless Chrome) the first card can take minutes of wall time to come; wait for
     `.seat-screen` to appear rather than for a fixed time.
 - **The decision screen** (ui/seat/decisionCard.ts, cardModel.ts):
@@ -224,11 +246,16 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
     takes the throne, aged what, "known as Aru before the crown"; wars ended), **"Because you…"** lines that tell what came of
     your earlier choices (a match made or refused, an heir crowned or dead first, walls raised, peace made), your ambition,
     and the **odds the realm stands 50 years** with ▲/▼ since the last card. When the odds moved by 10 points or more, a
-    line says which hazard moved them most ("Why the odds fell (75% → 42%): mostly the chance of a contested succession").
+    line says which hazard moved them most, the way they went ("Why the odds fell (75% → 42%): mostly the chance of a
+    contested succession (the ruler is 61)"; "Why the odds rose (31% → 69%): mostly a contested succession less near (the
+    ruler is 12, with years ahead)"; lane R4: an open crisis is never credited for a rise). Odds never read "100%": a
+    near-certainty reads ">99%" (lane R4).
     The second card of a year ("decision 2 of 2") does not repeat this box: the first card has it.
-  - 2–4 option cards. Each has a corner badge (what it costs or risks: War, Terms, Tribute, Heir, −15% gold, Debt, Unrest,
+  - 2–4 option cards (lane R4: Fortify the capital and Garrison the town are left out when they could do nothing: the
+    town's walls are already up, or it has too few people for walls, under 400, a capital under 240; the keys `1`–`4`
+    number the cards shown). Each has a corner badge (what it costs or risks: War, Terms, Tribute, Heir, −15% gold, Debt, Unrest,
     Walls, Ports, Settlers…), a name, a type tag (War, Diplomacy, Court, Coin, Faith, Works, Discovery), a line of
-    consequence (the order's effect and what likely follows), **Risk: low / some / high / grave** (the court's risk table),
+    consequence (the order's effect and what likely follows; it wraps in full, lane R4: no "…"), **Risk: low / some / high / grave** (the court's risk table),
     and, where the option scales a hazard by a known factor (Placate, Purge, naming an heir, suing for peace), **"Odds the
     realm stands 50 years: 62% → 71%"**. On the succession card the risk words are one scale (lane N3d): naming the law's own
     heir is low (fewer contest it), "Let the law decide" is some ("Odds …: 46%, unchanged"), naming another is high.
@@ -240,7 +267,9 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
     runs its course"; "No one is named: the law's heir, Aru (son, 19), succeeds unless the lords contest it").
 - **Defer** ("Do nothing — let <body> decide", or `Esc`): the deciding body takes the option a cautious court would. The
   button names it ("They would choose: …"). The body can be your court, the elders, the regent's council (only while the
-  ruler is a minor), the league's council or the family (decider.ts). Each deferral lowers Authority by
+  ruler is a minor), the league's council or the family (decider.ts). The button's hint says how grave the matter is
+  ("Routine business", "A grave matter"; lane R4: a disaster by its toll, "A calamity (some 3,400 dead, 4 towns struck)")
+  and what leaving it costs ("little authority is lost", or the blame falls on them). Each deferral lowers Authority by
   (0.2 + 0.4 × divisiveness) / 5 (lane N3d: SEAT.deferMin, deferSpan, deferCost, deferFull): about 5 for routine business
   (a new idea or crop, a match), about 11 for a grave matter (a crisis, the succession, a faith), whose blame then falls on
   the body. The "Because you left it to …" lines name the body that decided (the regent's council, not always the court). Each
@@ -268,25 +297,32 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
     within 20 years.
   - Lane N3d, two more Crisis cards, which come whatever the gap since the last card:
     - **A new house seizes the throne: <name>** (a coup: your ruler deposed or overthrown by a usurper of a new house):
-      Placate them / Purge the old court (a Purge order: no new coup while it holds, the army weaker) / Endure.
+      Placate them / Purge the old court (a Purge order: no new coup while it holds, the army weaker) / Endure. Lane R4:
+      the callback, the chronicle and the inspector tell the purge as the old house's friends at court broken.
     - **Fallen in battle: King X** (your ruler died in a war; a child "was killed in the fighting"): Sue for peace (with the
       strongest enemy at war) / Placate them / Fight on (Endure when the war is over).
   - Alliance made: Honour it / Renounce it
   - Alliance sought: Seek an ally / Decline
-  - Overlord: Pay / Defy. Lane N3b: when the overlord could soon take the realm whole (a vassal for most of 80 years and
+  - Overlord: Pay / Defy. **Becoming a vassal or tributary can come with no card** (play-test #3: "Tidu bows to Rise" in
+    the chronicle only; the first Overlord card came two years later); read the chronicle with **Only <realm>** and the
+    dashboard's feed. The absorption warning below needs most of 80 years of vassalage: a small realm (a chiefdom) can
+    submit whole to its overlord within a few years with no warning, and "The seat is lost" then says it submitted. Lane N3b: when the overlord could soon take the realm whole (a vassal for most of 80 years and
     far the stronger at your capital), the card says so and comes every 10 years: **Keep paying** (what the court does if you leave it
     to them; it ends with the realm absorbed) / Defy / **Defy, with an ally** (the tribute stops and an alliance is sought with the
     overlord's rival in the same breath; only when such a rival is known).
   - Match: Arrange the match / Decline
   - General: Honour him / Purge him / Ignore it (Honour gives gold to the court: a Placate order)
-  - Plague: Quarantine the ports / Move the court / Endure
+  - Plague: Quarantine the ports / Move the court / Endure (Move the court names the town it would move to, and its
+    callback where the court went; lane R4)
   - Faith: Embrace it / Keep the old ways
   - Revolt: Placate them / Fortify the capital / Garrison the town / Ignore it. **Garrison the town** (the old "Crush it")
     is a real order now: the risen town is walled and garrisoned (a Fortify order on it). The text says whether the rising
     was put down. Lane N3d: a rising that won is **A town breaks away: <town>** ("it governs itself now", or "it is part of
     X now"): Placate them / Strike (when it joined or made a realm) / Fortify the capital / Ignore it; it shares the Revolt
     card's 40-year spacing, so a breakaway may come only as a feed line ("Kidezi rose and broke away from the crown").
-  - Credit: Borrow / Raise taxes / Retrench / Refuse the debts
+  - Credit (The treasury): Borrow / Raise taxes / Retrench / Refuse the debts. Lane R4: its text names the reason (the
+    soldiers' pay behind, the debts as a multiple of revenue, the war with X, a default lately); Borrow in a war borrows for
+    the war.
   - Charter: Grant it / Refuse
   - Betrayal: Make a separate peace / Stand by them
   - Frontier: Send settlers / Explore further / Stay at home
@@ -307,7 +343,7 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
     - An intelligence report (Intelligence; beliefs): a rival's secret alliance revealed, Seek an ally / Fortify the capital
       / Ignore it; its spies caught, Strike / Renounce it / Fortify the capital / Ignore it
     - Disaster (an eruption, quake, wave or flood that killed at least 200, a town destroyed, a volcanic winter):
-      Send relief / Raise taxes / Move the court (if it struck the capital) / Endure
+      Send relief / Raise taxes / Move the court (if it struck the capital; the line names the new seat) / Endure
     - An ally calls (AllyCalls; oaths): Join the war / Renounce it / Stay out. The text names the enemy (lane R2).
     - Betrayed by an ally (Betrayed; oaths): Avenge it / Seek an ally / Endure
     - A city breaks free (Commune; city-states): Strike / Seek an ally / Stay out
@@ -322,19 +358,28 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
     revenue at once and a quarter of a year's every year it is building (unpaid, the work stops); it takes years (lane R2: a
     monument 10–18, a market hall 14–24, a library 15–30, a great temple 15–35), each year at war adds a year and has a 3 in 10
     chance that the war takes the masons and the coin, and a crown default, a rising of the town, a civil war, a sack or losing the
-    town ends it unfinished. **The masons ask for more** three times, evenly on the way through the work: the same
-    card comes again whatever the gap ("The masons at work on the market hall at … say it has cost more than was reckoned"; it
-    says whether it is their first, a later or their last ask): **Pay the masons** (three quarters of a year's revenue, or about a
-    third of what the treasury holds if that is more) / Retrench. Unpaid within 2 years (Retrench, or left to the
+    town ends it unfinished. **The masons ask for more** three times (lane R2), evenly on the way through the work: the same
+    card comes again whatever the gap, titled **The masons ask for more: <town>** (lane R4; "The masons at work on the market
+    hall at … say it has cost more than was reckoned"; lane R2: it says what they ask and whether it is their first, a later or
+    their last ask): **Pay the masons** (three quarters of a year's revenue, or about a third of what the treasury holds if
+    that is more: lane R2) / Retrench. Unpaid within 2 years (Retrench, or left to the
     court), the work is left unfinished. The option shows **"Odds the work is
-    finished: N%"** (from the HUD's yearly hazards and a war under way; never above 95%; the realm's 50-year odds do not move). The dashboard's feed shows it rising
+    finished: N%"** (from the HUD's yearly hazards; the realm's 50-year odds do not move). Lane R4: the line says the years
+    of work left (at an ask, reckoned from the years so far) and the yearly risk of a coup, a
+    rising or a default behind the figure, so a jump can be read; and how many asks are still to come ("the masons will ask
+    for more 3 times on the way", "the masons may ask once more", "this is the masons' last ask"). The dashboard's feed shows it rising
     ("… is rising: 9 years of work so far (such a work takes 15–35); halted by the war with …"), and a later card's "Because
     you…" line says it was finished or why work stopped. Left to the court, it retrenches.
   - With battles on, a general of yours who wins renown brings the General card (Honour / Purge him / Ignore it).
   - Credit comes when the crown's need is at least 0.4 (debts, arrears, a recent default, or a war with some debt).
+- **The seat is lost** says how, as the chronicle does (lane R4): "the realm was conquered by X", "the realm submitted to X
+  and was absorbed", "broke apart", "dwindled away", "was taken back into X".
 - **A reign ends:** when a ruler of your realm dies or falls, the next pause first shows **"The reign of King X the …
-  ends"**: years, how it ended, what you decided, what came of it, the epithet (ui/seat/throne/summary.ts throneEpithet: the
-  sagas' epithet, varied so two reigns running rarely share one; "the Child-king" only for one crowned a minor), **Share this reign**
+  ends"**: years, how it ended, every decision of the reign (lane R4: all of them, no "(and 1 more)"), what came of each
+  (an order's outcome; "it was still in hand when the reign ended"; for a choice with no order, what that meant: "our ally
+  fought its war without us"), the epithet (ui/seat/throne/summary.ts throneEpithet: the
+  sagas' epithet, varied so two reigns running rarely share one; "the Child-king" only for one crowned a minor; lane R4: a
+  great work's epithet, "Market-maker", "Temple-raiser", only when the work was finished within the reign), **Share this reign**
   (a link that replays it: lane N3b, it keeps only the choices made up to that reign's end and opens the view at its
   year, `year=`) and **Continue**.
 - **Your throne** (the dashboard, the right column's context panel while seated; on a phone, the bottom sheet): the
