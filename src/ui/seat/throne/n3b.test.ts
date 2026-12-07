@@ -40,17 +40,24 @@ describe('throne balance r2 (lane N3b)', () => {
     expect(AMBITIONS.find((a) => a.label === 'A great monument')!.goal).toMatch(/in your time/)
   })
 
-  it('the old great power start is alive at its year, and its first card is the overlord\'s warning (Dramatic)', () => {
+  it('the old great power start is alive at its year, its first card is an Overlord card, and the absorption warning comes before the realm is taken whole (Dramatic)', () => {
+    // (lane R5: with the battles-fiction terms in Dramatic the realm is a vassal whose overlord stands near and stronger at 1081
+    // but not yet within the absorption test's margin, so the first card is lane R1's plain truthful Overlord card, info 4; the
+    // looming card, info 1 (or R1's info 7), must still come before the bond's test takes it whole)
     const seat = decodeSeat(OLD_POWER_START.seat)!
-    const h = simulateHistory(generateWorld(OLD_POWER_START.seed, { subdivisions: 48 }), { ...resolveRun('dramatic').historyOptions, years: seat.from + 3, seat })
+    const h = simulateHistory(generateWorld(OLD_POWER_START.seed, { subdivisions: 48 }), { ...resolveRun('dramatic').historyOptions, years: seat.from + 35, seat })
     expect(h.seat!.polityAt[0]).toBe(seat.id)
-    expect(h.seat!.lostYear).toBe(-1)
     const D = h.seat!.decisions
     expect(D.count).toBeGreaterThan(0)
+    expect(D.year[0]).toBeLessThanOrEqual(seat.from + 3)
     expect(D.kind[0]).toBe(DecisionKind.Overlord)
-    expect(D.info![0]).toBe(1)
-    expect(Array.from({ length: D.optStart[1] - D.optStart[0] }, (_, i) => D.optKey[D.optStart[0] + i])).toContain(SeatOptionKey.KeepPaying)
-  })
+    expect([1, 4, 7]).toContain(D.info![0])
+    const opts = (d: number) => Array.from({ length: D.optStart[d + 1] - D.optStart[d] }, (_, i) => D.optKey[D.optStart[d] + i])
+    const warn = Array.from({ length: D.count }, (_, d) => d).filter((d) => D.kind[d] === DecisionKind.Overlord && (D.info![d] === 1 || D.info![d] === 7) && opts(d).includes(SeatOptionKey.KeepPaying))
+    expect(warn.length).toBeGreaterThan(0)
+    const lost = h.seat!.lostYear
+    if (lost >= 0) expect(D.year[warn[0]]).toBeLessThan(lost)
+  }, 600_000)
 
   it('the new arcs are well formed and labelled', () => {
     const w = generateWorld(42)

@@ -28,9 +28,9 @@ export type Shape = 0 | string | { o: Record<string, Shape> } | { a: Shape }
  * re-records it here with the coordinator's sign-off. A lane whose own feature is off keeps it.
  */
 // (re-recorded by lane N5 with the battle terms height, mud, frozen in Realistic; was 086a0ba67ed15ca6 / b81096d393b32e50 / 8b177fd80d554a37; approved by the coordinator at the merge)
-// (re-recorded by lane R5 with LINK_VERSION 3: the battles-fiction terms rainCap, relief, defect, recall in Realistic; was
-// 5e7f05d8ff3ef465 / 4411abcb29ca8e1e / 802f4d68ac303a22, now G0_V2_GOLDENS, which v=2 links keep; PENDING the coordinator's approval)
-export const G0_GOLDENS: Readonly<Record<number, string>> = { 1: 'e76448dfc96f793e', 42: 'd9da44130b1c832e', 1234: '15c9f7f9874da91a' }
+// (re-recorded by lane R5 with LINK_VERSION 3: the battles-fiction terms relief, defect, recall in Realistic (the coordinator's
+// follow-up, on main b55fce1); was 5e7f05d8ff3ef465 / 4411abcb29ca8e1e / 802f4d68ac303a22, now G0_V2_GOLDENS, which v=2 links keep)
+export const G0_GOLDENS: Readonly<Record<number, string>> = { 1: 'bc1be4071318f058', 42: '80170a463cb742a0', 1234: '4630f85fd7197d60' }
 /**
  * G0-off: the same with preset 'off' (every post-8cabf09 system off; what a link without v= replays): the 8cabf09 perf goldens,
  * the stable identity for every lane.

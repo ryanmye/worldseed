@@ -181,7 +181,9 @@ export const SEAT = {
   // VASSAL.absorb x the realm's mass at its capital (the absorption test, a little early); the card comes every absorbEvery years
   // (the plain Overlord card's 30 years let seed 7's old power be swallowed 3 years after its last "Pay / Defy")
   absorbWarn: 25,
-  absorbNear: 0.8,
+  // (lane R5: 0.7, was 0.8, the same margin as R1's absorbSoon: seed 1's old power from 1080 in Dramatic sat at 0.78-0.80 of
+  // the test for the 15 years before it was taken whole in 1110 and never saw the warning)
+  absorbNear: 0.7,
   absorbEvery: 10,
   // lane R1: absorption looms by the chiefdom test (looming.ts: a realm of fewer than POLITY.absorbMembers towns whose capital would
   // submit to a neighbour of 3x its people; play-test #3's Tidu went from 20 towns to 3 in 845 at a ratio of 3.0 and was taken

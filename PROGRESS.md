@@ -17,3 +17,11 @@ Tools (outside the repo): /home/claude/r5-tools/ (probe.ts, measure.ts, measure-
 
 ## Current
 Done. Open for the coordinator: G0 realistic re-record (approval), realism baseline/noise re-record for the new default, traits in Realistic (alone it fails gibrat1000.beta; all five together pass at 0.359).
+
+## Follow-up r5b (coordinator, 2026-12-07)
+- merged origin/main b55fce1 (primer v16, personas v11)
+- subsets: /home/claude/r5-tools/subsets.sh, subsets2.sh, sweep.sh -> /home/claude/runs/r5b/measure.jsonl; table: node --experimental-strip-types /home/claude/r5-tools/subtab.ts
+- chosen Realistic subset {relief, defect, recall}: 4-seed 0.340 noise OK; 22-seed 0.358 vs 0.355. rainCap Dramatic-only.
+- G0 realistic bc1be4071318f058 / 80170a463cb742a0 / 4630f85fd7197d60
+- n3b old-power test: first card info 4 is correct (ratio 0.51 at 1081); the warning margin absorbNear 0.8 -> 0.7 (realm sat at 0.78-0.80, absorbed 1110 unwarned)
+- next: gates (/home/claude/r5-tools/gates3.sh -> runs/r5b/gates.log), commit, push

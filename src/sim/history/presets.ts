@@ -16,7 +16,7 @@
 //
 // Link version (URL `v=`): absent or 1, a link made before the presets (every switch off: preset 'off' unless the link names one);
 // 2, the presets as first deployed (no `preset=` is realistic); 3 (lane R5), the presets with the battles-fiction mechanics
-// (the rain cap, relief, defection, recall in victory; Dramatic also commanders' temperaments). New worlds write v=3. Every older version's
+// (relief, defection, recall in victory; Dramatic also the rain cap and commanders' temperaments). New worlds write v=3. Every older version's
 // expansion stays reachable (MASTER-PLAN addendum "link-version policy"): a v=2 link sets HistoryOptions.presetVersion 2, and
 // the run takes version 2's switches and params, so its history (and G0 hash) is the one it was shared with.
 
@@ -76,12 +76,14 @@ const PRESET_PARAMS_V2: Readonly<Record<PresetName, PresetParams>> = {
   dramatic: { dxFeedback: true, battleNeutral: false, battleTerms: { season: true, height: true, mud: true, frozen: true } },
 }
 /**
- * Lane R5 (battles-fiction): the rain cap, relief, defection and recall in victory each pass the noise-aware realism check,
- * and together (score 0.350 -> 0.400 against the null ensemble, tol 0.079); commanders' temperaments alone fail it
- * (gibrat1000.beta WORSE; all five together pass, 0.359), so traits are Dramatic-only for now (lane R5 report).
+ * Lane R5 (battles-fiction): relief, defection and recall in victory in Realistic. Measured on the merged tree (b55fce1;
+ * /home/claude/runs/r5b): 4-seed score 0.340 (baseline 0.325), noise check OK; 22-seed sweep 0.358 against 0.355. Every
+ * subset with the rain cap scored 0.369-0.400 on the 4 seeds, and commanders' temperaments alone failed the noise check
+ * (gibrat1000.beta), so both are Dramatic-only; the Mohu fixes that are UI only ("Decided by: fortune", proportional blocks)
+ * apply everywhere.
  */
-const R5_REALISTIC = { rainCap: true, relief: true, defect: true, recall: true } as const
-const R5_DRAMATIC = { ...R5_REALISTIC, traits: true } as const
+const R5_REALISTIC = { relief: true, defect: true, recall: true } as const
+const R5_DRAMATIC = { ...R5_REALISTIC, rainCap: true, traits: true } as const
 /** The params of the current link version (LINK_VERSION 3). Mutable for harnesses (battleStats, the R5 probes). */
 export const PRESET_PARAMS: Record<PresetName, PresetParams> = {
   off: {},
