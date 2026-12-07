@@ -18,7 +18,7 @@
 // "Replant the hearths", the start page's hearth picker on the main globe at year 0 (re-simulates like an order).
 
 import * as THREE from 'three'
-import { FaithKind, OrderKind, OrderReason, OrderRole, OrderStatus, encodeOrders, orderFeasible, settlementNameAt } from '../contract.ts'
+import { FaithKind, OrderKind, OrderReason, OrderRole, OrderStatus, encodeOrders, orderFeasible } from '../contract.ts'
 import type { GeoFeature, History, Order, World } from '../contract.ts'
 import type { HistoryIndex } from './historyIndex.ts'
 import { buildNudgeLayer, type NudgeLayer, type NudgeMark } from '../render/nudges.ts'
@@ -29,6 +29,7 @@ import { addShortcut } from './shortcuts.ts'
 import { createHearthsSection, type HearthsSection } from './hearthsSection.ts'
 import type { HearthPicker } from './hearthPicker.ts'
 import './nudge.css'
+import { townNameSaid } from './languageData.ts' // lane R3: towns as said that year
 
 export interface NudgeViewDeps {
   right: HTMLElement
@@ -267,13 +268,13 @@ export function createNudgeView(deps: NudgeViewDeps): NudgeView {
     const role = ORDER_KINDS[k].actor
     if (role === OrderRole.People) {
       if (sel.people >= 0 && sel.people < h.peoples.length) return { id: sel.people, from: 'the Peoples panel' }
-      if (sel.settlement >= 0) return { id: h.settlements[sel.settlement].people, from: `the people of ${settlementNameAt(h, sel.settlement, y)}` }
+      if (sel.settlement >= 0) return { id: h.settlements[sel.settlement].people, from: `the people of ${townNameSaid(h, sel.settlement, y)}` }
       return { id: -1, from: '' }
     }
     if (role === OrderRole.Polity) {
       if (sel.polity >= 0 && sel.polity < h.polities.length) return { id: sel.polity, from: 'the Factions panel' }
       const p = sel.settlement >= 0 ? polityOf(h, sel.settlement, y) : -1
-      if (p >= 0) return { id: p, from: `the state of ${settlementNameAt(h, sel.settlement, y)}` }
+      if (p >= 0) return { id: p, from: `the state of ${townNameSaid(h, sel.settlement, y)}` }
       return { id: -1, from: '' }
     }
     return sel.settlement >= 0 ? { id: sel.settlement, from: 'the selected town' } : { id: -1, from: '' }
@@ -374,7 +375,7 @@ export function createNudgeView(deps: NudgeViewDeps): NudgeView {
           const ids: number[] = []
           if (actor.id >= 0) for (let i = 0; i < h.settlements.length; i++) if (!h.settlements[i].outpost && aliveAt(h, i, y - 1) && polityOf(h, i, y - 1) === actor.id) ids.push(i)
           ids.sort((a, b) => h.population[base + b] - h.population[base + a])
-          for (const i of ids.slice(0, 60)) { const w = why(i); opts.push({ value: i, label: `${settlementNameAt(h, i, y)} (${Math.round(h.population[base + i])})${w ? ` · ${w}` : ''}`, disabled: !!w }) }
+          for (const i of ids.slice(0, 60)) { const w = why(i); opts.push({ value: i, label: `${townNameSaid(h, i, y)} (${Math.round(h.population[base + i])})${w ? ` · ${w}` : ''}`, disabled: !!w }) }
           target = setOptions(opts, chosen, actor.id >= 0 ? 'choose one of its towns…' : 'choose a town…')
         } else if (tr === OrderRole.Faith) {
           for (const f of h.faiths) { if (f.kind !== FaithKind.Universal || f.foundedYear > y - 1) continue; const w = why(f.id); opts.push({ value: f.id, label: `the ${f.name} faith${w ? ` · ${w}` : ''}`, disabled: !!w }) }
@@ -471,7 +472,7 @@ export function createNudgeView(deps: NudgeViewDeps): NudgeView {
       const add = (b: HTMLElement) => { if (row.links.childNodes.length) row.links.append(' · '); row.links.appendChild(b) }
       // the actor
       if (o.kind >= OrderKind.War && o.kind <= OrderKind.Faith) add(link(polityWords(h, o.actor), () => deps.onSelectPolity(o.actor)))
-      else if (o.kind >= OrderKind.Fortify) add(link(settlementNameAt(h, o.actor, o.year), () => deps.onSelectSettlement(o.actor)))
+      else if (o.kind >= OrderKind.Fortify) add(link(townNameSaid(h, o.actor, o.year), () => deps.onSelectSettlement(o.actor)))
       else { const s = peopleSeat(h, o.actor, o.year); if (s >= 0) add(link(h.peoples[o.actor]?.name ?? 'the people', () => deps.onSelectSettlement(s))) }
       if (o.kind <= OrderKind.Settle && o.target !== undefined) add(link('the place', () => deps.flyToCell(o.target!)))
       if (r && r.acted >= 0 && y >= r.acted) row.links.append(` · acted ${r.acted}`)
@@ -480,8 +481,8 @@ export function createNudgeView(deps: NudgeViewDeps): NudgeView {
         const yr = r.year
         switch (o.kind) {
           case OrderKind.Explore: { const J = h.journeys; const from = r.product < J.count ? J.from[r.product] : -1; add(link('the expedition', () => { deps.setYear(Math.max(0, Math.floor(J.departYear[r.product]))); if (from >= 0) deps.onSelectSettlement(from) })); break }
-          case OrderKind.Settle: add(link(settlementNameAt(h, r.product, yr), () => deps.onSelectSettlement(r.product))); break
-          case OrderKind.Crop: case OrderKind.Idea: case OrderKind.Quarantine: case OrderKind.Seat: add(link(settlementNameAt(h, r.product, yr), () => deps.onSelectSettlement(r.product))); break
+          case OrderKind.Settle: add(link(townNameSaid(h, r.product, yr), () => deps.onSelectSettlement(r.product))); break
+          case OrderKind.Crop: case OrderKind.Idea: case OrderKind.Quarantine: case OrderKind.Seat: add(link(townNameSaid(h, r.product, yr), () => deps.onSelectSettlement(r.product))); break
           case OrderKind.War: case OrderKind.Peace: add(link('the war', () => { deps.setYear(h.wars.startYear[r.product]); deps.onSelectPolity(o.actor) })); break
           case OrderKind.Faith: add(link('the ruler', () => deps.onSelectPolity(o.actor))); break
           case OrderKind.Fortify: { const s = h.structures[r.product]?.settlement ?? o.actor; add(link('the walls', () => deps.onSelectSettlement(s))); break }

@@ -4,6 +4,7 @@
 import { EventType, FamilyCause, FamilyEnd, FamilyMoveCause, FamilyRuin, FamilySeatClose, HeadHow, type History, type HistoryEvent } from '../contract.ts'
 import { settlementName } from './format.ts'
 import { FamilyTitle, familiesOf, familyTitle, headFullName, type FamilyData } from './familiesData.ts'
+import { landmarkNameSaid } from './languageData.ts' // lane R3: its town as said that year
 
 export const isFamilyEvent = (t: number): boolean => t >= EventType.FamilyFounded && t <= EventType.FamilyFell
 
@@ -108,7 +109,7 @@ export function describeFamilyEvent(h: History, e: HistoryEvent): string | null 
     }
     case EventType.FamilyPatron: {
       const l = e.extra ?? -1
-      const name = l >= 0 && h.landmarks && l < h.landmarks.count ? h.landmarks.name[l] : 'a great work'
+      const name = l >= 0 && h.landmarks && l < h.landmarks.count ? landmarkNameSaid(h, l, e.year) : 'a great work'
       return `${T} pays for ${name}`
     }
     case EventType.FamilyFell: return fellLine(fd, e)

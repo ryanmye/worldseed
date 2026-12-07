@@ -5,7 +5,8 @@
 // and only on frames that are drawn anyway.
 
 import { spokenNameAt } from '../sim/names/spoken.ts' // language: the name as said in the year (settlementNameAt without drift)
-import { landmarkNameAt, type History } from '../contract.ts'
+import { type History } from '../contract.ts'
+import { landmarkNameSaid } from './languageData.ts' // lane R3: its town as said that year
 import { formatInt, peopleName, peopleOf } from './format.ts'
 import { polityAtYear, politiesOf } from './politiesData.ts'
 import { battleName, battlesOf } from './battlesData.ts' // battles:
@@ -109,7 +110,7 @@ export function createCityCard(container: HTMLElement, cb: CityCardCallbacks): C
       set(focusEl, focus ? `Looking toward the ${focus}` : '')
       const names: string[] = []
       for (const lm of landmarks) {
-        const n = landmarkNameAt(h, lm, y)
+        const n = landmarkNameSaid(h, lm, y)
         if (!names.includes(n)) names.push(n)
         if (names.length >= 3) break
       }
