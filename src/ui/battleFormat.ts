@@ -3,7 +3,7 @@
 // casualties are not the people the towns lost (History.battles `dead`, counted in Wars.dead). Null for other events,
 // or for a history without battles, so the caller falls back to its own wording.
 
-import { BattleCourse, BattleFactor, BattleFlag, BattleKind, BattleWeather, CommanderFate, EventType, type History, type HistoryEvent } from '../contract.ts'
+import { BattleCourse, BattleFactor, BattleFlag, BattleKind, BattleWeather, CommanderFate, CommanderTrait, EventType, type History, type HistoryEvent } from '../contract.ts'
 import { politiesOf } from './politiesData.ts'
 import { polityName } from './polityFormat.ts'
 import { battleName, battlesOf, townAt } from './battlesData.ts'
@@ -12,11 +12,11 @@ import { BATTLE } from '../sim/history/battles/params.ts'
 /** n4c: a town as said in `year` (the chronicle's spoken name at the event's year, play-test 2). */
 const settlementName = (h: History, id: number, year: number) => townAt(h, id, year)
 
-/** Whether an event type is a battles event (220-229). */
-export const isBattleEvent = (t: number): boolean => t >= 220 && t <= 229
+/** Whether an event type is a battles event (220-229; lane R5: battles-fiction 470-479). */
+export const isBattleEvent = (t: number): boolean => (t >= 220 && t <= 229) || (t >= 470 && t <= 479)
 
 /** Whether `other` of a battles event is a settlement id (BattleFought: the attackers' base; SiegeLaid: the besiegers'; Renowned, Dismissed: the capital served). */
-export const battleOtherIsSettlement = (t: number): boolean => t === EventType.BattleFought || t === EventType.SiegeLaid || t === EventType.CommanderRenowned || t === EventType.CommanderDismissed || t === EventType.GeneralSeized || t === EventType.GeneralRose || t === EventType.GeneralTurned
+export const battleOtherIsSettlement = (t: number): boolean => t === EventType.BattleFought || t === EventType.SiegeLaid || t === EventType.CommanderRenowned || t === EventType.CommanderDismissed || t === EventType.GeneralSeized || t === EventType.GeneralRose || t === EventType.GeneralTurned || t === EventType.BattleJoined || t === EventType.WingDefected || t === EventType.GeneralRecalled
 
 /** "some 3,000": a chronicler's round number. */
 export function roundMen(n: number): string {
@@ -56,6 +56,61 @@ export function commanderName(h: History, c: number): string {
   const C = battlesOf(h)?.C
   if (!C || c < 0 || c >= C.count) return ''
   return C.name[c] || 'an unnamed captain'
+}
+
+// ---------- lane R5: fortune, the turn of the day (relief, defection), temperaments ----------
+
+/** Below this pre-luck chance of the victors, fortune decided the day (Mohu: 5,000 beaten by 650 is fortune, not the rain). */
+export const FORTUNE = 0.15
+
+/** The victors' chance before the day's luck (Battles.pWin), or null (a neutral run, a naval battle, an older cache). */
+export function victorsChance(h: History, b: number): number | null {
+  const p = h.battles.pWin?.[b]
+  if (p === undefined || !(p > 0) || h.battles.kind[b] === BattleKind.Naval) return null
+  return h.battles.winner[b] === 0 ? p : 1 - p
+}
+
+/** Whether fortune decided battle b: the victors had less than FORTUNE of a chance before the day's luck. */
+export function fortuneDecided(h: History, b: number): boolean {
+  const c = victorsChance(h, b)
+  return c !== null && c < FORTUNE
+}
+
+/**
+ * The turn of the day: a relief came up, or a wing went over (with who and for whom), or null. `decided`: it went the victors'
+ * way and they were the likelier losers before it (Battles.pWin1 below one half for them); else it is only told as "Also".
+ */
+export function battleTurn(h: History, b: number): { kind: 'joined' | 'defected'; third: number; toDef: boolean; men: number; forWinner: boolean; decided: boolean } | null {
+  const B = h.battles
+  const c = B.course?.[b] ?? 0
+  if (!(c & (BattleCourse.Joined | BattleCourse.Defected))) return null
+  const thirdDef = (c & BattleCourse.ThirdDef) !== 0
+  const joined = (c & BattleCourse.Joined) !== 0
+  const toDef = joined ? thirdDef : !thirdDef // (a wing that left the defenders went to the attackers)
+  const forWinner = toDef === (B.winner[b] === 1)
+  const p1 = B.pWin1?.[b]
+  const before = p1 === undefined ? 0 : B.winner[b] === 0 ? p1 : 1 - p1
+  return { kind: joined ? 'joined' : 'defected', third: B.third?.[b] ?? -1, toDef, men: B.menJ?.[b] ?? 0, forWinner, decided: forWinner && before < 0.5 }
+}
+
+/** The turn as a clause ("the host of Ashtar, some 2,000, came up on the defenders' side"), or ''. */
+export function turnClause(h: History, b: number): string {
+  const t = battleTurn(h, b)
+  if (!t) return ''
+  const side = t.toDef ? 'the defenders' : 'the attackers'
+  if (t.kind === 'joined') return `the host of ${sideName(h, t.third)}, some ${roundMen(t.men)} strong, came up beside ${side}${t.decided ? ' and turned the day' : t.forWinner ? '' : ', too late'}`
+  const from = t.toDef ? 'the attackers' : 'the defenders'
+  return `a wing of ${from}, perhaps ${roundMen(t.men)} men, went over to ${side}${t.forWinner ? '' : ', and still the day was lost'}`
+}
+
+const TRAIT_WORDS = ['', 'bold', 'cautious', 'cunning', 'beloved of his men']
+
+/** A commander's temperament in words ('' for Steady, no record or traits off). */
+export function traitWord(h: History, c: number): string {
+  const T = h.commanders.trait
+  if (!T || c < 0 || c >= T.length || T[c] === CommanderTrait.Steady) return ''
+  const w = TRAIT_WORDS[T[c]] ?? ''
+  return h.commanders.female[c] === 1 ? w.replace('his', 'her') : w
 }
 
 function sideName(h: History, p: number): string {
@@ -199,6 +254,9 @@ export function decidingSplit(h: History, b: number): { top: DecidingFactor | nu
 
 /** The short form for a caption ("the ford"; "fog gave the defenders surprise"), the first deciding factor, or null. */
 export function decidingShort(h: History, b: number): string | null {
+  if (fortuneDecided(h, b)) return h.battles.winner[b] === 0 ? 'fortune favoured the attack against the odds' : 'fortune favoured the defence against the odds'
+  const t = battleTurn(h, b)
+  if (t && t.decided) return t.kind === 'joined' ? 'a relief came up in time' : 'a wing went over to the victors'
   const { top, con } = decidingSplit(h, b)
   if (top) return factorClause(h, b, top)
   return con[0] ? `${h.battles.winner[b] === 0 ? 'the attackers' : 'the defenders'} won, though ${factorClause(h, b, con[0])}` : null
@@ -213,6 +271,7 @@ export function decidingSentence(h: History, b: number): string {
   const pro = top ? [top, ...also] : []
   if (pro.length > 0) s = `It is said that ${pro.map((f, i) => factorClause(h, b, f, i === 0)).join(', and ')}${con.length ? `, though ${factorClause(h, b, con[0], false)}` : ''}.`
   else if (con.length > 0) s = `Though ${con.map((f) => factorClause(h, b, f, false)).join(' and ')}, the day went to ${h.battles.winner[b] === 0 ? 'the attackers' : 'the defenders'}.`
+  if (fortuneDecided(h, b)) s = `By every reckoning the day should have gone the other way; the chroniclers can only call it fortune.${s ? ' ' + s : ''}` // (lane R5: Mohu)
   const extra: string[] = []
   if (c & BattleCourse.Frozen) extra.push('The river had frozen and gave the defenders nothing.')
   if ((c & BattleCourse.Winter) && !fs.some((f) => f.id === BattleFactor.Winter)) extra.push('It was a winter campaign.')
@@ -234,7 +293,7 @@ export function battleArchetype(h: History, b: number): 'last-stand' | 'pyrrhic'
   if (won && B.kind[b] !== BattleKind.Naval && B.menA[b] >= 2 * B.menD[b] && fL >= 0.6 && fW >= 0.1) return 'last-stand'
   if (fl & BattleFlag.Pyrrhic) return 'pyrrhic'
   const f = rankedFactors(h, b)[0] // (n4c: the heaviest factor, the numbers included)
-  if (f && f.forWinner && (f.id === BattleFactor.Rain || f.id === BattleFactor.Snow || f.id === BattleFactor.Heat || (f.id === BattleFactor.Surprise && B.weather[b] === BattleWeather.Fog))) return 'weather'
+  if (f && f.forWinner && !fortuneDecided(h, b) && !battleTurn(h, b) && (f.id === BattleFactor.Rain || f.id === BattleFactor.Snow || f.id === BattleFactor.Heat || (f.id === BattleFactor.Surprise && B.weather[b] === BattleWeather.Fog))) return 'weather'
   return null
 }
 
@@ -269,11 +328,20 @@ export function groundOf(h: History, b: number): string {
 
 /** n4c: "Decided by" (the heaviest factor for the victors), "Also" (the others for them), "Though" (those against them), as label / value rows. */
 export function decidingRows(h: History, b: number): [string, string][] {
-  const { top, also, con } = decidingSplit(h, b)
+  const { top, also: also0, con } = decidingSplit(h, b)
   const rows: [string, string][] = []
-  if (top) rows.push(['Decided by', factorClause(h, b, top)])
-  if (also.length) rows.push(['Also', also.map((f) => factorClause(h, b, f, false)).join('; ')])
-  if (con.length) rows.push([top ? 'Though' : 'Won though', con.map((f) => factorClause(h, b, f, false)).join('; ')])
+  const t = battleTurn(h, b)
+  // lane R5: fortune first when the victors had little chance (Mohu); the turn of the day when it went the victors' way
+  const lead = fortuneDecided(h, b) ? `fortune: before the day's luck the victors had perhaps ${Math.max(1, Math.round(100 * (victorsChance(h, b) ?? 0)))} chances in 100`
+    : t && t.decided ? turnClause(h, b) : null
+  const also = lead && top ? [top, ...also0] : also0
+  if (lead) rows.push(['Decided by', lead])
+  else if (top) rows.push(['Decided by', factorClause(h, b, top)])
+  const alsoText = also.map((f) => factorClause(h, b, f, false))
+  if (t && t.forWinner && !t.decided) alsoText.push(turnClause(h, b)) // (a turn that only added to the victors' advantage)
+  if (alsoText.length) rows.push(['Also', alsoText.join('; ')])
+  if (t && !t.forWinner) rows.push(['Though', turnClause(h, b)])
+  if (con.length) rows.push([top || lead ? 'Though' : 'Won though', con.map((f) => factorClause(h, b, f, false)).join('; ')])
   return rows
 }
 
@@ -287,7 +355,7 @@ export function battleSummary(h: History, b: number): [string, string][] {
   const unit = naval ? ' ships' : ''
   const rows: [string, string][] = []
   rows.push(['Battle', `${KIND_WORDS[kind] ?? 'A battle'} for ${settlementName(h, B.target[b], B.year[b])}`])
-  const cmd = (k: number) => { const n = commanderName(h, k); return n ? ` under ${n}` : '' }
+  const cmd = (k: number) => { const n = commanderName(h, k), tw = traitWord(h, k); return n ? ` under ${n}${tw ? ` (${tw})` : ''}` : '' }
   rows.push(['Attackers', `${sideName(h, B.attacker[b])}, some ${roundMen(B.menA[b])}${unit}${cmd(B.cmdA[b])}`])
   rows.push(['Defenders', `${sideName(h, B.defender[b])}, perhaps ${roundMen(B.menD[b])}${unit}${cmd(B.cmdD[b])}`])
   rows.push(['Ground', groundOf(h, b)])
@@ -327,6 +395,8 @@ export function describeBattle(h: History, b: number): string {
     case BattleKind.Siege: {
       const yr = B.siegeYear[b]
       s = `${title}${yr > 0 ? `, ${ordinalYear(yr + 1)} year` : ''}: ${menA} stormed the walls against ${menD}. `
+      const tc = turnClause(h, b)
+      if (tc) s += `In the midst of it ${tc}. `
       s += won ? `The walls were carried ${hoursWords(B.hours[b])}; the defenders lost, it is said, ${shareWords(lossL)} of their men.` : `The assault failed; the besiegers are said to have lost ${roundMen(B.lossA[b])}.`
       const why = decidingSentence(h, b)
       if (why) s += ' ' + why
@@ -349,6 +419,8 @@ export function describeBattle(h: History, b: number): string {
   else if (B.weather[b] === BattleWeather.Snow) s += 'They fought in the snow. '
   else if (B.weather[b] === BattleWeather.Fog) s += 'A fog lay over the ground. '
   else if (B.weather[b] === BattleWeather.Heat) s += 'The heat was terrible. '
+  const tc = turnClause(h, b)
+  if (tc) s += `With the lines engaged, ${tc}. `
   s += `The ${loser} line broke ${hoursWords(B.hours[b])} and lost, it is said, ${shareWords(lossL)} of its men${fl & BattleFlag.Pursuit ? ' in the rout' : ''}.`
   const why = decidingSentence(h, b)
   if (why) s += ' ' + why
@@ -405,6 +477,18 @@ export function describeBattleEvent(h: History, e: HistoryEvent): string | null 
       return `The general ${commanderName(h, e.value) || ''} raises a rising at ${name}`.replace('  ', ' ')
     case EventType.GeneralTurned:
       return `The general ${commanderName(h, e.value) || ''} goes over to the enemy with ${name}`.replace('  ', ' ')
+    // lane R5 (battles-fiction 470-472): the chronicle hedges the motive
+    case EventType.BattleJoined: {
+      const bn = bd && e.value >= 0 && e.value < bd.B.count ? battleName(h, e.value) : `the battle for ${name}`
+      return `At ${bn}, a relief from ${e.other >= 0 ? settlementName(h, e.other, e.year) : 'an ally'}, some ${roundMen(e.extra ?? 0)} strong, comes up in the midst of the fighting`
+    }
+    case EventType.WingDefected: {
+      const bn = bd && e.value >= 0 && e.value < bd.B.count ? battleName(h, e.value) : `the battle for ${name}`
+      const who = (e.extra ?? -1) >= 0 ? `the men of ${commanderName(h, e.extra ?? -1)}` : 'the levies of a town lately taken'
+      return `At ${bn}, with the lines engaged, ${who} go over to ${e.other >= 0 ? `the side of ${settlementName(h, e.other, e.year)}` : 'the enemy'}; it is not agreed why`
+    }
+    case EventType.GeneralRecalled:
+      return `The general ${commanderName(h, e.value) || ''}, victorious before ${name}, is recalled by the court of ${e.other >= 0 ? settlementName(h, e.other, e.year) : 'his realm'}; some say it feared him more than the enemy`.replace('  ', ' ')
   }
   return null
 }
@@ -443,7 +527,7 @@ export function battleEventKind(e: HistoryEvent): 'battle' | null {
 /** Whether a battles event is a chronicle headline: a great battle (BATTLE.logMen x 4 engaged), a ruler in the field, a commander's renown. */
 export function isBattleHeadline(h: History, e: HistoryEvent): boolean {
   const t = e.type as number
-  if (t === EventType.CommanderRenowned || t === EventType.GeneralSeized || t === EventType.GeneralRose) return true
+  if (t === EventType.CommanderRenowned || t === EventType.GeneralSeized || t === EventType.GeneralRose || t === EventType.BattleJoined || t === EventType.WingDefected || t === EventType.GeneralRecalled) return true
   if (t !== EventType.BattleFought) return false
   const bd = battlesOf(h)
   if (!bd || e.value < 0 || e.value >= bd.B.count) return false
@@ -467,6 +551,7 @@ export function commanderFateWords(h: History, c: number): string {
     case CommanderFate.Rose: return `rose against the realm${y}`
     case CommanderFate.Turned: return `went over to the enemy${y}`
     case CommanderFate.RealmEnded: return `outlived the realm${y}`
+    case CommanderFate.Recalled: return `was recalled by the court in the hour of victory${y}`
   }
   return 'still served'
 }

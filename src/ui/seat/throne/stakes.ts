@@ -54,6 +54,8 @@ const LIKELY: Partial<Record<number, string>> = {
   [K.DefyWithAlly]: 'An ally is sought against the overlord and the tribute stops: free, with a friend, if they come to collect.',
   // lane N3c
   [K.Commission]: 'Masons and coin for years: the work rises while the realm keeps the peace; a war halts it and may take the masons, and a default, a rising or a civil war ends it unfinished.',
+  // lane R5
+  [K.RecallVictor]: 'The general is called home in his hour of victory: no coup from him, the war likely ends soon on the border it has reached, and his army mutters.',
 }
 
 /** The honest words of an option without orders (the court's own course): what happens if this is chosen. */
@@ -71,6 +73,7 @@ const COURT: Partial<Record<number, string>> = {
   [K.StandBy]: 'Nothing changes: we fight on beside the ally.',
   [K.FightOn]: 'Nothing changes: the war goes on.', // (lane N3b: the Battle and WarChest cards' court course)
   [K.KeepPaying]: 'Things stay as they are: the tribute is paid, and the overlord grows ready to take the realm whole.',
+  [K.LetHimFinish]: 'He fights on: the war may be won outright, and his fame, and the danger to the throne, grow with every victory.', // lane R5
 }
 
 export function courtWords(key: number, kind: number): string {

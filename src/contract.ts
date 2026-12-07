@@ -350,6 +350,10 @@ export const EventType = {
   ScriptReformed: 402, // a people made a new script out of its own (the alphabet idea, invented): `settlement` its largest town; `other` -1; `value` the new script; `extra` the old
   ScriptReplaced: 403, // a people gave up its script for another's: `settlement` its largest town, `other` the donor's capital or holy city; `value` the script now used; `extra` the ScriptCause (Rule, Faith, Idea)
   ScriptLost: 404, // the last people writing a script of the line of script `value` (its family) lost writing or left it for another line: `settlement` its largest town then; `other` -1; `extra` the people
+  // battles-fiction (lane R5; the registry's block 470-478)
+  BattleJoined: 470, // a relief came up mid-battle (A5): `settlement` the battle's target, `other` the joiner's capital, `value` the battle id, `extra` the joiner's men (rounded)
+  WingDefected: 471, // a wing went over mid-battle (A7): `settlement` the battle's target, `other` the receiving side's capital, `value` the battle id, `extra` the turning side's commander (-1: the levies of a town taken from the enemy)
+  GeneralRecalled: 472, // a jealous court recalled a winning general (A9): `settlement` his last battle's target, `other` the realm's capital, `value` the commander id, `extra` the war id
 } as const
 export type EventType = (typeof EventType)[keyof typeof EventType]
 
@@ -1778,7 +1782,11 @@ export type BattleFactor = (typeof BattleFactor)[keyof typeof BattleFactor]
  * battles-fiction §3.1.2 `course`): Winter (fought in the winter months: season), Mud (the field was mud after rain: the
  * battle slowed, the pursuit bogged down), Frozen (the river froze: the crossing gave the defenders nothing). Bits 13-15 spare.
  */
-export const BattleCourse = { Factor: 15, DefFavoured: 16, Factor2Shift: 5, DefFavoured2: 512, Winter: 1024, Mud: 2048, Frozen: 4096 } as const
+export const BattleCourse = {
+  Factor: 15, DefFavoured: 16, Factor2Shift: 5, DefFavoured2: 512, Winter: 1024, Mud: 2048, Frozen: 4096,
+  /** Lane R5: a relief joined (A5; Battles.third the joiner); a wing went over (A7; Battles.third the side it left); ThirdDef: the joiner came to, or the wing left, the defenders. */
+  Joined: 8192, Defected: 16384, ThirdDef: 32768,
+} as const
 
 /**
  * Battles, struct-of-arrays in the order they were fought (the battle id is the index). Every contest of a war-year is
@@ -1823,6 +1831,19 @@ export interface Battles {
   siegeYear: Uint8Array
   /** What decided it and the course of the day (BattleCourse bits; 0 when neutral). Absent in histories cached before n5. */
   course: Uint16Array
+  /**
+   * Lane R5 (absent in histories cached before it): the attackers' chance before the day's luck, x / (x + x*) (the second
+   * phase's when a relief or a defection changed the day); the first phase's x (0 for a one-phase battle); the third party
+   * (Joined: the relief's polity; Defected: the polity whose wing turned; -1); the relief's or the wing's men; the share of the
+   * clash before the turn (0..1).
+   */
+  pWin?: Float32Array
+  /** Lane R5: the attackers' chance had the day not turned (the first phase's x / (x + x*); pWin when it did not turn). */
+  pWin1?: Float32Array
+  ratio1?: Float32Array
+  third?: Int16Array
+  menJ?: Float32Array
+  turnAt?: Float32Array
   /** "the Battle of Vebena Ford", "the Siege of Kubeta", "the Second Battle of Ashtar Field" (names at the battle's year). */
   name: string[]
 }
@@ -1838,6 +1859,8 @@ export const CommanderFate = {
   Rose: 6, // led a rising against the realm (a civil war, Wars id in `fateWar`)
   Turned: 7, // went over to the enemy with the town he held (grudges: a betrayal)
   RealmEnded: 8,
+  // 9 Murdered (shadow-network, reserved)
+  Recalled: 10, // lane R5 (battles-fiction A9): recalled by a jealous court while winning (GeneralRecalled 472)
 } as const
 export type CommanderFate = (typeof CommanderFate)[keyof typeof CommanderFate]
 
@@ -1872,7 +1895,19 @@ export interface Commanders {
   reignAfter: Int32Array
   /** Personal name (a ruler's: his name as ruler); epithets are the UI's. */
   name: string[]
+  /** Lane R5: temperament (CommanderTrait; Steady for every commander when the traits switch is off). Absent in older caches. */
+  trait?: Uint8Array
 }
+
+/** Lane R5 (battles-fiction A20): a commander's temperament (Commanders.trait). */
+export const CommanderTrait = {
+  Steady: 0, // no marked temperament
+  Bold: 1, // fights longer (break - 0.02); routs harder when beaten; a relief he leads marches faster
+  Cautious: 2, // breaks sooner but routs less; harder to surprise; picks his ground more often; a relief he leads comes slower
+  Cunning: 3, // surprises more often; draws wavering wings of the enemy over
+  Beloved: 4, // his men stand (break - 0.03) and do not turn; a jealous court fears him most
+} as const
+export type CommanderTrait = (typeof CommanderTrait)[keyof typeof CommanderTrait]
 
 /** Kinds of bond between two polities (History.bonds). */
 export const BondKind = {
@@ -2115,7 +2150,7 @@ export const GrievanceKind = {
   TownCeded: 8, // (beliefs) the offender took `settlement` from the wronged under threat, without war (EventType.Coerced; the towns of one crisis merged: `towns`)
   SpyCaught: 9, // (beliefs) the wronged caught the offender's spies (EventType.SpyCaught)
   ClaimForged: 10, // (beliefs) the offender's forged claim on the wronged was exposed (EventType.ClaimExposed)
-  GeneralTurned: 11, // (battles) a famous general of the wronged polity went over to the offender with the town `settlement` he held (GeneralTurned 226)
+  GeneralTurned: 11, // (battles) a famous general of the wronged polity went over to the offender with the town `settlement` he held (GeneralTurned 226); lane R5: or a wing of its army went over in battle at `settlement` (WingDefected 471)
   // 12-16 reserved (MASTER-PLAN §3.2: riots, court, MIR, FP, infrastructure)
   ProxyAid: 17, // (cold wars) the offender, a cold-war principal, backed the wronged's enemy in a war it did not fight (EventType.ProxyWar)
 } as const
@@ -2381,6 +2416,11 @@ export interface HistoryOptions {
    * with it). 'dramatic' adds families, cold wars with war restraint, and causes.
    */
   preset?: PresetName
+  /**
+   * Lane R5: the link version whose preset expansion the run uses (presets.ts; a v=2 link sets 2), so an old share or seat link
+   * keeps its history after the presets change. Absent: the current version (LINK_VERSION). Ignored for preset 'off'.
+   */
+  presetVersion?: number
   /** realism null ensemble only (realismStats --noise): discard `draws` draws of the migration (or structures) stream at `year`: the same model, another realisation of the trajectory. Default none: no draws. */
   jitter?: { year: number; draws: number; stream?: 'migration' | 'structures' }
   /** Length of the run in years. Default 2000. */
@@ -3157,6 +3197,8 @@ export const OrderKind = {
   Levy: 20, // seat: a polity's crown raises an extraordinary levy (with finance: taxes pushed to their highest); no target
   // 21 Charter: reserved until city-states lands
   Betray: 22, // seat (oaths): a polity makes a separate peace in an alliance war, deserting its ally (target)
+  // lane R5 (battles-fiction's reserved row 136, its §4.2 Recall)
+  Recall: 136, // seat (battles): a polity's crown recalls its winning general (the Recall card); no target
   // lane N3c (patronage; 143, the registry's next free value; 84–142 stay reserved for barriers, shadow-network, throne arcs, battles-fiction)
   Commission: 143, // seat (landmarks): a polity's crown commissions a great work (victory monument, great temple, library or market hall) at one of its major towns (target: settlement id)
 } as const
@@ -3293,7 +3335,11 @@ const RESERVED_ORDER_KINDS_2: readonly (readonly [string, readonly string[]])[] 
   ['shadow-network', Array.from({ length: 33 }, () => '')], // 85–117
   ['throne arcs', Array.from({ length: 8 }, () => '')], // 118–125
   ['shadow-network', ['NetConfide', 'NetDisinherit', 'NetPlaceMarriage', 'NetCrown', 'NetSanction', 'NetUsurpOffice', 'NetRising', 'NetRestore', 'NetGoOpen']], // 126–134
-  ['battles-fiction', Array.from({ length: 8 }, () => '')], // 135–142
+  ['battles-fiction', ['']], // 135 (136 Recall is live: lane R5)
+]
+/** The reserved order-kind rows 137–142 (battles-fiction). */
+const RESERVED_ORDER_KINDS_3: readonly (readonly [string, readonly string[]])[] = [
+  ['battles-fiction', Array.from({ length: 6 }, () => '')], // 137–142
 ]
 
 function reservedRows<T>(first: number, groups: readonly (readonly [string, readonly string[]])[], row: (kind: number, reservedFor: string) => T): T[] {
@@ -3334,8 +3380,12 @@ const ORDER_KINDS: readonly OrderKindInfo[] = [
   ...reservedRows(23, RESERVED_ORDER_KINDS, (kind, reservedFor): OrderKindInfo => ({
     kind: kind as OrderKind, key: '', label: '', actor: OrderRole.None, target: OrderRole.None, years: 0, effect: '', reserved: true, reservedFor,
   })),
-  // (84–142: reserved placeholders, docs/REGISTRY.md)
+  // (84–142: reserved placeholders, docs/REGISTRY.md; lane R5: 136 Recall live)
   ...reservedRows(84, RESERVED_ORDER_KINDS_2, (kind, reservedFor): OrderKindInfo => ({
+    kind: kind as OrderKind, key: '', label: '', actor: OrderRole.None, target: OrderRole.None, years: 0, effect: '', reserved: true, reservedFor,
+  })),
+  { kind: OrderKind.Recall, key: 'recall', label: 'Recall the victorious general', actor: OrderRole.Polity, target: OrderRole.None, years: 1, effect: 'The general who is winning the war is called home: no coup from him, the war will likely end soon on the border it has reached, and his army mutters.', seatOnly: true },
+  ...reservedRows(137, RESERVED_ORDER_KINDS_3, (kind, reservedFor): OrderKindInfo => ({
     kind: kind as OrderKind, key: '', label: '', actor: OrderRole.None, target: OrderRole.None, years: 0, effect: '', reserved: true, reservedFor,
   })),
   // lane N3c: patronage (143)
@@ -3435,6 +3485,8 @@ export const DecisionKind = {
   Houses: 112, // families: a merchant house backed a side in the realm's civil war (FamilyBacked)
   // lane N3c (113, the registry's next free value)
   Patronage: 113, // a full treasury at peace: the crown could commission a great work (OrderKind.Commission)
+  // lane R5 (114, the registry's next free value at the time; battles-fiction's reserved 95 Recall stays a placeholder)
+  Recall: 114, // a general of the realm is winning the war near the enemy's capital, and the court fears him (OrderKind.Recall)
 } as const
 export type DecisionKind = (typeof DecisionKind)[keyof typeof DecisionKind]
 
@@ -3470,6 +3522,11 @@ export const SeatOptionKey = {
   KeepPaying: 168,
   /** lane N3c: Patronage and Battle (won): commission a great work (OrderKind.Commission). */
   Commission: 169,
+  // lane R5 (battles-fiction's reserved 128–159)
+  /** Recall (DecisionKind.Recall): call the victorious general home (OrderKind.Recall). */
+  RecallVictor: 128,
+  /** Recall: let him finish the war (no orders). */
+  LetHimFinish: 129,
 } as const
 export type SeatOptionKey = (typeof SeatOptionKey)[keyof typeof SeatOptionKey]
 
@@ -3623,8 +3680,8 @@ const RESERVED_DECISION_KINDS_2: readonly (readonly [string, readonly string[]])
   ['battles-fiction', ['Relief', 'Recall', 'Defector', 'Companies', 'Retreat', 'Stand', 'Gate', 'EmptyWalls']], // 94–101
 ]
 
-/** Rows in the decision-kind table: 0–113; 0–17 seat-mode's, 18–101 reserved until their owners fill them (R40), 102–112 the surfacing lane's, 113 lane N3c's. */
-export const DECISION_KIND_COUNT = 114
+/** Rows in the decision-kind table: 0–114; 0–17 seat-mode's, 18–101 reserved until their owners fill them (R40), 102–112 the surfacing lane's, 113 lane N3c's, 114 lane R5's. */
+export const DECISION_KIND_COUNT = 115
 
 const DECISION_KINDS: readonly DecisionKindInfo[] = [
   // seat-mode (0–17, §3.5): live rows (the watcher offers those whose order kinds exist; see seat/watch.ts)
@@ -3664,6 +3721,8 @@ const DECISION_KINDS: readonly DecisionKindInfo[] = [
   { kind: DecisionKind.Houses, key: 'houses', label: 'The merchant houses take sides' },
   // lane N3c
   { kind: DecisionKind.Patronage, key: 'patronage', label: 'A full treasury' },
+  // lane R5
+  { kind: DecisionKind.Recall, key: 'recall', label: 'A general too victorious' },
 ]
 
 /** The seat-decision kinds (a fresh copy; reserved rows included, flagged). */
@@ -3778,7 +3837,7 @@ export function orderFeasible(h: History, order: Order, year: number): OrderReas
     }
     // seat-mode's court kinds (given by decision cards, which check them on the simulation's state: orders/system.ts orderCheck)
     case OrderKind.Repudiate: case OrderKind.Defy: case OrderKind.Submit: case OrderKind.Ally: case OrderKind.Marry: case OrderKind.Betray:
-    case OrderKind.Designate: case OrderKind.Placate: case OrderKind.Purge: case OrderKind.Borrow: case OrderKind.Levy: {
+    case OrderKind.Designate: case OrderKind.Placate: case OrderKind.Purge: case OrderKind.Borrow: case OrderKind.Levy: case OrderKind.Recall: {
       if (h.polities.length === 0) return OrderReason.SystemOff
       if (!polAlive(a)) return OrderReason.NoActor
       if (info.target !== OrderRole.Polity || (order.kind === OrderKind.Repudiate && t === a)) return OrderReason.None

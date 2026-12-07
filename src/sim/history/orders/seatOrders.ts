@@ -20,6 +20,8 @@
 //   Levy p             finance: in force, the tax pressure eases toward its highest. Without: at give, SEAT.levyShare of the
 //                      members' wealth to the capital, unrest + levyUnrest. LevyRaised.
 //   Betray p -> q      (oaths) in force: betrayalStep defects the ordered ally when it can (offer or tired). Fulfilled on Betrayal.
+//   Recall p           (battles, lane R5) at give: p's victorious general is recalled (battles/recall.ts recallGeneral; no draw):
+//                      GeneralRecalled. Fulfilled at once; Failed (NoGeneral) when none is recallable that year.
 //   Commission p -> v  (landmarks; lane N3c, orders/commission.ts) at give: the kind and the down payment; the landmarks raise the
 //                      work at v (halted by war; given up on a default, a rising, a sack); each year the instalment. Fulfilled when built.
 
@@ -38,11 +40,12 @@ import { finSpend, finRevOrd } from '../finance/hooks.ts'
 import { SEAT } from '../seat/params.ts'
 import type { OrdersState } from './state.ts'
 import { commissionCheck, commissionGive } from './commission.ts'
+import { recallCandidate, recallGeneral } from '../battles/recall.ts' // lane R5
 
 const H = RULERS.heirs
 
 /** Kinds handled here (11-20, 22; lane N3c: 143 Commission). */
-export const isSeatKind = (k: number): boolean => (k >= OrderKind.Repudiate && k <= OrderKind.Levy) || k === OrderKind.Betray || k === OrderKind.Commission
+export const isSeatKind = (k: number): boolean => (k >= OrderKind.Repudiate && k <= OrderKind.Levy) || k === OrderKind.Betray || k === OrderKind.Commission || k === OrderKind.Recall
 /** Seat kinds whose target is a polity (the Repudiate of the crown's debts names the actor itself). */
 export const seatPolityTarget = (k: number): boolean => k === OrderKind.Repudiate || k === OrderKind.Defy || k === OrderKind.Submit || k === OrderKind.Ally || k === OrderKind.Marry || k === OrderKind.Betray
 /** Seat kinds that act while in force and are done when their time runs out having acted (Fulfilled, not Partly). */
@@ -89,6 +92,7 @@ export function seatSystemOff(s: HistoryState, kd: number, a: number, t: number)
   if (kd === OrderKind.Marry || kd === OrderKind.Designate || kd === OrderKind.Purge) return s.rul === null
   if (kd === OrderKind.Betray) return s.pol === null || s.pol.og === null || !s.pol.og.oaths
   if (kd === OrderKind.Commission) return s.lm === null // (lane N3c: the landmarks raise the work)
+  if (kd === OrderKind.Recall) return s.bat === null || !s.bat.terms.recall // (lane R5: battles with the recall switch)
   return false
 }
 
@@ -133,6 +137,7 @@ export function seatCheck(s: HistoryState, ps: PolityState, kd: number, a: numbe
       return allianceBond(ps, a, t) >= 0 && allyWar(ps, a, t) >= 0 ? R.None : R.NoBond
     }
     case OrderKind.Commission: return commissionCheck(s, ps, a, t) // lane N3c
+    case OrderKind.Recall: return s.bat === null || !s.bat.terms.recall ? R.SystemOff : R.None // lane R5 (the general is looked for at give)
   }
   return R.NoTarget
 }
@@ -226,6 +231,15 @@ export function seatGive(s: HistoryState, ox: OrdersState, ps: PolityState, k: n
       return OrderStatus.Fulfilled
     }
     case OrderKind.Commission: return commissionGive(s, ox, ps, k) // lane N3c
+    case OrderKind.Recall: { // lane R5: the general who was winning last year, if he still serves
+      const bs = s.bat!
+      const c = recallCandidate(s, bs, ps, a, s.year - 1)
+      if (c < 0) { ox.reason[k] = OrderReason.NoGeneral; return OrderStatus.Failed }
+      recallGeneral(s, bs, ps, c)
+      ox.product[k] = c
+      ox.acted[k] = s.year
+      return OrderStatus.Fulfilled
+    }
   }
   return OrderStatus.Active
 }

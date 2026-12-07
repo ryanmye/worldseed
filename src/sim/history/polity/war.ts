@@ -62,6 +62,7 @@ import { OathCase } from './shadow.ts' // oaths:
 import { noteAggression } from './align.ts' // balance:
 import { armsAdv, armsAgainst, armsDeclared, armsPeace } from './arms.ts' // arms:
 import { battleDecisive, battleFought } from '../battles/system.ts' // battles:
+import { battleRecalled } from '../battles/recall.ts' // lane R5: recall in victory (C6 factor 5)
 import { BATTLE } from '../battles/params.ts' // battles:
 import { cwAid, cwDeclared, cwJoinRestraint, cwRestraint } from './coldwar.ts' // cold wars:
 import { cbBattleX, jJoin } from '../compose.ts' // CB, J stacks
@@ -541,9 +542,11 @@ export function campaigns(s: HistoryState, ps: PolityState): void {
     C6F.converge = cv
     const bt = s.bat !== null && s.bat.tempo // battles: war tempo (C6 factor 1) and a decisive battle this year (C6 factor 4, which lifts the gates)
     const dec = bt && battleDecisive(s.bat!, w, s.year)
+    const rec = bt && s.bat!.terms.recall === true && battleRecalled(s.bat!, w, s.year) // lane R5: the court that recalled its general wants peace (C6 factor 5)
     C6F.tempo = bt ? BATTLE.peaceChance : undefined
     C6F.decisive = dec ? BATTLE.decisivePeace : undefined
-    const tired = (((s.year - ps.wStart[w] >= (bt ? BATTLE.peaceAfter : WAR.peaceAfter) && s.year - ps.wLastGain[w] >= WAR.winning) || dec) && rng.next() < c6Peace(WAR.peaceChance, fd !== undefined || cv !== undefined || bt ? C6F : undefined)) || (s.orders !== null && peaceUrged(s, s.orders, p, q, ps.wStart[w])) // orders: envoys seek terms
+    C6F.recall = rec ? BATTLE.recallPeace : undefined
+    const tired = (((s.year - ps.wStart[w] >= (bt ? BATTLE.peaceAfter : WAR.peaceAfter) && s.year - ps.wLastGain[w] >= WAR.winning) || dec || rec) && rng.next() < c6Peace(WAR.peaceChance, fd !== undefined || cv !== undefined || bt ? C6F : undefined)) || (s.orders !== null && peaceUrged(s, s.orders, p, q, ps.wStart[w])) // orders: envoys seek terms
     // finance: an army unpaid (ArmyUnpaid once per side and war); a bankrupt side's war ends (spent by it, or mutiny)
     const broke = s.fin !== null ? warBroke(s, ps, w, p, q, spent) : -1
     if (spent || tired || broke >= 0) {

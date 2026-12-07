@@ -284,12 +284,15 @@ export function createBattleMap(deps: BattleMapDeps): BattleMap {
       ctx.fillStyle = 'rgba(230, 215, 180, 0.22)'
       ctx.beginPath(); ctx.ellipse(SIZE / 2, SIZE / 2, px * 0.35, px * 0.9, 0, 0, 2 * Math.PI); ctx.fill()
     }
+    const colJ = tl.turn && tl.turn.third >= 0 ? (pd?.css[tl.turn.third] ?? '#d8c060') : '#d8c060' // lane R5: the relief's colours
     for (let i = 0; i < tl.blocks.length; i++) {
       const bl = tl.blocks[i]
       blockAt(h, tl, i, t, pose)
+      if (pose.hidden) continue
       const cx = toX(pose.x), cy = toY(pose.y)
       const w = Math.max(FIG_MIN_W, FIG_DEPTH * pose.depth * px), hgt = Math.max(FIG_MIN_H, 2 * bl.half * px * (0.4 + 0.6 * pose.alive))
-      ctx.fillStyle = bl.side === 0 ? colA : colD
+      const cs = pose.colour ?? bl.side
+      ctx.fillStyle = cs === 0 ? colA : cs === 1 ? colD : colJ
       ctx.strokeStyle = 'rgba(0,0,0,0.7)'; ctx.lineWidth = 1
       if (tl.naval) { ctx.beginPath(); ctx.ellipse(cx, cy, w, hgt / 3, Math.PI / 2, 0, 2 * Math.PI); ctx.fill(); ctx.stroke() }
       else { ctx.fillRect(cx - w / 2, cy - hgt / 2, w, hgt); ctx.strokeRect(cx - w / 2, cy - hgt / 2, w, hgt) }
@@ -306,7 +309,10 @@ export function createBattleMap(deps: BattleMapDeps): BattleMap {
     }
     const [a, d] = sidesAt(h, tl, t)
     const label: Record<string, string> = { deploy: tl.weather === BattleWeather.Fog ? 'The armies grope through the fog' : 'The armies deploy', advance: tl.ford ? (tl.frozen ? 'The attackers cross the ice' : 'The attackers force the crossing') : tl.siege ? 'The assault on the walls' : tl.mud ? 'The attackers slog through the mud' : 'The attackers advance', clash: 'The lines clash', flank: 'A flank is turned', break: (tl.winner === 0 ? 'The defenders' : 'The attackers') + ' break', rout: 'The rout', end: tl.winner === 0 ? 'The attackers hold the field' : 'The defenders hold the field' }
-    phase.textContent = `${label[ph.kind]} · ${standingWords(B.menA[battle], a)} against ${standingWords(B.menD[battle], d)} still standing`
+    let lab = label[ph.kind]
+    const tr = tl.turn
+    if (tr && (ph.kind === 'clash' || ph.kind === 'flank') && t >= tr.t - 2 && t < tr.t + 2.5) lab = tr.kind === 'joined' ? (t < tr.t ? 'A relief comes up on the flank' : 'The relief falls on the enemy') : 'A wing goes over to the enemy' // lane R5
+    phase.textContent = `${lab} · ${standingWords(B.menA[battle], a)} against ${standingWords(B.menD[battle], d)} still standing`
     scrub.value = String(Math.round((t / tl.seconds) * 1000))
   }
 
@@ -396,6 +402,14 @@ export function createBattleMap(deps: BattleMapDeps): BattleMap {
         const sw = document.createElement('i')
         sw.style.background = col
         chip.append(sw, `${nameOf(p)} (${role})`)
+        sides.appendChild(chip)
+      }
+      if (tl.turn && tl.turn.kind === 'joined' && tl.turn.third >= 0) { // lane R5: the relief, in its own colours
+        const chip = document.createElement('span')
+        chip.className = 'bm-side'
+        const sw = document.createElement('i')
+        sw.style.background = pd?.css[tl.turn.third] ?? '#d8c060'
+        chip.append(sw, `${nameOf(tl.turn.third)} (relief)`)
         sides.appendChild(chip)
       }
       // n5: the legend: ground, weather, what decided it

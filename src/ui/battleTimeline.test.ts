@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { strengthsAt, jitter } from './battleTimeline.ts'
+import { blockCounts, strengthsAt, jitter } from './battleTimeline.ts'
 import { breakTime } from '../sim/history/battles/lanchester.ts'
 
 describe('battleTimeline', () => {
@@ -13,6 +13,14 @@ describe('battleTimeline', () => {
     const x = 2.2, b = 0.8
     const tau = breakTime(Math.sqrt(x), b)
     expect(strengthsAt(x, tau)[1]).toBeCloseTo(b, 6)
+  })
+  it('lane R5: block counts follow the men (Mohu: 5,000 against 650 is 8 to 1, not 6 to 3)', () => {
+    expect(blockCounts(5000, 650, 150)).toEqual([8, 1])
+    expect(blockCounts(650, 5000, 150)).toEqual([8, 1])
+    expect(blockCounts(3000, 3000, 150)).toEqual([4, 4])
+    const [b, s] = blockCounts(11000, 4600, 150)
+    expect(b / s).toBeCloseTo(11000 / 4600, 0)
+    expect(blockCounts(40000, 100, 150)).toEqual([12, 1]) // (capped)
   })
   it('jitter is deterministic and in [-1, 1]', () => {
     for (let i = 0; i < 100; i++) { const j = jitter(i, 3); expect(j).toBe(jitter(i, 3)); expect(Math.abs(j)).toBeLessThanOrEqual(1) }

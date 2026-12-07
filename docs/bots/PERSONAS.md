@@ -1,6 +1,6 @@
 # Fun-harness personas
 
-Version: 10 (src/bots/personas.ts PERSONA_VERSION). The scripted bots (headless and UI) run the policies in personas.ts.
+Version: 11 (src/bots/personas.ts PERSONA_VERSION). The scripted bots (headless and UI) run the policies in personas.ts.
 The LLM play-tester gets the prompt text below. Both read only what the seat UI shows (docs/PLAYER_PRIMER.md): the
 decision screen, the Authority meter, the chronicle and the map, plus their own memory of earlier cards.
 
@@ -62,6 +62,7 @@ Changelog:
   ally ("Defy, with X as an ally") and the enemy ("Join the war on X", "Strike at X"): aggressive's no-lever count still reads
   them as warlike (they begin with Defy / Strike). The harness reports the share of the seat's big losses (vassalage,
   usurpation, breakaway, absorption) a card told of before or when they happened (src/bots/losses.ts: bigLossesSeen / bigLosses).
+- v11 (2026-12-07, lane/r5 battle mechanics; written as v8 in the lane, renumbered at the merges after r4 v8, r3 v9, r1 v10; primer v16): the Recall card (A general too victorious): aggressive and Unify let him finish (Recall him -2/-3, Let him finish +3), Endure recalls him (+2/-2), Riches and Monument lean to the recall (+1: the war ends sooner); Faith and Union are indifferent.
 
 
 ## Shared setup (every persona, every driver)

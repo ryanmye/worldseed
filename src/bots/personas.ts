@@ -9,7 +9,7 @@ import { DecisionKind, DEFER_OPTIONS, SeatOptionKey, AmbitionKind } from '../con
 import { OPTION_RISK } from '../sim/history/seat/params.ts'
 import type { CardModel } from '../ui/seat/cardModel.ts'
 
-export const PERSONA_VERSION = 10
+export const PERSONA_VERSION = 11
 
 const K = SeatOptionKey
 export type PersonaId = 'cautious' | 'aggressive' | 'always-defer' | 'random' | 'greedy'
@@ -61,6 +61,8 @@ export const AGGRESSIVE: Stance = stance({
   [K.DefyWithAlly]: 2, [K.KeepPaying]: -3,
   // v5: the war chest is not for masons (A full treasury: Retrench)
   [K.Commission]: -2,
+  // v11 (lane R5; v8 in the lane): the winning general finishes the war
+  [K.RecallVictor]: -2, [K.LetHimFinish]: 3,
 })
 
 /** Greedy's stance per ambition (AmbitionKind). */
@@ -73,6 +75,7 @@ export const AMBITION_STANCE: Record<number, Stance> = {
     [K.SendRelief]: 2, [K.RewardArmy]: 2, [K.OfferTerms]: 2, [K.RecallGeneral]: -1, [K.JoinWar]: -1, [K.Avenge]: -2, [K.CallBluff]: -2,
     [K.DefyWithAlly]: 2, [K.KeepPaying]: -3, // (v4)
     [K.Commission]: -1, // (v5: the treasury is the throne's safety)
+    [K.RecallVictor]: 2, [K.LetHimFinish]: -2, // (v11: a general too famous is the throne's danger)
     // v7 (n3d, LLM play-test #2): allies against a stronger neighbour are survival (Seek an ally 2, was 1); a war chest is paid by
     // taxes, not debt (Raise taxes 1, Borrow -1: a debt can end in a default)
   }),
@@ -83,6 +86,7 @@ export const AMBITION_STANCE: Record<number, Stance> = {
     [K.JoinWar]: 3, [K.Avenge]: 3, [K.CallBluff]: 4, [K.RewardArmy]: 1, [K.SendRelief]: 1, [K.OfferTerms]: -1,
     [K.DefyWithAlly]: 2, [K.KeepPaying]: -2, // (v4)
     [K.Commission]: -1, // (v5: coin for the wars)
+    [K.RecallVictor]: -3, [K.LetHimFinish]: 3, // (v11: the enemy's capital is within reach)
   }),
   [AmbitionKind.Faith]: stance({
     [K.Embrace]: 4, [K.Seek]: 1, [K.Fortify]: 1, [K.Placate]: 1, [K.LawDecides]: 1, [K.Quarantine]: 1,
@@ -98,6 +102,7 @@ export const AMBITION_STANCE: Record<number, Stance> = {
     [K.OfferTerms]: 2, [K.SendRelief]: 1, [K.JoinWar]: -1, [K.Avenge]: -1, [K.CallBluff]: -1, [K.RewardArmy]: -1,
     [K.KeepPaying]: -1, // (v4)
     [K.Commission]: -2, // (v5: two years of revenue sunk in stone)
+    [K.RecallVictor]: 1, // (v11: the war ends sooner)
   }),
   [AmbitionKind.Union]: stance({
     [K.OfferMatch]: 4, [K.Arrange]: 4, [K.Honour]: 1, [K.NameHeir]: 1, [K.LawDecides]: 1, [K.Strike]: 1, [K.SeekAlly]: 1,
@@ -111,6 +116,7 @@ export const AMBITION_STANCE: Record<number, Stance> = {
     [K.OfferTerms]: 2, [K.SendRelief]: 1, [K.JoinWar]: -2, [K.Avenge]: -2, [K.CallBluff]: -2,
     [K.KeepPaying]: -2, // (v4)
     [K.Commission]: 5, // (v5: the patronage order is the ambition's own lever)
+    [K.RecallVictor]: 1, // (v11: peace for the masons)
   }),
 }
 
@@ -124,6 +130,8 @@ export const HANDLED_DECISION_KINDS: ReadonlySet<number> = new Set([
   DecisionKind.AllyCalls, DecisionKind.Betrayed, DecisionKind.Commune, DecisionKind.ColdWar, DecisionKind.Houses,
   // v5: lane N3c's patronage card
   DecisionKind.Patronage,
+  // v11: lane R5's recall card
+  DecisionKind.Recall,
 ])
 
 /** Aggressive reports "no lever" when this many cards in a row offered nothing warlike (v2). */

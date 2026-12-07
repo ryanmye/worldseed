@@ -5,6 +5,7 @@ import { EntryKind } from './historyIndex.ts'
 import { isWallEvent } from './polityFormat.ts'
 import { isFaithEvent, isRulersEvent } from './rulersData.ts'
 import { isOrderEvent, orderEventIsPolitics } from './nudgeFormat.ts'
+import { isBattleEvent } from './battleFormat.ts'
 
 /** Filter labels; index 0 shows everything, the others one category each. */
 export const CHRONICLE_FILTERS: readonly string[] = ['All', 'Politics and war', 'Settlement', 'Trade and exploration', 'Nature and crops', 'Sickness', 'Travel']
@@ -30,8 +31,8 @@ export function entryCategory(h: History, kind: number, first: HistoryEvent | nu
   if (kind === EntryKind.Faiths || (kind === EntryKind.Single && first && isFaithEvent(first.type as number))) return FAITHS
   // ideas (120-123 and their groups)
   if (kind === EntryKind.Ideas || (kind === EntryKind.Single && first && (first.type as number) >= 120 && (first.type as number) <= 123)) return IDEAS
-  // battles (220-229)
-  if (kind === EntryKind.Single && first && (first.type as number) >= 220 && (first.type as number) <= 229) return BATTLES
+  // battles (220-229; lane R5: 470-479)
+  if (kind === EntryKind.Single && first && isBattleEvent(first.type as number)) return BATTLES
   switch (kind) {
     case EntryKind.PolityGains:
     case EntryKind.Raids:

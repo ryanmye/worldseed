@@ -730,6 +730,7 @@ export function createRunner(world: World, optionsIn?: HistoryOptions, probe?: (
     voyageSystem(s, voyages)
     abandonmentSystem(s)
     tradeAbandonSystem(s, trade)
+    if (bat && seat) bat.seat = seat.polity // lane R5: the seat is asked (the Recall card), not drawn for
     if (pol) politySystem(s, pol, trade) // polities: states, war, danger
     if (abs && pol && rul) absenteeYear(s, pol, rul, abs, seat ? seat.polity : -1) // absentee: minors, unions, campaigns, captivity, idleness, old age feed deference
     if (ox && pol) ordersPolity(s, ox, pol) // orders: the court may move to an ordered seat

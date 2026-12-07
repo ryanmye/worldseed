@@ -1,6 +1,6 @@
 # worldseed player primer
 
-Version: 15 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
+Version: 16 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
 this file, and nothing else, to learn how to play. Each item was checked against the code named beside it. A lane that
 changes the UI controls, the cards, the orders or the seat options updates this file and bumps the version (see
 _LANE_BRIEF.md "Bots and primer"). `src/bots/coverage.test.ts` fails when a keyboard shortcut or a decision kind is missing here.
@@ -87,6 +87,13 @@ Changelog:
   revenue or about a third of the treasury, whichever is more; the card says which ask it is) and a war takes them 3 times in
   10 a year. A regency, a disaster and an ally's call are told in other
   words the second time in a reign.
+- v16 (2026-12-07, lane/r5 battle mechanics; written as v12 in the lane, renumbered at the merges after r4 v12, r3 v13, r1 v14, r2 v15): a new card, **A general too victorious** (Recall, with the recall switch):
+  **Recall him** / **Let him finish**; the court left alone recalls him. Battles may turn mid-day: a relief comes up on a
+  flank (a third block group in the replay, in the ally's colours, and a "relief" chip), or a wing goes over (its blocks
+  change colour and face their old line); captions, chronicle lines, the summary and Why say so. The replay's blocks are
+  in proportion to the armies (5,000 against 650 shows about 8 blocks to 1). "Decided by: fortune" when the victors had
+  less than 15 chances in 100 before the day's luck. Commanders may have a temperament (bold, cautious, cunning, beloved),
+  shown beside their name in the battle summary.
 
 ## 1. Starting a world
 
@@ -164,6 +171,11 @@ Changelog:
   N4c: "Decided by" is the heaviest term of the odds, the armies' numbers among them (a side with 2.4 times the men or more
   is decided by its numbers, not its captain); the Ground row says when the field sloped toward one side; the side colours
   always tell apart; the end counter subtracts the losses; a battle's **Why?** gives its war, the deciding factor and the march.
+  Lane R5 (behind its switches): a battle can turn mid-day, **a relief comes up** beside one side (a third group of blocks
+  marches in from the flank in the ally's colours; the side legend adds "(relief)") or **a wing goes over** (some blocks of
+  one side change colour and turn on their old line; the phase line says so); "Decided by" then names the turn. When the
+  victors had little chance before the day's luck, "Decided by" says **fortune**, with the chance. The blocks are in
+  proportion to the men. The summary names a commander's temperament (bold, cautious, cunning, beloved).
 - **Drama strip:** the strip above the timeline slider shows the story's peaks (ui/story/dramaStrip.ts). Click a peak to
   jump there: playback pauses, following lets go, and the strongest story at the peak gets a caption, a pin and a
   camera flight. **Resume** (or Space and a moment's wait) goes on from there.
@@ -403,6 +415,12 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
     ("… is rising: 9 years of work so far (such a work takes 15–35); halted by the war with …"), and a later card's "Because
     you…" line says it was finished or why work stopped. Left to the court, it retrenches.
   - With battles on, a general of yours who wins renown brings the General card (Honour / Purge him / Ignore it).
+  - A general too victorious (Recall; lane R5, with the recall switch; seat/watch.ts): a famous general of yours (not the
+    ruler) who has won at least twice in a war still going and took a town within two steps of the enemy's capital this
+    year: **Recall him** (next year he is called home: no coup from him, the war's peace chance rises that year, his base
+    town's cohesion falls) / **Let him finish** (he fights on; his fame keeps the coup danger up). Urgent (it answers this
+    year's victories), at most once in 10 years. Left to the court, it recalls him. AI courts recall their own generals by
+    chance (more when the general's fame makes the throne fear him, less under an able ruler).
   - Credit comes when the crown's need is at least 0.4 (debts, arrears, a recent default, or a war with some debt).
 - **The seat is lost** says how, as the chronicle does (lane R4): "the realm was conquered by X", "the realm submitted to X
   and was absorbed", "broke apart", "dwindled away", "was taken back into X".
