@@ -1,6 +1,6 @@
 # Fun-harness personas
 
-Version: 7 (src/bots/personas.ts PERSONA_VERSION). The scripted bots (headless and UI) run the policies in personas.ts.
+Version: 8 (src/bots/personas.ts PERSONA_VERSION). The scripted bots (headless and UI) run the policies in personas.ts.
 The LLM play-tester gets the prompt text below. Both read only what the seat UI shows (docs/PLAYER_PRIMER.md): the
 decision screen, the Authority meter, the chronicle and the map, plus their own memory of earlier cards.
 
@@ -39,6 +39,7 @@ Changelog:
   debt (Raise taxes 1, Borrow -1); every persona picks its ambition **before the first card** (the picker restarts the
   reign). The new cards of primer v11 (A new house seizes the throne, Fallen in battle, A town breaks away) use existing
   option keys, so every persona already has a stance on them (Endure sues for peace after its king falls; Unify fights on).
+- v8 (2026-12-07, lane/r5 battle mechanics; primer v12): the Recall card (A general too victorious): aggressive and Unify let him finish (Recall him -2/-3, Let him finish +3), Endure recalls him (+2/-2), Riches and Monument lean to the recall (+1: the war ends sooner); Faith and Union are indifferent.
 
 
 ## Shared setup (every persona, every driver)
