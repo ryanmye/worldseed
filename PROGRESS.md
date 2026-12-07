@@ -21,3 +21,9 @@ Worktree /home/claude/wsx-r2, branch lane/r2 from origin/main 30e3fe5; merged or
 ## Earlier (snapshot runs/r2/snap-a5)
 - final bots: runs/r2/a5 (`runs/r2/bots.sh runs/r2/a5 runs/r2/snap-a5`); compare: `python3 runs/r2/compare.py runs/r2/before runs/r2/a5`
 - tests-final.log, g0-final.log, build.log, realism.log (one chained nohup job in snap-a5)
+
+## Follow-up (coordinator)
+- 778a6a1: no state Opening while a vassal/tributary or within 10 years of a usurpation/breakaway (levers.ts unsettled)
+- 12e7d98: a card's war is declared at once only when not hopeless at the border (strike.ts: adv >= 0.45, theirs < 2x)
+- lost (realistic, 13 runs): seed 7 before 0 / r1-only 0 / r2 a6 3 / fix a8 3; seed 1 before 11 / r1-only 10 / a6 12 / a8 12
+  (runs/r2/r1only, a7, a8). Seed 7's three are late breakaways/usurpations after more conquest (Unify 7 vs 3-4): not accepted, reported.
