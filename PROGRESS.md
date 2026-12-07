@@ -7,4 +7,4 @@ Tools: /home/claude/runs/r3/tools (launch.sh = headless Chrome CDP :9373; act.mj
 - [x] 3 layout/small UI (chronicle min-height, comma, caption lag 5, Space, quiet notice, hazard arrow)
 - [x] 4 untested: Read more, strip jump, R collapsed, hover-hold all OK in browser
 - [x] primer v12, personas v8 (separate commit)
-- [ ] gates: r3.test.ts (runs/r3/test-r3.log), coverage.test, realmFollow.test, typecheck, build, G0; merge origin/main; push
+- [x] gates: r3.test (4/4), coverage+realmFollow+n4c (11/11), touched-file tests 7 files 24/24, tsc, build, G0 6/6 OK (runs/r3/*.log); origin/main unchanged (30e3fe5), nothing to merge; pushed. DONE.
