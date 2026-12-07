@@ -10,6 +10,7 @@ import { commissionBuild } from '../../../sim/history/orders/commission.ts' // l
 import { AMBITION_WORDS, optionLabel, polityWord, subjectWord, townWord } from '../seatFormat.ts'
 import { crownedAs, heirName, heirOf, reignAt } from './heirs.ts'
 import { deciderName } from '../decider.ts'
+import { allyStatus, bondNews } from './hiddenText.ts' // lane R1
 
 export interface Callback {
   /** The earlier decision the line is about. */
@@ -109,7 +110,7 @@ function outcomeLine(h: History, d: number, k: number, year: number): { year: nu
     case OrderKind.Borrow: return { year: y, text: ok ? `the lenders lent (${y})` : `no one would lend (${why || y})` }
     case OrderKind.Levy: return { year: y, text: `the levy was raised, and the towns grumbled (${y})` }
     case OrderKind.Repudiate: return { year: y, text: o.target === o.actor ? `the debts were refused; the lenders will remember (${y})` : `the bond with ${them} was broken (${y})` }
-    case OrderKind.Defy: return { year: y, text: `the tribute to ${them} stopped (${y})` }
+    case OrderKind.Defy: return { year: y, text: `the tribute to ${them} stopped (${y})${allyStatus(h, d, year)}` } // (lane R1: and whether the ally named came)
     case OrderKind.Betray: return { year: y, text: ok ? `we made our own peace; the ally fights alone (${y})` : `no separate peace came (${y})` }
     case OrderKind.Settle: return { year: y, text: ok ? `settlers founded ${r.product >= 0 ? townWord(h, r.product, y) : 'a new town'} (${y})` : `the settlers found no land (${why || y})` }
     case OrderKind.Explore: return { year: y, text: ok ? `the explorers reached the far lands (${y})` : `the explorers came back with little (${why || y})` }
@@ -248,6 +249,7 @@ export function realmNews(h: History, p: number, from: number, to: number): News
       out.push({ year: r.year, kind: 'succession', text: `${r.year}: ${heirFate(h, d, o.target ?? -1, r.year, false)}; the heir named in ${S.decisions.year[d]} will not reign.` })
     }
   }
+  for (const x of bondNews(h, p, from, to)) out.push({ year: x.year, kind: x.loss ? 'loss' : 'milestone', text: x.text }) // lane R1: the overlord's bond begun or ended
   for (const e of h.events) if (e.type === EventType.AmbitionFulfilled && e.year > from && e.year <= to) out.push({ year: e.year, kind: 'ambition', text: `${e.year}: an ambition is achieved: ${AMBITION_WORDS[e.value] ?? 'one of yours'}.` })
   // lane N3c: commissioned works begun (their end is a "Because you…" line)
   const O = h.orders ?? [], OR = h.orderOutcomes ?? [], L = h.landmarks

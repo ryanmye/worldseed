@@ -9,6 +9,7 @@ import { OPTION_RISK, SEAT, deferCost } from '../../../sim/history/seat/params.t
 import { HUD, hudRowOf, oddsOfRow } from './hudModel.ts'
 import { commissionBuild } from '../../../sim/history/orders/commission.ts' // lane N3c
 import { heirOf, heirPhrase, heirsAt } from './heirs.ts'
+import { hiddenLikely } from './hiddenText.ts' // lane R1
 
 const K = SeatOptionKey
 
@@ -139,6 +140,7 @@ export function stakesOf(h: History, d: number, option: number): Stakes {
   // (lane N3d: the court moves from a flood or a quake, not "escapes the sickness"; a usurper's purge is of the old house's men)
   if (key === K.MoveCourt && D.kind[d] !== DecisionKind.Plague) likely = 'The court leaves the stricken capital for a sounder seat; the old capital may sulk.'
   if (key === K.Purge && D.kind[d] === DecisionKind.Crisis) likely = 'The usurper’s throne is safer while it holds; the old house will remember.'
+  likely = hiddenLikely(h, d, option) ?? likely // lane R1
   if (key === K.LawDecides) {
     const law = D.info?.[d] ?? -1
     const x = law >= 0 ? heirOf(h, d, law) : null
