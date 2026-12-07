@@ -1,20 +1,18 @@
 # Lane R2 — throne war levers and balance (journal)
 
-Worktree /home/claude/wsx-r2, branch lane/r2 from origin/main 30e3fe5. Runs: /home/claude/runs/r2/.
+Worktree /home/claude/wsx-r2, branch lane/r2 from origin/main 30e3fe5; merged origin/main ece0052 (r4) at 1296188. Runs: /home/claude/runs/r2/.
 
-## Status
-- [x] step 0: baseline bots on main 30e3fe5 (detached worktree runs/r2/base): runs/r2/before (78 rows, all.done)
-- [x] step 1: diagnosis (probe runs/r2/tools/probe-open.ts, probe-heir.ts; they need a temporary hook line in seat/watch.ts
-      seatWatch: `(globalThis as any).__seatProbe?.(s, st)` — never committed)
-- [x] step 2: war levers: seat/levers.ts openingCard (every year past the cooldown; claim to press info 100+adv*100); cool 20
-- [x] step 3: card mix: heirMatters (contest >= 0.45, or old and >= 0.3), Heir cool 35; text variants (throne/variants.ts)
-- [x] step 4: Monument: asks 3 (cost max(1 R°, 0.3 treasury)), longer builds, war stop 0.3; masons say which ask; odds <= 95%
-- [x] a2 (strike at give, before the protector/reverse filter): runs/r2/a2 — heir 9.9%, but aggressive lost early on 61343 dramatic and oldpower2 realistic
-- [x] orders/strike.ts: a card's War order declares at give; G0 OK x6 (runs/r2/g0.log)
-- [ ] step 5: acceptance bots: after (snapshot worktree runs/r2/snap-a1): `runs/r2/bots.sh runs/r2/a1 runs/r2/snap-a1`; current: a3 = `runs/r2/bots.sh runs/r2/a3 runs/r2/snap-a3` (Opening reverse-advantage + protector filter); tests: runs/r2/tests-1.log (nohup);
-      compare: `python3 runs/r2/compare.py runs/r2/before runs/r2/a1`
-- [ ] tests: src/ui/seat/throne/r2.test.ts (log runs/r2/test-r2.log) + touched files' tests; G0; realism off; build
-- [ ] primer v12 + personas (if any change), merge origin/main, push
+## Done
+- baseline bots on main 30e3fe5: runs/r2/before (78 rows)
+- diagnosis probes: runs/r2/tools/probe-open.ts, probe-open2.ts, probe-heir.ts, replay-ev.ts (need a temporary hook line in
+  seat/watch.ts seatWatch: `(globalThis as any).__seatProbe?.(s, st)` — never committed)
+- seat/levers.ts openingCard (every year past the cooldown; claim to press = Opening info 100+adv*100; filters: reverse
+  advantage, larger protector); orders/strike.ts (a card's War order declares at give); heirMatters + Heir cool 35;
+  throne/variants.ts (regency/disaster/ally-call words, claim words, masons' ask number); Monument: asks 3, ask max(0.75 R°,
+  0.3 treasury), longer builds, war stop 0.3; metrics ambitionCards/warCards/openings; primer v13; registry note
+- bots runs: a1 (pre-strike, partial), a2 (strike, no filters), a3 (partial), a4 (filters, overrunCost 1)
+- G0 OK x6 (runs/r2/g0.log, pre-merge)
 
-## Notes
-- Snapshot worktrees (runs/r2/snap.sh <name>) so long bots runs don't see live edits.
+## In flight (after the merge, snapshot runs/r2/snap-a5)
+- final bots: runs/r2/a5 (`runs/r2/bots.sh runs/r2/a5 runs/r2/snap-a5`); compare: `python3 runs/r2/compare.py runs/r2/before runs/r2/a5`
+- tests-final.log, g0-final.log, build.log, realism.log (one chained nohup job in snap-a5)
