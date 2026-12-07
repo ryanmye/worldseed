@@ -11,9 +11,9 @@ Tools (outside the repo): /home/claude/r5-tools/ (probe.ts, measure.ts, measure-
 - [x] 4 mid-battle defection (defect switch)
 - [x] 5 recall in victory (recall switch) + Recall card (DecisionKind 114, OrderKind 136, SeatOptionKey 128/129), primer v12, personas v8
 - [x] 6 measurement: /home/claude/r5-tools/measure-all.sh -> /home/claude/runs/r5/measure.jsonl (configs base, all, each switch, r4, dbase/dall); analyse: node --experimental-strip-types /home/claude/r5-tools/analyse.ts. Realism noise check: every switch passes alone except traits (gibrat1000.beta); r4 (no traits) 0.400 ok; all 0.359 ok. Dramatic sanity ok.
-- [ ] 7 tests (lanchester twoPhase, timeline blocks, recall card), screenshots
+- [x] 7 tests (r5.test.ts, battleTimeline blockCounts, registry, presets v=2 hash, touched files' suites: all pass), screenshots in /home/claude/eval/r5 (before-mohu-*, after-mohu-*, after-relief-*, after-defect-*)
 - [x] 8a presets v3: realistic + rainCap/relief/defect/recall, dramatic + all five; LINK_VERSION 3; G0 realistic e76448dfc96f793e / d9da44130b1c832e / 15c9f7f9874da91a (pending coordinator); v2 = old goldens (g0.ts --preset v2)
-- [ ] 8b merge origin/main, G0, tests, build, push
+- [x] 8b origin/main unchanged since 30e3fe5 (nothing to merge); gates: typecheck, build, G0 (v3 realistic, off, v2), realism:check:noise on the default OK (0.350 -> 0.400, tol 0.079), preset:sanity OK; pushed
 
 ## Current
-step 7: tests (/home/claude/r5-tools/tests.sh -> runs/r5/testsA.log, testsB.log), screenshots (/home/claude/r5-tools/shots.sh -> eval/r5, runs/r5/shots-*.log; vite dev servers 5381 = r5-before worktree at 30e3fe5, 5382 = wsx-r5).
+Done. Open for the coordinator: G0 realistic re-record (approval), realism baseline/noise re-record for the new default, traits in Realistic (alone it fails gibrat1000.beta; all five together pass at 0.359).
