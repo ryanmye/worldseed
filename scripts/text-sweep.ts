@@ -55,7 +55,7 @@ function fakeDom() {
 }
 
 /** Lines that give two names on purpose. */
-const RENAMED = /renamed|rededicated|refounded|known as|Known as|call(?:ing|ed)? it|its name|old name|old town's name|royal name|becomes/
+const RENAMED = /renamed|rededicated|refounded|known as|Known as|call(?:ing|ed)? it|its name|old name|old town's name|royal name|becomes| is \S+ again/
 
 interface Line { src: string; year: number; text: string }
 

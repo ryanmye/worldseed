@@ -8,6 +8,7 @@ import { HUD, HUD_N } from '../../../sim/history/seat/hud.ts'
 import { SEIZED } from '../../../sim/history/seat/hiddenDrama.ts'
 import { choiceWords, decisionSituation, decisionTitle, describeSeatEvent, optionExpects, optionMeta } from '../seatFormat.ts'
 import { deferHint } from '../cardModel.ts'
+import { syllables } from './heirs.ts'
 import { callbacksAt, realmNews } from './callbacks.ts'
 import { describePeoplesBurst } from '../../format.ts'
 import { describeRevolts } from '../../polityFormat.ts'
@@ -109,6 +110,16 @@ describe('lane W4: a usurper of the house', () => {
     }
     for (const t of say(seizure(ReignEnd.Natural, SEIZED + ReignEnd.Natural, 0, 0))) { expect(t).toMatch(/old ruler’s/i); expect(t).not.toMatch(/old house/i) }
     for (const t of say(seizure(ReignEnd.Deposed, 1000 + ReignEnd.Deposed, -1, 1))) expect(t).toMatch(/old house’s/i)
+  })
+})
+
+describe('lane W4: heirs’ names', () => {
+  it('no syllable begins with a cluster no one can say', () => {
+    expect(syllables('Elgak')).toEqual(['el', 'gak'])
+    expect(syllables('Lipit')).toEqual(['li', 'pit'])
+    expect(syllables('Kembom')).toEqual(['kem', 'bom'])
+    expect(syllables('Mechil')).toEqual(['me', 'chil'])
+    expect(syllables('Globitra')).toEqual(['glo', 'bi', 'tra'])
   })
 })
 

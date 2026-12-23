@@ -390,7 +390,7 @@ export function decisionSituation(h: History, d: number): string {
     case DecisionKind.Commune: return `${capFirst(name)} has thrown off the crown of ${us}: its council rules it now as a free city.`
     case DecisionKind.ColdWar: return `${capFirst(name)} and ${us} arm and watch each other. Neither dares the first blow, but every court must choose a side.`
     case DecisionKind.Houses: return `${capFirst(name)} of ${at} has put its money behind a side in our civil war.`
-    case DecisionKind.Recall: return `${capFirst(name)} has beaten the enemy again and again, and his army stands near ${at}, within reach of the enemy's capital. At court they whisper that a man so loved by the soldiers could take more than the enemy's crown.` // lane R5
+    case DecisionKind.Recall: return `${capFirst(name)} has beaten the enemy again and again, and his army stands near ${at}, within reach of the enemy’s capital. At court they whisper that a man so loved by the soldiers could take more than the enemy’s crown.` // lane R5
     case DecisionKind.Patronage: {
       // lane N3c: what the masons would raise, and what it costs; or (info >= 16) the masons ask for more half-way
       const kind = D.info?.[d] ?? -1
@@ -700,7 +700,7 @@ export const CHOICE_PHRASES: Record<number, Record<number, readonly [string, str
   // lane N3c
   // lane R5
   [DecisionKind.Recall]: {
-    [K.RecallVictor]: ['{year}: the court of {us} is said to have called {them} home while he was winning.', 'The riders came with the order, and {them} turned his army for home with the enemy\'s capital in sight.'],
+    [K.RecallVictor]: ['{year}: the court of {us} is said to have called {them} home while he was winning.', 'The riders came with the order, and {them} turned his army for home with the enemy’s capital in sight.'],
     [K.LetHimFinish]: ['{year}: the court of {us} seems to have let {them} fight on.', 'The ruler of {us} let {them} finish what he had begun.'],
   },
   [DecisionKind.Patronage]: {
