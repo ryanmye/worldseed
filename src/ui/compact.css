@@ -399,6 +399,9 @@ html.compact .side-column.right > .panel.sheet-active :is(button, select) {
 html.compact .side-column.right > .panel.sheet-active :is(.ev-why, .ev-replay) {
   min-width: 34px;
 }
+html.compact .side-column.right > .panel.sheet-active .chr-realm {
+  min-height: 34px;
+}
 
 /* ---------- the timeline: full width above the sheet's handle ---------- */
 
@@ -426,6 +429,9 @@ html.compact .tl-row {
   gap: 2px 8px;
 }
 html.compact .tl-row > * {
+  order: 3;
+}
+html.compact .tl-row > .tl-realm {
   order: 2;
 }
 html.compact .tl-row > :is(.tl-play, .tl-year, .tl-steps, .tl-follow, .tl-speed) {
@@ -592,6 +598,20 @@ html.compact-landscape .bottom-slot {
 }
 html.compact-landscape .tl-ticks {
   display: none;
+}
+/* (wide enough for one line) */
+html.compact-landscape .tl-row::after {
+  display: none;
+}
+html.compact-landscape .tl-row > .tl-realm {
+  max-width: 104px;
+}
+html.compact-landscape .tl-year {
+  flex: 0 0 auto;
+}
+html.compact-landscape .side-column.right > .panel.sheet-active :is(button, select),
+html.compact-landscape .side-column.right > .panel.sheet-active .chr-realm {
+  min-height: 37px;
 }
 html.compact-landscape .tl-year-value {
   font-size: 26px;

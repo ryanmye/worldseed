@@ -128,8 +128,8 @@ export function createRulersView(deps: RulersViewDeps): RulersView {
     const r = rulerAt(R, p, year)
     if (r >= 0) {
       const x = R.rulers[r]
-      const age = year - x.born
-      const reign = year - x.acceded
+      const age = Math.floor(year) - x.born // (whole years: a year paused mid-way read "64.1666…")
+      const reign = Math.floor(year) - x.acceded
       const head = line(span('rp-name', `${rulerWord(R, r, year)} ${R.title[r]}`), houseName(R, r) ? ` of ${houseName(R, r)}` : '')
       head.append(span('rp-faint', ` · ${age}, ${reign === 0 ? 'crowned this year' : `on the throne ${reign} ${reign === 1 ? 'year' : 'years'}`}`))
       // temperament and faith

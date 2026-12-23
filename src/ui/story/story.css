@@ -271,6 +271,14 @@ html.compact .tl-story-progress {
 .story-root.compact .story-actions {
   flex-wrap: wrap;
 }
+/* (its buttons stay in reach while the text scrolls under them) */
+.story-root.compact .story-card.expanded .story-actions {
+  position: sticky;
+  bottom: -8px;
+  margin: 8px -34px 0 -12px;
+  padding: 6px 12px 8px;
+  background: rgb(13, 17, 27);
+}
 .story-root.compact .story-card.expanded .story-body,
 .story-root.compact .story-more {
   font-size: 15px;

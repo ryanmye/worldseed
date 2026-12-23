@@ -176,6 +176,9 @@
 .seat-msg.seat-compact .seat-share { display: inline-flex; align-items: center; min-height: 44px; margin: 0; }
 .seat-msg.seat-compact .seat-msg-buttons { position: sticky; bottom: 0; margin: 0 -16px; padding: 8px 16px calc(12px + var(--safe-b, env(safe-area-inset-bottom, 0px))); background: var(--seat-panel); }
 .seat-msg.seat-compact.seat-status { left: 8px; right: 8px; bottom: calc(var(--compact-bottom, 200px) + 6px); padding: 10px 14px; border-radius: 12px; font-size: 14px; }
+/* on its side: the options two by two, the title on one line */
+html.compact-landscape .seat-compact .seat-cards { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+html.compact-landscape .seat-compact .seat-banner { display: flex; justify-content: center; align-items: baseline; gap: 10px; }
 html.compact-landscape .seat-msg.seat-compact { right: calc(var(--sheet-col-w) + var(--safe-r, 0px)); }
 html.compact .seat-peek-back { top: calc(var(--compact-top, 72px) + 6px); }
 html.compact .seat-dash-ambition-pick { font-size: 13px; }
