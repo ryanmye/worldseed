@@ -3,11 +3,14 @@
 // hudRow, what the throne would show) of the 15 largest realms, and every blow that befell each realm, year by year. One JSON
 // file per (seed, preset); a file already there is skipped, so a rerun resumes.
 // Run: node --experimental-strip-types --no-warnings scripts/odds/collect.ts <outDir> <preset> <seed...>
+// With PERSONA=<id> (needs --import ./scripts/css-register.mjs) a bot first plays the largest realm of 700 for 600 years, and
+// the samples are the rows of its own cards only, in the history its orders made: the odds as a player meets them.
 import { existsSync, mkdirSync, renameSync, writeFileSync } from 'node:fs'
 import { AccessionHow, EventType } from '../../src/contract.ts'
 import type { PresetName } from '../../src/contract.ts'
 import { generateWorld } from '../../src/sim/index.ts'
 import { runHistory } from '../../src/sim/history/index.ts'
+import type { HistoryOptions } from '../../src/contract.ts'
 import { HUD_N, hudRow } from '../../src/sim/history/seat/hud.ts'
 
 const [outDir, preset, ...seeds] = process.argv.slice(2)
@@ -19,12 +22,23 @@ for (const seedS of seeds) {
   const file = `${outDir}/${preset}-${seed}.json`
   if (existsSync(file)) { console.log('have', file); continue }
   const t0 = performance.now()
+  let options: HistoryOptions = { preset: preset as PresetName }
+  if (process.env.PERSONA) {
+    const { runBot, pickSeat } = await import('../../src/bots/headless.ts')
+    const { personaOf } = await import('../../src/bots/personas.ts')
+    const { resolveRun } = await import('../../src/bots/presets.ts')
+    const { decodeOrders } = await import('../../src/contract.ts')
+    options = resolveRun(preset).historyOptions
+    const seat = pickSeat(seed, 700, options)
+    const b = await runBot({ seed, seat, persona: personaOf(process.env.PERSONA), span: 600, historyOptions: options })
+    options = { ...options, seat, orders: decodeOrders(b.o) }
+  }
   /** [polity, year, kind, value]: what befell a realm. */
   const blows: [number, number, string, number][] = []
   const rows: object[] = []
   let prevPol = new Int32Array(0), prevPop = new Float64Array(0), prevPP = new Float64Array(0)
   let evSeen = 0, rSeen = 0
-  const run = runHistory(generateWorld(seed), { years: YEARS, preset: preset as PresetName }, (s) => {
+  const run = runHistory(generateWorld(seed, options.seat ? { subdivisions: 48 } : undefined), { ...options, years: options.seat ? 1360 : YEARS }, (s) => {
     const ps = s.pol!, R = s.rul!, y = s.year, ev = s.events
     const hot = new Set<number>()
     for (let e = evSeen; e < ev.length; e++) {
@@ -55,6 +69,7 @@ for (const seedS of seeds) {
     prevPop = Float64Array.from({ length: N }, (_, i) => s.pop[i]); prevPP = new Float64Array(ps.pcap)
     for (let i = 0; i < N; i++) if (prevPol[i] >= 0 && !s.outpost[i]) prevPP[prevPol[i]] += prevPop[i]
     if (y < FROM || y > YEARS - SPAN) return
+    if (options.seat) return
     const grid = y % 5 === 0
     if (!grid && hot.size === 0) return
     const top = [...ps.alive].sort((a, b) => ps.pPop[b] - ps.pPop[a] || a - b).slice(0, TOP)
@@ -69,6 +84,9 @@ for (const seedS of seeds) {
     }
   })
   const h = run.history, W = h.wars
+  const D = h.seat?.decisions
+  if (D) for (let d = 0; d < D.count; d++) if (D.year[d] <= 1310 && (d === 0 || D.year[d] !== D.year[d - 1]))
+    rows.push({ p: D.polity[d], y: D.year[d], tag: 1, row: Array.from(D.hud!.subarray(d * HUD_N, (d + 1) * HUD_N), (x) => (Number.isFinite(x) ? Number(x.toPrecision(5)) : null)), wars: [], how: -1, reign: -1, age: -1 })
   const wars = Array.from({ length: W.count }, (_, w) => [W.kind[w], W.attacker[w], W.defender[w], W.startYear[w], W.endYear[w], W.outcome[w]])
   const ends = h.polities.map((p) => [p.foundedYear, p.endedYear, p.endCause])
   writeFileSync(file + '.tmp', JSON.stringify({ seed, preset, hudN: HUD_N, rows, blows, wars, ends })); renameSync(file + '.tmp', file)

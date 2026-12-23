@@ -1,6 +1,6 @@
 # worldseed player primer
 
-Version: 16 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
+Version: 17 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
 this file, and nothing else, to learn how to play. Each item was checked against the code named beside it. A lane that
 changes the UI controls, the cards, the orders or the seat options updates this file and bumps the version (see
 _LANE_BRIEF.md "Bots and primer"). `src/bots/coverage.test.ts` fails when a keyboard shortcut or a decision kind is missing here.
@@ -94,6 +94,11 @@ Changelog:
   in proportion to the armies (5,000 against 650 shows about 8 blocks to 1). "Decided by: fortune" when the victors had
   less than 15 chances in 100 before the day's luck. Commanders may have a temperament (bold, cautious, cunning, beloved),
   shown beside their name in the battle summary.
+- v17 (2026-12-24, lane/w2, fixes from AI play-test #4: the 50-year odds): the figure is now worded as what it always was,
+  **"Odds of 50 years unshaken"** (no blow; a realm can be shaken and stand), and it is a calibrated estimate: a war, an open
+  crisis or an order's cover counts for the years such things last, not for 50. An even war costs a fifth of the odds
+  or so, not nine tenths; a crisis no longer raises them. The figures now run from about 5% to 75%, and most great realms read
+  30-55%. The odds-why line names a crisis, a usurpation or a new war only as what a rise came in spite of.
 
 ## 1. Starting a world
 
@@ -274,10 +279,12 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
   - **Since the last card** (a gold-edged box, lane N3 ui/seat/throne/callbacks.ts): the realm's news (who died and how, who
     takes the throne, aged what, "known as Aru before the crown"; wars ended), **"Because you…"** lines that tell what came of
     your earlier choices (a match made or refused, an heir crowned or dead first, walls raised, peace made), your ambition,
-    and the **odds the realm stands 50 years** with ▲/▼ since the last card. When the odds moved by 10 points or more, a
+    and the **odds of 50 years unshaken** (no overthrow, contested succession, default, a quarter of the realm lost to
+    risings, or a war lost badly; lane W2) with ▲/▼ since the last card. When the odds moved by 10 points or more, a
     line says which hazard moved them most, the way they went ("Why the odds fell (75% → 42%): mostly the chance of a
     contested succession (the ruler is 61)"; "Why the odds rose (31% → 69%): mostly a contested succession less near (the
-    ruler is 12, with years ahead)"; lane R4: an open crisis is never credited for a rise). Odds never read "100%": a
+    ruler is 12, with years ahead)"). Bad news is never the reason of a rise (lane W2): "Why the odds rose (22% → 41%), in
+    spite of the crisis at court: mostly a contested succession less near (the ruler is 30)". Odds never read "100%": a
     near-certainty reads ">99%" (lane R4).
     The second card of a year ("decision 2 of 2") does not repeat this box: the first card has it.
   - 2–4 option cards (lane R4: Fortify the capital and Garrison the town are left out when they could do nothing: the
@@ -285,8 +292,8 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
     number the cards shown). Each has a corner badge (what it costs or risks: War, Terms, Tribute, Heir, −15% gold, Debt, Unrest,
     Walls, Ports, Settlers…), a name, a type tag (War, Diplomacy, Court, Coin, Faith, Works, Discovery), a line of
     consequence (the order's effect and what likely follows; it wraps in full, lane R4: no "…"), **Risk: low / some / high / grave** (the court's risk table),
-    and, where the option scales a hazard by a known factor (Placate, Purge, naming an heir, suing for peace), **"Odds the
-    realm stands 50 years: 62% → 71%"**. On the succession card the risk words are one scale (lane N3d): naming the law's own
+    and, where the option scales a hazard by a known factor (Placate, Purge, naming an heir, suing for peace), **"Odds of
+    50 years unshaken: 42% → 47%"**. On the succession card the risk words are one scale (lane N3d): naming the law's own
     heir is low (fewer contest it), "Let the law decide" is some ("Odds …: 46%, unchanged"), naming another is high.
   - Keys `1`–`4` pick the cards in order. While a card is shown the number keys belong to it: they do not change the
     playback speed (lane N3; before, `1`–`4` also set ¼×–16×). **Show me** lifts the screen and flies to the place; the pill
@@ -433,9 +440,12 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
   (a link that replays it: lane N3b, it keeps only the choices made up to that reign's end and opens the view at its
   year, `year=`) and **Continue**.
 - **Your throne** (the dashboard, the right column's context panel while seated; on a phone, the bottom sheet): the
-  realm's arms and age, the ruler's and heirs' medallions, the ambition and its picker, the **odds the realm stands 50
-  years** ("if things stay as they are": no overthrow, contested succession, default, a quarter of the realm lost to
-  risings, or a war lost badly), the meters (Treasury, Debt, Legitimacy, Unrest, Authority, War) with ▲/▼ since the last
+  realm's arms and age, the ruler's and heirs' medallions, the ambition and its picker, the **odds of 50 years
+  unshaken** (no overthrow, contested succession, default, a quarter of the realm lost to risings, or a war lost badly: a
+  quarter of it taken, bowed as a vassal, or its end). Lane W2: read the figure as a forecast that has been checked against the
+  sim's own histories: of realms shown 40%, about 40% had no such blow in 50 years. It is not the chance of losing the
+  seat: about nine great realms in ten still stand 50 years on, seven in ten when at war with a foe twice their strength or
+  more. A war's yearly risk is shown under the hazards and holds while the war lasts (some 5 more years), the meters (Treasury, Debt, Legitimacy, Unrest, Authority, War) with ▲/▼ since the last
   card, the **yearly hazards** each with **Why?** (its factors: an unpaid army, magnates, a famous general, your orders,
   deference; "A town breaks away" names the likeliest towns and the levers: gold for the restive, a garrison, and taxes
   that stir them), the realm's age (not a risk: states do not die of old age), **Your realm** (successions, coups, rulers
