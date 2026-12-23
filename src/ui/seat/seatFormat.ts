@@ -166,6 +166,7 @@ export function decisionTitle(h: History, d: number): string {
   if (D.kind[d] === DecisionKind.Patronage && info >= 16) return `The masons ask for more: ${townWord(h, D.subject[d], D.year[d])}`
   const s = subjectWord(h, D.kind[d], D.subject[d], D.year[d], D.polity[d])
   const label = DK[D.kind[d]]?.label ?? 'A decision'
+  if (D.kind[d] === DecisionKind.Crisis && (info === EventType.Regency || info === EventType.SuccessionCrisis)) return `${label}: ${info === EventType.Regency ? 'the regency' : 'the succession'}` // (lane W4: which crisis)
   if (D.kind[d] === DecisionKind.Disaster && D.place[d] >= 0) { // (lane W4: where, when the name does not say it)
     const at = townWord(h, D.place[d], D.year[d])
     if (!s.includes(at)) return `${label}: ${s} at ${at}`
@@ -274,7 +275,7 @@ export function creditWhy(h: History, d: number): string {
   if (enemy >= 0) why.push(`the war with ${otherWord(h, enemy, p)} must be paid for${Number.isFinite(t) ? '' : ', and the crown’s revenue is too small to carry it'}`)
   let dy = -1
   for (const e of h.events) if ((e.type === EventType.CrownDefault || e.type === EventType.Repudiation) && e.value === p && e.year <= y && e.year >= y - FIN.defaultedYears) dy = e.year
-  if (dy >= 0) why.push(`${why.length > 0 ? 'it' : 'the crown'} ${dy === y ? 'has just defaulted' : `defaulted in ${dy}`}, and lenders are wary`)
+  if (dy >= 0) why.push(`${why.length > 0 && /^the crown owes/.test(why[why.length - 1]) ? 'it' : 'the crown'} ${dy === y ? 'has just defaulted' : `defaulted in ${dy}`}, and lenders are wary`)
   if (why.length === 0) return 'its needs outrun what it takes in'
   return why.length === 1 ? why[0] : `${why.slice(0, -1).join(', ')}, and ${why[why.length - 1]}`
 }
@@ -317,6 +318,8 @@ export function decisionSituation(h: History, d: number): string {
       const now = (h.rulers ?? []).filter((r) => r.polity === D.polity[d] && r.acceded <= y && (r.ended < 0 || r.ended >= y)).pop()
       if (now && now.acceded >= y - 1 && now.how === AccessionHow.Inherited) return `${rulerTitleOf(now)} took the throne of ${us} by right, but a rival of the house claims it: magnates take sides and the provinces wait to see who wins.`
       if (now && now.acceded >= y - 1 && now.how === AccessionHow.Usurped) return `${now.name} has seized the throne of ${us}, and the lawful heir claims it: magnates take sides and the provinces wait to see who wins.`
+      const last = cardsBefore(h, d, (e) => D.info?.[e] === why).pop() // (lane W4: the same line came 13 times on one throne)
+      if (last !== undefined && D.year[last] < y) return `The throne of ${us} is contested again, ${y - D.year[last] === 1 ? 'a year' : `${y - D.year[last]} years`} after the dispute of ${D.year[last]}${now ? `: not every lord will kneel to ${rulerTitleOf(now)}` : ''}. Magnates take sides and the provinces wait to see who wins.`
       return `The succession of ${us} is disputed: magnates take sides and the provinces wait to see who wins.`
     }
     case DecisionKind.General: return `The army is restless after the wars, and its general is spoken of as a better ruler than ${name}.`

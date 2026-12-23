@@ -229,6 +229,9 @@ export function describeMineBuilt(h: History, e: HistoryEvent, forId: number): s
   // (lane W4: "Tagit sinks a mine into the gems of Tagit": a town's own deposit is its own, and named once)
   const S = name(h, e.settlement), dep = theDeposit(gd, d, S)
   const own = dep.endsWith(` of ${S}`) ? `its own ${dep.slice(4, -4 - S.length)}` : dep
+  // (lane W4: a mine on a deposit worked before is reopened: "Tei sinks a mine into …" came 18 times of one hill)
+  const again = gd.minesOf[d]?.some((m) => m.builtYear < st.builtYear) ?? false
+  if (again) return forId >= 0 ? `Reopened the mine on ${own}` : `${S} reopens the mine on ${own}`
   return forId >= 0 ? `Sank a mine into ${own}` : `${S} sinks a mine into ${own}`
 }
 

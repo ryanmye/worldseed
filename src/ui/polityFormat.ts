@@ -6,14 +6,15 @@
 import { governmentRowAt } from './governmentsData.ts' // governments:
 import { GovernmentCause, PolityOrigin } from '../contract.ts' // governments:
 import { spokenName } from './languageData.ts' // language: names as said in the year
-import { BondKind, EventType, GOOD_COUNT, PolityEnd, RevoltCause, StructureType, WarKind, WarMotive, WarOutcome, type History, type HistoryEvent } from '../contract.ts'
+import { BondKind, EventType, PolityEnd, ReignEnd, RevoltCause, StructureType, WarKind, WarMotive, WarOutcome, type History, type HistoryEvent } from '../contract.ts'
 import { CITY_POPULATION } from '../contract.ts'
 import { namesYear, renamedName } from './renamingData.ts'
+import { GOOD_NAMES } from './goodsNames.ts'
+import { rulersOf } from './rulersData.ts'
 import { isOathEvent, OathEvent } from './grudgesData.ts' // oaths, balance, arms:
 import { capitalAt, isPolityEventType, polityAt, polityAtYear, polityTitle, politiesOf, PolityEvent, snapAfter, snapBefore, TRIBUTE_BASE, wallSlighted, type PolitiesData } from './politiesData.ts'
 
 /** Good names (lower case) for the smuggling lines, indexed by Good (as format.ts GOOD_NAMES). */
-const SMUGGLED_GOODS: readonly string[] = ['grain', 'fish', 'livestock', 'timber', 'ore', 'salt', 'cloth', 'luxuries', 'stimulants']
 
 /** Polity of settlement `id` at `year` (polityAtYear), else the one just before (-1 none). */
 function polOf(pd: PolitiesData, id: number, year: number): number {
@@ -113,7 +114,7 @@ const FALLBACK = ['a state is founded', 'a state ends', 'the court moves here', 
   'civil war breaks out', 'the realm is divided', 'the realm is one again', 'bows to an overlord', 'an alliance is made', 'smugglers gather', 'pirates rise', 'the pirates are put down', 'a blockade']
 
 /** The smuggled good of a SmugglingRing event ("timber"). */
-const goodWord = (g: number) => (g >= 0 && g < GOOD_COUNT ? SMUGGLED_GOODS[g] : 'goods')
+const goodWord = (g: number) => GOOD_NAMES[g] ?? 'goods' // (lane W4: a list of the first nine goods said "run undefined past the customs")
 
 /** Chronicle line for the second version's events (35-43), or null. */
 function describeV2(h: History, pd: PolitiesData, e: HistoryEvent): string | null {
@@ -325,7 +326,10 @@ function describeMoney(h: History, pd: PolitiesData, e: HistoryEvent): string | 
     case EventType.LoanTaken: return `The crown of ${pn} borrows from the merchant houses of ${settlementName(h, e.other)} at ${pct(e.extra ?? 0)}`
     case EventType.CrownDefault: return `The crown of ${pn} stops its payments: ${pct(e.extra ?? 0)} of its debts are written off` + (e.other >= 0 ? ` (the houses of ${settlementName(h, e.other)} lose most)` : '')
     case EventType.Repudiation: return `A new ruler of ${pn} refuses the crown's debts`
-    case EventType.ArmyUnpaid: return `The soldiers of ${pn} go unpaid`
+    case EventType.ArmyUnpaid: { // (lane W4: in which war: the line came word for word up to 30 times a world)
+      const o = W && e.value >= 0 && e.value < W.count ? (W.attacker[e.value] === p ? W.defender[e.value] : W.attacker[e.value]) : -1
+      return `The soldiers of ${pn} go unpaid${o >= 0 ? ` in the war with ${polityName(pd, o)}` : ''}`
+    }
     case EventType.WarBankrupt: {
       const o = W && e.value >= 0 && e.value < W.count ? (W.attacker[e.value] === p ? W.defender[e.value] : W.attacker[e.value]) : -1
       return `${pn}, its treasury empty, can no longer pay for its war with ${polityName(pd, o, 'its enemy')}`
@@ -756,7 +760,7 @@ export function describePolityEvent(h: History, e: HistoryEvent): string | null 
     case PolityEvent.Defected:
       return `${name} goes over to ${polityName(pd, e.value)}`
     case PolityEvent.SuccessionCrisis:
-      return `Succession crisis in ${polityName(pd, e.value)}`
+      return `Succession crisis in ${polityName(pd, e.value)}${deathWords(h, e.value, e.year)}`
   }
   return null
 }
@@ -1123,15 +1127,32 @@ export function revoltPolity(h: History, e: HistoryEvent): number {
   return pd && e.other >= 0 ? polityAt(pd, e.other, snapBefore(pd, e.year)) : -1
 }
 
-/** Chronicle line for the revolts against one polity in a decade ("Unrest in Vashtar: 5 risings, 3 crushed"). */
+/** lane W4: " on the death of Talmuk II" at a succession crisis of p in `year` ('' when the last ruler did not die then). */
+function deathWords(h: History, p: number, year: number): string {
+  const R = (h as Partial<History>).rulers
+  if (!Array.isArray(R)) return ''
+  const r = R.find((x) => x.polity === p && x.ended === year && (x.end === ReignEnd.Natural || x.end === ReignEnd.Plague || x.end === ReignEnd.Battle))
+  return r ? ` on the death of ${rulersOf(h)?.title[r.id] ?? r.name}` : ''
+}
+
+/** Chronicle line for the revolts against one polity in a decade ("Unrest in Vashtar: 5 risings, among them at Tona and Vosk; 3 crushed"); lane W4: a lone rising says who rose and where, and whether it was crushed ("Unrest in Vashtar: 1 rising, 1 crushed" was the commonest line of the chronicle). */
 export function describeRevolts(h: History, members: readonly HistoryEvent[]): string {
   const pd = politiesOf(h)
   const p = members.length ? revoltPolity(h, members[0]) : -1
   const rose = members.filter((e) => (e.type as number) === PolityEvent.Revolt).length
   const crushed = members.length - rose
   const name = pd && p >= 0 ? polityName(pd, p) : 'the realm'
+  const first = members.find((e) => (e.type as number) === PolityEvent.Revolt)
+  if (first && rose === 1 && crushed <= 1) {
+    const line = describePolityEvent(h, first)
+    const end = members.find((e) => (e.type as number) !== PolityEvent.Revolt)
+    if (line && !end) return line
+    if (line && end && end.settlement === first.settlement) return `${line}, and are put down${end.year > first.year ? ` in ${end.year}` : ''}`
+  }
+  const towns = [...new Set(members.filter((e) => (e.type as number) === PolityEvent.Revolt).map((e) => settlementName(h, e.settlement)))]
+  const at = towns.length === 0 ? '' : towns.length <= 2 ? ` at ${towns.join(' and ')}` : `, among them at ${towns[0]} and ${towns[1]}`
   const parts: string[] = []
-  if (rose > 0) parts.push(`${rose} ${rose === 1 ? 'rising' : 'risings'}`)
-  if (crushed > 0) parts.push(`${crushed} crushed`)
-  return `Unrest in ${name}: ${parts.join(', ')}`
+  if (rose > 0) parts.push(`${rose} ${rose === 1 ? 'rising' : 'risings'}${at}`)
+  if (crushed > 0) parts.push(rose > 0 && crushed === rose ? (rose === 1 ? 'crushed' : rose === 2 ? 'both crushed' : 'all crushed') : `${crushed} crushed`)
+  return `Unrest in ${name}: ${parts.join('; ')}`
 }

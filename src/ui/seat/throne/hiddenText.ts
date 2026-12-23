@@ -5,7 +5,7 @@ import { AccessionHow, BondEnd, BondKind, DecisionKind, EventType, OrderKind, Po
 import type { History } from '../../../contract.ts'
 import { VASSAL } from '../../../sim/history/polity/params.ts'
 import { OVERLORD_INFO, RISE_INFO, SEIZED } from '../../../sim/history/seat/hiddenDrama.ts'
-import { kinToPredecessor, rulersOf } from '../../rulersData.ts'
+import { kinToPredecessor } from '../../rulersData.ts'
 import { otherWord, polityWord, townWord } from '../seatFormat.ts'
 
 const I = OVERLORD_INFO
@@ -63,8 +63,7 @@ function seizure(h: History, p: number, year: number): { old: RulerRow | null; n
 
 /** lane W4: how the usurper `now` is kin to the ruler unseated: "his daughter" (play-test #4: "Queen Emuga, a kinsman of the same house" was the late king's daughter), else "a kinswoman of the same house". */
 function kinWords(h: History, old: RulerRow | null, now: RulerRow): string {
-  const rd = old && now.predecessor === old.id ? rulersOf(h) : null
-  const kin = rd ? kinToPredecessor(rd, now.id) : ''
+  const kin = old && h.rulers && now.predecessor === old.id ? kinToPredecessor({ rulers: h.rulers }, now.id) : ''
   return kin && old && kin !== 'kinsman' && kin !== 'kinswoman' ? `${old.female ? 'her' : 'his'} ${kin}` : `a ${now.female ? 'kinswoman' : 'kinsman'} of the same house`
 }
 

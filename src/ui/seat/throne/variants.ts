@@ -103,13 +103,13 @@ export function patronageWords(h: History, d: number, o: { us: string; at: strin
   if (e !== undefined) {
     const y = D.year[e], k = keyOf(h, e), newRuler = o.ruler && o.reigned < D.year[d] - y
     if (k === SeatOptionKey.Commission) memory = ` The crown last called for masons in ${y}.`
-    else if (k === SeatOptionKey.Retrench) memory = newRuler ? ` In ${y} the crown kept its coin; ${o.ruler} may think otherwise.` : ` In ${y} the crown kept its coin, and the masons have not forgotten.`
+    else if (k === SeatOptionKey.Retrench) memory = newRuler ? (v % 2 ? ` In ${y} the crown kept its coin; ${o.ruler} may think otherwise.` : ` The crown sent the masons away in ${y}, before the time of ${o.ruler}.`) : (v % 2 ? ` In ${y} the crown kept its coin, and the masons have not forgotten.` : ` The masons, sent away in ${y}, have come back to ask again.`)
   }
   const work = `${o.work}${o.faith}`
   return `${lead}${memory} ${pick(v, [
     `The masons of ${o.at} could raise ${work}, if the crown pays: ${o.years} years of work, ${o.cost}.`,
     `${cap(work)} could stand at ${o.at} in ${o.years} years, at a price: ${o.cost}.`,
-    `The master mason of ${o.at} has drawn plans for ${work}: ${o.years} years in the building, and ${o.cost}.`,
+    `The master mason of ${o.at} has drawn plans for ${work}: ${o.years} years in the building, at a cost of ${o.cost}.`,
   ])}`
 }
 

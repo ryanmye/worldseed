@@ -331,10 +331,10 @@ export function generationOf(rd: RulersData, r: number): number {
   return g
 }
 
-const samePerson = (rd: RulersData, a: number, b: number) => a >= 0 && b >= 0 && rd.rulers[a].person === rd.rulers[b].person
+const samePerson = (rd: Pick<RulersData, 'rulers'>, a: number, b: number) => a >= 0 && b >= 0 && rd.rulers[a].person === rd.rulers[b].person
 
 /** How reign r is kin to its predecessor on the throne: 'son', 'daughter', 'brother', 'grandson', 'nephew', 'kinsman' (a cadet line), or '' (no kin, a new house). */
-export function kinToPredecessor(rd: RulersData, r: number): string {
+export function kinToPredecessor(rd: Pick<RulersData, 'rulers'>, r: number): string {
   const x = rd.rulers[r]
   const pr = x.predecessor
   if (pr < 0) return ''

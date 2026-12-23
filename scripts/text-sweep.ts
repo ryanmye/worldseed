@@ -10,6 +10,7 @@ import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { deserialize, serialize } from 'node:v8'
 import type { History } from '../src/contract.ts'
 import { spokenNameAt } from '../src/sim/names/spoken.ts'
+import { changeYears, spokenName } from '../src/ui/languageData.ts'
 
 const [mode, dir, seedArg, presetArg] = process.argv.slice(2)
 if (!dir || (mode !== 'gen' && mode !== 'scan')) { console.error('text-sweep.ts gen|scan <dir> [seeds] [presets]'); process.exit(2) }
@@ -53,19 +54,21 @@ function fakeDom() {
   return el() as HTMLElement
 }
 
+/** Lines that give two names on purpose. */
+const RENAMED = /renamed|rededicated|refounded|known as|Known as|call(?:ing|ed)? it|its name|old name|old town's name|royal name|becomes/
+
 interface Line { src: string; year: number; text: string }
 
 const RULES: [string, RegExp][] = [
   ['placeholder', /\{[a-zA-Z]*\}|undefined|\bNaN\b|\bnull\b|\[object|Infinity/],
   ['empty bits', / {2,}|\( ?\)| ,| \.(?!\d)|,,|\.\.(?!\.)|: ?$|^[ ,.]|\bof (?=[,.;:]|$)|\bthe (?=[,.;:]|$)/],
-  ['a/an', /\ba [aeio]\w+|\ban [bcdfgjklmnpqrstvwxyz]\w+/],
+  ['a/an', /(?<![\w’'])a (?!one|eu)[aeio]\w+|(?<![\w’'])an (?!hour|heir|hon)[b-df-hj-np-tv-z]\w+/],
   ['one + plural', /(?<![\d,.–-])\b1 (?:years|towns|men|people|chances|provinces|wars|realms|ports|deaths|settlements|ships|islands|houses|cities|asks|months|days|raids|expeditions|routes|events)\b/],
-  ['doubled word', /\b([A-Za-z]+) \1\b/i],
+  ['doubled word', /(?<![\w’'])([A-Za-z]+) \1(?![\w’'])/],
   ['doubled article', /\b(?:the|a|an) (?:the|a|an)\b/i],
-  ['possessive', /s[’']s [a-z]/],
   ['mixed apostrophes', /’.*'|'.*’/],
   ['title twice', /\b(?:King|Queen|House) (?:King|Queen|House)\b|\bHouse of House\b/],
-  ['zero', /\b0 (?:years|towns|men|people|dead)\b|\(0/],
+  ['zero', /(?<![\d.,])0 (?:years|towns|men|people|dead)\b|\(0/],
   ['agreement', /\b(?:peoples|towns|realms|lords|provinces|craftsmen|merchants) (?:is|has|was)\b|\bone town (?:are|have|rise)\b/i],
   ['tense', /\bdid not \w+ed\b/],
 ]
@@ -117,12 +120,27 @@ async function scan() {
     // towns spelled two ways: a written (founding or renamed) name beside the spoken one, or two years' spoken forms
     const written = new Map<string, number[]>()
     h.settlements.forEach((s, i) => { const a = written.get(s.name); if (a) a.push(i); else written.set(s.name, [i]) })
+    // every form a town was ever said by (two years' spoken forms in one line: "Benowi ... beyond Benewi")
+    const forms = new Map<string, Set<number>>()
+    const years = [...changeYears(h)]
+    if (what === 'world') h.settlements.forEach((s, id) => {
+      for (const y of [s.foundedYear, ...years.filter((y) => y > s.foundedYear)]) { const f = spokenName(h, id, y) ?? s.name; const a = forms.get(f); if (a) a.add(id); else forms.set(f, new Set([id])) }
+    })
     for (const l of out) {
+      if (l.src === 'chronicle' && !RENAMED.test(l.text)) {
+        const ws = [...new Set(l.text.match(/[A-ZÀ-Þ][\p{L}’'ʻ-]{2,}/gu) ?? [])]
+        for (let a = 0; a < ws.length; a++) for (let b = a + 1; b < ws.length; b++) for (const id of forms.get(ws[a]) ?? []) {
+          if (!forms.get(ws[b])?.has(id)) continue
+          // (two towns may share a form: only when one of the two is no town's name that year)
+          const odd = [ws[a], ws[b]].filter((w) => ![...forms.get(w)!].some((i) => spokenName(h, i, l.year) === w))
+          if (odd.length) hit('two years\' spellings', l, `   <<${ws[a]} / ${ws[b]}>>`)
+        }
+      }
       for (const [rule, re] of RULES) if (re.test(l.text)) hit(rule, l)
       const words = new Set(l.text.match(/[A-ZÀ-Þ][\p{L}’'ʻ-]{2,}/gu) ?? [])
       for (const w of words) for (const id of written.get(w) ?? []) {
         const said = spokenNameAt(h, id, l.year)
-        if (said !== w && [...words].includes(said)) hit('two spellings', l, `   <<${w} / ${said}>>`)
+        if (said !== w && words.has(said) && !RENAMED.test(l.text)) hit('two spellings', l, `   <<${w} / ${said}>>`)
       }
       if (l.src !== 'inspector') { const k = `${l.src}\t${l.text}`; repeats.set(k, (repeats.get(k) ?? 0) + 1) }
     }
