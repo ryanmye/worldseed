@@ -75,14 +75,17 @@ export function findTurns(h: History, pd: PolitiesData, p: number, events: reado
 export function withTurns(plan: StoryPlan, turns: Uint8Array, sd: { score: Float32Array; cell: Int32Array; scale: Uint8Array }, years: Float64Array): StoryPlan {
   const at: number[] = []
   for (let n = 0; n < turns.length; n++) if (turns[n]) at.push(n)
-  type Row = { n: number; s: number; prom: number; turn: number }
+  // (per-beat flags the scheduler may add, lane W6's beatMust and beatFill, are carried; a beat it must tell stays)
+  const flags = Object.entries(plan).filter((x): x is [string, Uint8Array] => /^beat(Must|Fill)$/.test(x[0]) && x[1] instanceof Uint8Array)
+  const must = flags.find(([k]) => k === 'beatMust')?.[1]
+  type Row = { n: number; b: number; s: number; prom: number; turn: number }
   const rows: Row[] = []
   for (let b = 0; b < plan.beatEntry.length; b++) {
     const n = plan.beatEntry[b]
-    if (!turns[n] && at.some((m) => Math.abs(years[m] - years[n]) <= TURN_CLEAR)) continue
-    rows.push({ n, s: plan.beatScore[b], prom: plan.beatProminence[b], turn: turnWeight(turns[n]) })
+    if (!turns[n] && !must?.[b] && at.some((m) => Math.abs(years[m] - years[n]) <= TURN_CLEAR)) continue
+    rows.push({ n, b, s: plan.beatScore[b], prom: plan.beatProminence[b], turn: turnWeight(turns[n]) })
   }
-  for (const n of at) if (!rows.some((r) => r.n === n)) rows.push({ n, s: sd.score[n], prom: 0, turn: turnWeight(turns[n]) })
+  for (const n of at) if (!rows.some((r) => r.n === n)) rows.push({ n, b: -1, s: sd.score[n], prom: 0, turn: turnWeight(turns[n]) })
   for (const r of rows) r.prom = Math.max(r.prom, TURN_PROMINENCE[r.turn])
   rows.sort((a, b) => a.n - b.n) // (entries are in year order)
   return {
@@ -94,6 +97,7 @@ export function withTurns(plan: StoryPlan, turns: Uint8Array, sd: { score: Float
     beatCell: Int32Array.from(rows, (r) => sd.cell[r.n]),
     beatScale: Uint8Array.from(rows, (r) => sd.scale[r.n]),
     beatTurn: Uint8Array.from(rows, (r) => r.turn),
+    ...Object.fromEntries(flags.map(([k, v]) => [k, Uint8Array.from(rows, (r) => (k === 'beatMust' && r.turn ? 1 : r.b >= 0 ? v[r.b] : 0))])),
   }
 }
 

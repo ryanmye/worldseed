@@ -54,7 +54,7 @@ describe('how a war ended (lane W3)', () => {
     const h = mk([{ att: 0, def: 1, from: 881, to: 888, outcome: WarOutcome.DefenderGains, dead: 1240, falls: [[1, 884], [2, 886]] }], [strike])
     const r = warReport(h, 0, 0)!
     expect(r.title).toBe('The war with Kiwuna is lost (881–888, 7 years)')
-    expect(r.text).toBe('Dengi and Laiku are lost to them. Some 1,200 died, both sides counted. It began when you chose to strike (Kiwuna) in 880.')
+    expect(r.text).toBe('Dengi and Laiku are lost to them. Some 1,200 died, both sides counted. It began when you chose to strike in 880.')
     expect(r.d).toBe(0)
     // (and from the other side it is won)
     expect(warReport(h, 1, 0)!.title).toMatch(/^The war with Tidu is won/)
@@ -99,9 +99,9 @@ describe('how a war ended (lane W3)', () => {
     const war = [{ att: 1, def: 0, from: 885, to: 888, outcome: WarOutcome.AttackerGains, falls: [[1, 886]] as [number, number][] }]
     const defy: D = { kind: DecisionKind.Overlord, year: 883, subject: 1, opts: [[K.Pay, []], [K.Defy, [[OrderKind.Defy, 0, 1]]]], chosen: 1 }
     const fight: D = { kind: DecisionKind.WarOnUs, year: 885, subject: 1, opts: [[K.FightOn, []], [K.SuePeace, [[OrderKind.Peace, 0, 1]]]], chosen: 0 }
-    expect(warReport(mk(war, [defy, fight]), 0, 0)!.text).toMatch(/It came after you chose to defy \(Kiwuna\) in 883\.$/)
-    expect(warReport(mk(war, [{ ...strike, chosen: 1 }, fight]), 0, 0)!.text).toMatch(/When it was fought, you chose to fight on \(Kiwuna\) in 885\.$/)
-    expect(warReport(mk(war, [{ ...strike, chosen: 1 }]), 0, 0)!.text).toMatch(/Before it, you chose to stay out \(Kiwuna\) in 880\.$/)
+    expect(warReport(mk(war, [defy, fight]), 0, 0)!.text).toMatch(/It came after you chose to defy in 883\.$/)
+    expect(warReport(mk(war, [{ ...strike, chosen: 1 }, fight]), 0, 0)!.text).toMatch(/When it was fought, you chose to fight on in 885\.$/)
+    expect(warReport(mk(war, [{ ...strike, chosen: 1 }]), 0, 0)!.text).toMatch(/Before it, you chose to stay out in 880\.$/)
   })
   it('on the next card, once, and not in its news too; at most two told whole', () => {
     const later: D = { kind: DecisionKind.Crisis, year: 889, subject: 0, opts: [[K.Placate, [[OrderKind.Placate, 0, -1]]], [K.Endure, []]], chosen: 1 }

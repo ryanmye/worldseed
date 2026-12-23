@@ -99,20 +99,21 @@ function choiceBehind(h: History, p: number, w: number, foe: number): { d: numbe
   if (!D) return null
   const y0 = h.wars.startYear[w], y1 = h.wars.endYear[w]
   const byD = ordersOfDecisions(h)
+  const said = (d: number) => choiceClause(h, d).replace(` (${otherWord(h, foe, p)})`, '') // (the report has named the enemy)
   let answer = -1, passed = -1, defied = -1
   for (let d = D.count - 1; d >= 0; d--) {
     if (D.polity[d] !== p || D.chosen[d] < 0 || D.year[d] > y1) continue
     if (D.year[d] < y0 - 15) break
     const key = D.optKey[D.optStart[d] + D.chosen[d]]
     const orders = (byD.get(d) ?? []).map((k) => h.orders![k])
-    if (h.wars.attacker[w] === p && WAR_KEYS.has(key) && D.year[d] <= y0 && orders.some((o) => o.kind === OrderKind.War && o.target === foe)) return { d, text: `It began when ${choiceClause(h, d)}.` }
+    if (h.wars.attacker[w] === p && WAR_KEYS.has(key) && D.year[d] <= y0 && orders.some((o) => o.kind === OrderKind.War && o.target === foe)) return { d, text: `It began when ${said(d)}.` }
     if (defied < 0 && D.year[d] <= y0 && orders.some((o) => o.kind === OrderKind.Defy && o.target === foe)) defied = d
     if (D.year[d] >= y0 && D.subject[d] === foe && (key === SeatOptionKey.FightOn || key === SeatOptionKey.SuePeace || key === SeatOptionKey.OfferTribute || key === SeatOptionKey.SeekAlly || key === SeatOptionKey.OfferTerms)) answer = d
     if (passed < 0 && D.year[d] <= y0 && D.subject[d] === foe && key === SeatOptionKey.StayOut) passed = d
   }
-  if (defied >= 0) return { d: defied, text: `It came after ${choiceClause(h, defied)}.` }
-  if (answer >= 0) return { d: answer, text: `When it was fought, ${choiceClause(h, answer)}.` }
-  if (passed >= 0) return { d: passed, text: `Before it, ${choiceClause(h, passed)}.` }
+  if (defied >= 0) return { d: defied, text: `It came after ${said(defied)}.` }
+  if (answer >= 0) return { d: answer, text: `When it was fought, ${said(answer)}.` }
+  if (passed >= 0) return { d: passed, text: `Before it, ${said(passed)}.` }
   return null
 }
 

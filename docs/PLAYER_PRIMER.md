@@ -281,7 +281,7 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
     little higher than 72 − 8).
   - **Since the last card** (a gold-edged box, lane N3 ui/seat/throne/callbacks.ts): the realm's news (who died and how, who
     takes the throne, aged what, "known as Aru before the crown"), **how each war that ended came out** first of all (lane W3, throne/warEnd.ts: "The war with
-    Kiwuna is lost (881–888, 7 years). Dengi and Laiku are lost to them. … It began when you chose to strike (Kiwuna) in 880."), **"Because you…"** lines that tell what came of
+    Kiwuna is lost (881–888, 7 years). Dengi and Laiku are lost to them. … It began when you chose to strike in 880."), **"Because you…"** lines that tell what came of
     your earlier choices (a match made or refused, an heir crowned or dead first, walls raised, peace made), your ambition,
     and the **odds the realm stands 50 years** with ▲/▼ since the last card. When the odds moved by 10 points or more, a
     line says which hazard moved them most, the way they went ("Why the odds fell (75% → 42%): mostly the chance of a

@@ -964,8 +964,8 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
   /** The realm's end: the story passes to its successor (the seat's next realm while seated), else to the whole world. */
   function realmEnded(year: number) {
     if (!realm || !history || year < realm.endYear) return
-    // (lane W3: the caption of its end is told first: the hand-over used to hide it in the frame it showed)
-    if (director.state === DirectorState.Lead || director.state === DirectorState.Dwell) return
+    // lane W6 (play-test 4: a realm's end had no caption): its last captions are told before the story passes on
+    if (deps.timeline.playing && (director.state === DirectorState.Lead || director.state === DirectorState.Dwell)) return
     const pd = politiesOf(history)
     if (!pd) return
     const old = pd.names[realm.polity]
