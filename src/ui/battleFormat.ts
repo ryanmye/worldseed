@@ -111,7 +111,7 @@ export function turnClause(h: History, b: number): string {
   const t = battleTurn(h, b)
   if (!t) return ''
   const side = t.toDef ? 'the defenders' : 'the attackers'
-  if (t.kind === 'joined') return `${reliefName(h, b)}, some ${roundMen(t.men)} strong, came up beside ${side}${t.decided ? ' and turned the day' : t.forWinner ? ', who were already winning' : ', but too late: they lost the day all the same'}`
+  if (t.kind === 'joined') return `${reliefName(h, b)}, some ${roundMen(t.men)} strong, came up beside ${side}${t.decided ? ' and turned the day' : t.forWinner ? ', who were already winning' : `, but too late: ${side} lost the day all the same`}`
   const from = t.toDef ? 'the attackers' : 'the defenders'
   return `a wing of ${from}, perhaps ${roundMen(t.men)} men, went over to ${side}${t.decided ? ' and turned the day' : t.forWinner ? ', who were already winning' : `, but ${from} won the day all the same`}`
 }
@@ -168,7 +168,7 @@ export function temperClauses(h: History, b: number): string[] {
     const field = B.kind[b] !== BattleKind.Siege
     switch (T[c]) {
       case CommanderTrait.Bold:
-        if (!won && loss >= 0.3) out.push(`${who} held on too long, and the rout was the bloodier for it`)
+        if (!won && (fl & BattleFlag.Pursuit)) out.push(b % 2 ? `${who} held on too long, and the rout was the bloodier for it` : `${who} would not give ground until it was too late`)
         else if (won && (fl & BattleFlag.Outnumbered)) out.push(`${who} pressed on against the greater host`)
         break
       case CommanderTrait.Cautious:
@@ -304,8 +304,8 @@ export function factorClause(h: History, b: number, f: DecidingFactor, top = tru
     }
     case BattleFactor.Ground: {
       const g = groundWord(fl)
-      if (f.def) return g ? `the defenders stood in ${g}` : 'the defenders stood on stronger ground'
-      return g ? `the attackers caught them in ${g}, short of the town's stronger ground` : 'the attackers forced battle on open ground'
+      if (f.def) return g ? `the defenders stood ${g === 'the shore' ? 'on' : 'in'} ${g}` : 'the defenders stood on stronger ground'
+      return g ? `the attackers caught them ${g === 'the shore' ? 'on' : 'in'} ${g}, short of the town's stronger ground` : 'the attackers forced battle on open ground'
     }
     case BattleFactor.Ford: return f.def ? 'the defenders held the ford' : 'the attackers won the crossing'
     case BattleFactor.Command: {
@@ -428,8 +428,9 @@ export function decidingRows(h: History, b: number): [string, string][] {
   const alsoText = also.map((f) => factorClause(h, b, f, false))
   if (t && t.forWinner && !turnLeads(h, b)) alsoText.push(turnClause(h, b)) // (a turn that only added to the victors' advantage, or came second to fortune)
   if (alsoText.length) rows.push(['Also', alsoText.join('; ')])
-  if (t && !t.forWinner) rows.push(['Though', turnClause(h, b)])
-  if (con.length) rows.push([top || lead ? 'Though' : 'Won though', con.map((f) => factorClause(h, b, f, false)).join('; ')])
+  const though = con.map((f) => factorClause(h, b, f, false))
+  if (t && !t.forWinner) though.unshift(turnClause(h, b))
+  if (though.length) rows.push([top || lead ? 'Though' : 'Won though', though.join('; ')])
   return rows
 }
 

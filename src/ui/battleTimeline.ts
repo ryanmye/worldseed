@@ -14,6 +14,7 @@
 
 import { BattleCourse, BattleFlag, BattleKind } from '../contract.ts'
 import type { History, World } from '../contract.ts'
+import { battleTurn, fortuneDecided, reliefLeft, reliefName } from './battleFormat.ts'
 
 export type PhaseKind = 'deploy' | 'advance' | 'clash' | 'flank' | 'break' | 'rout' | 'end'
 export interface Phase { kind: PhaseKind; t0: number; t1: number }
@@ -59,6 +60,62 @@ export interface Timeline {
   cell: number
   /** Lane R5: the turn of the day (a relief came up, a wing went over): its kind, the side it helped, the replay time, the third party (polity), each side's own strength then. */
   turn: { kind: 'joined' | 'defected'; side: 0 | 1; t: number; third: number; a1: number; d1: number } | null
+  /** Lane W5: the share of the relief's men standing at the end (0 without one). */
+  endJ: number
+  /** Lane W5: what the replay stops to tell, in order of time; exactly one is the turning point (the turn that decided the day, else the flank turned, else the break). */
+  moments: Moment[]
+}
+
+/** Lane W5: a moment of the replay: its time, its line, where it happens (the local frame, cells), whether it is the turning point. */
+export interface Moment { t: number; text: string; x: number; y: number; pivot: boolean }
+
+/** Lane W5: how long a moment's line stands (s), and the playback's slowing about the turning point: SLOW x from SLOW_FROM s before it to SLOW_TO s after. */
+export const MOMENT_S = 2.6
+const SLOW = 0.35, SLOW_FROM = 0.2, SLOW_TO = 0.8
+
+/** Lane W5: the turning point. */
+export const pivotOf = (tl: Timeline): Moment => tl.moments.find((m) => m.pivot)!
+/** Lane W5: the moment being told at time t (the turning point first), or null. */
+export function momentAt(tl: Timeline, t: number): Moment | null {
+  let out: Moment | null = null
+  for (const m of tl.moments) if (t >= m.t && t < m.t + MOMENT_S && (!out || !out.pivot)) out = m
+  return out
+}
+/** Lane W5: the playback's rate at time t (the turning point plays slowly). */
+export function rateAt(tl: Timeline, t: number): number {
+  const p = pivotOf(tl).t
+  return t >= p - SLOW_FROM && t < p + SLOW_TO ? SLOW : 1
+}
+
+function momentsOf(h: History, tl: Timeline): Moment[] {
+  const at = (k: PhaseKind) => tl.phases.find((p) => p.kind === k)
+  const b = tl.battle, loser = tl.winner === 0 ? 1 : 0
+  const men = ['the attackers', 'the defenders'], sx = (s: number) => (s === 0 ? 0.13 : 0.32)
+  const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+  const edge = (g: (q: Block) => boolean) => { const ys = tl.blocks.filter(g).map((q) => q.y); return ys.length ? ys.reduce((a, y) => a + y, 0) / ys.length : 0 }
+  const out: Moment[] = []
+  const tn = battleTurn(h, b), decided = !!tn && tn.decided
+  if (tl.turn) {
+    const joined = tl.turn.kind === 'joined'
+    const text = joined ? `${cap(reliefName(h, b))} falls on the flank` : `A wing of ${men[1 - tl.turn.side]} goes over to the enemy`
+    out.push({ t: tl.turn.t, text, x: sx(joined ? tl.turn.side : 1 - tl.turn.side), y: edge((q) => q.group === (joined ? 'relief' : 'wing')), pivot: decided })
+  }
+  const fl = at('flank')
+  const top = edge((q) => q.side === loser && !q.group) + Math.max(0, ...tl.blocks.filter((q) => q.side === loser && !q.group).map((q) => q.y))
+  if (fl) out.push({ t: fl.t0, text: `${cap(men[tl.winner])} ${tl.siege && tl.winner === 1 ? 'sally and ' : ''}turn the flank`, x: sx(loser), y: top, pivot: !decided })
+  const odds = fortuneDecided(h, b) ? 'Against all the odds, ' : ''
+  const how = tl.naval ? 'scatter' : tl.siege && loser === 1 ? 'are driven from the walls' : tl.siege ? 'are thrown back from the walls' : 'break'
+  out.push({ t: at('break')!.t0, text: cap(`${odds}${men[loser]} ${how}`), x: sx(loser), y: 0, pivot: !decided && !fl })
+  return out
+}
+
+/** Lane W5: the share of the relief's men standing at time t, or null (none, or not yet on the field). */
+export function reliefAt(tl: Timeline, t: number): number | null {
+  const tr = tl.turn
+  if (!tr || tr.kind !== 'joined' || t < tr.t - 2) return null
+  const brk = tl.phases.find((p) => p.kind === 'break')!
+  const k = Math.min(1, Math.max(0, (t - tr.t) / Math.max(0.5, brk.t1 - tr.t)))
+  return 1 + (tl.endJ - 1) * k
 }
 
 /**
@@ -196,7 +253,9 @@ export function buildTimeline(h: History, w: World, b: number): Timeline {
     if (!joined) { if (wingSide === 0) a1 *= 1 - wingShare; else d1 *= 1 - wingShare }
     turn = { kind: joined ? 'joined' : 'defected', side: (joined ? (thirdDef ? 1 : 0) : (thirdDef ? 0 : 1)) as 0 | 1, t: cl.t0 + at * (cl.t1 - cl.t0), third: B.third?.[b] ?? -1, a1: Math.max(endA, a1), d1: Math.max(endD, d1) }
   }
-  return { battle: b, seconds: t, phases, blocks, endA, endD, tauBreak, winner, flank, ford, naval, siege: kind === BattleKind.Siege, weather: B.weather[b], mud, frozen, winter: (course & BattleCourse.Winter) !== 0, ex, ey, origin, cell, turn }
+  const tl: Timeline = { battle: b, seconds: t, phases, blocks, endA, endD, tauBreak, winner, flank, ford, naval, siege: kind === BattleKind.Siege, weather: B.weather[b], mud, frozen, winter: (course & BattleCourse.Winter) !== 0, ex, ey, origin, cell, turn, endJ: reliefLeft(h, b), moments: [] }
+  tl.moments = momentsOf(h, tl)
+  return tl
 }
 
 export function phaseAt(tl: Timeline, t: number): Phase {
@@ -229,20 +288,24 @@ export function sidesAt(h: History, tl: Timeline, t: number): [number, number] {
   return [t >= rout.t1 ? tl.endA : a, t >= rout.t1 ? tl.endD : d]
 }
 
+/** Lane W5: how far the attackers come (cells): the lines fight at arm's length, about CONTACT. */
+const CLOSE = 0.45
+export const CONTACT = 0.225
+
 export interface BlockPose { x: number; y: number; depth: number; facing: number; alive: number; /** Lane R5: the colour to draw (0 attackers, 1 defenders, 2 the third party) and whether the block is off the field. */ colour?: 0 | 1 | 2; hidden?: boolean }
 
 /** Where block i stands at time t (cells in the local frame), its depth (strength), facing (+1 toward +x). */
 export function blockAt(h: History, tl: Timeline, i: number, t: number, out: BlockPose): BlockPose {
   const bl = tl.blocks[i]
   const [a, d] = sidesAt(h, tl, t)
-  const s = bl.side === 0 ? a : d
+  const s = bl.group === 'relief' ? reliefAt(tl, t) ?? 1 : bl.side === 0 ? a : d // (lane W5: the relief's own losses)
   const ph = phaseAt(tl, t)
   const loser = tl.winner === 0 ? 1 : 0
   const dir = bl.side === 0 ? 1 : -1
   let x = bl.x0, y = bl.y + 0.02 * bl.j
   const adv = tl.phases[1]
   // the attackers close to contact in the advance; both lines press a little in the clash
-  if (bl.side === 0) { const k = Math.min(1, Math.max(0, (t - adv.t0) / (adv.t1 - adv.t0))); x = bl.x0 + 0.24 * k }
+  if (bl.side === 0) { const k = Math.min(1, Math.max(0, (t - adv.t0) / (adv.t1 - adv.t0))); x = bl.x0 + CLOSE * k }
   if (ph.kind === 'clash') x += dir * 0.015 * Math.sin(t * 2 + bl.j * 3)
   // flank: the winner's end blocks wheel around the loser's wing
   const wing = tl.blocks.filter((q) => q.side === bl.side)
@@ -250,7 +313,7 @@ export function blockAt(h: History, tl: Timeline, i: number, t: number, out: Blo
   const fl = tl.phases.find((p) => p.kind === 'flank')
   if (fl && bl.side !== loser && end && t >= fl.t0) {
     const k = Math.min(1, (t - fl.t0) / (fl.t1 - fl.t0))
-    x += dir * 0.3 * k
+    x += dir * 0.4 * k // (lane W5: past the closer lines, behind the enemy's)
     y += (bl.y > 0 ? -1 : 1) * 0.08 * k
   }
   let facing = dir

@@ -10,9 +10,9 @@ import './battleMap.css'
 import { BattleFlag, BattleKind, BattleWeather, Biome, RIVER_FLOW_THRESHOLD } from '../contract.ts'
 import type { History, World } from '../contract.ts'
 import { terrainColor } from '../render/palette.ts'
-import { battleTitle, decidingRows, groundOf, roundMen, sideColours, standingWords } from './battleFormat.ts'
+import { battleTitle, battleTurn, captainWords, captainsLine, decidingRows, groundOf, reliefColour, reliefName, roundMen, sideColours, standingWords, temperClauses } from './battleFormat.ts'
 import { battlesOf, townAt } from './battlesData.ts'
-import { blockAt, buildTimeline, jitter, phaseAt, sidesAt } from './battleTimeline.ts'
+import { CONTACT, MOMENT_S, blockAt, buildTimeline, jitter, momentAt, phaseAt, pivotOf, rateAt, reliefAt, sidesAt } from './battleTimeline.ts'
 import type { BlockPose, Timeline } from './battleTimeline.ts'
 import { politiesOf } from './politiesData.ts'
 import { addShortcut } from './shortcuts.ts'
@@ -44,6 +44,12 @@ export interface BattleMap {
 
 const SIZE = 480
 const SPAN = 3.2 // cells from the centre to the canvas edge
+/** Lane W5: the field is drawn at RES x its logical size (sharp on a phone), the ground once at GROUND_RES x (the view closes in on it). */
+const RES = 2
+const GROUND_RES = 3
+/** Lane W5: the closest view (x), and the room left around the armies (cells). */
+const ZOOM_MAX = 2.6
+const ZOOM_ROOM = 0.35
 const SPEEDS = [0.5, 1, 2, 4]
 /** n4b: the figures are drawn this much deeper than their strength alone would make them (legible at the inline size), and at least this big (px). */
 const FIG_DEPTH = 2.4
@@ -62,7 +68,7 @@ export function createBattleMap(deps: BattleMapDeps): BattleMap {
   const sub = document.createElement('div')
   sub.className = 'bm-sub'
   const canvas = document.createElement('canvas')
-  canvas.width = SIZE; canvas.height = SIZE
+  canvas.width = SIZE * RES; canvas.height = SIZE * RES
   canvas.className = 'bm-canvas'
   const bar = document.createElement('div')
   bar.className = 'bm-bar'
@@ -73,9 +79,16 @@ export function createBattleMap(deps: BattleMapDeps): BattleMap {
   skip.title = 'Skip to the outcome'
   const scrub = document.createElement('input')
   scrub.type = 'range'; scrub.min = '0'; scrub.max = '1000'; scrub.value = '0'; scrub.className = 'bm-scrub'; scrub.setAttribute('aria-label', 'Replay time')
+  // lane W5: the turning point marked over the scrubber
+  const track = document.createElement('span')
+  track.className = 'bm-track'
+  const mark = document.createElement('i')
+  mark.className = 'bm-mark'
+  mark.title = 'The turning point'
+  track.append(scrub, mark)
   const phase = document.createElement('span')
   phase.className = 'bm-phase'
-  bar.append(prev, play, speed, scrub, skip, next, close)
+  bar.append(prev, play, speed, track, skip, next, close)
   // n4b: the sides, by colour
   const sides = document.createElement('div')
   sides.className = 'bm-sides'
@@ -89,7 +102,7 @@ export function createBattleMap(deps: BattleMapDeps): BattleMap {
   deps.host.appendChild(root)
   const ctx = canvas.getContext('2d')
   const ground = document.createElement('canvas')
-  ground.width = SIZE; ground.height = SIZE
+  ground.width = SIZE * GROUND_RES; ground.height = SIZE * GROUND_RES
 
   let battle = -1
   let tl: Timeline | null = null
@@ -100,9 +113,66 @@ export function createBattleMap(deps: BattleMapDeps): BattleMap {
   const toX = (x: number): number => SIZE / 2 + x * px
   const toY = (y: number): number => SIZE / 2 - y * px
 
+  const still = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+  let towns: { x: number; y: number; name: string }[] = []
+  /** Lane W5: the close view: its centre (cells) and scale, fitted to the armies as they stand engaged. */
+  let view = { x: CONTACT, y: 0, z: 2 }
+  function fitView(tl: Timeline): void {
+    let y0 = Infinity, y1 = -Infinity
+    for (const b of tl.blocks) { y0 = Math.min(y0, b.y - b.half); y1 = Math.max(y1, b.y + b.half) }
+    view = { x: CONTACT, y: (y0 + y1) / 2, z: Math.min(ZOOM_MAX, SPAN / (Math.max(0.75, (y1 - y0) / 2) + ZOOM_ROOM)) }
+  }
+  /** The camera at time t: the whole country while the armies deploy, closing in over the advance. */
+  function camera(tl: Timeline, t: number): { x: number; y: number; z: number } {
+    const adv = tl.phases[1]
+    const k = still() ? 1 : Math.min(1, Math.max(0, (t - 0.8) / (adv.t1 - 0.8)))
+    const e = k * k * (3 - 2 * k)
+    const p = pivotOf(tl).t, u = (t - p) / 1.2
+    const punch = !still() && u > 0 && u < 1 ? 1 + 0.08 * Math.sin(Math.PI * u) : 1
+    return { x: view.x * e, y: view.y * e, z: (1 + (view.z - 1) * e) * punch }
+  }
+
+  /** Lane W5: what stands on the field itself, from the battle's terrain flags: trees about a wood, reeds and pools in a marsh, the strand, grass on open ground. */
+  function drawField(g: CanvasRenderingContext2D, tl: Timeline, fl: number, land: (x: number, y: number) => boolean): void {
+    const b = tl.battle
+    const at = (i: number, k: number): [number, number] => [0.1 + 1.25 * jitter(b + k, 2 * i), 1.35 * jitter(b + k, 2 * i + 1)]
+    /** (off the ground the lines fight over) */
+    const clear = (x: number, y: number) => land(x, y) && (Math.abs(x - 0.1) > 0.48 || Math.abs(y) > 0.95)
+    if (fl & BattleFlag.Wood) {
+      for (let i = 0; i < 150; i++) {
+        const [x, y] = at(i, 300)
+        if (!clear(x, y)) continue
+        const r = px * (0.035 + 0.012 * jitter(i, b))
+        g.fillStyle = 'rgba(8,24,12,0.45)'; g.beginPath(); g.ellipse(toX(x) + r * 0.5, toY(y) + r * 0.9, r, r * 0.45, 0, 0, 2 * Math.PI); g.fill()
+        g.fillStyle = i % 3 ? '#1f4a26' : '#2b5d2e'; g.beginPath(); g.arc(toX(x), toY(y), r, 0, 2 * Math.PI); g.fill()
+        g.fillStyle = 'rgba(150,190,110,0.35)'; g.beginPath(); g.arc(toX(x) - r * 0.3, toY(y) - r * 0.3, r * 0.45, 0, 2 * Math.PI); g.fill()
+      }
+    } else if (!tl.naval) {
+      g.strokeStyle = 'rgba(245,240,200,0.22)'; g.lineWidth = 0.6
+      for (let i = 0; i < 130; i++) { const [x, y] = at(i, 500), X = toX(x), Y = toY(y); if (!land(x, y)) continue; g.beginPath(); g.moveTo(X - 1.4, Y - 2); g.lineTo(X, Y); g.lineTo(X + 1.4, Y - 2); g.stroke() }
+    }
+    if (fl & BattleFlag.Marsh) {
+      for (let i = 0; i < 34; i++) {
+        const [x, y] = at(i, 700), X = toX(x), Y = toY(y)
+        if (!land(x, y)) continue
+        g.fillStyle = 'rgba(70,110,120,0.75)'; g.beginPath(); g.ellipse(X, Y, px * 0.075, px * 0.03, 0, 0, 2 * Math.PI); g.fill()
+        g.strokeStyle = '#b9b46a'; g.lineWidth = 0.7
+        for (let k = -1; k <= 1; k++) { g.beginPath(); g.moveTo(X + k * 1.6, Y); g.lineTo(X + k * 2.4, Y - px * 0.06); g.stroke() }
+      }
+    }
+    if (fl & BattleFlag.Coast) {
+      // the strand behind the attackers' line
+      g.fillStyle = 'rgba(226,206,150,0.55)'; g.beginPath(); g.ellipse(toX(-1.05), toY(0), px * 0.32, px * 1.3, 0, 0, 2 * Math.PI); g.fill()
+      g.strokeStyle = 'rgba(240,248,255,0.8)'; g.lineWidth = 1
+      for (let i = 0; i < 3; i++) { g.beginPath(); for (let k = -12; k <= 12; k++) { const X = toX(-1.2 - 0.09 * i + 0.025 * Math.sin(k * 1.3 + i)), Y = toY(k * 0.1); if (k === -12) g.moveTo(X, Y); else g.lineTo(X, Y) } g.stroke() }
+    }
+    if (tl.weather === BattleWeather.Snow) { g.fillStyle = 'rgba(240,245,252,0.5)'; g.fillRect(0, 0, SIZE, SIZE) }
+  }
+
   function drawGround(h: History, w: World, tl: Timeline, year: number): void {
     const g = ground.getContext('2d')
     if (!g) return
+    g.setTransform(GROUND_RES, 0, 0, GROUND_RES, 0, 0)
     g.fillStyle = '#1d3a55'
     g.fillRect(0, 0, SIZE, SIZE)
     const P = w.grid.positions
@@ -162,7 +232,7 @@ export function createBattleMap(deps: BattleMapDeps): BattleMap {
       for (let i = 0; i < 14; i++) { g.beginPath(); g.ellipse(SIZE / 2 + px * 0.9 * jitter(b, 40 + i), SIZE / 2 + px * 1.15 * jitter(b, 60 + i), px * 0.11, px * 0.045, 0, 0, 2 * Math.PI); g.fill() }
       g.fillStyle = '#f1e6d2'; g.font = 'italic 11px system-ui, sans-serif'; g.textAlign = 'center'
       g.strokeStyle = 'rgba(20,14,8,0.85)'; g.lineWidth = 3
-      g.strokeText('mud', SIZE / 2 - px * 0.75, SIZE / 2 + px * 1.3); g.fillText('mud', SIZE / 2 - px * 0.75, SIZE / 2 + px * 1.3)
+      g.font = 'italic 6px system-ui, sans-serif'; g.lineWidth = 1.5; g.strokeText('mud', toX(-0.5), toY(-0.75)); g.fillText('mud', toX(-0.5), toY(-0.75)) // (small: the view closes in on it)
     }
     // rivers (pale ice when frozen)
     g.strokeStyle = tl.frozen ? '#d9eef8' : '#5d9fd0'
@@ -174,10 +244,12 @@ export function createBattleMap(deps: BattleMapDeps): BattleMap {
       g.lineWidth = Math.min(5, 1 + Math.sqrt(w.flow[c] / RIVER_FLOW_THRESHOLD))
       g.beginPath(); g.moveTo(toX(x0), toY(y0)); g.lineTo(toX(x1), toY(y1)); g.stroke()
     }
+    const local = cells.map((c) => [c, ...loc(c)] as const)
+    drawField(g, tl, fl, (x, y) => { let best = -1, bd = Infinity; for (const [c, cx, cy] of local) { const q = (cx - x) ** 2 + (cy - y) ** 2; if (q < bd) { bd = q; best = c } } return best >= 0 && isLand(best) })
     // the ground the defenders stood on: a hill or a pass under their line, the ford across the attack axis
     if (fl & (BattleFlag.Hill | BattleFlag.Pass)) {
       g.fillStyle = 'rgba(120,90,50,0.35)'
-      g.beginPath(); g.ellipse(toX(0.38), toY(0), px * 0.28, px * 0.95, 0, 0, 2 * Math.PI); g.fill()
+      for (let i = 0; i < 4; i++) { g.beginPath(); g.ellipse(toX(0.5), toY(0), px * (0.42 - 0.09 * i), px * (1.15 - 0.2 * i), 0, 0, 2 * Math.PI); g.fill(); g.strokeStyle = 'rgba(70,45,20,0.45)'; g.lineWidth = 0.8; g.stroke() } // (lane W5: rising ground, in contours)
       g.strokeStyle = 'rgba(70,45,20,0.6)'; g.lineWidth = 1
       for (let i = -3; i <= 3; i++) { g.beginPath(); g.moveTo(toX(0.2), toY(i * 0.25)); g.lineTo(toX(0.3), toY(i * 0.25)); g.stroke() }
     }
@@ -203,20 +275,13 @@ export function createBattleMap(deps: BattleMapDeps): BattleMap {
       g.fillStyle = '#d8cbb0'
       for (let i = 0; i <= 8; i++) { const a = Math.PI * (0.62 + 0.76 * i / 8); g.fillRect(toX(0.9) + Math.cos(a) * px * 0.62 - 3, toY(0) + Math.sin(a) * px * 0.62 - 3, 6, 6) }
     }
-    // towns of that year
-    g.font = '12px system-ui, sans-serif'
-    g.textAlign = 'center'
+    // towns of that year (the names are drawn over the field per frame, at one size whatever the view)
+    towns = []
     for (let id = 0; id < h.settlements.length; id++) {
       const st = h.settlements[id]
       if (!seen.has(st.cell) || st.foundedYear > year || (st.abandonedYear >= 0 && st.abandonedYear <= year)) continue
-      const [x, y] = loc(st.cell)
-      g.fillStyle = '#f4ecd8'; g.strokeStyle = '#2a2116'; g.lineWidth = 1.5
-      g.beginPath(); g.rect(toX(x) - 4, toY(y) - 4, 8, 8); g.fill(); g.stroke()
-      g.fillStyle = 'rgba(20,16,10,0.85)'
-      const nm = townAt(h, id, year) // n4c: the name as said that year (the chronicle's)
-      g.fillText(nm, toX(x) + 1, toY(y) - 7)
-      g.fillStyle = '#fbf6ea'
-      g.fillText(nm, toX(x), toY(y) - 8)
+      const [x, y] = tl.siege && id === B.target[b] ? [0.95, 0] : loc(st.cell) // (lane W5: a besieged town stands behind its walls)
+      towns.push({ x, y, name: townAt(h, id, year) }) // n4c: the name as said that year (the chronicle's)
     }
   }
 
@@ -274,46 +339,128 @@ export function createBattleMap(deps: BattleMapDeps): BattleMap {
   function frame(): void {
     const h = deps.history()
     if (!ctx || !h || !tl) return
-    ctx.drawImage(ground, 0, 0)
     const pd = politiesOf(h)
     const B = h.battles
     const [colA, colD] = sideColours(pd?.css[B.attacker[battle]], pd?.css[B.defender[battle]])
+    const colJ = tl.turn && tl.turn.kind === 'joined' ? reliefColour(pd?.css[tl.turn.third], colA, colD) : colA // lane R5: the relief's colours; lane W5: told apart from both sides
     const ph = phaseAt(tl, t)
+    const cam = camera(tl, t), z = cam.z
+    const sx = (x: number): number => SIZE / 2 + (x - cam.x) * px * z
+    const sy = (y: number): number => SIZE / 2 - (y - cam.y) * px * z
+    ctx.setTransform(RES, 0, 0, RES, 0, 0)
+    ctx.fillStyle = '#1d3a55'; ctx.fillRect(0, 0, SIZE, SIZE)
+    ctx.drawImage(ground, sx(-SPAN), sy(SPAN), SIZE * z, SIZE * z)
+    const ui = Math.min(1.6, Math.max(1, SIZE / (canvas.clientWidth || SIZE))) // (lane W5: the text keeps its size on a phone's small field)
+    ctx.textAlign = 'center'; ctx.lineJoin = 'round'
+    for (const w of towns) {
+      const X = sx(w.x), Y = sy(w.y)
+      ctx.fillStyle = '#f4ecd8'; ctx.strokeStyle = '#2a2116'; ctx.lineWidth = 1.5
+      ctx.beginPath(); ctx.rect(X - 4, Y - 4, 8, 8); ctx.fill(); ctx.stroke()
+    }
+    const [a, d] = sidesAt(h, tl, t), left = reliefAt(tl, t)
+    // lane W5: the fallen, along the line where they met
+    if (!tl.naval) {
+      const reach = Math.max(0.2, ...tl.blocks.filter((q) => !q.group).map((q) => Math.abs(q.y)))
+      for (const [side, lost] of [[0, 1 - a], [1, 1 - d]] as const) {
+        ctx.strokeStyle = side === 0 ? colA : colD
+        const n = Math.round(90 * lost)
+        for (let i = 0; i < n; i++) {
+          const X = sx(CONTACT + (side === 0 ? -0.07 : 0.07) + 0.12 * jitter(battle + side, 900 + i)), Y = sy(reach * jitter(battle + side, 1100 + i))
+          ctx.lineWidth = 3.6; const c: string = side === 0 ? colA : colD; ctx.strokeStyle = 'rgba(0,0,0,0.6)'
+          ctx.beginPath(); ctx.moveTo(X - 4, Y - 2.5); ctx.lineTo(X + 4, Y + 2.5); ctx.stroke()
+          ctx.strokeStyle = c; ctx.lineWidth = 1.6; ctx.stroke()
+        }
+      }
+    }
     // dust in the clash
     if (ph.kind === 'clash' || ph.kind === 'flank') {
-      ctx.fillStyle = 'rgba(230, 215, 180, 0.22)'
-      ctx.beginPath(); ctx.ellipse(SIZE / 2, SIZE / 2, px * 0.35, px * 0.9, 0, 0, 2 * Math.PI); ctx.fill()
+      const R = px * z * 0.8, X = sx(CONTACT), Y = sy(0)
+      const gr = ctx.createRadialGradient(0, 0, 0, 0, 0, R)
+      gr.addColorStop(0, 'rgba(230,215,180,0.4)'); gr.addColorStop(1, 'rgba(230,215,180,0)')
+      ctx.save(); ctx.translate(X, Y); ctx.scale(0.5, 1.2); ctx.fillStyle = gr; ctx.fillRect(-R, -R, 2 * R, 2 * R); ctx.restore()
     }
-    const colJ = tl.turn && tl.turn.third >= 0 ? (pd?.css[tl.turn.third] ?? '#d8c060') : '#d8c060' // lane R5: the relief's colours
+    const fz = Math.sqrt(z)
     for (let i = 0; i < tl.blocks.length; i++) {
       const bl = tl.blocks[i]
       blockAt(h, tl, i, t, pose)
       if (pose.hidden) continue
-      const cx = toX(pose.x), cy = toY(pose.y)
-      const w = Math.max(FIG_MIN_W, FIG_DEPTH * pose.depth * px), hgt = Math.max(FIG_MIN_H, 2 * bl.half * px * (0.4 + 0.6 * pose.alive))
+      const cx = sx(pose.x), cy = sy(pose.y)
+      const w = Math.max(FIG_MIN_W * fz, FIG_DEPTH * pose.depth * px * fz), hgt = Math.max(FIG_MIN_H, 2 * bl.half * px * z * (0.4 + 0.6 * pose.alive))
       const cs = pose.colour ?? bl.side
       ctx.fillStyle = cs === 0 ? colA : cs === 1 ? colD : colJ
-      ctx.strokeStyle = 'rgba(0,0,0,0.7)'; ctx.lineWidth = 1
-      if (tl.naval) { ctx.beginPath(); ctx.ellipse(cx, cy, w, hgt / 3, Math.PI / 2, 0, 2 * Math.PI); ctx.fill(); ctx.stroke() }
-      else { ctx.fillRect(cx - w / 2, cy - hgt / 2, w, hgt); ctx.strokeRect(cx - w / 2, cy - hgt / 2, w, hgt) }
+      ctx.strokeStyle = 'rgba(0,0,0,0.8)'; ctx.lineWidth = 1.2
+      if (tl.naval) { ctx.beginPath(); ctx.ellipse(cx, cy, hgt / 3, w, 0, 0, 2 * Math.PI); ctx.fill(); ctx.stroke() }
+      else {
+        ctx.fillRect(cx - w / 2, cy - hgt / 2, w, hgt)
+        if (cs === 2) hatch(ctx, cx - w / 2, cy - hgt / 2, w, hgt) // lane W5: never by colour alone
+        ctx.strokeRect(cx - w / 2, cy - hgt / 2, w, hgt)
+      }
       // the facing: a tick on the front edge
-      ctx.fillStyle = 'rgba(255,255,255,0.8)'
+      ctx.fillStyle = 'rgba(255,255,255,0.85)'
       ctx.fillRect(cx + (pose.facing > 0 ? w / 2 - 3 : -w / 2), cy - hgt / 2, 3, hgt)
     }
     drawWeather(tl, t, ph.kind)
+    ctx.font = `${Math.round(12 * ui)}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.lineJoin = 'round'
+    for (const w of towns) { // (over the blocks and the weather: the town fought for is often under the lines)
+      const X = sx(w.x), Y = sy(w.y) - 8
+      ctx.strokeStyle = 'rgba(20,16,10,0.85)'; ctx.lineWidth = 3; ctx.strokeText(w.name, X, Y)
+      ctx.fillStyle = '#fbf6ea'; ctx.fillText(w.name, X, Y)
+    }
     // the advance arrow
     if (ph.kind === 'advance' || ph.kind === 'deploy') {
       ctx.strokeStyle = colA; ctx.lineWidth = 3
-      ctx.beginPath(); ctx.moveTo(toX(-0.6), toY(0)); ctx.lineTo(toX(-0.15), toY(0)); ctx.stroke()
-      ctx.beginPath(); ctx.moveTo(toX(-0.15), toY(0)); ctx.lineTo(toX(-0.25), toY(0.08)); ctx.lineTo(toX(-0.25), toY(-0.08)); ctx.closePath(); ctx.fillStyle = colA; ctx.fill()
+      ctx.beginPath(); ctx.moveTo(sx(-0.75), sy(0)); ctx.lineTo(sx(-0.5), sy(0)); ctx.stroke()
+      ctx.beginPath(); ctx.moveTo(sx(-0.4), sy(0)); ctx.lineTo(sx(-0.5), sy(0.07)); ctx.lineTo(sx(-0.5), sy(-0.07)); ctx.closePath(); ctx.fillStyle = colA; ctx.fill()
     }
-    const [a, d] = sidesAt(h, tl, t)
+    // lane W5: a moment of the day: the field darkens about it, a ring marks the place, its line stands over the field
+    const mo = momentAt(tl, t)
+    if (mo) {
+      const u = (t - mo.t) / MOMENT_S, fade = Math.min(1, u * 8, (1 - u) * 5)
+      const X = sx(mo.x), Y = sy(mo.y)
+      if (mo.pivot) {
+        const gr = ctx.createRadialGradient(X, Y, SIZE * 0.16, X, Y, SIZE * 0.6)
+        gr.addColorStop(0, 'rgba(8,6,10,0)'); gr.addColorStop(1, `rgba(8,6,10,${(0.62 * fade).toFixed(3)})`)
+        ctx.fillStyle = gr; ctx.fillRect(0, 0, SIZE, SIZE)
+      }
+      const rr = still() ? 46 : 26 + 60 * Math.min(1, u * 1.6)
+      ctx.strokeStyle = `rgba(255,236,190,${(fade * (still() ? 0.9 : Math.max(0, 1 - u * 1.4))).toFixed(3)})`; ctx.lineWidth = mo.pivot ? 4 : 2.5
+      ctx.beginPath(); ctx.arc(X, Y, rr, 0, 2 * Math.PI); ctx.stroke()
+      const hh = (mo.pivot ? 56 : 38) * ui, top = SIZE - hh - 18
+      ctx.globalAlpha = fade
+      ctx.fillStyle = 'rgba(14,12,18,0.86)'; ctx.fillRect(0, top, SIZE, hh)
+      ctx.fillStyle = mo.pivot ? '#ffcf87' : 'rgba(255,255,255,0.35)'; ctx.fillRect(0, top, SIZE, 2)
+      if (mo.pivot) { ctx.font = `600 ${Math.round(12 * ui)}px system-ui, sans-serif`; ctx.fillStyle = '#ffcf87'; ctx.fillText('The turning point', SIZE / 2, top + 18 * ui) }
+      let fs = Math.round(19 * ui)
+      do ctx.font = `600 ${fs}px system-ui, sans-serif`; while (ctx.measureText(mo.text).width > SIZE - 24 && --fs > 12)
+      ctx.fillStyle = '#fff6e4'; ctx.fillText(mo.text, SIZE / 2, top + (mo.pivot ? 43 : 26) * ui)
+      ctx.globalAlpha = 1
+    }
+    // lane W5: the men standing on each side, as one bar (the relief's hatched, beside the side it came to)
+    {
+      const jm = left === null ? 0 : (B.menJ?.[battle] ?? 0) * left, am = B.menA[battle] * a, dm = B.menD[battle] * d
+      const k = (SIZE - 16) / Math.max(1, am + dm + jm)
+      const segs: [number, string, boolean][] = [[am, colA, false], [dm, colD, false]]
+      if (jm > 0) segs.splice(1, 0, [jm, colJ, true])
+      ctx.fillStyle = 'rgba(10,10,14,0.75)'; ctx.fillRect(6, 6, SIZE - 12, 14)
+      let X = 8
+      for (const [m, c, hat] of segs) { const w = m * k; ctx.fillStyle = c; ctx.fillRect(X, 8, w, 10); if (hat) hatch(ctx, X, 8, w, 10); X += w; ctx.fillStyle = 'rgba(10,10,14,0.9)'; if (X < SIZE - 9) ctx.fillRect(X - 1, 8, 2, 10) }
+    }
     const label: Record<string, string> = { deploy: tl.weather === BattleWeather.Fog ? 'The armies grope through the fog' : 'The armies deploy', advance: tl.ford ? (tl.frozen ? 'The attackers cross the ice' : 'The attackers force the crossing') : tl.siege ? 'The assault on the walls' : tl.mud ? 'The attackers slog through the mud' : 'The attackers advance', clash: 'The lines clash', flank: 'A flank is turned', break: (tl.winner === 0 ? 'The defenders' : 'The attackers') + ' break', rout: 'The rout', end: tl.winner === 0 ? 'The attackers hold the field' : 'The defenders hold the field' }
     let lab = label[ph.kind]
     const tr = tl.turn
-    if (tr && (ph.kind === 'clash' || ph.kind === 'flank') && t >= tr.t - 2 && t < tr.t + 2.5) lab = tr.kind === 'joined' ? (t < tr.t ? 'A relief comes up on the flank' : 'The relief falls on the enemy') : 'A wing goes over to the enemy' // lane R5
-    phase.textContent = `${lab} · ${standingWords(B.menA[battle], a)} against ${standingWords(B.menD[battle], d)} still standing`
+    if (tr && (ph.kind === 'clash' || ph.kind === 'flank') && t >= tr.t - 2 && t < tr.t + 2.5) lab = tr.kind === 'joined' ? (t < tr.t ? `A relief comes up beside ${tr.side === 0 ? 'the attackers' : 'the defenders'}` : 'The relief falls on the enemy') : (t < tr.t ? 'The lines clash' : `A wing of ${tr.side === 0 ? 'the defenders' : 'the attackers'} goes over`) // lane R5
+    // lane W5: the relief is counted beside the side it came to
+    const jw = left === null ? '' : ` and ${standingWords(B.menJ?.[battle] ?? 0, left)} of the relief`
+    phase.textContent = `${lab} · ${standingWords(B.menA[battle], a)}${tr?.side === 0 ? jw : ''} against ${standingWords(B.menD[battle], d)}${tr?.side === 1 ? jw : ''} still standing`
     scrub.value = String(Math.round((t / tl.seconds) * 1000))
+  }
+
+  /** Lane W5: a light diagonal hatch over a rectangle: the relief's mark beside its colour. */
+  function hatch(c: CanvasRenderingContext2D, x: number, y: number, w: number, hh: number): void {
+    if (w <= 0) return
+    c.save(); c.beginPath(); c.rect(x, y, w, hh); c.clip()
+    for (const [col, lw] of [['rgba(0,0,0,0.75)', 2]] as const) { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); for (let k = -hh; k < w; k += 7) { c.moveTo(x + k, y + hh); c.lineTo(x + k + hh, y) } c.stroke() }
+    c.restore()
   }
 
   function tick(now: number): void {
@@ -323,7 +470,7 @@ export function createBattleMap(deps: BattleMapDeps): BattleMap {
     if (now - last >= 1000 / fps - 1) {
       const dt = last > 0 ? Math.min(0.25, (now - last) / 1000) : 0
       last = now
-      t += dt * SPEEDS[si]
+      t += dt * SPEEDS[si] * (still() ? 1 : rateAt(tl, t)) // (lane W5: the turning point plays slowly)
       if (t >= tl.seconds) {
         t = tl.seconds; playing = false; play.textContent = '▶'
         if (inline) lingerTimer = window.setTimeout(() => api.close(), INLINE_LINGER_MS)
@@ -385,7 +532,9 @@ export function createBattleMap(deps: BattleMapDeps): BattleMap {
       tl = buildTimeline(h, w, b)
       const year = h.battles.year[b]
       deps.setYear?.(year)
+      fitView(tl)
       drawGround(h, w, tl, year)
+      mark.style.left = `${(100 * pivotOf(tl).t / tl.seconds).toFixed(1)}%`
       const B = h.battles
       const pd = politiesOf(h)
       title.textContent = `${battleTitle(h, b)}, ${year}`
@@ -393,22 +542,26 @@ export function createBattleMap(deps: BattleMapDeps): BattleMap {
       sub.textContent = B.kind[b] === BattleKind.Naval
         ? `Some ${roundMen(B.menA[b])} ships of ${nameOf(B.attacker[b])} against ${roundMen(B.menD[b])} of ${nameOf(B.defender[b])}`
         : `Some ${roundMen(B.menA[b])} of ${nameOf(B.attacker[b])} against perhaps ${roundMen(B.menD[b])} of ${nameOf(B.defender[b])}`
+      const rel = battleTurn(h, b)
+      if (rel && rel.kind === 'joined') sub.textContent += `; ${reliefName(h, b)}, some ${roundMen(rel.men)}, beside ${rel.toDef ? 'the defenders' : 'the attackers'}` // lane W5
       // n4b: the side legend (attackers first), in the colours the figures are drawn in
       sides.replaceChildren()
       const cols = sideColours(pd?.css[B.attacker[b]], pd?.css[B.defender[b]])
-      for (const [p, role, col] of [[B.attacker[b], 'attacking', cols[0]], [B.defender[b], 'defending', cols[1]]] as const) {
+      for (const [p, role, col, cmd] of [[B.attacker[b], 'attacking', cols[0], B.cmdA[b]], [B.defender[b], 'defending', cols[1], B.cmdD[b]]] as const) {
         const chip = document.createElement('span')
         chip.className = 'bm-side'
         const sw = document.createElement('i')
         sw.style.background = col
-        chip.append(sw, `${nameOf(p)} (${role})`)
+        const led = captainsLine(h, b) ? captainWords(h, cmd) : '' // lane W5: the captains, where a temperament is on record
+        chip.append(sw, `${nameOf(p)} (${role}${led ? `, under ${led}` : ''})`)
         sides.appendChild(chip)
       }
       if (tl.turn && tl.turn.kind === 'joined' && tl.turn.third >= 0) { // lane R5: the relief, in its own colours
         const chip = document.createElement('span')
         chip.className = 'bm-side'
         const sw = document.createElement('i')
-        sw.style.background = pd?.css[tl.turn.third] ?? '#d8c060'
+        sw.className = 'bm-hatch'
+        sw.style.backgroundColor = reliefColour(pd?.css[tl.turn.third], cols[0], cols[1])
         chip.append(sw, `${nameOf(tl.turn.third)} (relief)`)
         sides.appendChild(chip)
       }
@@ -419,6 +572,8 @@ export function createBattleMap(deps: BattleMapDeps): BattleMap {
       const tlx = tl
       const wx = ['clear', 'rain', 'fog', 'snow', 'heat'][tlx.weather] ?? 'clear'
       chip('Weather', wx + (tlx.winter ? ', winter' : '') + (tlx.mud ? ', mud' : '') + (tlx.frozen ? ', the river frozen' : ''), 'bm-chip-weather')
+      const temper = temperClauses(h, b)
+      if (temper.length) chip('Captains', temper.join('; '), 'bm-chip-captains') // lane W5
       // n4c: ranked by their share of the odds, the numbers included (decidingRows)
       for (const [k, v] of decidingRows(h, b)) chip(k, v, k === 'Decided by' ? 'bm-chip-why' : k === 'Also' ? 'bm-chip-also' : 'bm-chip-con')
       root.classList.remove('hidden')
