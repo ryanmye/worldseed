@@ -168,7 +168,16 @@ export function createStoryCard(deps: StoryCardDeps): StoryCard {
     const up = !card.classList.contains('hidden') && !chip.classList.contains('hidden')
     chip.style.bottom = up ? `calc(var(--story-bottom) + ${card.offsetHeight + 8}px)` : ''
   }
-  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(placeChip).observe(card)
+  // lane W7: what the phone's one notice keeps above (story.css): the caption or the paused chip, as tall as it is now
+  const placeToasts = () => {
+    const h = card.classList.contains('hidden') ? 0 : card.offsetHeight + 8
+    root.style.setProperty('--story-stack', `${h + (chip.classList.contains('hidden') ? 0 : chip.offsetHeight + 8)}px`)
+  }
+  if (typeof ResizeObserver !== 'undefined') {
+    const ro = new ResizeObserver(() => { placeChip(); placeToasts() })
+    ro.observe(card)
+    ro.observe(chip)
+  }
 
   let full = ''
   let caption: Caption | null = null

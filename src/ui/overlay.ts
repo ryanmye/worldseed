@@ -300,7 +300,13 @@ export function createOverlay(container: HTMLElement, initialSeed: number, initi
   topBar.append(seedLabel, randomBtn)
   if (callbacks.onProjectionChange) topBar.append(projSwitch)
   const creditsBtn = creditsButton()
-  topBar.append(settingsBtn, helpBtn, creditsBtn)
+  // lane W7: the way back to the start page (its other ways to play), in the phone's menu only: the installed app has no address bar
+  const startPageBtn = document.createElement('button')
+  startPageBtn.type = 'button'
+  startPageBtn.className = 'btn start-page-btn'
+  startPageBtn.textContent = 'Start page'
+  startPageBtn.addEventListener('click', () => window.location.assign(window.location.pathname))
+  topBar.append(startPageBtn, settingsBtn, helpBtn, creditsBtn)
   // (the phone layout: the menu opens the rest of the bar and the view and layers, compact.ts)
   const menuBtn = iconBtn(
     'menu-btn',
@@ -428,6 +434,10 @@ export function createOverlay(container: HTMLElement, initialSeed: number, initi
         ['Drag', 'Turn the globe; on the map, pan'],
         ['Pinch', 'Zoom'],
         ['Tap', 'Select a settlement (empty ground deselects)'],
+        ['Double tap', 'Fly down into a town; its card turns, raises and leaves the view'],
+        ['Story', 'Tap a caption to read it; swipe it left for the next, right to put it away'],
+        ['Eye', 'Follow the story: the camera goes to the great events'],
+        ['‹ ›', 'Step the years back and forward'],
         ['Panels', 'Tap a name in the bar at the bottom; drag the bar up or down, or tap its grip'],
       ])
     } else section('Mouse', mouse)
@@ -652,11 +662,12 @@ export function createOverlay(container: HTMLElement, initialSeed: number, initi
   // layers panel go into the menu sheet; the right column becomes the bottom sheet (sheet.ts)
   const syncCompactBar = (compact: boolean) => {
     if (compact) {
-      for (const b of [settingsBtn, helpBtn, creditsBtn]) relocateNode(b, menuTools)
+      // (lane W7: Random too: beside the seed one stray tap threw the world, or the reign, away)
+      for (const b of [startPageBtn, randomBtn, settingsBtn, helpBtn, creditsBtn]) relocateNode(b, menuTools)
       relocateNode(mapPanel, menuPop.body)
     } else {
       if (openPop === menuPop.p) closePopover(false)
-      for (const b of [settingsBtn, helpBtn, creditsBtn, mapPanel]) restoreNode(b)
+      for (const b of [startPageBtn, randomBtn, settingsBtn, helpBtn, creditsBtn, mapPanel]) restoreNode(b)
     }
   }
   syncCompactBar(isCompact())
@@ -732,8 +743,9 @@ export function createOverlay(container: HTMLElement, initialSeed: number, initi
     })
   }
   /**
-   * The phone layout's free rect: under the top bar, above the timeline as it sits over the sheet at rest (the
-   * sheet raised covers the view rather than moving it), and on a phone on its side left of the sheet's column.
+   * The phone layout's free rect: under the top bar, above the timeline wherever the sheet holds it, and on a phone on
+   * its side left of the sheet's column. (Lane W7: with the sheet raised the view's centre used to stay behind it, so a
+   * town flown to, a caption's place and the caption itself lay under the panel.) The centre glides with the sheet.
    */
   function compactRelayout() {
     if (shiftedTo) {
@@ -749,12 +761,31 @@ export function createOverlay(container: HTMLElement, initialSeed: number, initi
     const tlH = bottom.offsetHeight
     const landscape = isCompactLandscape()
     const colW = landscape ? right.getBoundingClientRect().width : 0
-    setFreeViewportInset({
+    const under = (tlH > 0 ? tlH : 0) + (landscape ? 0 : sheet.viewHeight())
+    // (what floats over the timeline without the overlay's frame: the throne's status line, a battle's replay)
+    document.documentElement.style.setProperty('--compact-bottom', `${Math.round(under)}px`)
+    glideTo({
       left: 0,
       right: colW > 0 ? colW + GAP : 0,
       top: tb.height > 0 ? tb.bottom + GAP : 0,
-      bottom: (tlH > 0 ? tlH : 0) + (landscape ? 0 : sheet.peekHeight()) + GAP,
+      bottom: under + GAP,
     })
+  }
+  /** The free rect moved to `next`: at once, or over the sheet's own slide when only its lower edge moves far (a raise or a drop). */
+  let glide = 0
+  const GLIDE_MS = 240
+  function glideTo(next: ViewportInset) {
+    cancelAnimationFrame(glide)
+    const from = getFreeViewportInset()
+    const far = from.top === next.top && from.right === next.right && Math.abs(from.bottom - next.bottom) > 60
+    if (!far || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return setFreeViewportInset(next)
+    const t0 = performance.now()
+    const step = (ts: number) => {
+      const k = Math.min(1, Math.max(0, (ts - t0) / GLIDE_MS)), e = 1 - (1 - k) ** 3
+      setFreeViewportInset(k < 1 ? { ...next, bottom: from.bottom + (next.bottom - from.bottom) * e } : next)
+      if (k < 1) glide = requestAnimationFrame(step)
+    }
+    glide = requestAnimationFrame(step)
   }
   let relayoutQueued = false
   const queueRelayout = () => {

@@ -212,10 +212,7 @@
   display: none;
 }
 html.compact .tl-story-progress {
-  font-size: 10px;
-  max-width: 64px;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-size: 13px;
 }
 .tl-ticks .tl-beats {
   position: absolute;
@@ -240,17 +237,24 @@ html.compact .tl-story-progress {
   padding: 8px 34px 8px 12px;
   border-radius: 10px;
 }
-.story-root.compact .story-card:not(.expanded) .story-eyebrow,
 .story-root.compact .story-card:not(.expanded) .story-actions,
 .story-root.compact .story-card:not(.expanded) .story-expand {
   display: none;
 }
 .story-root.compact .story-card:not(.expanded) .story-title {
-  font-size: 14px;
+  font-size: 15px;
   margin: 0;
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
+}
+/* (lane W7: the strip says that a tap opens it) */
+.story-root.compact .story-card:not(.expanded) .story-eyebrow::after {
+  content: ' · tap to read';
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--text-dim);
 }
 .story-root.compact .story-card:not(.expanded) .story-body {
   white-space: nowrap;
@@ -258,12 +262,34 @@ html.compact .tl-story-progress {
   text-overflow: ellipsis;
 }
 .story-root.compact .story-card.expanded {
-  max-height: 55vh;
+  /* (between the top bar and the timeline, wherever the sheet has it) */
+  max-height: calc(100dvh - var(--story-bottom) - var(--compact-top, 64px) - 8px);
+  box-sizing: border-box;
   overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.story-root.compact .story-actions {
+  flex-wrap: wrap;
+}
+.story-root.compact .story-card.expanded .story-body,
+.story-root.compact .story-more {
+  font-size: 15px;
+}
+.story-root.compact .story-more {
+  max-height: none;
+}
+.story-root.compact .story-more-link,
+.story-root.compact .story-expand {
+  min-height: 44px;
+  font-size: 14px;
+}
+/* the sheet at full height leaves no room for the story: it waits behind it */
+.overlay.sheet-full ~ .story-root.compact > * {
+  visibility: hidden;
 }
 .story-root.compact .story-actions .btn,
 .story-root.compact .story-chip .btn {
-  min-height: 40px;
+  min-height: 44px;
   min-width: 44px;
   font-size: 14px;
 }
@@ -276,18 +302,25 @@ html.compact .tl-story-progress {
 .story-root.compact .story-toasts {
   left: var(--story-left);
   right: var(--story-right);
-  /* above the strip */
-  bottom: calc(var(--story-bottom) + 60px);
+  /* above the strip, when there is one */
+  bottom: calc(var(--story-bottom) + var(--story-stack, 0px));
   max-width: none;
   align-items: stretch;
 }
 .story-root.compact .story-go {
-  min-height: 40px;
-  min-width: 44px;
+  min-height: 44px;
+  min-width: 52px;
+}
+.story-root.compact .story-toast {
+  font-size: 13px;
+  justify-content: space-between;
+}
+.story-root.compact .story-toast-text {
+  flex: 1;
 }
 html.compact .tl-follow {
   width: 44px;
-  height: 40px;
+  height: 44px;
   justify-content: center;
   padding: 0;
 }

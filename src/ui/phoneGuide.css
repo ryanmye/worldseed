@@ -1,0 +1,70 @@
+/* lane W7: the first minute on a phone (phoneGuide.ts), under the top bar */
+.phone-guide {
+  position: absolute;
+  z-index: 6;
+  top: calc(var(--compact-top, 64px) + 6px);
+  left: calc(var(--safe-l, 0px) + 8px);
+  right: calc(var(--safe-r, 0px) + 8px);
+  padding: 10px 14px;
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  background: rgba(13, 17, 27, 0.92);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.35;
+}
+html:not(.compact) .phone-guide {
+  display: none;
+}
+html.compact-landscape .phone-guide {
+  right: calc(var(--sheet-col-w) + var(--safe-r, 0px) + 8px);
+}
+.phone-guide .pg-title {
+  font-size: 16px;
+  font-weight: 600;
+}
+.phone-guide .pg-line {
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.phone-guide .pg-bar {
+  height: 4px;
+  margin-top: 8px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.14);
+}
+.phone-guide .pg-bar i {
+  display: block;
+  height: 100%;
+  background: #ffc45c;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.25s linear;
+}
+.phone-guide.tips {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.phone-guide dl {
+  flex: 1;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 10px;
+  margin: 0;
+}
+.phone-guide dt {
+  color: #ffd68a;
+  font-weight: 600;
+}
+.phone-guide dd {
+  margin: 0;
+  color: var(--text-2);
+}
+.phone-guide .btn {
+  flex: none;
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 14px;
+}

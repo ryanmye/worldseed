@@ -44,7 +44,9 @@ import { setFlyInHandler } from './ui/flyIn.ts'
 import { landmarkNameSaid } from './ui/languageData.ts' // lane R3: its town as said that year
 import { activeDioramaLayer } from './render/dioramas/active.ts'
 import { createLanding, randomSeed, YEARS_MAX, YEARS_MIN, type Landing } from './ui/landing.ts'
-import { OLD_POWER_START, PLAY_PATHS, PlayPath } from './ui/onboard.ts'
+import { lowerSheet } from './ui/sheet.ts'
+import { createPhoneGuide } from './ui/phoneGuide.ts'
+import { firstRunYears, isFirstVisit, OLD_POWER_START, PLAY_PATHS, PlayPath } from './ui/onboard.ts'
 import { REALM_AUTO } from './ui/story/realmFollow.ts'
 import { setShortcutsEnabled } from './ui/shortcuts.ts'
 import { createHearthPicker } from './ui/hearthPicker.ts'
@@ -127,6 +129,7 @@ const WORLD_OPTIONS: WorldOptions = { subdivisions: Math.round(numParam('sub', 4
 
 const app = document.querySelector<HTMLDivElement>('#app')
 if (!app) throw new Error('missing #app root')
+document.getElementById('boot')?.remove() // (index.html's word while this script loaded)
 
 const canvas = document.createElement('canvas')
 canvas.id = 'globe-canvas'
@@ -524,6 +527,7 @@ function onWorkerMessage(ev: MessageEvent<WorkerResponse>) {
     seatCtl?.onPause(msg.history, msg.ms, msg.cards, msg.lost)
   } else if (msg.type === 'progress') {
     historyView.setSimProgress(msg.years, msg.target, resimYear >= 0 ? resimLabel : undefined)
+    if (!seatCtl?.active) phoneGuide.progress(msg.years, msg.target)
   } else if (msg.type === 'history') {
     console.info(`history: ${msg.history.years} years, ${msg.history.settlements.length} settlements, ${msg.history.events.length} events, ${msg.ms.toFixed(0)} ms`)
     // towns and fields flatten the ground (terrainHeight.ts) before any layer is placed on it
@@ -575,6 +579,11 @@ function wholeChunks(want: number): number {
   return Math.min(MAX_YEARS, Math.max(HISTORY_CHUNK_YEARS, Math.ceil(want / HISTORY_CHUNK_YEARS - 1e-9) * HISTORY_CHUNK_YEARS))
 }
 let historyYears = initialYears()
+/** How much of the first history to show before the rest is in (ui/onboardPolicy.ts firstRunYears), undefined for all of it. */
+function firstYearsNow(): number | undefined {
+  const q = (heldUrl ?? new URL(window.location.href)).searchParams
+  return firstRunYears({ years: historyYears, phone: isCompact(), startYear: numParam('year', 0, 0, MAX_YEARS), whole: q.has('cmp') || !!q.get('follow')?.startsWith('realm:') || q.has('polity') || q.has('select') || q.has('fly') })
+}
 
 /** The request id of the latest world asked for without its history (the start page), -1 none. */
 let worldOnlyId = -1
@@ -595,8 +604,8 @@ function requestWorld(seed: number, worldOnly = false) {
     seed,
     options: WORLD_OPTIONS,
     historyOptions: historyOptionsNow(),
-    // a long first run (year=6000): show the default length first, then extend to it
-    firstYears: historyYears > 2000 ? 2000 : undefined,
+    // a long first run (year=6000; on a phone any): show its first part, then extend to it
+    firstYears: firstYearsNow(),
     nocache: params.get('nocache') === '1' || undefined,
     cachecheck: params.get('cachecheck') === '1' || undefined,
     worldOnly: worldOnly || undefined,
@@ -618,7 +627,7 @@ function startHistory(seed: number) {
     type: 'history',
     requestId,
     historyOptions: historyOptionsNow(),
-    firstYears: historyYears > 2000 ? 2000 : undefined,
+    firstYears: firstYearsNow(),
     nocache: params.get('nocache') === '1' || undefined,
     cachecheck: params.get('cachecheck') === '1' || undefined,
   } satisfies WorkerRequest)
@@ -790,6 +799,9 @@ const appChunks: Promise<void> = showLanding
       window.setTimeout(() => (ric ? ric(() => resolve(), { timeout: 4000 }) : resolve()), 1500)
     })
   : Promise.resolve()
+/** lane W7: the first minute on a phone: what is being told, then what to tap (ui/phoneGuide.ts). */
+const phoneGuide = createPhoneGuide(app)
+const firstVisit = isFirstVisit()
 overlay.setLayersPending(true) // n4c: until the first history's layers are in (onHistoryShown)
 const historyView = lazyHistoryView(
   {
@@ -823,7 +835,10 @@ const historyView = lazyHistoryView(
     precompile: (objects) => Promise.all(objects.map((o) => renderer.compileAsync(o, camera, scene))),
     addLayerToggle: (t) => overlay.addLayerToggle(t),
     onTakeSeat: (p, y) => seatCtl?.start({ kind: SeatKind.Polity, id: p, from: y }, currentCradles), // seat mode (ui/seat)
-    onHistoryShown: () => overlay.setLayersPending(false), // n4c: the layer count waits for the history's toggles
+    onHistoryShown: () => {
+      overlay.setLayersPending(false)
+      phoneGuide.shown(firstVisit && !seatCtl?.active)
+    }, // n4c: the layer count waits for the history's toggles
     // what-if (whatifPanel.ts): the other world simulated beside the one shown; phones and weak devices get a skeleton (memory)
     requestCompare: (orders) => {
       const years = historyView.years || historyYears
@@ -887,7 +902,11 @@ seatCtl = createSeatController({
     setUrlParam('o', currentOrders.length > 0 ? encodeOrders(currentOrders) : null)
   },
   setUrlParam,
-  flyTo: (id) => historyView.peek(id, () => seatCard.open), // n4b: Show me; following resumes once the card closes
+  flyTo: (id) => {
+    historyView.peek(id, () => seatCard.open) // n4b: Show me; following resumes once the card closes
+    // lane W7: on a phone the town's tab rose over the very place shown: it stays one tap away
+    if (isCompact()) window.setTimeout(lowerSheet, 0)
+  },
   watchYears: (y) => nextHistoryLength(y),
   progress: (label) => historyView.setSimProgress(0, 0, label),
 })
@@ -2017,6 +2036,7 @@ if (showLanding) {
       window.history.replaceState(null, '', url)
       historyYears = wholeChunks(years)
       historyViewGo?.()
+      phoneGuide.progress(0, 0)
       startHistory(seed)
       landingIdle = false
       spinning = turnByDefault()

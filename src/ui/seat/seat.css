@@ -122,39 +122,72 @@
 .seat-amb { display: flex; align-items: center; gap: 8px; min-height: 44px; }
 .seat-amb input { width: 22px; height: 22px; }
 
-/* phone: banner and situation on top, the cards a scroll-snap carousel (one ~75% wide, the next peeking), Prev / Next, and the
-   court's button pinned at the bottom above the home indicator */
-.seat-screen.seat-compact { justify-content: flex-start; gap: 10px; padding: calc(var(--safe-t, 0px) + 14px) 0 0; }
-.seat-compact .seat-banner, .seat-compact .seat-situation, .seat-compact .seat-authority { margin: 0 14px; }
-.seat-compact .seat-banner-title { font-size: 17px; padding: 8px 14px; }
-.seat-compact .seat-situation { flex-direction: row; align-items: flex-start; }
-.seat-compact .seat-scene-frame { width: 96px; height: 58px; }
-.seat-compact .seat-situation-text { font-size: 13px; }
-.seat-compact .seat-cards {
-  justify-content: flex-start; width: 100%; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 12.5%;
-  padding: 12px 12.5% 8px; box-sizing: border-box; scrollbar-width: none; overscroll-behavior-x: contain;
+/* phone (lane W7): one scrolling column. The banner, the situation, the news, then the options as full-width rows, all of
+   their text shown (the carousel before was squeezed by the column: every card lost its last lines, on a small phone and on
+   its side nearly all of it); the court's button and Show me are pinned at the foot, above the home indicator. */
+.seat-screen.seat-compact {
+  justify-content: flex-start; align-items: stretch; gap: 10px; outline: none;
+  padding: calc(var(--safe-t, 0px) + 10px) calc(var(--safe-r, 0px) + 12px) 0 calc(var(--safe-l, 0px) + 12px);
+  background: rgb(6, 8, 13); backdrop-filter: none; -webkit-backdrop-filter: none; touch-action: pan-y pinch-zoom;
 }
-.seat-compact .seat-cards::-webkit-scrollbar { display: none; }
-.seat-compact .seat-opt { flex: 0 0 75%; width: auto; max-width: 300px; scroll-snap-align: center; aspect-ratio: auto; min-height: 300px; }
-.seat-compact .seat-opt:hover, .seat-compact .seat-opt:focus-visible { transform: none; }
-.seat-compact .seat-actions {
-  position: sticky; bottom: 0; margin-top: auto; width: 100%; box-sizing: border-box;
-  padding: 10px 14px calc(14px + var(--safe-b, env(safe-area-inset-bottom, 0px))); background: var(--seat-panel); border-top: 1px solid var(--seat-line);
+.seat-compact > * { flex: none; }
+.seat-compact .seat-banner { max-width: none; }
+.seat-compact .seat-banner-title { font-size: 19px; line-height: 1.25; padding: 0; background: none; border: none; }
+.seat-compact .seat-banner-sub { margin-top: 2px; font-size: 13px; }
+.seat-compact .seat-situation { display: block; max-width: none; padding: 10px 12px; }
+.seat-compact .seat-scene-frame { float: left; width: 84px; height: 52px; margin: 2px 10px 4px 0; }
+.seat-compact .seat-situation-text { font-size: 14px; }
+.seat-screen.seat-compact .seat-since { max-width: none; margin: 0; font-size: 13px; }
+.seat-compact .seat-authority { justify-content: center; min-height: 32px; font-size: 13px; }
+.seat-compact .seat-authority-bar { width: auto; flex: 1 1 auto; max-width: 180px; }
+.seat-compact .seat-authority-why { width: auto; left: 0; right: 0; transform: none; margin-top: 0; }
+.seat-compact .seat-cards { flex-direction: column; gap: 10px; }
+.seat-compact .seat-opt {
+  display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; column-gap: 10px; row-gap: 6px; align-items: center;
+  width: 100%; min-height: 0; padding: 10px 12px;
 }
-.seat-compact .seat-skip { width: 100%; max-width: none; min-height: 52px; }
-.seat-msg.seat-compact { left: 0; right: 0; top: auto; bottom: 0; width: auto; max-width: none; border-radius: 14px 14px 0 0; padding-bottom: calc(18px + var(--safe-b, env(safe-area-inset-bottom, 0px))); }
-.seat-peek-back { top: calc(var(--safe-t, 0px) + 72px); }
+.seat-compact .seat-opt-frame { grid-area: 1 / 1; width: 46px; height: 46px; box-sizing: border-box; }
+.seat-compact .seat-opt-head { grid-area: 1 / 2; min-height: 0; }
+.seat-compact .seat-opt-label { font-size: 16px; }
+.seat-compact .seat-opt-badge { grid-area: 1 / 3; position: static; font-size: 12px; }
+.seat-compact .seat-opt-note { grid-area: 2 / 1 / auto / -1; font-size: 14px; }
+.seat-compact .seat-opt-tag { grid-area: 3 / 1 / auto / 3; }
+.seat-screen.seat-compact .seat-opt-risk { grid-area: 3 / 3; margin: 0; font-size: 13px; justify-self: end; }
+.seat-screen.seat-compact .seat-opt-odds { grid-area: 4 / 1 / auto / -1; margin: 0; font-size: 13px; }
+.seat-compact .seat-opt, .seat-compact .seat-opt:hover, .seat-compact .seat-opt:focus-visible { transform: none; box-shadow: none; }
+.seat-compact .seat-opt:hover { background: var(--seat-card); }
+.seat-compact .seat-opt:active { background: var(--seat-card-hi); border-color: var(--seat-tint); }
+.seat-compact .seat-opt:focus-visible { outline: 2px solid var(--seat-tint); outline-offset: 2px; }
+.seat-screen.seat-compact .seat-actions {
+  position: sticky; bottom: 0; z-index: 1; margin: auto -12px 0; flex-direction: row; align-items: stretch; gap: 8px;
+  padding: 10px 12px calc(10px + var(--safe-b, env(safe-area-inset-bottom, 0px))); background: var(--seat-panel); border-top: 1px solid var(--seat-line);
+}
+/* (the options go on under the foot: a fade says so) */
+.seat-screen.seat-compact .seat-actions::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 22px; margin-bottom: 1px; background: linear-gradient(transparent, rgb(6, 8, 13)); pointer-events: none; }
+.seat-compact .seat-skip { flex: 1 1 auto; min-width: 0; max-width: none; min-height: 52px; padding: 6px 10px; justify-content: center; }
+.seat-compact .seat-skip-note { font-size: 12px; line-height: 1.3; }
+.seat-compact .seat-showme { flex: none; min-width: 64px; min-height: 44px; border: 1px solid var(--seat-line); border-radius: 10px; text-decoration: none; }
+/* its messages: a reign's end as a sheet that scrolls when long, its button always in reach; a status line above the timeline */
+.seat-msg.seat-compact {
+  left: 0; right: 0; top: auto; bottom: 0; width: auto; max-width: none; max-height: 72dvh; overflow-y: auto; overscroll-behavior: contain;
+  padding-bottom: 0; border-radius: 14px 14px 0 0; font-size: 15px;
+}
+.seat-msg.seat-compact .seat-share { display: inline-flex; align-items: center; min-height: 44px; margin: 0; }
+.seat-msg.seat-compact .seat-msg-buttons { position: sticky; bottom: 0; margin: 0 -16px; padding: 8px 16px calc(12px + var(--safe-b, env(safe-area-inset-bottom, 0px))); background: var(--seat-panel); }
+.seat-msg.seat-compact.seat-status { left: 8px; right: 8px; bottom: calc(var(--compact-bottom, 200px) + 6px); padding: 10px 14px; border-radius: 12px; font-size: 14px; }
+html.compact-landscape .seat-msg.seat-compact { right: calc(var(--sheet-col-w) + var(--safe-r, 0px)); }
+html.compact .seat-peek-back { top: calc(var(--compact-top, 72px) + 6px); }
+html.compact .seat-dash-ambition-pick { font-size: 13px; }
 
 /* reduced motion: no lift, no glow animation, an outline instead */
 @media (prefers-reduced-motion: reduce) {
   .seat-opt { transition: none; }
   .seat-opt:hover, .seat-opt:focus-visible { transform: none; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45); outline: 2px solid var(--seat-tint); outline-offset: 2px; }
-  .seat-compact .seat-cards { scroll-behavior: auto; }
 }
 /* short desktop windows: smaller cards */
 @media (max-height: 760px) and (min-width: 700px) {
-  .seat-opt { width: 180px; }
-  .seat-scene-frame { width: 120px; height: 72px; }
+  .seat-screen:not(.seat-compact) .seat-opt { width: 180px; }
+  .seat-screen:not(.seat-compact) .seat-scene-frame { width: 120px; height: 72px; }
 }
 
 /* lane N3: since the last card (news, "Because you…"), the ambition, the odds; the options' risk and odds */
@@ -169,7 +202,6 @@
 .seat-opt-risk.risk-high, .seat-opt-risk.risk-grave { color: #ff9f8f; }
 .seat-opt-risk.risk-low { color: #a8e0a8; }
 .seat-opt-odds { display: block; font-size: 11px; color: #ffd98c; margin-top: 2px; }
-.seat-compact .seat-since { font-size: 12px; max-height: 22vh; overflow-y: auto; margin: 0 8px 6px; }
 
 /* lane N3: the seat dashboard (context panel 'seat') */
 body.seat-active .seat-take { display: none; }
