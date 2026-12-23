@@ -18,5 +18,11 @@
 - The figure's meaning (primer, tooltip): no blow in 50 years (overthrow, contested succession, default, a quarter of the
   realm lost to risings, a war lost badly), not "the realm still exists", though the label says "stands".
 
-## Next
-Collect: `scripts/odds/collect.ts` into /home/claude/runs/w2/data (resumable).
+## Done
+- HUD row columns ContestCalm, Subject; WarLoss = warLossYearly (seat/hud.ts). Appended columns: no event or draw changes.
+- src/ui/seat/throne/odds.ts (the model), hudModel.ts (why-line, texts), stakes.ts (options as episodes), odds.test.ts.
+- Calibration: scripts/odds/, docs/odds-calibration.md; data /home/claude/runs/w2/data (24 runs), output calibration.txt/json.
+- Primer v17. Personas do not read the odds: no policy change, no version bump.
+
+## Gates (logs in /home/claude/runs/w2: replay.log, vitest.log, g0.log, build.log; seated samples seated.log)
+See the final report; rerun: `simq npx vitest run src/ui/seat src/sim/history/seat src/sim/history/rulers src/bots`, `simq node --experimental-strip-types scripts/g0.ts`, `simq npm run build`.

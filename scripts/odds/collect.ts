@@ -3,7 +3,7 @@
 // hudRow, what the throne would show) of the 15 largest realms, and every blow that befell each realm, year by year. One JSON
 // file per (seed, preset); a file already there is skipped, so a rerun resumes.
 // Run: node --experimental-strip-types --no-warnings scripts/odds/collect.ts <outDir> <preset> <seed...>
-// With PERSONA=<id> (needs --import ./scripts/css-register.mjs) a bot first plays the largest realm of 700 for 600 years, and
+// With PERSONA=<id> (needs --import ./scripts/css-register.mjs) a bot first plays the largest realm of 800 for 500 years, and
 // the samples are the rows of its own cards only, in the history its orders made: the odds as a player meets them.
 import { existsSync, mkdirSync, renameSync, writeFileSync } from 'node:fs'
 import { AccessionHow, EventType } from '../../src/contract.ts'
@@ -29,8 +29,8 @@ for (const seedS of seeds) {
     const { resolveRun } = await import('../../src/bots/presets.ts')
     const { decodeOrders } = await import('../../src/contract.ts')
     options = resolveRun(preset).historyOptions
-    const seat = pickSeat(seed, 700, options)
-    const b = await runBot({ seed, seat, persona: personaOf(process.env.PERSONA), span: 600, historyOptions: options })
+    const seat = pickSeat(seed, 800, options)
+    const b = await runBot({ seed, seat, persona: personaOf(process.env.PERSONA).persona, span: 500, historyOptions: options })
     options = { ...options, seat, orders: decodeOrders(b.o) }
   }
   /** [polity, year, kind, value]: what befell a realm. */
