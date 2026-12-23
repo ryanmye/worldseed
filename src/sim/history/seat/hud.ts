@@ -72,8 +72,12 @@ export const HUD = {
   /** lane N3d: the two towns likeliest to break away (settlement ids by their expected people lost; -1 none): the hazard's "Why?" names them. */
   BreakTown1: 26,
   BreakTown2: 27,
+  /** lane W2: Contest as it will be once an open crisis is over (Contest itself is 0 in a crisis: the sim draws no contest then). */
+  ContestCalm: 28,
+  /** lane W2: 1 while the realm is another's vassal or tributary. */
+  Subject: 29,
 } as const
-export const HUD_N = 28
+export const HUD_N = 30
 
 const C2H: C2HazardFactors = {}
 
@@ -146,6 +150,7 @@ export function hudRow(s: HistoryState, p: number, out: number[], at: number): v
   out[at + HUD.Wars] = ps.pWars[p]
   out[at + HUD.Crisis] = ps.pCrisisUntil[p] > s.year ? 1 : 0 // (open now: the court knows; its end year is not read)
   out[at + HUD.Exhaustion] = ps.pExh[p]
+  out[at + HUD.Subject] = ps.pSub[p] >= 0 ? 1 : 0
   // wars: the strongest enemy as our court believes it
   let ratio = 0
   for (const w of ps.activeWars) {
@@ -164,6 +169,7 @@ export function hudRow(s: HistoryState, p: number, out: number[], at: number): v
     const r = R.cur[p]
     out[at + HUD.Overthrow] = overthrowHazard(s, ps, R, p)
     out[at + HUD.Contest] = contestChance(s, ps, R, p)
+    out[at + HUD.ContestCalm] = contestChance(s, ps, R, p, true)
     out[at + HUD.DeathYear] = deathChance(s.year - R.rBorn[r])
     // the factors of the overthrow hazard (as overthrowHazard composes them)
     out[at + HUD.OvFin] = (s.fin !== null ? finOverthrow(s, p) : undefined) ?? 1
