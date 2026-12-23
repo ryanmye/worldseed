@@ -2,7 +2,7 @@
 // the whole world and on one realm (and on through its successors, as the app passes the story on), and reports: the gaps
 // between captions in real seconds and in years, how many captions are trivia, and the great events that got no caption.
 //   node --import ./scripts/css-register.mjs --experimental-strip-types src/ui/story/watchStats.ts \
-//     --out runs/w6/watch.jsonl --tag before [--seeds 42,1234,1,61343] [--years 2500] [--preset realistic] [--cache dir] [--list 4]
+//     --out runs/w6/watch.jsonl --tag before [--seeds 42,1234,1,61343] [--years 2500] [--preset realistic] [--cache dir] [--realm id] [--list 4]
 // One JSON line per (seed, preset, years, tag, story, speed). The histories are cached in --cache (v8.serialize), so a rerun
 // after a change to the scheduler takes seconds. --list <speed> prints every caption of the realm's story at that speed.
 
@@ -114,7 +114,7 @@ async function main() {
     const plan = buildStoryPlan(sd, ix.notableYear, { until: h.years, arcs: arcEntries(findArcs(h), sd.rep), ...(OLD ? {} : { minor: Uint8Array.from(sd.rep, (i) => (i >= 0 && isTrivia(h, h.events[i]) ? 1 : 0)), gaps: WORLD_GAPS }) })
     // the realm the start page picks (from the first 2000 years, as the app does) and its successors
     const chain: RealmStory[] = []
-    for (let p = defaultRealm(pd, 0, Math.min(2000, h.years)), from = -1; p >= 0 && chain.length < 12;) {
+    for (let p = flag('realm') ? Number(flag('realm')) : defaultRealm(pd, 0, Math.min(2000, h.years)), from = -1; p >= 0 && chain.length < 12;) {
       const rs = buildRealmStory(ix, p, { drama: sd, plan }, ctx)
       if (!rs) break
       chain.push(rs)

@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest'
 import { EventType, type History, type HistoryEvent } from '../../contract.ts'
 import type { StaticDrama } from './drama.ts'
-import { DIRECTOR, dwellSecondsAt } from './director.ts'
+import { createDirector, DIRECTOR, dwellSecondsAt } from './director.ts'
 import { beatKept, buildStoryPlan } from './plan.ts'
 import { REALM_STORY } from './realmFollow.ts'
 import { Great, greatTold, isTrivia, REALM_GAPS } from './watchPace.ts'
@@ -85,6 +85,22 @@ describe('played by the director', () => {
         expect(c.year - c.beatYear).toBeLessThanOrEqual(DIRECTOR.captionLagYears)
       }
     }
+  })
+  it('a great event stands for the lesser beat of its kind beside it, and a story that takes over tells its last years', () => {
+    const { sd, years } = drama([{ y: 10, s: 5 }, { y: 100, s: 10 }, { y: 100, s: 4 }, { y: 300, s: 5 }])
+    sd.cat[1] = sd.cat[2] = 1 // (a king's overthrow; the throne seized)
+    const plan = buildStoryPlan(sd, years, { tune: REALM_STORY, must: Uint8Array.of(0, 0, 1, 0), gaps: REALM_GAPS })
+    expect(Array.from(plan.beatEntry)).toEqual([0, 2, 3])
+    const next = buildStoryPlan(sd, years, { tune: REALM_STORY, must: Uint8Array.of(0, 0, 1, 1), gaps: REALM_GAPS })
+    const shown: number[] = []
+    const tl = { year: 102, playing: true, speed: 16, intro: false, yearsPerSecond: 100, setSlow() {} }
+    const d = createDirector({ timeline: tl, flyTo() {}, inView: () => true, pulse() {}, reducedMotion: () => false, cityEngaged: () => false, showCaption: (b) => shown.push(next.beatEntry[b]), hideCaption() {} })
+    d.setOn(true)
+    d.setPlan(null)
+    d.setPlan(next)
+    d.tick(0.02)
+    d.tick(0.02)
+    expect(shown).toEqual([2])
   })
   it("a realm's last event, in the year it ends, is told before the story passes on", () => {
     const { sd, years } = drama([{ y: 10, s: 5 }, { y: 300, s: 6 }])

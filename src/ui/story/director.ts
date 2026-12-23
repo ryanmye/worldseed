@@ -214,6 +214,12 @@ export function createDirector(deps: DirectorDeps): Director {
     }
     return -1
   }
+  /** lane W6: a must beat not told yet (from the cursor on) whose year has just gone by (-1 none). */
+  const overdue = (year: number) => {
+    const M = plan?.beatMust
+    if (M) for (let i = done; i < M.length && plan!.beatYear[i] < year; i++) if (M[i] && year - plan!.beatYear[i] <= DIRECTOR.overdueYears) return i
+    return -1
+  }
   /** The plan's first beat at or after `year` (the cursor after a jump). */
   const seek = (year: number) => {
     if (!plan) return
@@ -283,6 +289,8 @@ export function createDirector(deps: DirectorDeps): Director {
       T.setSlow(1, 0)
       beat = -1
       seek(T.year)
+      // lane W6: another story takes over (a realm's end, its successor's first year): what it must tell of these very years too
+      if (!old && T.playing && plan?.beatMust) while (done > 0 && plan.beatMust[done - 1] && T.year - plan.beatYear[done - 1] <= DIRECTOR.overdueYears) done--
       set(state === DirectorState.Suspended ? DirectorState.Suspended : DirectorState.Idle)
     },
     setOn(on) {
@@ -345,7 +353,8 @@ export function createDirector(deps: DirectorDeps): Director {
       switch (state) {
         case DirectorState.Idle: {
           if (!T.playing) return
-          const b = nextBeat(plan, year, T.speed, done)
+          const late = overdue(year)
+          const b = late >= 0 ? late : nextBeat(plan, year, T.speed, done)
           pace(b, year)
           if (b < 0) return
           // (with pacing the lead is measured at normal speed: a fast-forward, or its ease down, does not start it early)
@@ -387,7 +396,7 @@ export function createDirector(deps: DirectorDeps): Director {
           if (timer < DIRECTOR.slowOut) return
           done = Math.max(done, beat + 1)
           // beats that went by while the caption showed are passed, not shown late
-          while (done < plan.beatYear.length && plan.beatYear[done] < T.year) done++
+          while (done < plan.beatYear.length && plan.beatYear[done] < T.year && !(plan.beatMust?.[done] && T.year - plan.beatYear[done] <= DIRECTOR.overdueYears)) done++
           beat = -1
           timer = 0
           set(DirectorState.Idle)

@@ -321,11 +321,17 @@ function insertBeat(n: number, nov: number, prom: number, beats: number[], beatN
   return k
 }
 
-/** lane W6: the entries that are always told: beats at every speed. */
+/** lane W6: the entries that are always told: beats at every speed. A beat of the same category within a year of one gives way
+ * to it (a king's overthrow and the seizure that overthrew him are one caption). */
 function mustBeats(sd: StaticDrama, must: Uint8Array, years: Float64Array, until: number, beats: number[], beatNov: number[], beatProm: number[]) {
   const at = new Map(beats.map((n, i) => [n, i]))
   for (let n = 0; n < must.length && years[n] <= until; n++) if (must[n] && !at.has(n)) insertBeat(n, sd.score[n], Infinity, beats, beatNov, beatProm)
-  for (let i = 0; i < beats.length; i++) if (must[beats[i]]) beatProm[i] = Infinity
+  for (let i = beats.length - 1; i >= 0; i--) {
+    const n = beats[i]
+    if (must[n]) { beatProm[i] = Infinity; continue }
+    const gives = [i - 2, i - 1, i + 1, i + 2].some((j) => j >= 0 && j < beats.length && must[beats[j]] && sd.cat[beats[j]] === sd.cat[n] && Math.abs(years[beats[j]] - years[n]) <= 1)
+    if (gives) { beats.splice(i, 1); beatNov.splice(i, 1); beatProm.splice(i, 1) }
+  }
 }
 
 /**

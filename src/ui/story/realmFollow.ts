@@ -354,7 +354,7 @@ export function buildRealmStory(ix: NotableIndex, p: number, world: { drama: Sta
   }
   const told = greatTold(great)
   const must = new Uint8Array(E)
-  great.forEach((g, i) => { if (told[i]) must[g.n] = 1 })
+  great.forEach((g, i) => { if (told[i]) must[g.n] = 1; else minor[g.n] = 1 }) // (one of the same story told already: small news)
   const plan = buildStoryPlan(sd, years, { until: Math.min(end, h.years), tune: REALM_STORY, must, minor, gaps: REALM_GAPS })
   // the chronicle's realm filter: the world entries holding a realm event, and those the drama gives the realm
   const ce = new Set<number>()
