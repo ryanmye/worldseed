@@ -1121,6 +1121,8 @@ const cityCard = lazyObject<CityCard>(() => appChunks.then(() => import('./ui/ci
   onRaise: (k) => cityView.raise(k),
   onZoom: (k) => cityView.zoom(k),
 })), {}, 'city card').value
+/** The city view is off (the next flight in lowers a phone's sheet once). */
+let cityCardOff = true
 const cityView = createCityView({
   camera,
   canvas,
@@ -1132,6 +1134,7 @@ const cityView = createCityView({
   onState(state, id) {
     if (state === CityState.Off) {
       cityCard.hide()
+      cityCardOff = true
       setUrlParam('fly', null)
       if (!mapOn) controls.enabled = true
       historyView.setMarkersVisible(showMarkers)
@@ -1145,6 +1148,8 @@ const cityView = createCityView({
       controls.enabled = false
       spinning = false
       fly.cancel()
+      if (cityCardOff) lowerSheet() // (lane W7: a phone's panels covered half of the town flown into)
+      cityCardOff = false
       cityCard.show(state !== CityState.Orbit)
       if (state === CityState.Orbit) setUrlParam('fly', String(id))
     }

@@ -603,9 +603,6 @@ html.compact-landscape .tl-ticks {
 html.compact-landscape .tl-row::after {
   display: none;
 }
-html.compact-landscape .tl-row > .tl-realm {
-  max-width: 104px;
-}
 html.compact-landscape .tl-year {
   flex: 0 0 auto;
 }
@@ -647,6 +644,12 @@ html.compact .city-card {
   max-width: calc(100vw - 16px);
   min-width: 0;
   font-size: 13px;
+}
+html.compact-landscape .city-card {
+  left: calc(var(--safe-l) + 8px);
+  right: calc(var(--sheet-col-w) + var(--safe-r) + 8px);
+  width: auto;
+  transform: none;
 }
 html.compact .city-card .cc-ctl {
   gap: 8px;
