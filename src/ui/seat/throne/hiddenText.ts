@@ -177,7 +177,9 @@ export function hiddenSituation(h: History, d: number): string | null {
   }
   if (k === DecisionKind.AllianceSought && info >= 0) { // lane W3 (play-test #4: the rival was never named)
     const foe = otherWord(h, info, p), friend = otherWord(h, subj, p)
-    return `${capFirst(foe)}, a rival at least our size, threatens ${us}, and ${friend} too. ${capFirst(friend)} has no quarrel with us, and might stand with us against it.`
+    const lord = bondAt(h, p, info, y)
+    const what = lord < 0 ? 'a rival at least our size' : h.bonds!.kind[lord] === BondKind.Tribute ? 'whose tribute we pay' : 'our own overlord'
+    return `${capFirst(foe)}, ${what}, threatens ${us}, and ${friend} too. ${capFirst(friend)} has no quarrel with us, and might stand with us against it.`
   }
   if (k === DecisionKind.AllyCalls && info >= 0 && info < h.wars.count) {
     const a = subj, q = otherSide(h, info, a)

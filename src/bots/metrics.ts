@@ -125,6 +125,7 @@ export async function measure(run: BotRun, preset: string): Promise<RunMetrics> 
   // (lane N3: a choice is visible when a later card's "Because you…" line names it within 20 years: CardModel.callbacks)
   const referenced = new Set<number>()
   for (const c of shown) for (const cb of c.model.callbacks ?? []) if (c.model.year - D.year[cb.d] <= 20) referenced.add(cb.d)
+  for (const c of shown) for (const w of c.model.warEnds ?? []) if (w.d >= 0 && c.model.year - D.year[w.d] <= 20) referenced.add(w.d) // (lane W3: a war's end that names the choice behind it)
   for (const m of run.messages) for (const d of m.callbacks ?? []) referenced.add(d)
   for (let i = 0; i < ds.length; i++) {
     const d = ds[i]
