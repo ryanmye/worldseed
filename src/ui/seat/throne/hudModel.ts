@@ -3,18 +3,19 @@
 // each decision (sim/history/seat/hud.ts: the systems' own hazard functions, the believed strength of enemies), so the
 // dashboard shows the state at the last decision, with ▲/▼ against the decision before it.
 //
-// "Odds the realm stands in 50 years" (3c): S = exp(-50 x the sum of the yearly hazards of a blow to the realm: an overthrow,
-// a contested succession (the ruler's yearly chance of death at this age x the chance the succession is contested), a crown
-// default, a town breaking away, a war lost badly). Worded hedged: "if things stay as they are". Age is shown, and is not a
-// risk: states do not die of old age (ui-additions 3b).
+// "Odds of 50 years unshaken" (3c): the chance that no blow falls in 50 years (odds.ts, lane W2: what is under way, a war, a
+// crisis, an order's cover, weighs for its own years, then the realm's ordinary risk; calibrated on the sim's histories). Age is
+// shown, and is not a risk: states do not die of old age (ui-additions 3b).
 import { AccessionHow, SeatKind } from '../../../contract.ts'
 import type { History } from '../../../contract.ts'
 import { HUD, HUD_N } from '../../../sim/history/seat/hud.ts'
 import { SEAT } from '../../../sim/history/seat/params.ts'
 import { reignAt } from './heirs.ts'
+import { ODDS, oddsOfRow, oddsParts } from './odds.ts'
+import type { OddsPart } from './odds.ts'
 import { spokenNameAt } from '../../../sim/names/spoken.ts'
 
-export { HUD, HUD_N }
+export { HUD, HUD_N, oddsOfRow }
 
 export interface Meter {
   key: string
@@ -65,33 +66,66 @@ export interface HudModel {
 /** lane N3d: a move of the 50-year odds this large (0..1) between two decisions is explained (play-test #2: ±30 with no word). */
 export const ODDS_WHY = 0.1
 
+/** What else the why-line knows of the time between the two rows. */
+export interface OddsSince {
+  /** A usurper took the throne since. */
+  usurped?: boolean
+  /** The seat passed to another realm since: the two figures are of two realms. */
+  passed?: boolean
+}
+
 /**
- * "Why the odds fell (75% → 42%): mostly the chance of a contested succession (the ruler is 61)": the hazard whose value at the
- * decision before would undo most of the move (each part put back alone, the rest as now).
+ * "Why the odds fell (55% → 42%): mostly the chance of a contested succession (the ruler is 61)": the part of the odds
+ * (odds.ts) that changed most the way they went, said that way. Lane W2: each part is named by what changed in it, checked
+ * against the two rows, and bad news that came meanwhile (a crisis, a usurpation, a war) is never given as the reason of a
+ * rise: the line says the odds rose in spite of it.
  */
-export function oddsWhy(r: ArrayLike<number>, p0: ArrayLike<number>, age: number): string {
+export function oddsWhy(r: ArrayLike<number>, p0: ArrayLike<number>, age: number, since: OddsSince = {}): string {
   const now = oddsOfRow(r), was = oddsOfRow(p0)
   if (!(Math.abs(now - was) >= ODDS_WHY)) return ''
-  // (lane R4: the part credited moved the odds the way they went, and is said that way: play-test #3 "Why the odds rose: mostly
-  // an open crisis at court", and a child king's lower chance of death read as "the chance of a contested succession")
   const up = now > was
-  const parts: [string, number[]][] = [
-    [up ? 'a lower overthrow hazard' : 'the overthrow hazard', [HUD.Overthrow]],
-    [up ? `a contested succession less near${age >= 0 ? ` (the ruler is ${age}${age < 40 ? ', with years ahead' : ''})` : ''}` : `the chance of a contested succession${age >= 0 ? ` (the ruler is ${age})` : ''}`, [HUD.Contest, HUD.DeathYear]],
-    [up ? 'fewer towns that may break away' : 'towns that may break away', [HUD.Breakaway, HUD.LostShare]],
-    [up ? 'the war going better, or over' : 'the war', [HUD.WarLoss]],
-    [up ? 'the crown’s debts eased' : 'the crown’s debts', [HUD.Default]],
-    [up ? 'the crisis at court, now over' : 'an open crisis at court', [HUD.Crisis]],
-  ]
-  let best = '', gain = 0
-  for (const [label, idx] of parts) {
-    const x = Array.from(r)
-    for (const i of idx) if (i < x.length && i < p0.length) x[i] = p0[i]
-    const g = (now - oddsOfRow(x)) * (up ? 1 : -1) // (> 0: putting this part back undoes some of the move)
-    if (g > gain) { gain = g; best = label }
+  const head = `Why the odds ${up ? 'rose' : 'fell'} (${oddsPct(was)} → ${oddsPct(now)})`
+  if (since.passed) return `${head}: you rule another realm now.`
+  const v = (x: ArrayLike<number>, i: number) => (i < x.length && Number.isFinite(x[i]) ? x[i] : 0)
+  const crisis = v(r, HUD.Crisis) > 0, crisis0 = v(p0, HUD.Crisis) > 0
+  const a = oddsParts(r), b = oddsParts(p0)
+  let part: OddsPart | '' = '', gain = 0
+  for (const k of Object.keys(a) as OddsPart[]) {
+    const g = (b[k] - a[k]) * (up ? 1 : -1) // (> 0: this part moved the odds the way they went)
+    if (g > gain) { gain = g; part = k }
   }
-  if (!best) return ''
-  return `Why the odds ${up ? 'rose' : 'fell'} (${oddsPct(was)} → ${oddsPct(now)}): mostly ${best}.`
+  if (!part) return ''
+  const cause = (): string => {
+    switch (part) {
+      case 'succession': {
+        // (the ruler's years, or the strength of the heir's claim: whichever moved the part more)
+        const x = Array.from(r)
+        x[HUD.DeathYear] = p0[HUD.DeathYear]
+        const years = Math.abs(oddsParts(x).succession - a.succession) >= Math.abs(a.succession - b.succession) / 2
+        if (years) return up ? `a contested succession less near${age >= 0 ? ` (the ruler is ${age}${age < 40 ? ', with years ahead' : ''})` : ''}` : `the chance of a contested succession${age >= 0 ? ` (the ruler is ${age})` : ''}`
+        return up ? 'an heir fewer would contest' : 'an heir more would contest'
+      }
+      case 'overthrow':
+        if (!up && crisis && !crisis0) return 'an open crisis at court, which makes an overthrow likelier'
+        if (up && crisis0 && !crisis) return 'the crisis at court, now over'
+        return up ? 'a lower overthrow hazard' : 'the overthrow hazard'
+      case 'war': {
+        const w = v(r, HUD.WarLoss), w0 = v(p0, HUD.WarLoss)
+        if (up) return w0 > 0 && w <= 0 ? 'the war, now over' : w < w0 ? 'the war going better' : 'a larger realm, harder to take'
+        return w > 0 && w0 <= 0 ? 'the war' : w > w0 ? 'a stronger foe in the war' : 'a smaller realm, easier to take'
+      }
+      case 'default': return up ? 'the crown’s debts eased' : 'the crown’s debts'
+      case 'risings': return up ? 'calmer towns' : 'the towns’ unrest'
+      default: return up ? 'the realm bows to no overlord now' : 'an overlord over the realm, who may take it whole'
+    }
+  }
+  const spite: string[] = []
+  if (up) {
+    if (since.usurped) spite.push('the usurpation')
+    if (crisis && !crisis0) spite.push('the crisis at court')
+    if (v(r, HUD.Wars) > v(p0, HUD.Wars)) spite.push('the new war')
+  }
+  return `${head}${spite.length ? `, in spite of ${spite.length > 1 ? `${spite.slice(0, -1).join(', ')} and ${spite[spite.length - 1]}` : spite[0]}` : ''}: mostly ${cause()}.`
 }
 
 const pct = (x: number) => `${x < 0.01 && x > 0 ? '<1' : Math.round(x * 100)}%`
@@ -104,27 +138,6 @@ export function hudRowOf(h: History, d: number): Float32Array | null {
   const D = h.seat?.decisions
   if (!D || !D.hud || d < 0 || d >= D.count || D.hud.length < (d + 1) * HUD_N) return null
   return D.hud.subarray(d * HUD_N, (d + 1) * HUD_N)
-}
-
-/** The sum of the yearly hazards of a blow to the realm (the odds' exponent / 50). */
-export function blowRate(r: ArrayLike<number>): number {
-  const v = (i: number) => (Number.isFinite(r[i]) ? r[i] : 0)
-  // (breakaways: the yearly chance of losing a quarter of the realm's people to them, 4 x the expected share lost; a lone
-  // village leaving is not a blow to the realm. A row from before LostShare existed has none: Breakaway / 10)
-  const lost = r.length > HUD.LostShare && Number.isFinite(r[HUD.LostShare]) ? Math.min(1, 4 * r[HUD.LostShare]) : v(HUD.Breakaway) / 10
-  // (a default due now counts once, oddsOfRow; the yearly part is capped: a crown can default only once in FIN.defaultGap years)
-  return v(HUD.Overthrow) + v(HUD.Contest) * v(HUD.DeathYear) + Math.min(0.05, v(HUD.Default)) + lost + v(HUD.WarLoss)
-}
-export const oddsOf = (rate: number) => Math.exp(-50 * rate)
-/** An open crisis: a one-off chance that it ends in civil war or a partition (RULERS civil 0.32, partition 0.12; a rough figure). */
-export const CRISIS_RISK = 0.3
-/** A default due now (the rule's own test is met): counted once, as a blow (a rough figure). */
-export const DEFAULT_RISK = 0.5
-/** The 50-year odds of a HUD row: the yearly hazards over 50 years, and an open crisis once. */
-export function oddsOfRow(r: ArrayLike<number>): number {
-  const crisis = r.length > HUD.Crisis && r[HUD.Crisis] > 0
-  const due = Number.isFinite(r[HUD.Default]) && r[HUD.Default] >= 0.5
-  return oddsOf(blowRate(r)) * (crisis ? 1 - CRISIS_RISK : 1) * (due ? 1 - DEFAULT_RISK : 1)
 }
 
 /** Legitimacy (UI meter, 0..1): how the realm sees the ruler's right, from the way they came to the throne, growing with years on it. */
@@ -207,7 +220,7 @@ export function hudModel(h: History, d: number, year: number): HudModel | null {
     const cb = before(HUD.Contest) * before(HUD.DeathYear)
     hazards.push(hz('succession', 'Contested succession', c * dy, cb, `If the ruler died now the succession would be contested with chance ${pct(c)}; at ${ruler ? y - ruler.born : '?'} the ruler's yearly chance of death is ${yrPct(dy)} (the life table, not a foretelling).`))
   }
-  if (r.length > HUD.Crisis && r[HUD.Crisis] > 0) hazards.push({ key: 'crisis', label: 'An open crisis', yearly: 0, text: `${pct(CRISIS_RISK)} it ends in civil war`, trend: -1, change: '', why: 'A succession crisis or a regency is open: it may end in civil war or a partition (a rough figure, counted once in the odds). Placating the court ends it.' })
+  if (r.length > HUD.Crisis && r[HUD.Crisis] > 0) hazards.push({ key: 'crisis', label: 'An open crisis', yearly: 0, text: 'the throne is less safe', trend: -1, change: '', why: `A succession crisis or a regency is open: an overthrow is likelier while it lasts (about ${ODDS.crisisYears} more years, as such crises go; the odds count it for those years only). Placating the court ends it.` })
   if (Number.isFinite(r[HUD.Default])) hazards.push(hz('default', 'Crown default', r[HUD.Default], before(HUD.Default), `The crown defaults when the interest due passes what it can bear or the army goes unpaid for years: the interest is now ${pct(r[HUD.DebtService])} of that.`))
   {
     // (lane N3d: the towns named, and what moves it: the play-test's "Why?" named no town and no lever)
@@ -218,22 +231,22 @@ export function hudModel(h: History, d: number, year: number): HudModel | null {
       : `Towns past the point of rising: together ${yrPct(r[HUD.Revolt] || 0)} that one rises, and ${yrPct(b)} that a rising wins and the town breaks away${towns.length ? `. Likeliest: ${towns.join(' and ')}` : ''}. Gold for the restive (Placate, Send relief) calms them; a garrison holds a town that rose; raising taxes stirs them.`
     hazards.push(hz('revolt', 'A town breaks away', b, before(HUD.Breakaway), why))
   }
-  if ((r[HUD.WarLoss] || 0) > 0 || (before(HUD.WarLoss) || 0) > 0) hazards.push(hz('war', 'A war lost badly', r[HUD.WarLoss] || 0, before(HUD.WarLoss), 'From the believed strength of the strongest enemy at war (a rough estimate).'))
+  if ((r[HUD.WarLoss] || 0) > 0 || (before(HUD.WarLoss) || 0) > 0) hazards.push(hz('war', 'A war lost badly', r[HUD.WarLoss] || 0, before(HUD.WarLoss), `A quarter of the realm taken, bowed to the enemy, or the realm’s end: from the strongest foe’s strength as our spies tell it, a year at a time while the war lasts (about ${Math.round(ODDS.warYears)} more years, as wars go; the odds count it for those years only).`))
   if (Number.isFinite(r[HUD.Psi])) hazards.push({ key: 'psi', label: 'Elite pressure (Ψ)', yearly: 0, text: r[HUD.Psi].toFixed(2), trend: trendOf(r[HUD.Psi], before(HUD.Psi), false, 0.01), change: arrow(r[HUD.Psi], before(HUD.Psi), 0.01, (x) => x.toFixed(2)), why: 'Society: too many would-be lords for too few posts. It feeds the hazards above (it is not counted again in the odds).' })
   const odds = oddsOfRow(r)
   const ob = p0 ? oddsOfRow(p0) : NaN
   const founded = P?.foundedYear ?? y
   return {
     year: y, d, realm, realmAge: y - founded, rulerAge: ruler ? y - ruler.born : -1, meters, hazards,
-    oddsWhy: p0 ? oddsWhy(r, p0, ruler ? y - ruler.born : -1) : '',
+    oddsWhy: p0 ? oddsWhy(r, p0, ruler ? y - ruler.born : -1, { usurped: !!ruler && ruler.how === AccessionHow.Usurped && ruler.acceded > S.decisions.year[prevD], passed: S.decisions.polity[prevD] !== p }) : '',
     odds, oddsText: oddsPct(odds), oddsTrend: trendOf(odds, ob, true, 0.005), oddsChange: arrow(odds, ob, 0.005, oddsPct),
     ageNote: `${realm} has stood ${y - founded} years. Age is not a risk: states do not die of old age.`,
   }
 }
 
-/** The odds' sentence: "If things stay as they are: 64% that Kelurair stands in 50 years". */
+/** The odds' sentence (the dashboard's tooltip). */
 export function oddsSentence(m: HudModel): string {
-  return `If things stay as they are: ${m.oddsText} that ${m.realm} still stands, unshaken, in 50 years (no overthrow, contested succession, default, a quarter of the realm lost to risings, or a war lost badly).`
+  return `${m.oddsText} that the next 50 years pass ${m.realm} by without a blow: no overthrow, contested succession, default, quarter of the realm lost to risings, or war lost badly. A war or a crisis under way counts for the years such things last. Shaken is not fallen: of the great realms, about nine in ten still stand 50 years on.`
 }
 
 /** A realm-age milestone at `year` for a realm founded in `founded` ("has stood three centuries"), or null. */

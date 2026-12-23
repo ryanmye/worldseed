@@ -51,7 +51,7 @@ export const HUD = {
   LostShare: 24,
   /** Yearly chance of a crown default (a proxy from debt service and arrears; finance; NaN off). */
   Default: 12,
-  /** Yearly chance of losing a war badly (a proxy from the believed strength of the strongest enemy at war). */
+  /** Yearly chance of losing the war badly while it lasts (warLossYearly, from the believed strength of the strongest enemy at war). */
   WarLoss: 13,
   /** Society: elite pressure Ψ (NaN off). */
   Psi: 14,
@@ -80,6 +80,15 @@ export const HUD = {
 export const HUD_N = 30
 
 const C2H: C2HazardFactors = {}
+
+/**
+ * lane W2: the yearly chance of losing a war badly while it lasts (a quarter of the people taken, bowed as a vassal, or the
+ * realm's end), against a foe believed `ratio` times our strength (0 at peace). Fitted on the sim's wars (docs/odds-calibration.md):
+ * an even foe 1.7% a year, 1.2x 2.3%, 3x 7%, a giant 12% (before: 3% x ratio^2, up to 15%, so 1.2x was 4.3%).
+ */
+export function warLossYearly(ratio: number): number {
+  return ratio > 0 ? (0.12 * ratio * ratio) / (ratio * ratio + 6) : 0
+}
 
 /** The ruler's yearly chance of death at `age` (the life table of rulers/params.ts, no draw). */
 export function deathChance(age: number): number {
@@ -161,7 +170,7 @@ export function hudRow(s: HistoryState, p: number, out: number[], at: number): v
     if (r > ratio) ratio = r
   }
   out[at + HUD.EnemyRatio] = ratio
-  out[at + HUD.WarLoss] = ratio > 0 ? Math.min(0.15, 0.03 * ratio * ratio) : 0
+  out[at + HUD.WarLoss] = warLossYearly(ratio)
   out[at + HUD.Psi] = s.soc !== null ? psi(s, p) : NaN
   // the throne
   const R = s.rul

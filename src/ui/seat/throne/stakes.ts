@@ -98,6 +98,8 @@ export interface Stakes {
 }
 
 const pct = oddsPct
+/** A purge leaves the overthrow hazard near nothing for its years (not 0, so that the usual one can be told from it: odds.ts). */
+const PURGED = 0.02
 
 /** lane N3b: the surfacing lane's keys whose orders are an older key's (Placate as relief or the army's reward, Purge as the
  * recall, Peace as terms): the odds move as that key's. */
@@ -114,20 +116,32 @@ export function oddsAfter(h: History, d: number, option: number): number {
     const dv = Number.isFinite(r[HUD.Deference]) ? r[HUD.Deference] : 0
     const k0 = Math.min(1, dv / SEAT.deferFull), k1 = Math.min(1, (dv + deferCost(D.divisive[d])) / SEAT.deferFull)
     r[HUD.Overthrow] *= (1 + SEAT.deferOverthrow * k1) / (1 + SEAT.deferOverthrow * k0)
-    r[HUD.Contest] *= (1 + SEAT.deferContest * k1) / (1 + SEAT.deferContest * k0)
+    const c = (1 + SEAT.deferContest * k1) / (1 + SEAT.deferContest * k0)
+    r[HUD.Contest] *= c
+    if (r.length > HUD.ContestCalm) r[HUD.ContestCalm] *= c
     return oddsOfRow(r)
   }
   const key = D.optKey[D.optStart[d] + option]
   const o = D.optStart[d] + option
   switch (ORDER_ALIAS[key] ?? key) {
-    case K.Placate: if (r.length > HUD.Crisis) r[HUD.Crisis] = 0; r[HUD.Overthrow] *= SEAT.placateMul; r[HUD.Unrest] *= SEAT.placateUnrest; r[HUD.Breakaway] *= SEAT.placateUnrest; if (r.length > HUD.LostShare) r[HUD.LostShare] *= SEAT.placateUnrest; break
-    case K.Purge: r[HUD.Overthrow] = 0; break
-    case K.NameHeir: {
-      const law = D.info?.[d] ?? -1, born = D.orderTarget[D.orderStart[o]]
-      r[HUD.Contest] *= born === law ? SEAT.designateLaw : SEAT.designateOver
+    // (lane W2: an order's cover is an episode: OvOrders tells odds.ts that the hazard is under one, so past its years the usual counts)
+    case K.Placate:
+      if (r[HUD.Crisis] > 0) { const e = Math.min(1, r[HUD.Exhaustion] || 0); r[HUD.Overthrow] *= (1 + e) / (2 + e); r[HUD.Crisis] = 0 }
+      if (!(r[HUD.OvOrders] <= SEAT.placateMul)) { r[HUD.Overthrow] *= SEAT.placateMul; r[HUD.OvOrders] = SEAT.placateMul }
+      r[HUD.Unrest] *= SEAT.placateUnrest
+      break
+    case K.Purge: {
+      const m = r[HUD.OvOrders] > 0 ? r[HUD.OvOrders] : 1
+      if (r[HUD.Overthrow] > 0) { r[HUD.Overthrow] *= PURGED / m; r[HUD.OvOrders] = PURGED }
       break
     }
-    case K.SuePeace: case K.OfferTribute: r[HUD.WarLoss] = 0; break
+    case K.NameHeir: {
+      const law = D.info?.[d] ?? -1, born = D.orderTarget[D.orderStart[o]]
+      // (the next succession only: ContestCalm, the later ones', stays; in a crisis Contest is 0 and the next is ContestCalm)
+      r[HUD.Contest] = (r[HUD.Contest] || r[HUD.ContestCalm] || 0) * (born === law ? SEAT.designateLaw : SEAT.designateOver)
+      break
+    }
+    case K.SuePeace: case K.OfferTribute: r[HUD.WarLoss] = 0; r[HUD.Wars] = 0; break
     default: return NaN
   }
   return oddsOfRow(r)
@@ -159,7 +173,7 @@ export function stakesOf(h: History, d: number, option: number): Stakes {
   const r0 = hudRowOf(h, d)
   const now = r0 ? oddsOfRow(r0) : NaN
   const after = oddsAfter(h, d, option)
-  let odds = Number.isFinite(now) && Number.isFinite(after) && Math.abs(after - now) >= 0.005 ? `Odds the realm stands 50 years: ${pct(now)} → ${pct(after)}` : ''
+  let odds = Number.isFinite(now) && Number.isFinite(after) && Math.abs(after - now) >= 0.005 ? `Odds of 50 years unshaken: ${pct(now)} → ${pct(after)}` : ''
   let risk = riskWord(key)
   if (key === K.Commission && !court && r0) { // (lane N3c; lane R4: the years left and the asks left as the court can reckon them)
     const kind = (D.info?.[d] ?? -1) % 16
@@ -171,7 +185,7 @@ export function stakesOf(h: History, d: number, option: number): Stakes {
   if (D.kind[d] === DecisionKind.Heir) {
     const law = D.info?.[d] ?? -1
     if (key === K.NameHeir && !court) risk = D.orderTarget[D.orderStart[o]] === law ? 'low' : 'high'
-    else if (key === K.LawDecides) { risk = 'some'; if (Number.isFinite(now)) odds = `Odds the realm stands 50 years: ${pct(now)}, unchanged` }
+    else if (key === K.LawDecides) { risk = 'some'; if (Number.isFinite(now)) odds = `Odds of 50 years unshaken: ${pct(now)}, unchanged` }
   }
   return { likely, risk, odds, oddsAfter: key === K.LawDecides && Number.isFinite(now) ? now : after }
 }

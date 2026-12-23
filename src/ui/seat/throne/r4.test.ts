@@ -188,11 +188,11 @@ describe('lane R4: the seat lost, the flood, the odds', () => {
   it('the odds-why credits a part that moved the odds the way they went', () => {
     const was = new Float32Array(HUD_N), now = new Float32Array(HUD_N)
     was[HUD.Overthrow] = 0.03; now[HUD.Overthrow] = 0.005 // (a big fall in the overthrow hazard)
+    was[HUD.DeathYear] = now[HUD.DeathYear] = 0.02
     now[HUD.Crisis] = 1 // (a crisis opened: it lowers the odds)
     const t = oddsWhy(now, was, 30)
-    expect(t).toMatch(/^Why the odds rose/)
-    expect(t).not.toMatch(/crisis/)
-    expect(t).toMatch(/a lower overthrow hazard/)
+    // (lane W2: the crisis is named as what the rise came in spite of, never as its reason)
+    expect(t).toMatch(/^Why the odds rose \(\d+% → \d+%\), in spite of the crisis at court: mostly a lower overthrow hazard\.$/)
     // (a child king: the succession less near, not "the chance of a contested succession")
     const old = new Float32Array(HUD_N), kid = new Float32Array(HUD_N)
     old[HUD.Contest] = 0.5; old[HUD.DeathYear] = 0.06; kid[HUD.Contest] = 0.5; kid[HUD.DeathYear] = 0.005
