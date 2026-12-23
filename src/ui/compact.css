@@ -478,6 +478,7 @@ html.compact .tl-stats {
   display: flex;
   gap: 10px;
   flex: 1 1 0;
+  overflow: hidden;
   min-height: 20px;
   align-items: center;
   font-size: 13px;
@@ -606,6 +607,9 @@ html.compact-landscape .tl-row::after {
 html.compact-landscape .tl-year {
   flex: 0 0 auto;
 }
+html.compact-landscape .tl-stats > div {
+  display: none;
+}
 html.compact-landscape .side-column.right > .panel.sheet-active :is(button, select),
 html.compact-landscape .side-column.right > .panel.sheet-active .chr-realm {
   min-height: 37px;
@@ -684,6 +688,9 @@ html.compact .battle-map {
 html.compact .bm-title {
   font-size: 17px;
 }
+html.compact .battle-map > * {
+  flex: none;
+}
 html.compact .bm-canvas {
   align-self: center;
   width: min(100%, 46dvh);
@@ -732,6 +739,11 @@ html.compact .bm-inline .bm-canvas {
 html.compact .bm-inline :is(.bm-sub, .bm-chip-also, .bm-chip-con, .bm-chip-weather) {
   display: none;
 }
+@media (max-height: 700px) {
+  html.compact .bm-inline .bm-canvas {
+    width: min(100%, 23dvh);
+  }
+}
 /* on its side: the field at the left, everything else in a column beside it */
 html.compact-landscape .battle-map {
   top: 0;
@@ -765,6 +777,10 @@ html.compact-landscape body > .battle-map.bm-inline {
   height: auto;
   max-height: calc(100dvh - var(--compact-bottom, 120px) - 4px);
   padding-left: calc(var(--safe-l) + 12px);
+}
+html.compact-landscape .bm-inline .bm-bar button:is(:first-child, :nth-last-child(2)) {
+  /* (the war's other battles: in the replay opened by hand) */
+  display: none;
 }
 html.compact-landscape .battle-map.bm-inline > .bm-canvas {
   height: calc(100dvh - var(--compact-bottom, 120px) - 30px);

@@ -292,7 +292,7 @@ html.compact .tl-story-progress {
   font-size: 14px;
 }
 /* the sheet at full height leaves no room for the story: it waits behind it */
-.overlay.sheet-full ~ .story-root.compact > * {
+.overlay.sheet-full .story-root.compact > * {
   visibility: hidden;
 }
 .story-root.compact .story-actions .btn,
