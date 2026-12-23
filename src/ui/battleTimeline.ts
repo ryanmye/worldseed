@@ -309,7 +309,8 @@ export function blockAt(h: History, tl: Timeline, i: number, t: number, out: Blo
   if (ph.kind === 'clash') x += dir * 0.015 * Math.sin(t * 2 + bl.j * 3)
   // flank: the winner's end blocks wheel around the loser's wing
   const wing = tl.blocks.filter((q) => q.side === bl.side)
-  const end = wing[0] === bl || wing[wing.length - 1] === bl
+  // (lane W5: a thin line, or a garrison, sends one wing: the rest holds its place)
+  const end = wing[wing.length - 1] === bl || (wing[0] === bl && wing.length > 2 && !(tl.siege && bl.side === 1))
   const fl = tl.phases.find((p) => p.kind === 'flank')
   if (fl && bl.side !== loser && end && t >= fl.t0) {
     const k = Math.min(1, (t - fl.t0) / (fl.t1 - fl.t0))

@@ -65,3 +65,5 @@ html.compact .battle-map.bm-inline {
 .bm-track { position: relative; flex: 1; min-width: 0; display: flex; }
 .bm-track .bm-scrub { width: 100%; }
 .bm-mark { position: absolute; top: -5px; width: 0; height: 0; margin-left: -4px; border: 4px solid transparent; border-top: 6px solid #ffcf87; pointer-events: none; }
+/* lane W5: a phone's inline replay keeps the captains and what decided the day; Why has the rest */
+html.compact .battle-map.bm-inline :is(.bm-chip-also, .bm-chip-con) { display: none; }
