@@ -7,7 +7,7 @@
 import { archaicName } from '../languageFormat.ts' // language: the old form of a drifted name
 import { CITY_POPULATION, EventType, FamilySeatKind, LandmarkRank, LandmarkState, landmarksAt, OrderKind, PostKind, RenameCause, StructureType, TOWN_POPULATION } from '../../contract.ts'
 import { landmarkNoun } from '../landmarksFormat.ts'
-import { goodsOf } from '../goodsData.ts'
+import { goodsOf, traditionSaid, varietySaid } from '../goodsData.ts'
 import { speciesGloss } from '../format.ts'
 import { PARTISAN_T } from './partisan.ts' // partisan: (the sack scenes through the lens)
 import { Ctx, farmingAt, settingOf, topBy } from './facts.ts'
@@ -536,7 +536,7 @@ export function citySaga(c: Ctx, id: number, legend: boolean): Saga {
   const lanes = c.at(id, [EventType.DirectRoute]).map((i) => c.ev(i))
   if (lanes.length > 0) {
     const e = lanes[0]
-    const sought = gd && e.extra !== undefined && e.extra > 0 && gd.varietyNames[e.extra] ? `, seeking ${gd.varietyNames[e.extra]}` : ''
+    const sought = gd && e.extra !== undefined && e.extra > 0 && gd.varietyNames[e.extra] ? `, seeking ${varietySaid(gd, e.extra, e.year)}` : ''
     p6.push(v.p('lane', { year: e.year, far: c.place(e.other, e.year), sought }))
   }
   {
@@ -552,7 +552,7 @@ export function citySaga(c: Ctx, id: number, legend: boolean): Saga {
   }
   for (const i of c.at(id, [EventType.TraditionBorn]).slice(0, 2)) {
     const e = c.ev(i)
-    const name = gd?.traditionNames[e.value]
+    const name = gd ? traditionSaid(gd, e.value, e.year) : undefined
     if (!name) continue
     let s6 = v.p('tradition', { craft: name, year: e.year })
     const ren = c.type(EventType.TraditionRenowned).map((k) => c.ev(k)).find((x) => x.value === e.value)

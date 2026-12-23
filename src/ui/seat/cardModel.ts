@@ -85,7 +85,8 @@ export function deferHint(h: History, d: number): string {
     const dead = X && row >= 0 && row < X.count ? X.deaths[row] : 0, struck = X && row >= 0 && row < X.count ? X.struck[row] : 0
     const toll = [dead >= 10 ? `some ${roundDead(dead)} dead` : '', struck >= 2 ? `${struck} towns struck` : ''].filter(Boolean).join(', ')
     const label = dead >= 5000 || struck >= 5 ? 'A great calamity' : dead >= 500 || struck >= 2 ? 'A calamity' : dead >= 10 ? 'A disaster' : 'A local disaster'
-    return `${label}${toll ? ` (${toll})` : ''}: ${cost}`
+    // (lane W4, play-test #4: "A great calamity (some 460 dead, 5 towns struck): little authority is lost by leaving it")
+    return `${label}${toll ? ` (${toll})` : ''}: ${dead >= 500 || struck >= 2 ? 'leave it, and the survivors will thank those who acted, not you.' : cost}`
   }
   return grave ? `A grave matter: ${cost}` : `Routine business: ${cost}`
 }

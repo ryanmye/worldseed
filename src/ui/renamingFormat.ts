@@ -6,8 +6,10 @@
 
 import { CITY_POPULATION, EventType, RenameCause, RenameForm, type History, type HistoryEvent } from '../contract.ts'
 import { peopleName } from './format.ts'
+import { hasDrift } from '../sim/names/spoken.ts'
 import { capitalAt, polityAtYear, politiesOf } from './politiesData.ts'
 import { rulersOf } from './rulersData.ts'
+import { townNameSaid } from './languageData.ts'
 import { formerNames, renamingRowAt, renamingsOf } from './renamingData.ts'
 import './renaming.css'
 
@@ -19,7 +21,12 @@ function rowOf(h: History, e: HistoryEvent): number {
   return (e.type as number) === EventType.PlaceRenamed && R && e.value >= 0 && e.value < R.count && R.settlement[e.value] === e.settlement ? e.value : -1
 }
 
-/** The name a renaming replaced (the founding name for the first). */
+/** lane W4: the name renaming i gave, and the one it replaced, as said that year: the map's label and every other line say the
+ * spoken form, and these lines alone gave the written one ("is renamed Gedovekol" of the town the map calls Geduvekul). */
+const saidNew = (h: History, i: number): string => (hasDrift(h) && h.renamings.cause[i] !== RenameCause.Distinguished ? townNameSaid(h, h.renamings.settlement[i], h.renamings.year[i]) : h.renamings.name[i])
+const saidOld = (h: History, i: number): string => (hasDrift(h) && h.renamings.cause[i] !== RenameCause.Distinguished ? townNameSaid(h, h.renamings.settlement[i], h.renamings.year[i] - 1) : oldName(h, i))
+
+/** The name a renaming replaced (the founding name for the first), as written. */
 function oldName(h: History, i: number): string {
   const R = h.renamings
   const p = R.previous[i]
@@ -73,7 +80,7 @@ function keptWords(h: History, i: number, past: boolean): string {
   const R = h.renamings
   const k = R.keptBy[i]
   const n = k >= 0 ? peopleName(h, k) : null
-  return n ? `; the ${n} ${past ? 'kept calling' : 'still call'} it ${oldName(h, i)}` : ''
+  return n ? `; the ${n} ${past ? 'kept calling' : 'still call'} it ${saidOld(h, i)}` : ''
 }
 
 /** Chronicle line for a PlaceRenamed event, or null for other events (or without the table). */
@@ -81,7 +88,7 @@ export function describeRenamingEvent(h: History, e: HistoryEvent): string | nul
   const i = rowOf(h, e)
   if (i < 0) return null
   const R = h.renamings
-  const was = oldName(h, i), now = R.name[i]
+  const was = saidOld(h, i), now = saidNew(h, i)
   const pol = polName(h, R.polity[i])
   const people = R.people[i] >= 0 ? peopleName(h, R.people[i]) : null
   const form = R.form[i]
@@ -143,7 +150,7 @@ export function describeRenamingEventFor(h: History, e: HistoryEvent, id: number
   const i = rowOf(h, e)
   if (i < 0) return null
   const R = h.renamings
-  const was = oldName(h, i), now = R.name[i]
+  const was = saidOld(h, i), now = saidNew(h, i)
   if (id !== e.settlement) {
     // the ruin whose name was revived, or the capital of the realm behind the renaming
     if (R.cause[i] === RenameCause.Revived && R.source[i] === id) return `Its name was taken up by ${was}, grown on its ruins`

@@ -5,6 +5,7 @@ import { AccessionHow, BondEnd, BondKind, DecisionKind, EventType, OrderKind, Po
 import type { History } from '../../../contract.ts'
 import { VASSAL } from '../../../sim/history/polity/params.ts'
 import { OVERLORD_INFO, RISE_INFO, SEIZED } from '../../../sim/history/seat/hiddenDrama.ts'
+import { kinToPredecessor, rulersOf } from '../../rulersData.ts'
 import { otherWord, polityWord, townWord } from '../seatFormat.ts'
 
 const I = OVERLORD_INFO
@@ -58,6 +59,20 @@ function seizure(h: History, p: number, year: number): { old: RulerRow | null; n
     if (r.acceded === year && r.how === AccessionHow.Usurped) now = r
   }
   return { old, now }
+}
+
+/** lane W4: how the usurper `now` is kin to the ruler unseated: "his daughter" (play-test #4: "Queen Emuga, a kinsman of the same house" was the late king's daughter), else "a kinswoman of the same house". */
+function kinWords(h: History, old: RulerRow | null, now: RulerRow): string {
+  const rd = old && now.predecessor === old.id ? rulersOf(h) : null
+  const kin = rd ? kinToPredecessor(rd, now.id) : ''
+  return kin && old && kin !== 'kinsman' && kin !== 'kinswoman' ? `${old.female ? 'her' : 'his'} ${kin}` : `a ${now.female ? 'kinswoman' : 'kinsman'} of the same house`
+}
+
+/** lane W4: whose friends a usurper's purge breaks at the seizure card d: "the old house", or "the old ruler" when the throne stayed in the house. */
+export function oldCourt(h: History, d: number): string {
+  const D = h.seat!.decisions
+  const { old, now } = seizure(h, D.polity[d], D.year[d])
+  return old && now && old.dynasty >= 0 && old.dynasty === now.dynasty ? 'the old ruler' : 'the old house'
 }
 
 /** lane N3d's coup card (Crisis info 1000 + Deposed or Overthrown) when the usurper is of the old ruler's own house (its text said "a new house"). */
@@ -155,14 +170,14 @@ export function hiddenSituation(h: History, d: number): string | null {
   if (k === DecisionKind.Crisis && kinsmanCoup(h, d)) {
     const { old, now } = seizure(h, p, y)
     const how = info === 1000 + ReignEnd.Overthrown ? 'was overthrown and killed' : 'was driven from the throne'
-    return `${old ? titleOf(old) : `The ruler of ${us}`} ${how}: ${now ? `${titleOf(now)}, a kinsman of the same house,` : 'a kinsman'} has seized the throne of ${us}. Many doubt the new ruler’s right; the lords wait to see whether it holds.`
+    return `${old ? titleOf(old) : `The ruler of ${us}`} ${how}: ${now ? `${titleOf(now)}, ${kinWords(h, old, now)},` : 'a kinsman'} has seized the throne of ${us}. Many doubt the new ruler’s right; the lords wait to see whether it holds.`
   }
   if (k === DecisionKind.Crisis && info >= SEIZED) {
     const cause = info - SEIZED
     const { old, now } = seizure(h, p, y)
     const end = cause === ReignEnd.Plague ? 'died of the plague' : cause === ReignEnd.Sack ? 'was killed when the capital fell' : 'died'
     const lead = old ? `${titleOf(old)} ${end}, aged ${y - old.born}, after ${y - old.acceded} year${y - old.acceded === 1 ? '' : 's'}` : `The ruler of ${us} ${end}`
-    const who = now ? `${titleOf(now)}${old && old.dynasty === now.dynasty ? ', a kinsman of the same house,' : ', of a new house,'}` : 'a usurper'
+    const who = now ? `${titleOf(now)}${old && old.dynasty === now.dynasty ? `, ${kinWords(h, old, now)},` : ', of a new house,'}` : 'a usurper'
     return `${lead}, and ${who} seized the throne over the lawful heir. Many doubt the new ruler’s right: the throne is weaker for it, and the lords wait to see whether it holds.`
   }
   if (k === DecisionKind.Revolt && info === RISE_INFO) {

@@ -7,10 +7,10 @@ import type { History, Ruler } from '../../../contract.ts'
 import { reasonWords, statusAt } from '../../nudgeFormat.ts'
 import { landmarkNameSaid } from '../../languageData.ts' // lane R3: its town as said that year
 import { commissionBuild } from '../../../sim/history/orders/commission.ts' // lane N3c
-import { AMBITION_WORDS, optionLabel, polityWord, subjectWord, townWord } from '../seatFormat.ts'
+import { AMBITION_WORDS, optionLabel, polityWord, subjectWord, townWord, warChooser } from '../seatFormat.ts'
 import { crownedAs, heirName, heirOf, reignAt } from './heirs.ts'
 import { deciderName } from '../decider.ts'
-import { allyStatus, bondNews } from './hiddenText.ts' // lane R1
+import { allyStatus, bondNews, oldCourt } from './hiddenText.ts' // lane R1
 
 export interface Callback {
   /** The earlier decision the line is about. */
@@ -65,7 +65,7 @@ export function choiceClause(h: History, d: number): string {
   if (o < 0) return `the matter of ${y} went unanswered`
   const them = subjectWord(h, D.kind[d], D.subject[d], y, D.polity[d])
   const lab = lc(optionLabel(h, d, o)).replace(/, the law’s choice$/, '')
-  const subj = them && D.kind[d] !== DecisionKind.General && D.kind[d] !== DecisionKind.Heir && !lab.includes(them) ? ` (${them})` : '' // (not for Heir / General: the subject is our own ruler)
+  const subj = them && D.kind[d] !== DecisionKind.General && D.kind[d] !== DecisionKind.Heir && !lab.includes(them) ? (D.kind[d] === DecisionKind.WarChest ? ` for the war with ${them}` : ` (${them})`) : '' // (not for Heir / General: the subject is our own ruler)
   const verb = D.deferred?.[d] === 1 ? `you left it to ${bodyAt(h, y)} in ${y}, and they chose to ${lab}` : `you chose to ${lab}${subj} in ${y}`
   return verb
 }
@@ -96,13 +96,14 @@ function outcomeLine(h: History, d: number, k: number, year: number): { year: nu
       const key = D.chosen[d] >= 0 ? D.optKey[D.optStart[d] + D.chosen[d]] : -1
       if (key === SeatOptionKey.SendRelief) return { year: y, text: `relief reached the stricken, and the towns were calmer while it lasted (to ${y})` }
       if (key === SeatOptionKey.RewardArmy) return { year: y, text: `the army was rewarded; no general rose against the throne while it held (to ${y})` }
+      if (D.kind[d] === DecisionKind.Revolt) return { year: y, text: `gold went out to the towns, and they were calmer while it lasted (to ${y})` } // (lane W4: a town that rose, not "the magnates")
       return { year: y, text: `the magnates were paid; the throne was safer while it held (to ${y})` }
     }
     case OrderKind.Purge: {
       const struck = h.events.some((e) => e.type === EventType.GeneralPurged && e.value === D.polity[d] && e.year >= D.year[d] && e.year <= y && (e.extra ?? 0) === 1)
       const recall = D.chosen[d] >= 0 && D.optKey[D.optStart[d] + D.chosen[d]] === SeatOptionKey.RecallGeneral
       // (lane R4: "Purge the old court" on a usurper's throne broke the old house's friends, not "the general")
-      if (D.kind[d] === DecisionKind.Crisis) return { year: y, text: struck ? `the old house’s friends struck first (${y})` : `the old house’s friends at court were broken; no one rose against the new throne while it held (to ${y})` }
+      if (D.kind[d] === DecisionKind.Crisis) return { year: y, text: struck ? `${oldCourt(h, d)}’s friends struck first (${y})` : `${oldCourt(h, d)}’s friends at court were broken; no one rose against the new throne while it held (to ${y})` }
       return { year: y, text: struck ? `the general struck first (${y})` : recall ? `the beaten general was recalled; no general rose while it held (to ${y})` : `the general was broken; no general rose while it held (to ${y})` }
     }
     case OrderKind.Fortify: return { year: y, text: ok ? `walls rose at ${townWord(h, o.actor, y)} (${y})` : `no walls were raised at ${townWord(h, o.actor, y)} (${why || 'nothing came of it'})` }
@@ -112,7 +113,7 @@ function outcomeLine(h: History, d: number, k: number, year: number): { year: nu
       return { year: y, text: ok ? `the court moved to ${to} (${y})` : `the court stayed where it was, not moving to ${to} (${why || y})` }
     }
     case OrderKind.Faith: return { year: y, text: ok ? `the ruler took up ${them} (${y})` : `the ruler kept the old faith (${why || y})` }
-    case OrderKind.Borrow: return { year: y, text: ok ? `the lenders lent (${y})` : `no one would lend (${why || y})` }
+    case OrderKind.Borrow: return { year: y, text: ok ? `the lenders lent (${y})` : `no one would lend (${y})` }
     case OrderKind.Levy: return { year: y, text: `the levy was raised, and the towns grumbled (${y})` }
     case OrderKind.Repudiate: return { year: y, text: o.target === o.actor ? `the debts were refused; the lenders will remember (${y})` : `the bond with ${them} was broken (${y})` }
     case OrderKind.Defy: return { year: y, text: `the tribute to ${them} stopped (${y})${allyStatus(h, d, year)}` } // (lane R1: and whether the ally named came)
@@ -206,7 +207,7 @@ export function realmNews(h: History, p: number, from: number, to: number): News
     if (r.ended > from && r.ended <= to) {
       const age = r.ended - r.born
       const fell = r.end === ReignEnd.Battle && age < 16 ? 'was killed in the fighting' : END_WORDS[r.end] ?? 'left the throne' // (lane N3d: a child under a regency does not lead the army)
-      out.push({ year: r.ended, kind: 'reign', ruler: r.id, text: `${r.ended}: ${rulerTitle(r)} ${fell}${r.end === ReignEnd.Natural || r.end === ReignEnd.Plague || r.end === ReignEnd.Battle ? `, aged ${age}` : ''}, after ${nYears(r.ended - r.acceded)}.` })
+      out.push({ year: r.ended, kind: 'reign', ruler: r.id, text: `${r.ended}: ${rulerTitle(r)} ${fell}${r.end === ReignEnd.Natural || r.end === ReignEnd.Plague || r.end === ReignEnd.Battle ? `, aged ${age}` : ''}, after ${nYears(r.ended - r.acceded)} on the throne.` })
     }
     if (r.acceded > from && r.acceded <= to) {
       const pred = r.predecessor >= 0 ? R[r.predecessor] : null
@@ -229,7 +230,7 @@ export function realmNews(h: History, p: number, from: number, to: number): News
     const y = W.startYear[w]
     if (y <= from || y > to || (W.attacker[w] !== p && W.defender[w] !== p)) continue
     const q = W.attacker[w] === p ? W.defender[w] : W.attacker[w]
-    out.push({ year: y, kind: 'war', text: W.attacker[w] === p ? `${y}: our court declares war on ${polityWord(h, q)}.` : `${y}: ${polityWord(h, q)} declares war on us.` })
+    out.push({ year: y, kind: 'war', text: W.attacker[w] === p ? `${y}: ${{ you: 'we declare', left: 'the court, as you left it to, declares', court: 'our court declares' }[warChooser(h, p, q, y)]} war on ${polityWord(h, q)}.` : `${y}: ${polityWord(h, q)} declares war on us.` })
   }
   // lane N3d: towns that rose and broke away (a won rising: the Revolt with no RevoltCrushed after it), and the named heirs who died
   const S = h.seat

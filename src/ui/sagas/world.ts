@@ -4,7 +4,7 @@
 // and turning points with their years. An era with nothing in the records yet is left out.
 
 import { CITY_POPULATION, EventType, FeatureKind, OrderKind, OrderStatus, TOWN_POPULATION, WarKind } from '../../contract.ts'
-import { goodsOf } from '../goodsData.ts'
+import { goodsOf, traditionSaid } from '../goodsData.ts'
 import { PARTISAN_T } from './partisan.ts' // partisan: (the sack scenes through the lens)
 import { Ctx, topBy } from './facts.ts'
 import { list, num, people, plural, shareWords, Voice, type PhraseTable } from './voice.ts'
@@ -451,5 +451,6 @@ export const worldName = worldNameOf
 const cap1 = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
 function craftName(c: Ctx, t: number): string {
-  return goodsOf(c.h)?.traditionNames[t] ?? 'a craft'
+  const gd = goodsOf(c.h)
+  return (gd && traditionSaid(gd, t, c.Y)) || 'a craft'
 }
