@@ -22,10 +22,10 @@
 
 import { CITY_POPULATION, EventType, type History } from '../../contract.ts'
 import { capitalAt, eventPolities, polityAtYear, polityLives, type PolitiesData } from '../politiesData.ts'
+import { findTurns, turnWeight, whyPasses, withTurns, type SuccessorWhy } from './realmTurns.ts' // lane W3
 import { createDramaCtx, DramaCat, dramaRule, DramaScale, eventScore, reachOf, storyKind, type DramaCtx, type NotableIndex, type StaticDrama } from './drama.ts'
 import { buildStoryPlan, STORY, type StoryPlan, type StoryTune } from './plan.ts'
 import type { PacingTune } from './director.ts'
-import { findTurns, turnWeight, whyPasses, withTurns, type SuccessorWhy } from './realmTurns.ts' // lane W3
 
 /** The realm plan's constants (plan.ts STORY overridden): beats every gMin..gMin+window years, kept at speed k when
  * their prominence is at least promPerSpeed·k years. Tuned with storyStats.ts --realm (2000 years, 3 seeds). */
