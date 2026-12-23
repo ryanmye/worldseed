@@ -126,6 +126,12 @@ export function createDecisionCard(parent: HTMLElement): DecisionCard {
       }
       // lane N3: since the last card: the realm's news (who died, who reigns) and what came of earlier choices
       const since = el('div', 'seat-since')
+      // lane W3: a war that ended comes first, told whole
+      for (const w of model.warEnds) {
+        const b = el('div', `seat-war-end war-${w.result}`)
+        b.append(el('strong', 'seat-war-end-title', w.title), el('p', 'seat-war-end-text', w.text))
+        since.append(b)
+      }
       for (const t of model.news) since.append(el('p', 'seat-news', t))
       for (const c of model.callbacks) since.append(el('p', 'seat-callback', c.text))
       if (model.ambition) since.append(el('p', 'seat-ambition', model.ambition))

@@ -690,7 +690,7 @@ function courtCards(s: HistoryState, st: SeatState, ps: PolityState, p: number, 
         if (best < 0 || ps.pPop[q] > ps.pPop[best]) { best = q; foe = c }
       }
     }
-    if (best >= 0 && foe >= 0) cards.push({ kind: DecisionKind.AllianceSought, subject: best, place: ps.pCapital[best], options: [
+    if (best >= 0 && foe >= 0) cards.push({ kind: DecisionKind.AllianceSought, subject: best, place: ps.pCapital[best], info: contacted(s, ps, k, foe) ? foe : -1, options: [ // (lane W3: info, the common enemy, so the card can name it)
       { key: SeatOptionKey.SeekAlly, orders: [[OrderKind.Ally, p, best]] },
       { key: SeatOptionKey.Decline, orders: [] },
     ] })

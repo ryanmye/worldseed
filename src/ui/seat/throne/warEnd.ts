@@ -1,0 +1,205 @@
+// lane W3 (AI play-test #4: the throne heard only "888: the war with Kiwuna ends badly for us"): how a war of the seat's realm
+// ended, told whole: who won, the towns lost, won and won back by name, the bond it left, who led and who fell, the dead, and
+// the player's own choice that led to it. DOM-free: the card's "Since the last card" box, the dashboard's feed, the reign's
+// summary, "The seat is lost" and the bots read the same report. It is read from the History as recorded (wars, their Conquered
+// events, bonds, battles, commanders, rulers, decisions); there is no card of its own, since nothing is left to decide.
+import { BondKind, CommanderFate, EventType, OrderKind, ReignEnd, SeatOptionKey, WarKind, WarOutcome } from '../../../contract.ts'
+import type { History } from '../../../contract.ts'
+import { otherWord, townWord } from '../seatFormat.ts'
+import { choiceClause, nYears, ordersOfDecisions, rulerTitle } from './callbacks.ts'
+
+export type WarResult = 'won' | 'lost' | 'drawn'
+export interface WarReport {
+  war: number
+  year: number
+  result: WarResult
+  /** "The war with Kiwuna is lost (881–888)". */
+  title: string
+  /** What it cost and won, who led, the choice behind it: whole sentences. */
+  text: string
+  /** The short form for a reign's summary: "the war with Kiwuna (881–888), lost: Dengi went to them". */
+  brief: string
+  /** The towns that changed hands for good, and those taken and won back. */
+  lost: number[]; gained: number[]; back: number[]
+  /** The decision of the player's that it goes back to (-1 none). */
+  d: number
+}
+
+const MAX_NAMES = 5
+const cap = (t: string) => (t ? t[0].toUpperCase() + t.slice(1) : t)
+const andList = (xs: readonly string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`)
+const names = (h: History, ids: readonly number[], y: number) => {
+  // (the largest first; past MAX_NAMES the rest are counted)
+  const N = h.settlements.length, q = Math.max(0, Math.min(h.snapshotCount - 1, Math.floor(y / h.snapshotInterval)))
+  const by = [...ids].sort((a, b) => h.population[q * N + b] - h.population[q * N + a] || a - b).map((t) => townWord(h, t, y))
+  return by.length > MAX_NAMES ? `${by.slice(0, MAX_NAMES - 1).join(', ')} and ${by.length - MAX_NAMES + 1} more towns` : andList(by)
+}
+/** "we won 3 of 5 battles", "we lost both battles". */
+const tally = (won: number, of: number) => {
+  const all = of === 1 ? 'the only battle' : of === 2 ? 'both battles' : `all ${of} battles`
+  return won === of ? `we won ${all}` : won === 0 ? `we lost ${all}` : `we won ${won} of ${of} battles`
+}
+const round = (x: number) => (x >= 1000 ? Math.round(x / 100) * 100 : Math.round(x / 10) * 10).toLocaleString('en-US')
+const holderAt = (h: History, id: number, q: number) => h.polity[Math.max(0, Math.min(h.snapshotCount - 1, q)) * h.settlements.length + id]
+
+/** The capital of polity q in the year before `year` (-1). */
+function capitalBefore(h: History, q: number, year: number): number {
+  const P = h.polities?.[q]
+  let c = -1
+  if (P) for (let i = 0; i < P.capitals.length; i++) if (P.capitalYears[i] < year) c = P.capitals[i]
+  return c
+}
+
+/** The towns that changed hands between p and foe in war w: lost, gained, and taken but back with their first holder at its end. */
+export function warTowns(h: History, p: number, w: number): { lost: number[]; gained: number[]; back: number[] } {
+  const W = h.wars, foe = W.attacker[w] === p ? W.defender[w] : W.attacker[w]
+  const falls = new Map<number, number[]>()
+  for (const e of h.events) if (e.type === EventType.Conquered && e.value === w && e.settlement >= 0) falls.set(e.settlement, [...(falls.get(e.settlement) ?? []), e.year])
+  const lost: number[] = [], gained: number[] = [], back: number[] = []
+  for (const [t, ys] of falls) {
+    const odd = ys.length % 2 === 1
+    // the holder before its first fall (each fall passes it to the other side); where the snapshots do not say, the holder after
+    // (a civil war's rebels left the realm with their towns after the last snapshot: the holder after says it there)
+    let first = W.kind[w] === WarKind.CivilWar ? -1 : holderAt(h, t, Math.floor((ys[0] - 1) / h.snapshotInterval))
+    if (first !== p && first !== foe) {
+      const after = holderAt(h, t, Math.ceil(W.endYear[w] / h.snapshotInterval))
+      if (after !== p && after !== foe) continue
+      first = odd ? (after === p ? foe : p) : after
+    }
+    if (!odd) { if (first === p) back.push(t) } else if (first === p) lost.push(t)
+    else gained.push(t)
+  }
+  return { lost, gained, back }
+}
+
+/** The vassal or tribute bond the war's terms made between p and foe (History.bonds row), -1. */
+function termsBond(h: History, p: number, foe: number, year: number): number {
+  const B = h.bonds
+  if (B) for (let i = 0; i < B.count; i++) if (B.startYear[i] === year && (B.kind[i] === BondKind.Vassal || B.kind[i] === BondKind.Tribute) && ((B.a[i] === p && B.b[i] === foe) || (B.a[i] === foe && B.b[i] === p))) return i
+  return -1
+}
+
+/** Who won war w, from p's side. */
+export function warResult(h: History, p: number, w: number): WarResult {
+  const W = h.wars, att = W.attacker[w] === p, foe = att ? W.defender[w] : W.attacker[w], y = W.endYear[w]
+  const b = termsBond(h, p, foe, y)
+  if (b >= 0) return h.bonds!.a[b] === p ? 'lost' : 'won' // (the terms say it: an attacker may be the one that bows)
+  switch (W.outcome[w]) {
+    case WarOutcome.AttackerGains: case WarOutcome.Conquest: case WarOutcome.Tribute: case WarOutcome.Vassalage: return att ? 'won' : 'lost'
+    case WarOutcome.DefenderGains: return att ? 'lost' : 'won'
+    case WarOutcome.Reunified: { const end = h.polities?.[p]?.endedYear ?? -1; return end >= 0 && end <= y ? 'lost' : 'won' }
+  }
+  return 'drawn'
+}
+
+const WAR_KEYS: ReadonlySet<number> = new Set([SeatOptionKey.Strike, SeatOptionKey.JoinWar, SeatOptionKey.Avenge, SeatOptionKey.CallBluff])
+/** The player's choice behind war w: the war ordered, the overlord defied, the chance or the ally's call passed over, else the answer to its declaration. */
+function choiceBehind(h: History, p: number, w: number, foe: number): { d: number; text: string } | null {
+  const D = h.seat?.decisions
+  if (!D) return null
+  const y0 = h.wars.startYear[w], y1 = h.wars.endYear[w]
+  const byD = ordersOfDecisions(h)
+  let answer = -1, passed = -1, defied = -1
+  for (let d = D.count - 1; d >= 0; d--) {
+    if (D.polity[d] !== p || D.chosen[d] < 0 || D.year[d] > y1) continue
+    if (D.year[d] < y0 - 15) break
+    const key = D.optKey[D.optStart[d] + D.chosen[d]]
+    const orders = (byD.get(d) ?? []).map((k) => h.orders![k])
+    if (h.wars.attacker[w] === p && WAR_KEYS.has(key) && D.year[d] <= y0 && orders.some((o) => o.kind === OrderKind.War && o.target === foe)) return { d, text: `It began when ${choiceClause(h, d)}.` }
+    if (defied < 0 && D.year[d] <= y0 && orders.some((o) => o.kind === OrderKind.Defy && o.target === foe)) defied = d
+    if (D.year[d] >= y0 && D.subject[d] === foe && (key === SeatOptionKey.FightOn || key === SeatOptionKey.SuePeace || key === SeatOptionKey.OfferTribute || key === SeatOptionKey.SeekAlly || key === SeatOptionKey.OfferTerms)) answer = d
+    if (passed < 0 && D.year[d] <= y0 && D.subject[d] === foe && key === SeatOptionKey.StayOut) passed = d
+  }
+  if (defied >= 0) return { d: defied, text: `It came after ${choiceClause(h, defied)}.` }
+  if (answer >= 0) return { d: answer, text: `When it was fought, ${choiceClause(h, answer)}.` }
+  if (passed >= 0) return { d: passed, text: `Before it, ${choiceClause(h, passed)}.` }
+  return null
+}
+
+/** How war w of realm p ended (null: still fought, or not p's). */
+export function warReport(h: History, p: number, w: number): WarReport | null {
+  const W = h.wars
+  if (w < 0 || w >= W.count || W.endYear[w] < 0 || (W.attacker[w] !== p && W.defender[w] !== p)) return null
+  const y0 = W.startYear[w], y = W.endYear[w]
+  const foe = W.attacker[w] === p ? W.defender[w] : W.attacker[w]
+  const them = otherWord(h, foe, p)
+  const result = warResult(h, p, w)
+  const { lost, gained, back } = warTowns(h, p, w)
+  const civil = W.kind[w] === WarKind.CivilWar
+  const span = y0 === y ? `${y}` : `${y0}–${y}`
+  const what = civil ? `The civil war with ${them}` : `The war with ${them}`
+  const foeEnd = h.polities?.[foe]?.endedYear ?? -1, ourEnd = h.polities?.[p]?.endedYear ?? -1
+  const s: string[] = []
+  // what changed hands
+  if (lost.length) s.push(`${cap(names(h, lost, y))} ${lost.length > 1 ? 'are' : 'is'} lost to them.`)
+  if (gained.length) s.push(`${cap(names(h, gained, y))} ${gained.length > 1 ? 'are' : 'is'} ours now.`)
+  const falls = (id: number) => { let f = -1; for (const e of h.events) if (e.type === EventType.Conquered && e.value === w && e.settlement === id) f = e.year; return f }
+  const ourCap = lost.find((t) => capitalBefore(h, p, falls(t)) === t), theirCap = gained.find((t) => capitalBefore(h, foe, falls(t)) === t)
+  if (ourCap !== undefined) s.push(`${townWord(h, ourCap, falls(ourCap))}, our capital, fell in ${falls(ourCap)}.`)
+  if (theirCap !== undefined) s.push(`${townWord(h, theirCap, falls(theirCap))}, their capital, fell to us in ${falls(theirCap)}.`)
+  if (back.length) s.push(`${cap(names(h, back, y))} fell and ${back.length > 1 ? 'were' : 'was'} won back.`)
+  const b = termsBond(h, p, foe, y)
+  const bondText = b < 0 ? '' : h.bonds!.kind[b] === BondKind.Tribute ? (h.bonds!.a[b] === p ? `we pay ${them} tribute` : `${them} pays us tribute`) : h.bonds!.a[b] === p ? `we are ${them}’s vassal` : `${them} is our vassal`
+  if (bondText) s.push(`By its terms ${bondText}.`)
+  if (ourEnd === y) s.push('The realm did not outlive it.')
+  else if (foeEnd === y) s.push(`${cap(them)} is no more.`)
+  if (!lost.length && !gained.length && !bondText && foeEnd !== y && ourEnd !== y) s.push('No town changed hands for good.')
+  // who led, who fell
+  const B = h.battles, C = h.commanders
+  const led = new Map<number, [number, number]>()
+  let fought = 0, wins = 0
+  if (B) for (let i = 0; i < B.count; i++) {
+    if (B.war[i] !== w || (B.attacker[i] !== p && B.defender[i] !== p)) continue
+    const a = B.attacker[i] === p, won = B.winner[i] === (a ? 0 : 1), c = a ? B.cmdA[i] : B.cmdD[i]
+    fought++
+    if (won) wins++
+    if (c >= 0) { const x = led.get(c) ?? [0, 0]; led.set(c, [x[0] + 1, x[1] + (won ? 1 : 0)]) }
+  }
+  const cname = (c: number) => { const r = C && C.reign[c] >= 0 ? h.rulers?.[C.reign[c]] : undefined; return r ? rulerTitle(r) : C?.name[c] || '' }
+  const lead = [...led].filter(([c]) => cname(c)).sort((m, n) => n[1][0] - m[1][0] || m[0] - n[0])[0]
+  if (lead) s.push(`${cname(lead[0])} led our army: ${tally(wins, fought)}.`)
+  else if (fought) s.push(`${cap(tally(wins, fought))}.`)
+  const dead = new Set<string>()
+  for (const r of h.rulers ?? []) if (r.polity === p && (r.end === ReignEnd.Battle || r.end === ReignEnd.Sack) && r.ended >= y0 && r.ended <= y) {
+    dead.add(rulerTitle(r)); s.push(r.end === ReignEnd.Sack ? `${rulerTitle(r)} was killed when the capital fell (${r.ended}).` : `${rulerTitle(r)} fell in battle (${r.ended}).`)
+  }
+  let told = 0 // (the two most renowned of those who fell or were taken)
+  if (C) for (const c of [...led.keys()].sort((m, n) => C.fame[n] - C.fame[m] || m - n)) {
+    if (told >= 2) break
+    const f = C.fateBattle[c], nm = cname(c)
+    if (f < 0 || !B || f >= B.count || B.war[f] !== w || !nm || dead.has(nm)) continue
+    if (C.fate[c] !== CommanderFate.Slain && C.fate[c] !== CommanderFate.Taken) continue
+    told++
+    if (C.fate[c] === CommanderFate.Slain) s.push(`${nm} was killed at ${townWord(h, B.target[f], C.fateYear[c])} (${C.fateYear[c]}).`)
+    else s.push(`${nm} was taken prisoner at ${townWord(h, B.target[f], C.fateYear[c])} (${C.fateYear[c]}).`)
+  }
+  if (W.dead[w] >= 10) s.push(`Some ${round(W.dead[w])} died, both sides counted.`)
+  const ch = choiceBehind(h, p, w, foe)
+  if (ch) s.push(ch.text)
+  const swap = lost.length > 0 && gained.length > 0
+  const head = result === 'lost' ? 'is lost' : result === 'won' ? 'is won' : swap ? 'ends even' : 'ends with nothing won'
+  const bits = [lost.length ? `${names(h, lost, y)} lost` : '', gained.length ? `${names(h, gained, y)} won` : '', bondText].filter(Boolean)
+  return {
+    war: w, year: y, result, title: `${what} ${head} (${span}${y - y0 >= 2 ? `, ${nYears(y - y0)}` : ''})`, text: s.join(' '),
+    brief: `${what.replace(/^The/, 'the')} (${span}), ${result === 'drawn' ? (swap ? 'even' : 'nothing won') : result}${bits.length ? `: ${bits.join('; ')}` : ''}`,
+    lost, gained, back, d: ch ? ch.d : -1,
+  }
+}
+
+/**
+ * The wars that ended in (from, to] for a card's "Since the last card" box: at most `max` told whole (the ones that moved most
+ * towns, then the deadliest), the rest as one line each.
+ */
+export function warEnds(h: History, p: number, from: number, to: number, max = 2): { full: WarReport[]; rest: string[] } {
+  const all = warsEnded(h, p, from, to)
+  const size = (r: WarReport) => (r.lost.length + r.gained.length) * 1e7 + h.wars.dead[r.war]
+  const keep = new Set([...all].sort((a, b) => size(b) - size(a) || a.war - b.war).slice(0, max).map((r) => r.war))
+  return { full: all.filter((r) => keep.has(r.war)), rest: all.filter((r) => !keep.has(r.war)).map((r) => `${r.year}: ${r.brief}.`) }
+}
+
+/** The reports of realm p's wars that ended in (from, to], in order of year. */
+export function warsEnded(h: History, p: number, from: number, to: number): WarReport[] {
+  const W = h.wars, out: WarReport[] = []
+  for (let w = 0; w < W.count; w++) if (W.endYear[w] > from && W.endYear[w] <= to) { const r = warReport(h, p, w); if (r) out.push(r) }
+  return out.sort((a, b) => a.year - b.year || a.war - b.war)
+}

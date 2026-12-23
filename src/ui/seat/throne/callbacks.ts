@@ -2,7 +2,7 @@
 // choice did"; "rulers change silently"; "the game never told me whether the match was accepted"). DOM-free: the card model,
 // the dashboard's feed and the bots read the same lines. Every line states a recorded outcome (an order's resolution, a
 // ruler's accession, a war's end) and dates it; it never claims a cause beyond what the order's own record says.
-import { DEFER_OPTIONS, DecisionKind, EventType, OrderKind, OrderReason, OrderStatus, ReignEnd, SeatOptionKey, WarOutcome } from '../../../contract.ts'
+import { DEFER_OPTIONS, DecisionKind, EventType, OrderKind, OrderReason, OrderStatus, ReignEnd, SeatOptionKey } from '../../../contract.ts'
 import type { History, Ruler } from '../../../contract.ts'
 import { reasonWords, statusAt } from '../../nudgeFormat.ts'
 import { landmarkNameSaid } from '../../languageData.ts' // lane R3: its town as said that year
@@ -11,6 +11,7 @@ import { AMBITION_WORDS, optionLabel, polityWord, subjectWord, townWord } from '
 import { crownedAs, heirName, heirOf, reignAt } from './heirs.ts'
 import { deciderName } from '../decider.ts'
 import { allyStatus, bondNews } from './hiddenText.ts' // lane R1
+import { warsEnded } from './warEnd.ts' // lane W3
 
 export interface Callback {
   /** The earlier decision the line is about. */
@@ -197,8 +198,8 @@ const END_WORDS: Record<number, string> = {
 }
 const HOW_WORDS: Record<number, string> = { 0: 'founds the realm', 1: 'takes the throne by right', 2: 'is chosen by the great men', 3: 'seizes the throne', 4: 'is set on the throne by a conqueror', 5: 'inherits by a marriage claim', 6: 'rises as a claimant' }
 
-/** The seat realm's news between (from, to]: successions (who died, who takes the throne, how), war ends, ambitions met. */
-export function realmNews(h: History, p: number, from: number, to: number): NewsItem[] {
+/** The seat realm's news between (from, to]: successions (who died, who takes the throne, how), war ends (`wars` false: the card tells them apart, CardModel.warEnds), ambitions met. */
+export function realmNews(h: History, p: number, from: number, to: number, wars = true): NewsItem[] {
   const out: NewsItem[] = []
   const R = h.rulers ?? []
   for (const r of R) {
@@ -217,13 +218,8 @@ export function realmNews(h: History, p: number, from: number, to: number): News
     }
   }
   const W = h.wars
-  for (let w = 0; w < W.count; w++) {
-    if (W.endYear[w] <= from || W.endYear[w] > to || (W.attacker[w] !== p && W.defender[w] !== p)) continue
-    const them = polityWord(h, W.attacker[w] === p ? W.defender[w] : W.attacker[w])
-    const att = W.attacker[w] === p, o = W.outcome[w]
-    const won = o === WarOutcome.AttackerGains || o === WarOutcome.Conquest || o === WarOutcome.Tribute || o === WarOutcome.Vassalage ? att : o === WarOutcome.DefenderGains ? !att : null
-    out.push({ year: W.endYear[w], kind: 'war', text: `${W.endYear[w]}: the war with ${them} ends${won === null ? ' with nothing won' : won ? ` in our favour${W.taken[w] ? ` (${W.taken[w] === 1 ? 'a town changes' : `${W.taken[w]} towns change`} hands)` : ''}` : ' badly for us'}.` })
-  }
+  // lane W3: how each war ended, told whole (warEnd.ts: was "the war with X ends badly for us")
+  if (wars) for (const r of warsEnded(h, p, from, to)) out.push({ year: r.year, kind: 'war', text: `${r.year}: ${r.title}. ${r.text}` })
   // lane N3d: a war on us or of ours begun (a war of our own court's declaring came unseen: on our own tributary, play-test #2)
   for (let w = 0; w < W.count; w++) {
     const y = W.startYear[w]

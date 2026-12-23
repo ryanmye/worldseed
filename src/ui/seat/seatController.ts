@@ -7,6 +7,7 @@ import { decisionOrders, encodeSeat } from '../../contract.ts'
 import type { History, Order, SeatOptions } from '../../contract.ts'
 import type { DecisionCard } from './decisionCard.ts'
 import { seatEndWords, seatWords } from './seatFormat.ts'
+import { warsEnded } from './throne/warEnd.ts' // lane W3
 import { reignSummary } from './throne/summary.ts' // lane N3: the reign's end told
 import { SeatKind } from '../../contract.ts'
 
@@ -48,6 +49,16 @@ export interface SeatController {
   onPause(h: History, ms: number, cards: number[], lost: boolean): void
   /** Leave seat mode, watching history go on. */
   stop(): void
+}
+
+/** lane W3: the war that took the realm, told on "The seat is lost" ('' when no war ended it). */
+function lastWar(h: History): string {
+  const S = h.seat
+  if (!S || S.lostYear < 0) return ''
+  let p = -1
+  for (let i = 0; i < S.polityAt.length; i++) if (S.polityAt[i] >= 0) p = S.polityAt[i]
+  const r = p >= 0 ? warsEnded(h, p, S.lostYear - 1, S.lostYear).filter((x) => x.result === 'lost').pop() : undefined
+  return r ? ` ${r.title}. ${r.text.replace(' The realm did not outlive it.', '')}` : ''
 }
 
 export function createSeatController(deps: SeatControllerDeps): SeatController {
@@ -103,7 +114,7 @@ export function createSeatController(deps: SeatControllerDeps): SeatController {
         clearWait()
         if (lost) {
           const end = h.events.filter((e) => e.type === 272).pop()
-          card.message('The seat is lost', `In ${h.seat?.lostYear ?? h.years} ${seatEndWords(h, end?.extra ?? 0)}: so ends the story of ${seatWords(h)}.`, [
+          card.message('The seat is lost', `In ${h.seat?.lostYear ?? h.years} ${seatEndWords(h, end?.extra ?? 0)}: so ends the story of ${seatWords(h)}.${lastWar(h)}`, [
             { label: 'Watch on', run: () => api.stop() },
           ])
           return

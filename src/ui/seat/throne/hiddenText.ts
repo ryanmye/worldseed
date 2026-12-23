@@ -123,6 +123,7 @@ export function hiddenTitle(h: History, d: number): string | null {
     return same || !now ? `The throne is seized${now ? `: ${titleOf(now)}` : ''}` : `A new house seizes the throne: ${now.name}`
   }
   if (k === DecisionKind.Revolt && info === RISE_INFO) return `Provinces rise: ${townWord(h, D.subject[d], y)}`
+  if (k === DecisionKind.AllianceSought && info >= 0) return `A common enemy: ${otherWord(h, info, us)}` // (lane W3: the rival, not the friend)
   return null
 }
 
@@ -174,6 +175,10 @@ export function hiddenSituation(h: History, d: number): string | null {
     if (parts.length === 0) parts.push(`${capFirst(townWord(h, subj, y))} rose and broke from the crown.`)
     return `${parts.join(' ')}${n > 0 ? ` ${us} holds ${n === 1 ? 'one town' : `${n} towns`} now.` : ''} The other towns are watching.`
   }
+  if (k === DecisionKind.AllianceSought && info >= 0) { // lane W3 (play-test #4: the rival was never named)
+    const foe = otherWord(h, info, p), friend = otherWord(h, subj, p)
+    return `${capFirst(foe)}, a rival at least our size, threatens ${us}, and ${friend} too. ${capFirst(friend)} has no quarrel with us, and might stand with us against it.`
+  }
   if (k === DecisionKind.AllyCalls && info >= 0 && info < h.wars.count) {
     const a = subj, q = otherSide(h, info, a)
     const an = otherWord(h, a, p), qn = otherWord(h, q, p)
@@ -194,6 +199,7 @@ export function hiddenLabel(h: History, d: number, option: number): string | nul
     const r = optTarget(h, d, option, OrderKind.Ally)
     if (r >= 0) return `Defy, with ${otherWord(h, r, p)} as an ally`
   }
+  if (k === DecisionKind.AllianceSought && info >= 0 && key === SeatOptionKey.SeekAlly) return `Seek an alliance with ${otherWord(h, D.subject[d], p)}`
   if (k === DecisionKind.AllyCalls && key === SeatOptionKey.JoinWar && info >= 0 && info < h.wars.count) return `Join the war on ${otherWord(h, otherSide(h, info, D.subject[d]), p)}`
   if (k === DecisionKind.Overlord && info === I.Absorb && key === SeatOptionKey.Strike) return `Strike at ${otherWord(h, D.subject[d], p)} first`
   if (k === DecisionKind.Revolt && info === RISE_INFO && key === SeatOptionKey.Strike) {
