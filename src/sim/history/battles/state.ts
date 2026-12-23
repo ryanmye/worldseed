@@ -166,7 +166,7 @@ export interface BattleState {
 export function createBattles(s: HistoryState, neutralIn?: boolean, termsIn?: Partial<BattleTerms>): BattleState {
   const neutral = neutralIn ?? BATTLE_MODE.neutral // (a preset's battleNeutral, else the shared param)
   const t = { ...BATTLE_TERMS, ...(termsIn ?? {}) } // (a preset's battleTerms, else the defaults)
-  const terms: BattleTerms = neutral ? { season: false, height: false, mud: false, frozen: false, rainCap: false, traits: false, relief: false, defect: false, recall: false } : t
+  const terms: BattleTerms = neutral ? { season: false, height: false, mud: false, frozen: false, rainCap: false, traits: false, relief: false, defect: false, recall: false, musters: false } : t
   return {
     rng: createRng(s.world.seed, 'history-battles'),
     neutral,

@@ -238,6 +238,18 @@ function within(ps: PolityState, from: number, t: number, hops: number): boolean
   return false
 }
 
+/** The men polity p fields, times `share` (a detachment): WAR.army x mass within WAR.armyMin..armyMax; lane W5 with musters: at least musterFloor of its people, at most musterMax. */
+export function musterOf(bs: BattleState, ps: PolityState, p: number, share: number): number {
+  let m = WAR.army * ps.pMass[p] * share
+  let hi: number = WAR.armyMax
+  if (bs.terms.musters) {
+    const lo = BATTLE.musterFloor * ps.pPop[p] * share
+    if (m < lo) m = lo
+    hi = BATTLE.musterMax
+  }
+  return m < WAR.armyMin ? WAR.armyMin : m > hi ? hi : m
+}
+
 let joinTown = -1
 /** Lane R5 (A5): the relief for side `l` against `e` at town v: the first polity met within joinHops of v (breadth first) that is at war with e (not l, not e), or -1; its town in joinTown. */
 function joinerOf(s: HistoryState, ps: PolityState, l: number, e: number, v: number): number {
@@ -423,16 +435,16 @@ export function battleFought(s: HistoryState, bs: BattleState, ps: PolityState, 
     course |= decidingBits(weather === BattleWeather.Fog)
   }
   // Men (no draws: computed before the outcome for the relief's strength).
-  let men0 = WAR.army * ps.pMass[p]
-  let menA = men0
-  if (menA < WAR.armyMin) menA = WAR.armyMin
-  if (menA > WAR.armyMax) menA = WAR.armyMax
+  const men0 = WAR.army * ps.pMass[p]
+  const armyMax = bs.terms.musters ? BATTLE.musterMax : WAR.armyMax
+  const menA = musterOf(bs, ps, p, 1)
   const qA = qualityOf(s, u), qD = qualityOf(s, v)
   const ratioD = A > 0 ? ((D / A) * qA) / qD : 1
   let menD = menA * ratioD
   if (kind === BattleKind.Siege) menD /= wallFactor(ps, v, isCapital(ps, v))
   if (menD < WAR.armyMin * BATTLE.menDLo) menD = WAR.armyMin * BATTLE.menDLo
-  if (menD > WAR.armyMax * BATTLE.menDHi) menD = WAR.armyMax * BATTLE.menDHi
+  const menDMax = bs.terms.musters ? armyMax : armyMax * BATTLE.menDHi
+  if (menD > menDMax) menD = menDMax
   // Lane R5: the turn of the day (A5 relief, A7 defection): four course draws a battle while either switch is on.
   let turn = 0, tSide = -1, third = -1, menJ = 0, jUnits = 0, delta = 0, defCmd = -1
   if (!neutral && (bs.terms.relief || bs.terms.defect)) {
@@ -450,9 +462,7 @@ export function battleFought(s: HistoryState, bs: BattleState, ps: PolityState, 
         const tj = bs.terms.traits && jc >= 0 ? traitOf(bs, jc) : 0
         const chance = BATTLE.join * (sJ / (sJ + 1)) * (tj === CommanderTrait.Bold ? 1.2 : tj === CommanderTrait.Cautious ? 0.8 : 1)
         if (c2 < chance) {
-          let mj = WAR.army * ps.pMass[j] * BATTLE.joinShare
-          if (mj < WAR.armyMin) mj = WAR.armyMin
-          if (mj > WAR.armyMax) mj = WAR.armyMax
+          const mj = musterOf(bs, ps, j, BATTLE.joinShare)
           const menL = defLoses ? menD : menA, qL = defLoses ? qD : qA
           let J = (mj * qualityOf(s, joinTown)) / (menL * qL)
           if (J > BATTLE.joinMax) J = BATTLE.joinMax

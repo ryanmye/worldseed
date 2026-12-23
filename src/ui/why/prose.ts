@@ -16,6 +16,7 @@ import type { CauseIndex } from './causeIndex.ts'
 import { roman } from './explain.ts'
 import { commanderBattle } from './rules/base.ts'
 import { battleName } from '../battlesData.ts' // n4c
+import { battleTurn, captainsLine, temperSentence, turnClause } from '../battleFormat.ts' // lane W5
 
 /** A piece of the text: plain, or a named node (a link in the panel). */
 export type WhySeg = string | { text: string; key: string }
@@ -244,7 +245,10 @@ function rootSentence(ix: CauseIndex, key: string): string {
       if (!B || e.value < 0 || e.value >= B.count) break
       const b = e.value
       const att = polName(ix, B.attacker[b]), def = polName(ix, B.defender[b])
-      return `${cap(battleName(h, b))} was fought in ${y}: ${att} attacked ${def}, and ${B.winner[b] === 0 ? `${att} won the day` : `${def} held`}.`
+      const pair = captainsLine(h, b) // lane W5: who led them, where a temperament is on record
+      // lane W5: a relief or a defection that did not help the victors is no cause, but it is told
+      const tn = battleTurn(h, b), late = tn && !tn.forWinner ? ` ${cap(turnClause(h, b))}.` : ''
+      return `${cap(battleName(h, b))} was fought in ${y}: ${att} attacked ${def}${pair ? ` (${pair})` : ''}, and ${B.winner[b] === 0 ? `${att} won the day` : `${def} held`}.${temperSentence(h, b)}${late}`
     }
   }
   return `${cap(np(ix, key))}.`

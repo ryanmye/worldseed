@@ -61,7 +61,7 @@ import { breakExcess, breakFactor, joinChance, linkAlly, oathBroken, oathTruce, 
 import { OathCase } from './shadow.ts' // oaths:
 import { noteAggression } from './align.ts' // balance:
 import { armsAdv, armsAgainst, armsDeclared, armsPeace } from './arms.ts' // arms:
-import { battleDecisive, battleFought } from '../battles/system.ts' // battles:
+import { battleDecisive, battleFought, musterOf } from '../battles/system.ts' // battles:
 import { battleRecalled } from '../battles/recall.ts' // lane R5: recall in victory (C6 factor 5)
 import { BATTLE } from '../battles/params.ts' // battles:
 import { cwAid, cwDeclared, cwJoinRestraint, cwRestraint } from './coldwar.ts' // cold wars:
@@ -290,6 +290,7 @@ function armyJourney(s: HistoryState, ps: PolityState, u: number, v: number, edg
   let size = WAR.army * mass
   if (size < WAR.armyMin) size = WAR.armyMin
   if (size > WAR.armyMax) size = WAR.armyMax
+  if (s.bat !== null && s.bat.terms.musters) size = musterOf(s.bat, ps, ps.polity[u], 1) // lane W5 (off in every preset): the muster without the display clamps
   const arrive = s.year
   let years = 0.2 + 0.02 * path.length
   if (years > 0.9) years = 0.9

@@ -93,15 +93,42 @@ export function battleTurn(h: History, b: number): { kind: 'joined' | 'defected'
   return { kind: joined ? 'joined' : 'defected', third: B.third?.[b] ?? -1, toDef, men: B.menJ?.[b] ?? 0, forWinner, decided: forWinner && before < 0.5 }
 }
 
-/** The turn as a clause ("the host of Ashtar, some 2,000, came up on the defenders' side"), or ''. */
+/** Lane W5: the relief's one name in every line, caption and legend: the realm it came from ("the relief from Turelu"), or ''. */
+export function reliefName(h: History, b: number): string {
+  const t = battleTurn(h, b)
+  if (!t || t.kind !== 'joined') return ''
+  const pd = politiesOf(h)
+  return pd && t.third >= 0 ? `the relief from ${polityName(pd, t.third, 'an ally')}` : 'the relief'
+}
+
+/** Whether the turn of battle b is its "Decided by" (it turned the day, and fortune did not come first). */
+export function turnLeads(h: History, b: number): boolean {
+  return !fortuneDecided(h, b) && (battleTurn(h, b)?.decided ?? false)
+}
+
+/** The turn as a clause ("the relief from Ashtar, some 2,000 strong, came up beside the defenders and turned the day"), or ''. Lane W5: it says whose day was lost. */
 export function turnClause(h: History, b: number): string {
   const t = battleTurn(h, b)
   if (!t) return ''
   const side = t.toDef ? 'the defenders' : 'the attackers'
-  if (t.kind === 'joined') return `the host of ${sideName(h, t.third)}, some ${roundMen(t.men)} strong, came up beside ${side}${t.decided ? ' and turned the day' : t.forWinner ? '' : ', too late'}`
+  if (t.kind === 'joined') return `${reliefName(h, b)}, some ${roundMen(t.men)} strong, came up beside ${side}${t.decided ? ' and turned the day' : t.forWinner ? ', who were already winning' : ', but too late: they lost the day all the same'}`
   const from = t.toDef ? 'the attackers' : 'the defenders'
-  return `a wing of ${from}, perhaps ${roundMen(t.men)} men, went over to ${side}${t.forWinner ? '' : ', and still the day was lost'}`
+  return `a wing of ${from}, perhaps ${roundMen(t.men)} men, went over to ${side}${t.decided ? ' and turned the day' : t.forWinner ? ', who were already winning' : `, but ${from} won the day all the same`}`
 }
+
+/**
+ * Lane W5: the share of the relief's men still standing at the end. Its losses are not recorded; they are its side's own after
+ * the turn (the side it came to had about RELIEF_AT_TURN of its men left when it arrived: battles/lanchester.ts twoPhase
+ * turns the day at (1 + break) / 2 of the would-be loser).
+ */
+export function reliefLeft(h: History, b: number): number {
+  const t = battleTurn(h, b)
+  if (!t || t.kind !== 'joined') return 0
+  const B = h.battles
+  const own = t.toDef ? 1 - B.lossD[b] / Math.max(1, B.menD[b]) : 1 - B.lossA[b] / Math.max(1, B.menA[b])
+  return Math.min(1, Math.max(0, own / RELIEF_AT_TURN))
+}
+export const RELIEF_AT_TURN = 0.9
 
 const TRAIT_WORDS = ['', 'bold', 'cautious', 'cunning', 'beloved of his men']
 
@@ -111,6 +138,60 @@ export function traitWord(h: History, c: number): string {
   if (!T || c < 0 || c >= T.length || T[c] === CommanderTrait.Steady) return ''
   const w = TRAIT_WORDS[T[c]] ?? ''
   return h.commanders.female[c] === 1 ? w.replace('his', 'her') : w
+}
+
+/** Lane W5: a commander by name and temperament ("the bold Tsoro", "Veha, beloved of her men", else the name); '' without one. */
+export function captainWords(h: History, c: number): string {
+  const n = commanderName(h, c), w = traitWord(h, c)
+  if (!n || !w) return n
+  if (n === 'an unnamed captain') return w.startsWith('beloved') ? `a captain ${w}` : `a ${w} captain`
+  return w.startsWith('beloved') ? `${n}, ${w}` : `the ${w} ${n}`
+}
+
+/**
+ * Lane W5: how the captains' temperaments bore on battle b, as clauses; only where the record shows what they are said to do
+ * (battles/params.ts: the bold and the beloved hold longer, the bold are worse beaten; the cautious choose their ground and lose
+ * fewer in the rout; the cunning surprise). Empty with traits off, for steady captains and where nothing recorded bears it out.
+ */
+export function temperClauses(h: History, b: number): string[] {
+  const B = h.battles, T = h.commanders?.trait
+  if (!T || B.kind[b] === BattleKind.Naval || !(B.course?.[b])) return []
+  const fl = B.flags[b]
+  const out: string[] = []
+  for (const def of [false, true]) {
+    const c = def ? B.cmdD[b] : B.cmdA[b]
+    if (c < 0 || c >= T.length) continue
+    const won = (B.winner[b] === 1) === def
+    const men = def ? 'the defenders' : 'the attackers'
+    const loss = def ? B.lossD[b] / Math.max(1, B.menD[b]) : B.lossA[b] / Math.max(1, B.menA[b])
+    const who = captainWords(h, c)
+    const field = B.kind[b] !== BattleKind.Siege
+    switch (T[c]) {
+      case CommanderTrait.Bold:
+        if (!won && loss >= 0.3) out.push(`${who} held on too long, and the rout was the bloodier for it`)
+        else if (won && (fl & BattleFlag.Outnumbered)) out.push(`${who} pressed on against the greater host`)
+        break
+      case CommanderTrait.Cautious:
+        if (field && ((fl & BattleFlag.GroundByDefender) !== 0) === def) out.push(`${who} chose the ground with care`)
+        else if (!won && loss < 0.3) out.push(`${who} drew ${men} off before the worst`)
+        break
+      case CommanderTrait.Cunning:
+        if ((fl & BattleFlag.Surprise) && ((fl & BattleFlag.SurpriseByDefender) !== 0) === def) out.push(`${who} laid the surprise`)
+        break
+      case CommanderTrait.Beloved:
+        if (won || loss >= 0.3) out.push(`${men} fought hard for ${who}`)
+        break
+    }
+  }
+  return out
+}
+
+/** Lane W5: the two captains with their temperaments ("the bold Tsoro against the cautious Veha"), or '' when neither has one. */
+export function captainsLine(h: History, b: number): string {
+  const B = h.battles
+  if (!h.commanders || (!traitWord(h, B.cmdA[b]) && !traitWord(h, B.cmdD[b]))) return ''
+  const a = captainWords(h, B.cmdA[b]), d = captainWords(h, B.cmdD[b])
+  return a && d ? `${a}${a.includes(', ') ? ',' : ''} against ${d}` : a || d
 }
 
 function sideName(h: History, p: number): string {
@@ -218,6 +299,7 @@ export function factorClause(h: History, b: number, f: DecidingFactor, top = tru
   switch (f.id) {
     case NUMBERS: {
       const many = f.def ? B.menD[b] : B.menA[b], few = f.def ? B.menA[b] : B.menD[b]
+      if (!f.forWinner) return `${side} had the numbers, some ${roundMen(many)} against ${roundMen(few)} (${oddsWords(many, few)})` // (lane W5: they did not tell)
       return `${side}' numbers told, some ${roundMen(many)} against ${roundMen(few)} (${oddsWords(many, few)})`
     }
     case BattleFactor.Ground: {
@@ -236,7 +318,7 @@ export function factorClause(h: History, b: number, f: DecidingFactor, top = tru
     case BattleFactor.Sickness: return `sickness ran through the camp of ${other}`
     case BattleFactor.Surprise: return w === BattleWeather.Fog ? `fog gave ${side} surprise` : `${side} caught the enemy unready`
     case BattleFactor.Rain: return w === BattleWeather.Snow ? (f.def ? 'the snow blunted the attack' : 'the snow blunted the defence') : f.def ? 'the rain blunted the attack' : 'the rain blunted the defence'
-    case BattleFactor.Snow: return f.def ? 'snow broke the attack' : 'the snow told on the defenders'
+    case BattleFactor.Snow: return f.def ? (f.forWinner ? 'snow broke the attack' : 'the snow told on the attackers') : 'the snow told on the defenders'
     case BattleFactor.Heat: return f.def ? 'the heat told on the attackers' : 'the heat told on the defenders'
     case BattleFactor.Morale: return f.def ? 'the defenders\' line was the steadier' : 'the attackers\' line was the steadier'
     case BattleFactor.Height: return f.def ? 'the defenders held the higher ground' : 'the attackers came down from the heights'
@@ -256,7 +338,7 @@ export function decidingSplit(h: History, b: number): { top: DecidingFactor | nu
 export function decidingShort(h: History, b: number): string | null {
   if (fortuneDecided(h, b)) return h.battles.winner[b] === 0 ? 'fortune favoured the attack against the odds' : 'fortune favoured the defence against the odds'
   const t = battleTurn(h, b)
-  if (t && t.decided) return t.kind === 'joined' ? 'a relief came up in time' : 'a wing went over to the victors'
+  if (t && t.decided) return t.kind === 'joined' ? `${reliefName(h, b)} came up in time` : `a wing of ${t.toDef ? 'the attackers' : 'the defenders'} went over to the enemy`
   const { top, con } = decidingSplit(h, b)
   if (top) return factorClause(h, b, top)
   return con[0] ? `${h.battles.winner[b] === 0 ? 'the attackers' : 'the defenders'} won, though ${factorClause(h, b, con[0])}` : null
@@ -326,19 +408,25 @@ export function groundOf(h: History, b: number): string {
   return groundWords(h.battles.flags[b], h.battles.kind[b], ht ? (ht.def ? 'def' : 'att') : null)
 }
 
+/** Lane W5: "perhaps 1 chance in 100", "perhaps 8 chances in 100", "less than 1 chance in 100". */
+export function chanceWords(p: number): string {
+  const n = Math.round(100 * p)
+  return n < 1 ? 'less than 1 chance in 100' : `perhaps ${n} chance${n === 1 ? '' : 's'} in 100`
+}
+
 /** n4c: "Decided by" (the heaviest factor for the victors), "Also" (the others for them), "Though" (those against them), as label / value rows. */
 export function decidingRows(h: History, b: number): [string, string][] {
   const { top, also: also0, con } = decidingSplit(h, b)
   const rows: [string, string][] = []
   const t = battleTurn(h, b)
   // lane R5: fortune first when the victors had little chance (Mohu); the turn of the day when it went the victors' way
-  const lead = fortuneDecided(h, b) ? `fortune: before the day's luck the victors had perhaps ${Math.max(1, Math.round(100 * (victorsChance(h, b) ?? 0)))} chances in 100`
-    : t && t.decided ? turnClause(h, b) : null
+  const lead = fortuneDecided(h, b) ? `fortune: before the day's luck the victors had ${chanceWords(victorsChance(h, b) ?? 0)}`
+    : turnLeads(h, b) ? turnClause(h, b) : null
   const also = lead && top ? [top, ...also0] : also0
   if (lead) rows.push(['Decided by', lead])
   else if (top) rows.push(['Decided by', factorClause(h, b, top)])
   const alsoText = also.map((f) => factorClause(h, b, f, false))
-  if (t && t.forWinner && !t.decided) alsoText.push(turnClause(h, b)) // (a turn that only added to the victors' advantage)
+  if (t && t.forWinner && !turnLeads(h, b)) alsoText.push(turnClause(h, b)) // (a turn that only added to the victors' advantage, or came second to fortune)
   if (alsoText.length) rows.push(['Also', alsoText.join('; ')])
   if (t && !t.forWinner) rows.push(['Though', turnClause(h, b)])
   if (con.length) rows.push([top || lead ? 'Though' : 'Won though', con.map((f) => factorClause(h, b, f, false)).join('; ')])
@@ -355,9 +443,13 @@ export function battleSummary(h: History, b: number): [string, string][] {
   const unit = naval ? ' ships' : ''
   const rows: [string, string][] = []
   rows.push(['Battle', `${KIND_WORDS[kind] ?? 'A battle'} for ${settlementName(h, B.target[b], B.year[b])}`])
-  const cmd = (k: number) => { const n = commanderName(h, k), tw = traitWord(h, k); return n ? ` under ${n}${tw ? ` (${tw})` : ''}` : '' }
+  const cmd = (k: number) => { const n = captainWords(h, k); return n ? ` under ${n}` : '' }
   rows.push(['Attackers', `${sideName(h, B.attacker[b])}, some ${roundMen(B.menA[b])}${unit}${cmd(B.cmdA[b])}`])
   rows.push(['Defenders', `${sideName(h, B.defender[b])}, perhaps ${roundMen(B.menD[b])}${unit}${cmd(B.cmdD[b])}`])
+  const tn = battleTurn(h, b)
+  if (tn && tn.kind === 'joined') rows.push(['Relief', `${sideName(h, tn.third)}, some ${roundMen(tn.men)}, beside ${tn.toDef ? 'the defenders' : 'the attackers'}`]) // lane W5
+  const temper = temperClauses(h, b)
+  if (temper.length) rows.push(['Captains', temper.join('; ')]) // lane W5: what their temperaments did
   rows.push(['Ground', groundOf(h, b)])
   const wx = [WEATHER_WORDS[B.weather[b]] ?? 'Clear']
   if (c & BattleCourse.Winter) wx.push('winter campaign')
@@ -368,11 +460,17 @@ export function battleSummary(h: History, b: number): [string, string][] {
   for (const [k, v] of decidingRows(h, b)) rows.push([k, v])
   const won = B.winner[b] === 0
   const la = B.lossA[b] / Math.max(1, B.menA[b]), ld = B.lossD[b] / Math.max(1, B.menD[b])
-  rows.push(['Losses', `the attackers ${shareWords(la)}, the defenders ${shareWords(ld)}${fl & BattleFlag.Pursuit ? ' (in the rout)' : ''}`])
+  rows.push(['Losses', `the attackers ${shareWords(la)}, the defenders ${shareWords(ld)}${tn && tn.kind === 'joined' ? `, the relief ${shareWords(1 - reliefLeft(h, b))}` : ''}${fl & BattleFlag.Pursuit ? ' (in the rout)' : ''}`])
   const arch = battleArchetype(h, b)
   const outcome = won ? (kind === BattleKind.Relief ? 'The besiegers were driven off' : naval ? 'The attackers won the sea' : `${settlementName(h, B.target[b], B.year[b])} fell`) : 'The defenders held'
   rows.push(['Outcome', `${outcome} ${hoursWords(B.hours[b])}${arch === 'last-stand' ? '; a last stand' : arch === 'pyrrhic' ? '; a Pyrrhic victory' : arch === 'weather' ? '; the weather decided it' : ''}`])
   return rows
+}
+
+/** Lane W5: " It is said that the cautious Veha chose the ground with care.", or ''. */
+export function temperSentence(h: History, b: number): string {
+  const t = temperClauses(h, b)
+  return t.length ? ` Men remembered that ${t.join(', and that ')}.` : ''
 }
 
 /** The chronicle's account of battle b (one or two sentences). */
@@ -383,7 +481,7 @@ export function describeBattle(h: History, b: number): string {
   const att = sideName(h, B.attacker[b]), def = sideName(h, B.defender[b])
   const won = B.winner[b] === 0
   const fl = B.flags[b]
-  const under = (c: number, ruler: boolean) => (c < 0 ? '' : ruler ? ` led by ${commanderName(h, c)} in person` : ` under ${commanderName(h, c)}`)
+  const under = (c: number, ruler: boolean) => (c < 0 ? '' : ruler ? ` led by ${captainWords(h, c)} in person` : ` under ${captainWords(h, c)}`)
   const cA = under(B.cmdA[b], B.cmdA[b] >= 0 && C.reign[B.cmdA[b]] >= 0), cD = under(B.cmdD[b], B.cmdD[b] >= 0 && C.reign[B.cmdD[b]] >= 0)
   const target = settlementName(h, B.target[b], B.year[b])
   const menA = `some ${roundMen(B.menA[b])} of ${att}${cA}`, menD = `perhaps ${roundMen(B.menD[b])} of ${def}${cD}`
@@ -400,6 +498,7 @@ export function describeBattle(h: History, b: number): string {
       s += won ? `The walls were carried ${hoursWords(B.hours[b])}; the defenders lost, it is said, ${shareWords(lossL)} of their men.` : `The assault failed; the besiegers are said to have lost ${roundMen(B.lossA[b])}.`
       const why = decidingSentence(h, b)
       if (why) s += ' ' + why
+      s += temperSentence(h, b)
       if (won) s += ` ${target} fell.`
       return s
     }
@@ -424,6 +523,7 @@ export function describeBattle(h: History, b: number): string {
   s += `The ${loser} line broke ${hoursWords(B.hours[b])} and lost, it is said, ${shareWords(lossL)} of its men${fl & BattleFlag.Pursuit ? ' in the rout' : ''}.`
   const why = decidingSentence(h, b)
   if (why) s += ' ' + why
+  s += temperSentence(h, b)
   const arch = battleArchetype(h, b)
   if (arch === 'last-stand') s += ` The defenders made a last stand, and it cost the victors dear.`
   else if (fl & BattleFlag.Pyrrhic) s += ' It was a victory that cost the victors nearly as much as defeat.'
@@ -480,12 +580,21 @@ export function describeBattleEvent(h: History, e: HistoryEvent): string | null 
     // lane R5 (battles-fiction 470-472): the chronicle hedges the motive
     case EventType.BattleJoined: {
       const bn = bd && e.value >= 0 && e.value < bd.B.count ? battleName(h, e.value) : `the battle for ${name}`
-      return `At ${bn}, a relief from ${e.other >= 0 ? settlementName(h, e.other, e.year) : 'an ally'}, some ${roundMen(e.extra ?? 0)} strong, comes up in the midst of the fighting`
+      const t = bd && e.value >= 0 && e.value < bd.B.count ? battleTurn(h, e.value) : null
+      const from = t && t.kind === 'joined' ? reliefName(h, e.value) : 'a relief' // lane W5: by its realm, as in the caption and the replay
+      return `At ${bn}, ${from}, some ${roundMen(e.extra ?? 0)} strong, comes up beside ${t ? (t.toDef ? 'the defenders' : 'the attackers') : 'its friends'} in the midst of the fighting`
     }
     case EventType.WingDefected: {
       const bn = bd && e.value >= 0 && e.value < bd.B.count ? battleName(h, e.value) : `the battle for ${name}`
       const who = (e.extra ?? -1) >= 0 ? `the men of ${commanderName(h, e.extra ?? -1)}` : 'the levies of a town lately taken'
-      return `At ${bn}, with the lines engaged, ${who} go over to ${e.other >= 0 ? `the side of ${settlementName(h, e.other, e.year)}` : 'the enemy'}; it is not agreed why`
+      // lane W5: a battle has two sides: the wing leaves one realm's host for the other's, and the line says who lost the day
+      const b = e.value
+      const t = bd && b >= 0 && b < bd.B.count ? battleTurn(h, b) : null
+      if (!t || t.kind !== 'defected') return `At ${bn}, with the lines engaged, ${who} go over to the enemy; it is not agreed why`
+      const B = bd!.B
+      const to = t.toDef ? B.defender[b] : B.attacker[b], left = t.toDef ? B.attacker[b] : B.defender[b]
+      const lost = B.winner[b] === 0 ? B.defender[b] : B.attacker[b]
+      return `At ${bn}, with the lines engaged, ${who} leave the host of ${sideName(h, left)} and go over to ${sideName(h, to)}; it is not agreed why. ${sideName(h, lost)} ${t.forWinner ? 'lost the day' : 'lost the day all the same'}`
     }
     case EventType.GeneralRecalled:
       return `The general ${commanderName(h, e.value) || ''}, victorious before ${name}, is recalled by the court of ${e.other >= 0 ? settlementName(h, e.other, e.year) : 'his realm'}; some say it feared him more than the enemy`.replace('  ', ' ')
@@ -604,6 +713,50 @@ function parseCss(c: string): [number, number, number] | null {
 /** n4c: the least ΔE between two greyish sides' colours (sidesDistinct). */
 export const SIDE_MIN_DELTA_E = 30
 const SIDE_FALLBACK = ['#e05a4f', '#4a7fd6', '#f0c330', '#f2f2f2', '#9b59d0', '#1f1f1f']
+
+/**
+ * Lane W5: a colour as a dichromat sees it (Machado, Oliveira and Fernandes 2009, "A physiologically-based model for simulation
+ * of color vision deficiency", severity 1.0, linear RGB): 'p' protanopia, 'd' deuteranopia, 't' tritanopia.
+ */
+export function asSeenBy(c: [number, number, number], kind: 'p' | 'd' | 't'): [number, number, number] {
+  const M = CVD[kind]
+  const lin = c.map((u) => { u /= 255; return u <= 0.04045 ? u / 12.92 : ((u + 0.055) / 1.055) ** 2.4 })
+  return [0, 1, 2].map((i) => {
+    const v = Math.min(1, Math.max(0, M[3 * i] * lin[0] + M[3 * i + 1] * lin[1] + M[3 * i + 2] * lin[2]))
+    return 255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055)
+  }) as [number, number, number]
+}
+const CVD = {
+  p: [0.152286, 1.052583, -0.204868, 0.114503, 0.786281, 0.099216, -0.003882, -0.048116, 1.051998],
+  d: [0.367322, 0.860646, -0.227968, 0.280085, 0.672501, 0.047413, -0.01182, 0.04294, 0.968881],
+  t: [1.255528, -0.076749, -0.178779, -0.078411, 0.930809, 0.147602, 0.004733, 0.691367, 0.3039],
+} as const
+
+/** Lane W5: the least ΔE (CIE76) between two colours over normal sight and the three dichromacies. */
+export function worstDeltaE(a: [number, number, number], b: [number, number, number]): number {
+  const dE = (p: [number, number, number], q: [number, number, number]) => { const u = labOf(p), v = labOf(q); return Math.hypot(u[0] - v[0], u[1] - v[1], u[2] - v[2]) }
+  return Math.min(dE(a, b), ...(['p', 'd', 't'] as const).map((k) => dE(asSeenBy(a, k), asSeenBy(b, k))))
+}
+/** Lane W5: the least worstDeltaE between the relief and each side. */
+export const RELIEF_MIN_DELTA_E = 35
+const RELIEF_COLOURS = ['#ffd21f', '#ffffff', '#111111', '#e8389a', '#1746c8', '#ff7a1a', '#12b0a0']
+
+/**
+ * Lane W5 (play-test 4: a dark blue relief beside cyan attackers): the relief's colour: its realm's own when it tells apart from
+ * both sides in every kind of sight, else the fixed colour that is furthest from the nearer of the two. The replay also hatches
+ * its blocks, so it never rests on colour alone.
+ */
+export function reliefColour(own: string | undefined, a: string, d: string): string {
+  const pa = parseCss(a), pd = parseCss(d)
+  if (!pa || !pd) return own ?? RELIEF_COLOURS[0]
+  const gap = (c: [number, number, number]) => Math.min(worstDeltaE(c, pa), worstDeltaE(c, pd))
+  const po = own ? parseCss(own) : null
+  if (po && gap(po) >= RELIEF_MIN_DELTA_E && sidesDistinct(po, pa) && sidesDistinct(po, pd)) return own!
+  let best = RELIEF_COLOURS[0], g = -1
+  for (const f of RELIEF_COLOURS) { const x = gap(parseCss(f)!); if (x > g) { g = x; best = f } }
+  return best
+}
+
 /** The attackers' and defenders' colours: their realms', unless too alike; then the defenders take the most distinct of a fixed set (the attackers keep theirs). */
 export function sideColours(a: string | undefined, d: string | undefined): [string, string] {
   const ca = a ?? SIDE_FALLBACK[0], cd = d ?? SIDE_FALLBACK[1]
