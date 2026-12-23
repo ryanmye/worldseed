@@ -1,0 +1,48 @@
+// lane W6 (play-test 4: replaying a throne link queued 6+ reign summaries before the card).
+import { describe, expect, it } from 'vitest'
+import type { History, Order, SeatOptions } from '../../contract.ts'
+import type { DecisionCard } from './decisionCard.ts'
+import { createSeatController, replayStart } from './seatController.ts'
+
+const at = (year: number) => ({ year }) as unknown as Order
+
+describe('replayStart', () => {
+  it('a fresh seat plays on from its first year, its reigns told', () => {
+    expect(replayStart(700, [])).toEqual({ from: 700, live: false, tellUntil: Infinity })
+    expect(replayStart(700, [at(300)])).toMatchObject({ live: false }) // (a nudge from before the seat is not a choice)
+  })
+  it('a link with choices opens at its live card', () => {
+    expect(replayStart(700, [at(702), at(880)])).toMatchObject({ live: true })
+    expect(replayStart(700, [at(702), at(880)], 750)).toMatchObject({ live: true }) // (year= long before its last choice)
+  })
+  it("a reign's share link opens at its year and tells that reign", () => {
+    expect(replayStart(700, [at(702), at(751)], 750)).toEqual({ from: 749, live: false, tellUntil: 750 })
+  })
+})
+
+describe('the controller', () => {
+  const run = async (orders: Order[], viewFrom?: number) => {
+    const seat = { kind: 0, id: 3, from: 700 } as unknown as SeatOptions
+    const reign = (id: number, acceded: number, ended: number) => ({ id, polity: 3, acceded, ended, born: acceded - 30, end: 1, dynasty: 0, predecessor: -1, name: `K${id}` })
+    const h = {
+      years: 880, events: [], rulers: [reign(0, 690, 720), reign(1, 720, 750), reign(2, 750, 790), reign(3, 790, 860)],
+      seat: { seat, lostYear: -1, polityAt: new Int32Array(181).fill(3), decisions: { count: 1, year: [880], place: [-1], polity: [3], chosen: [-1] } },
+    } as unknown as History
+    const log: string[] = []
+    const card = { open: false, show: () => log.push('card'), message: (t: string) => log.push(t), hide() {} } as unknown as DecisionCard
+    let keep = -1
+    const ctl = createSeatController({
+      card, post() {}, replaceHistory: (_h, _ms, y) => { keep = y }, year: () => Infinity, getOrders: () => orders, setOrders() {}, setUrlParam() {},
+      flyTo() {}, watchYears: (y) => y, progress() {},
+    })
+    ctl.start(seat, undefined, viewFrom)
+    ctl.onPause(h, 1, [0], false)
+    await new Promise((r) => setTimeout(r, 260))
+    return { log, keep }
+  }
+  it('goes straight to the live card, the view at its year, no summary queued', async () => {
+    const { log, keep } = await run([at(702), at(880)])
+    expect(log).toEqual(['Returning to your throne…', 'card'])
+    expect(keep).toBe(880)
+  })
+})

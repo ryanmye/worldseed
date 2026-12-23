@@ -103,7 +103,7 @@ export interface Timeline {
   setSlow(k: number, easeSeconds: number): void
   /**
    * The story director's beats as thin ticks under the slider, or null for none: beat i at `years[i]` shows at the
-   * current speed when `prominence[i] >= perSpeed · max(1, speed)` (ui/story/plan.ts beatKept).
+   * current speed when `prominence[i] >= perSpeed · speed` (ui/story/plan.ts beatKept).
    */
   setBeats(years: Float64Array | null, prominence: Float32Array | null, perSpeed?: number): void
   /** Put a control (the director's Follow button) in the bar's row, before the speed buttons. */
@@ -423,7 +423,7 @@ export function createTimeline(container: HTMLElement, callbacks: TimelineCallba
     beatSpeed = speed
     beatBox.textContent = ''
     if (!beats || years <= 0) return
-    const min = beats.perSpeed * Math.max(1, speed)
+    const min = beats.perSpeed * speed
     for (let i = 0; i < beats.years.length; i++) {
       const y = beats.years[i]
       if (y > years || !(beats.prominence[i] >= min)) continue
@@ -716,7 +716,7 @@ export function createTimeline(container: HTMLElement, callbacks: TimelineCallba
       buildTicks()
     },
     setSlow(k: number, easeSeconds: number) {
-      slowTarget = Math.max(0.01, k)
+      slowTarget = Math.max(0.001, k) // (lane W6: 16× needs less than a hundredth to hold a caption's year)
       slowRate = easeSeconds > 0 ? Math.abs(slowTarget - slow) / easeSeconds : 0
       if (slowRate === 0) slow = slowTarget
     },

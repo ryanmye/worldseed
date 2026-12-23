@@ -26,7 +26,7 @@ import { addShortcut } from '../shortcuts.ts'
 import { loadFlag, saveFlag } from '../panels.ts'
 import { buildStaticDrama, createDramaCtx, DRAMA_CAT_NAMES, type StaticDrama } from './drama.ts'
 import { beatKept, buildStoryPlan, type StoryPlan } from './plan.ts'
-import { createDirector, DIRECTOR, DirectorState, dwellSlowAt, type Director } from './director.ts'
+import { createDirector, DIRECTOR, DirectorState, dwellSecondsAt, dwellSlowAt, type Director } from './director.ts'
 import { SUN_DIRECTION, SunMode, sunState } from '../../render/sun.ts'
 import { flat } from '../../render/mapProjection.ts'
 import { battlesOf, battleWeight, townAt } from '../battlesData.ts'
@@ -41,6 +41,7 @@ import { createRealmChip } from './realmChip.ts'
 import { describeEvent } from '../format.ts'
 import { withEventNames } from '../renamingData.ts'
 import { promUnitOf } from './plan.ts'
+import { isTrivia, WORLD_GAPS } from './watchPace.ts' // lane W6
 import { capitalAt, politiesOf } from '../politiesData.ts'
 
 export interface StoryViewDeps {
@@ -69,6 +70,9 @@ export interface StoryViewDeps {
   /** battles: the 2D replay (inline: the director's own, closing by itself); whether one is open. */
   openBattle?(b: number, opts?: BattleOpenOptions): void
   battleOpen?(): boolean
+  /** lane W6: whether the address starts playback (play=0: Follow opens on and paused); a link's year still being simulated. */
+  initialPlay?: boolean
+  holding?(): boolean
   /** The timeline's playback, paused by a replay, goes on after it (Follow still on). */
   play?(): void
   /** n4c: quiet the map's moving layers (travellers, trade, expeditions) while a strip jump's caption shows (play-test 2: a busy map). */
@@ -124,9 +128,8 @@ const HEART_AHEAD = 100
 const HEART_EVERY = 20
 /** Before this year the heartland shot frames the leading people's hearth (glowing, render/peopleWash.ts). */
 const HEART_HEARTH_YEARS = 250
-/** n4c: a caption goes once the year shown is this far from its own (lane R3, play-test 3: "1982" still up at 1988; a
- * caption's dwell covers at most DIRECTOR.dwellYears = 4, so 5 lets it finish and goes soon after). */
-const CAPTION_LAG_YEARS = 5
+/** n4c: a caption goes once the year shown is this far from its own (lane R3, play-test 3: "1982" still up at 1988). */
+const CAPTION_LAG_YEARS = DIRECTOR.captionLagYears
 /** lane R3: the quiet-stretch notice's id (plan notes are 0..), and the shortest stretch it is shown for (years). */
 const QUIET_NOTICE = -7
 const QUIET_NOTICE_YEARS = 30
@@ -356,6 +359,7 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
     url.searchParams.set('year', String(Math.max(0, Math.floor(year) - 5)))
     url.searchParams.set('follow', realm ? `realm:${realm.polity}` : '1')
     url.searchParams.delete('intro')
+    url.searchParams.delete('play') // (lane W6: play=0 opens paused; a shared moment plays)
     const text = url.toString()
     const nav = navigator as Navigator & { share?: (d: { url: string; title?: string }) => Promise<void> }
     if (typeof nav.share === 'function' && matchMedia('(pointer: coarse)').matches) {
@@ -506,8 +510,8 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
     for (let b = 0; b < p.beatYear.length; b++) {
       const y = p.beatYear[b]
       if (y < at || y > h.years || !beatKept(p, b, speed)) continue
-      t += gapTime(y - at) + DIRECTOR.dwellSeconds + DIRECTOR.slowOut
-      at = y + DIRECTOR.dwellSeconds * dwellSlowAt(speed) * base
+      t += gapTime(y - at) + dwellSecondsAt(speed) + DIRECTOR.slowOut
+      at = y + dwellSecondsAt(speed) * dwellSlowAt(speed) * base
     }
     if (endY > at) t += gapTime(endY - at)
     return t
@@ -700,7 +704,7 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
   let notesOn = loadFlag('worldseed.story.notices', false)
   deps.addLayerToggle?.({ key: 'storyNotices', label: 'Story notices', group: 'people', checked: notesOn, title: 'Short notices of the great events as they happen (always on while following the story, H)', onChange: (on) => { notesOn = on; saveFlag('worldseed.story.notices', on); if (!on && !director.on) card.clearNotices() } })
 
-  function setFollow(on: boolean) {
+  function setFollow(on: boolean, play = true) {
     if (on && !plan) return
     // lane N4d: seated, Follow follows the seat's realm (unless the player chose)
     if (on && !director.on && !realmExplicit && seatRealm(deps.timeline.year) >= 0 && (realm?.polity ?? -1) !== seatRealm(deps.timeline.year)) {
@@ -720,7 +724,7 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
     deps.timeline.setBeats(on && plan ? plan.beatYear : null, on && plan ? plan.beatProminence : null, promUnitOf(plan))
     deps.setUrlParam('follow', on ? (realm ? `realm:${realm.polity}` : '1') : null)
     syncRealmChip()
-    if (on && !deps.timeline.playing) deps.timeline.play()
+    if (on && play && !deps.timeline.playing) deps.timeline.play()
     // the opening shot: where the people are (unless a beat is about to be flown to)
     if (on && plan) {
       const b = director.state === DirectorState.Idle ? nextBeatAfter(deps.timeline.year) : -1
@@ -737,6 +741,8 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
     setFollow(!director.on)
   } })
   let pendingOn = deps.initialOn
+  /** lane W6: a link with play=0 opens following but paused (the start page's paths play). */
+  let openPaused = deps.initialPlay === false
   const nextBeatAfter = (year: number) => {
     if (!plan) return -1
     for (let b = 0; b < plan.beatYear.length; b++) if (plan.beatYear[b] >= year && beatKept(plan, b, deps.timeline.speed)) return b
@@ -847,7 +853,10 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
       plan = null
     } else {
       // lane N3: story arcs keep their chapters together (arcs.ts; plan.ts continuity and the payoff guarantee)
-      plan = buildStoryPlan(drama, index.notableYear, { focus, until: history.years, arcs: arcEntries(findArcs(history), drama.rep) })
+      // lane W6: small news only fills a stretch, and no stretch is long
+      const h = history
+      const minor = Uint8Array.from(drama.rep, (i) => (i >= 0 && isTrivia(h, h.events[i]) ? 1 : 0))
+      plan = buildStoryPlan(drama, index.notableYear, { focus, until: history.years, arcs: arcEntries(findArcs(history), drama.rep), minor, gaps: WORLD_GAPS })
     }
     // lane N4d: following a realm, its own story (the world's drama and plan give its meanwhile notes)
     worldDrama = drama
@@ -949,6 +958,8 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
   /** The realm's end: the story passes to its successor (the seat's next realm while seated), else to the whole world. */
   function realmEnded(year: number) {
     if (!realm || !history || year < realm.endYear) return
+    // lane W6 (play-test 4: a realm's end had no caption): its last captions are told before the story passes on
+    if (deps.timeline.playing && (director.state === DirectorState.Lead || director.state === DirectorState.Dwell)) return
     const pd = politiesOf(history)
     if (!pd) return
     const old = pd.names[realm.polity]
@@ -1003,11 +1014,13 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
     },
     setFollowOnShow(on) {
       pendingOn = on
+      openPaused = false
     },
     tick(dt, year) {
-      if (pendingOn && plan) {
+      if (pendingOn && plan && !deps.holding?.()) {
         pendingOn = false
-        setFollow(true)
+        setFollow(true, !openPaused)
+        openPaused = false
       }
       stepTurn(dt)
       strip.setRange(deps.timeline.years)

@@ -25,6 +25,7 @@ import { capitalAt, eventPolities, polityAtYear, polityLives, type PolitiesData 
 import { createDramaCtx, DramaCat, dramaRule, DramaScale, eventScore, reachOf, storyKind, type DramaCtx, type NotableIndex, type StaticDrama } from './drama.ts'
 import { buildStoryPlan, STORY, type StoryPlan, type StoryTune } from './plan.ts'
 import type { PacingTune } from './director.ts'
+import { greatKind, greatTold, isTrivia, REALM_GAPS } from './watchPace.ts' // lane W6: when beats show
 
 /** The realm plan's constants (plan.ts STORY overridden): beats every gMin..gMin+window years, kept at speed k when
  * their prominence is at least promPerSpeed·k years. Tuned with storyStats.ts --realm (2000 years, 3 seeds). */
@@ -286,7 +287,7 @@ export function buildRealmStory(ix: NotableIndex, p: number, world: { drama: Sta
     const unit = Math.min(STORY.gMin, STORY.promPerSpeed)
     for (let b = 0; b < wp.beatEntry.length; b++) {
       const k = wp.beatEntry[b], y = wp.beatYear[b]
-      if (y < from || y > Math.min(end, h.years) || wp.beatProminence[b] < unit * MEANWHILE_SPEED || y - last < MEANWHILE_GAP) continue
+      if (y < from || y > Math.min(end, h.years) || wp.beatProminence[b] < unit * MEANWHILE_SPEED || wp.beatFill?.[b] || y - last < MEANWHILE_GAP) continue
       if (wd.polA[k] === p || wd.polB[k] === p) continue
       mw.push({ k, y })
       last = y
@@ -341,7 +342,20 @@ export function buildRealmStory(ix: NotableIndex, p: number, world: { drama: Sta
     }
     sd.fB[n] = sd.score[n]
   }
-  const plan = buildStoryPlan(sd, years, { until: Math.min(end, h.years), tune: REALM_STORY })
+  // lane W6: the great events of the realm are told at every speed, small news only fills a stretch, and no stretch is long
+  const minor = new Uint8Array(E)
+  const great: { year: number; type: number; kind: ReturnType<typeof greatKind>; n: number }[] = []
+  for (let n = 0; n < E; n++) {
+    if (kind[n] === EntryKindR.Meanwhile) continue
+    const e = h.events[sd.rep[n]]
+    if (isTrivia(h, e)) minor[n] = 1
+    const k = greatKind(h, pd, p, e)
+    if (k) great.push({ year: e.year, type: e.type as number, kind: k, n })
+  }
+  const told = greatTold(great)
+  const must = new Uint8Array(E)
+  great.forEach((g, i) => { if (told[i]) must[g.n] = 1 })
+  const plan = buildStoryPlan(sd, years, { until: Math.min(end, h.years), tune: REALM_STORY, must, minor, gaps: REALM_GAPS })
   // the chronicle's realm filter: the world entries holding a realm event, and those the drama gives the realm
   const ce = new Set<number>()
   for (const r of ev) if (entryOf[r.i] >= 0) ce.add(entryOf[r.i])

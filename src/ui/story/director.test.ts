@@ -176,7 +176,7 @@ describe('story director', () => {
     r.d.setPlan(plan([60, 100, 2000], [40, Infinity, 1500]))
     r.tl.speed = 16
     r.d.setOn(true)
-    r.run(1.5)
+    r.run(2.2) // (lane W6: the way in to a beat slows, so its year takes a little longer to come)
     expect(r.log.filter((x) => x.startsWith('show'))).toEqual(['show 1'])
   })
 

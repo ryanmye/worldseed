@@ -18,6 +18,7 @@
 // beats become notices.
 
 import type { StaticDrama } from './drama.ts'
+import { TRIVIA_WEIGHT, type GapRule } from './watchPace.ts'
 
 export const STORY: {
   tauKey: number; tauCat: number; gMin: number; window: number; theta: number; thetaNote: number; focus: number; promPerSpeed: number
@@ -66,6 +67,10 @@ export interface StoryPlan {
   noteScore: Float32Array
   /** lane N4d: a beat is kept at speed k when its prominence >= promUnit·k (absent: min(STORY.gMin, STORY.promPerSpeed)). */
   promUnit?: number
+  /** lane W6: per beat, 1 when it is never passed over (the director shows it late rather than not at all). */
+  beatMust?: Uint8Array
+  /** lane W6: per beat, 1 when it is there (or kept at a faster speed) only to fill a stretch. */
+  beatFill?: Uint8Array
 }
 
 /** lane N4d: the plan's constants, overridden for one plan (a realm's story: shorter gaps, lower thresholds). */
@@ -84,6 +89,11 @@ export interface PlanOptions {
   arcs?: { arcOf: Int32Array; phase: Uint8Array; payoffOf: Int32Array }
   /** lane N4d: constants for this plan only (ui/story/realmFollow.ts REALM_STORY); the plan records its promUnit. */
   tune?: StoryTune
+  /** lane W6 (watchPace.ts): per entry, 1 a beat at every speed whatever its neighbours; 1 small news, never a beat but to fill a stretch. */
+  must?: Uint8Array
+  minor?: Uint8Array
+  /** lane W6: the longest stretch without a beat at each speed (fastest first): a longer one gets the best entry within it. */
+  gaps?: readonly GapRule[]
 }
 
 /** The story plan of the static scores `sd` over entries dated `years` (HistoryIndex.notableYear). */
@@ -156,7 +166,7 @@ export function buildStoryPlan(sd: StaticDrama, years: Float64Array, opts: PlanO
     }
     let hi = lo
     for (let n = lo; n < E && years[n] <= to && years[n] <= until; n++, hi = n) {
-      if (sd.score[n] <= 0) continue
+      if (sd.score[n] <= 0 || opts.minor?.[n]) continue
       const [s, nov] = at(n)
       if (s > bestS) {
         bestS = s
@@ -168,12 +178,12 @@ export function buildStoryPlan(sd: StaticDrama, years: Float64Array, opts: PlanO
       // of two stories told at once (within likeYears), tell the greater if it scores nearly as well now
       let alt = -1
       for (let n = lo; n < hi; n++) {
-        if (n === best || Math.abs(years[n] - years[best]) > P.likeYears || sd.score[n] <= sd.score[alt < 0 ? best : alt]) continue
+        if (n === best || opts.minor?.[n] || Math.abs(years[n] - years[best]) > P.likeYears || sd.score[n] <= sd.score[alt < 0 ? best : alt]) continue
         if (at(n)[0] >= P.like * bestS) alt = n
       }
       // and a lesser beat does not block a far greater one just past the window (within gMin of it)
       for (let n = hi; n < E && years[n] <= years[best] + P.gMin && years[n] <= until; n++) {
-        if (sd.score[n] <= 0) continue
+        if (sd.score[n] <= 0 || opts.minor?.[n]) continue
         const s = at(n)[0]
         if (s >= P.ahead * bestS && (alt < 0 || years[alt] <= to || s > at(alt)[0])) alt = n
       }
@@ -280,11 +290,18 @@ export function buildStoryPlan(sd: StaticDrama, years: Float64Array, opts: PlanO
     const oi = beats.indexOf(open)
     if (oi >= 0 && prom[oi] > prom[i]) prom[i] = prom[oi]
   }
+  const beatProm: number[] = Array.from(prom)
+  const unit = opts.tune ? Math.min(P.gMin, P.promPerSpeed) : Math.min(STORY.gMin, STORY.promPerSpeed)
+  if (opts.must) mustBeats(sd, opts.must, years, until, beats, beatNov, beatProm)
+  const filled = new Set<number>()
+  if (opts.gaps) fillGaps(sd, years, last, opts, unit, beats, beatNov, beatProm, filled)
   return {
     beatEntry: Int32Array.from(beats),
     beatYear: Float64Array.from(beats, (n) => years[n]),
     beatScore: Float32Array.from(beats, (_, i) => beatNov[i]),
-    beatProminence: prom,
+    beatProminence: Float32Array.from(beatProm),
+    ...(opts.must ? { beatMust: Uint8Array.from(beats, (n) => opts.must![n]) } : {}),
+    ...(opts.gaps ? { beatFill: Uint8Array.from(beats, (n) => (filled.has(n) ? 1 : 0)) } : {}),
     beatCell: Int32Array.from(beats, (n) => sd.cell[n]),
     beatScale: Uint8Array.from(beats, (n) => sd.scale[n]),
     noteEntry: Int32Array.from(notes),
@@ -294,8 +311,81 @@ export function buildStoryPlan(sd: StaticDrama, years: Float64Array, opts: PlanO
   }
 }
 
-/** Whether beat b is kept at playback speed `speed` (speeds below 1× keep every beat). */
-export const beatKept = (plan: StoryPlan, b: number, speed: number) => plan.beatProminence[b] >= promUnitOf(plan) * Math.max(1, speed)
+/** Put entry n among the beats (entry order), with its score and prominence; returns its place. */
+function insertBeat(n: number, nov: number, prom: number, beats: number[], beatNov: number[], beatProm: number[]): number {
+  let k = beats.length
+  while (k > 0 && beats[k - 1] > n) k--
+  beats.splice(k, 0, n)
+  beatNov.splice(k, 0, nov)
+  beatProm.splice(k, 0, prom)
+  return k
+}
+
+/** lane W6: the entries that are always told: beats at every speed. */
+function mustBeats(sd: StaticDrama, must: Uint8Array, years: Float64Array, until: number, beats: number[], beatNov: number[], beatProm: number[]) {
+  const at = new Map(beats.map((n, i) => [n, i]))
+  for (let n = 0; n < must.length && years[n] <= until; n++) if (must[n] && !at.has(n)) insertBeat(n, sd.score[n], Infinity, beats, beatNov, beatProm)
+  for (let i = 0; i < beats.length; i++) if (must[beats[i]]) beatProm[i] = Infinity
+}
+
+/**
+ * lane W6: no stretch longer than a speed's limit without a beat, when there is anything to tell in it. Fastest speed first: a
+ * stretch between two beats kept at speed k (or before the first, after the last) longer than its limit gets the best entry
+ * inside it, kept from speed k down, and the two halves are looked at again. So the beats at 16x stay a subset of those at 4x,
+ * and so on. Best: its score, less for a kind or category just told on either side, less near the stretch's ends, small news
+ * (opts.minor) last.
+ */
+function fillGaps(sd: StaticDrama, years: Float64Array, last: number, opts: PlanOptions, unit: number, beats: number[], beatNov: number[], beatProm: number[], filled: Set<number>) {
+  const E = sd.score.length
+  const first = E > 0 ? years[0] : 0
+  const lower = (y: number) => { // the first entry after year y
+    let a = 0, b = E
+    while (a < b) { const m = (a + b) >>> 1; if (years[m] <= y) a = m + 1; else b = m }
+    return a
+  }
+  for (const { speed, years: limit } of opts.gaps!) {
+    const need = unit * speed
+    // (no closer to a neighbour than a quarter of the limit: two captions in a row are no better than none)
+    const edge = limit / 4
+    /** Fill (a, b): beat indices of its ends (-1: the story's start; beats.length: its end). Returns beats added. */
+    const fill = (a: number, b: number): number => {
+      const ya = a < 0 ? first : years[beats[a]], yb = b >= beats.length ? last : years[beats[b]]
+      if (yb - ya <= limit) return 0
+      const lo = a < 0 ? ya - 1 : ya + edge, hi = b >= beats.length ? yb : yb - edge
+      let best = -1, bestS = 0
+      const near = [a, b].filter((i) => i >= 0 && i < beats.length).map((i) => beats[i])
+      for (let n = lower(lo); n < E && years[n] <= hi && years[n] <= last; n++) {
+        if (sd.score[n] <= 0) continue
+        let s = sd.score[n] * (opts.minor?.[n] ? TRIVIA_WEIGHT : 1)
+        for (const m of near) s *= sd.type && sd.type[m] === sd.type[n] ? 0.5 : sd.cat[m] === sd.cat[n] ? 0.8 : 1
+        // (a beat of the slower speeds is the better told: it was chosen for its score and its freshness)
+        s *= 0.7 + 0.3 * Math.min(1, (2 * Math.min(years[n] - ya, yb - years[n])) / Math.min(limit, yb - ya))
+        if (s > bestS) { bestS = s; best = n }
+      }
+      if (best < 0) return 0
+      let k = a + 1
+      while (k < beats.length && beats[k] < best) k++
+      let added = 0
+      filled.add(best)
+      if (beats[k] === best) beatProm[k] = Math.max(beatProm[k], need)
+      else { k = insertBeat(best, sd.score[best], need, beats, beatNov, beatProm); added = 1 }
+      added += fill(a, k)
+      // (the left half's insertions moved this beat and the right end)
+      return added + fill(beats.indexOf(best), b + added)
+    }
+    let a = -1
+    for (;;) {
+      let b = a + 1
+      while (b < beats.length && beatProm[b] < need) b++
+      const added = fill(a, b)
+      if (b + added >= beats.length) break
+      a = b + added
+    }
+  }
+}
+
+/** Whether beat b is kept at playback speed `speed` (lane W6: ¼× keeps the smaller ones that fill its longer waits). */
+export const beatKept = (plan: StoryPlan, b: number, speed: number) => plan.beatProminence[b] >= promUnitOf(plan) * speed
 /** The prominence a beat needs per unit of speed (lane N4d: a realm's plan has its own). */
 export const promUnitOf = (plan: StoryPlan | null) => plan?.promUnit ?? Math.min(STORY.gMin, STORY.promPerSpeed)
 
