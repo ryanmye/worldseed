@@ -21,6 +21,8 @@ import { allied, protectorsOf } from '../polity/bonds.ts'
 import { WAR } from '../polity/params.ts'
 import type { SeatState } from './state.ts'
 import { SEAT } from './params.ts'
+import { doomed, foesOf, sideStrength } from './foes.ts' // lane W1
+import { WAR_HONESTY_V } from '../presets.ts' // lane W1
 
 /** An order of an option: kind, actor, target (-1 none). */
 type O = [number, number, number]
@@ -77,6 +79,18 @@ export function openingCard(
     // is larger than we are, is no opening: seed 61343's Tidu struck a "claim" and lost its capital the same year; seed 1's
     // old power struck a "weak" neighbour and was gone the next)
     const adv = borderAdvantage(p, q), rev = borderAdvantage(q, p)
+    if (s.seatRules >= WAR_HONESTY_V) {
+      // (lane W1: armies, not people, and everyone likely to come: the old test let seed 1234's Slozios through (0.7 of our people,
+      // 1.5 of our army). A war likely to end us is not offered; a neighbour is weak only when it and its friends are together
+      // weaker than we are, as we believe and in truth; one we overmatch at the border but whose side is the stronger, and one that
+      // holds its border, is a claim to press at a risk the card tells)
+      const foes = foesOf(s, ps, p, q, contacted)
+      if (doomed(foes)) continue
+      const weak = adv >= SEAT.openAdvState && rev < SEAT.openRevWeak && sideStrength(foes, (f) => f.strength) < SEAT.openSide && sideStrength(foes, (f) => f.mass) < SEAT.openSide
+      if (weak) { if (adv > ba) { ba = adv; best = q } continue }
+      if (fresh && adv >= SEAT.claimAdv && rev < SEAT.openRevWeak && adv > ca) { ca = adv; claim = q }
+      continue
+    }
     if (adv >= SEAT.openAdvState) { if (rev < SEAT.openRevWeak && !protectedBy(ps, q, p, SEAT.openGuard) && adv > ba) { ba = adv; best = q } continue }
     if (rev >= SEAT.openRev || protectedBy(ps, q, p, 1)) continue
     // (a claim: the smaller realm that holds its border; the best-held border least, the weakest-held first)

@@ -41,6 +41,7 @@ import { contestChance, eligibleHeirs, overthrowHazard, pickHeir } from '../rule
 import { finNeed } from '../finance/hooks.ts'
 import { figureheadOf } from '../rulers/deference.ts'
 import { polityFaith } from '../religion/system.ts'
+import { believedMass } from '../beliefs/system.ts' // lane W1
 import { chordCells } from '../orders/hooks.ts'
 import type { SeatState } from './state.ts'
 import { DIVISIVE, OPTION_RISK, PRIORITY, SEAT, URGENT } from './params.ts'
@@ -50,6 +51,9 @@ import { HUD_N, hudRow } from './hud.ts'
 import { openingCard } from './levers.ts' // lane R2
 import { absorbCard, bowCard, hiddenCool, hiddenUrgent, plainOverlordInfo, risingCard, seizedCard } from './hiddenDrama.ts' // lane R1
 import { commissionAfford, commissionOf, commissionPick, commissionTown, waitingCommission, askYear } from '../orders/commission.ts' // lane N3c
+import { FoeRole, doomed, foesOf, type Foe } from './foes.ts' // lane W1
+import { callChance, callableAlly } from '../orders/allyCall.ts' // lane W1
+import { WAR_HONESTY_V } from '../presets.ts' // lane W1
 import { recallCandidate } from '../battles/recall.ts' // lane R5
 /** lane N3c: the masons' ask (Patronage, info >= 16) comes whatever the gap, cooldown or deference: unanswered, the work stops. */
 const masons = (c: { kind: number; info?: number }): boolean => c.kind === DecisionKind.Patronage && (c.info ?? -1) >= 16
@@ -125,7 +129,8 @@ function candidates(s: HistoryState, st: SeatState, from: number, cards: Card[])
           { key: SeatOptionKey.SuePeace, orders: [[OrderKind.Peace, p, q]] },
           { key: SeatOptionKey.OfferTribute, orders: [[OrderKind.Submit, p, q]] },
         ]
-        const r = allyAgainst(s, ps, k, p, q)
+        // (lane W1: a realm that borders the enemy and would come, asked now: orders/allyCall.ts; older links: a sworn rival of the enemy)
+        const r = s.seatRules >= WAR_HONESTY_V ? callableAlly(s, ps, p, q, (x) => contacted(s, ps, k, x))[0] : allyAgainst(s, ps, k, p, q)
         if (r >= 0) opts.push({ key: SeatOptionKey.SeekAlly, orders: [[OrderKind.Ally, p, r]] })
         cards.push({ kind: DecisionKind.WarOnUs, subject: q, place: cap, options: opts })
         break
@@ -146,6 +151,7 @@ function candidates(s: HistoryState, st: SeatState, from: number, cards: Card[])
         const r = relIdx(ps, p, q)
         if (r < 0 || ps.relEdges[r].length === 0 || s.year < ps.relTruce[r] || bound(ps, p, q) || atWar(ps, p, q) || ps.pWars[p] >= WAR.maxWars) break
         if (borderAdvantage(ps, p, q) < SEAT.openAdv) break
+        if (s.seatRules >= WAR_HONESTY_V && doomed(foesOf(s, ps, p, q, (x) => contacted(s, ps, k, x)))) break // (lane W1: a neighbour in turmoil whose protectors would end us is no opening)
         cards.push({ kind: DecisionKind.Opening, subject: q, place: ps.pCapital[q], options: [
           { key: SeatOptionKey.Strike, orders: [[OrderKind.War, p, q]] },
           { key: SeatOptionKey.StayOut, orders: [] },
@@ -816,7 +822,9 @@ export function seatWatch(s: HistoryState, st: SeatState): void {
     const urgent = URGENT.indexOf(c.kind) >= 0 || (c.kind === DecisionKind.WarChest && c.info === 1) || masons(c) || hiddenUrgent(c.kind, c.info ?? -1) // (lane R1) // (lane N3d: a war of our own declaring; lane N3c: the masons' ask)
     if (!urgent && s.year - st.lastCard < SEAT.minGap) continue
     if (!urgent && s.defer !== null && figureheadOf(s, st.polity)) continue // (rulers: deference: the deciding body rules; only urgent matters reach the throne)
-    const opts = feasible(s, c.options)
+    let opts = feasible(s, c.options)
+    // (lane W1: the first card of a seat never offers a war that would likely be the realm's end: seed 1234's Gufal, 701)
+    if (s.seatRules >= WAR_HONESTY_V && st.dYear.length === 0 && s.pol !== null && opts.some((o) => warTarget(o) >= 0 && doomed(foesOf(s, s.pol!, st.polity, warTarget(o), () => true)))) opts = opts.filter((o) => warTarget(o) < 0)
     if (opts.length < 2 || opts.every((o) => o.orders.length > 0) || opts.length > 8) continue
     if (c.kind === DecisionKind.Patronage && !masons(c) && st.newRows > 0) continue // (lane N3c: only in a year with no other matter)
     seenKind.add(c.kind)
@@ -843,6 +851,26 @@ function repeats(st: SeatState, year: number, c: Card): boolean {
   return false
 }
 
+/** lane W1: the realm an option declares war on (-1: none). */
+const warTarget = (o: Option): number => { for (const [k, , t] of o.orders) if (k === OrderKind.War) return t; return -1 }
+
+/** lane W1: the foes of the card's war (foes.ts), or on War is declared on us the attacker and the ally we could ask: what the court knows of them. */
+function recordFoes(s: HistoryState, st: SeatState, c: Card, opts: Option[]): void {
+  const ps = s.pol, p = st.polity
+  if (ps !== null && p >= 0) {
+    const known = (x: number) => contacted(s, ps, st.people, x)
+    let foes: Foe[] = []
+    const w = opts.find((o) => warTarget(o) >= 0)
+    if (w) foes = foesOf(s, ps, p, warTarget(w), known).filter((f) => f.known)
+    else if (c.kind === DecisionKind.WarOnUs) {
+      foes = foesOf(s, ps, p, c.subject, known).slice(0, 1)
+      for (const o of opts) for (const [k, , t] of o.orders) if (k === OrderKind.Ally) foes.push({ polity: t, role: FoeRole.OurAlly, strength: believedMass(s, ps, p, t) / (ps.pMass[p] + 1e-9), mass: 0, reach: 0, join: s.seatRules >= WAR_HONESTY_V ? callChance(s, ps, p, c.subject, t) : -1, known: true })
+    }
+    for (const f of foes) { st.foePolity.push(f.polity); st.foeRole.push(f.role); st.foeStrength.push(f.strength); st.foeJoin.push(f.join) }
+  }
+  st.foeStart.push(st.foePolity.length)
+}
+
 function record(s: HistoryState, st: SeatState, year: number, c: Card, opts: Option[]): void {
   st.dYear.push(year); st.dKind.push(c.kind); st.dPolity.push(st.polity); st.dSubject.push(c.subject); st.dPlace.push(c.place)
   st.dInfo.push(c.info ?? -1)
@@ -859,6 +887,7 @@ function record(s: HistoryState, st: SeatState, year: number, c: Card, opts: Opt
     }
   }
   st.heirStart.push(st.heirBorn.length)
+  recordFoes(s, st, c, opts) // lane W1
   if (c.kind === DecisionKind.Heir && R !== null && p >= 0) { st.heirReign = R.cur[p]; st.heirLaw = c.info ?? -1 }
   // how divisive (the kind's, a little more with more roads to choose from), and a cautious court's pick (the least risky option)
   const div = DIVISIVE[c.kind] + (opts.length >= 3 ? 0.05 : 0)

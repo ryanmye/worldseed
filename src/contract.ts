@@ -3563,6 +3563,17 @@ export interface SeatDecisions {
   heirStart?: Uint32Array
   heirBorn?: Int32Array
   heirFlags?: Uint8Array
+  /**
+   * lane W1 (seat/foes.ts): on a card with a war option, the realms that war would be fought against, as our court knows them: the
+   * target, then its overlord and allies who could come, the strongest first; on War is declared on us, the attacker and the ally
+   * our envoys could ask. foeStart ragged; foeRole FoeRole (0 target, 1 its overlord, 2 its ally, 3 the ally we would ask);
+   * foeStrength its army over ours as we believe it; foeJoin the chance it comes.
+   */
+  foeStart?: Uint32Array
+  foePolity?: Int32Array
+  foeRole?: Uint8Array
+  foeStrength?: Float32Array
+  foeJoin?: Float32Array
 }
 
 /** rulers: deference per polity at the end of the run (rulers/deference.ts). */

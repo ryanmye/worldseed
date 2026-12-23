@@ -39,6 +39,7 @@ import { RULERS } from '../rulers/params.ts'
 import { finSpend, finRevOrd } from '../finance/hooks.ts'
 import { SEAT } from '../seat/params.ts'
 import type { OrdersState } from './state.ts'
+import { seatAllyCall } from './allyCall.ts' // lane W1
 import { commissionCheck, commissionGive } from './commission.ts'
 import { recallCandidate, recallGeneral } from '../battles/recall.ts' // lane R5
 
@@ -207,6 +208,14 @@ export function seatGive(s: HistoryState, ox: OrdersState, ps: PolityState, k: n
       ox.acted[k] = s.year
       if (first) { R.kill[a] = ReignEnd.Overthrown; ox.reason[k] = OrderReason.Refused; return OrderStatus.Failed } // (the general struck first: the ruler falls at the next rulers' year)
       return OrderStatus.Active
+    }
+    case OrderKind.Ally: { // lane W1: an ally called to a war under way answers at once (allyCall.ts)
+      const c = seatAllyCall(s, ox, ps, k)
+      if (c < 0) return OrderStatus.Active
+      ox.acted[k] = s.year
+      if (c === 0) { ox.reason[k] = OrderReason.Refused; return OrderStatus.Failed }
+      ox.product[k] = allianceBond(ps, a, t)
+      return OrderStatus.Fulfilled
     }
     case OrderKind.Borrow: {
       const fin = s.fin!

@@ -174,6 +174,22 @@ export const SEAT = {
   // a card's war is declared at once (orders/strike.ts) only when the realm's best front is at least strikeAdv of the enemy's there
   // and the enemy's own best front below openRevWeak x ours; else it stays a nudge
   strikeAdv: 0.45,
+  // ---- lane W1 (war honesty; seat/foes.ts, seat/levers.ts, orders/allyCall.ts) ----
+  // foes: a protector of the target counts as coming when its chance to join is at least foeLikely
+  foeLikely: 0.25,
+  // doomed: a war likely to be the realm's end
+  doomReach: 1.1,
+  doomMass: 1.4,
+  // Opening: "weak" only when the target and those likely to come are together below openSide of our army
+  openSide: 1,
+  // an ally called to a war under way comes with chance callBase + callRival x its rivalry with the enemy + callFear x the threat
+  // the enemy is to it - callCold x its rivalry with us (x its size and freshness), at most callMax; the card offers it from callMin
+  callBase: 0.1,
+  callRival: 0.35,
+  callFear: 0.4,
+  callCold: 0.3,
+  callMax: 0.75,
+  callMin: 0.15,
   // Heir: an old ruler's succession is put to the throne only when it is contested with at least heirOldContest (watch.ts heirMatters)
   heirOldContest: 0.3,
   // ---- lane N3b (throne balance r2) ----

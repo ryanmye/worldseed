@@ -195,6 +195,8 @@ export interface HistoryState {
   // disasters: natural shocks and climate (disasters/state.ts), or null when switched off (every hook is then a no-op).
   dx: DisasterState | null
   // rulers: deference per polity (rulers/deference.ts), or null until something feeds it (every effect is then a no-op).
+  /** lane W1: the link version of the run's throne rules (presets.ts seatRulesOf; 0 in a bare state). */
+  seatRules: number
   defer: DeferenceState | null
   // causes: the causal explorer's recorders (why.ts), or null when HistoryOptions.causes is off. Written only, never read by the sim.
   why: WhyRec | null
@@ -305,6 +307,7 @@ export function createState(world: World, terrain: Terrain, weatherRegion: Uint1
     orders: null, // orders: (set by index.ts when there are orders)
     lm: null, // landmarks: (set by index.ts when the system is on)
     dx: null, // disasters: (set by index.ts when the system is on)
+    seatRules: 0, // lane W1 (index.ts sets it)
     defer: null, // rulers: deference (created when first fed)
     why: null, // causes: (set by index.ts when HistoryOptions.causes is on)
   }
