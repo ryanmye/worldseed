@@ -204,3 +204,13 @@ export function warsEnded(h: History, p: number, from: number, to: number): WarR
   for (let w = 0; w < W.count; w++) if (W.endYear[w] > from && W.endYear[w] <= to) { const r = warReport(h, p, w); if (r) out.push(r) }
   return out.sort((a, b) => a.year - b.year || a.war - b.war)
 }
+
+/** lane W3: the war that took the realm, told on "The seat is lost" ('' when no war ended it). */
+export function lastWar(h: History): string {
+  const S = h.seat
+  if (!S || S.lostYear < 0) return ''
+  let p = -1
+  for (let i = 0; i < S.polityAt.length; i++) if (S.polityAt[i] >= 0) p = S.polityAt[i]
+  const r = p >= 0 ? warsEnded(h, p, S.lostYear - 1, S.lostYear).filter((x) => x.result === 'lost').pop() : undefined
+  return r ? ` ${r.title}. ${r.text.replace(' The realm did not outlive it.', '')}` : ''
+}
