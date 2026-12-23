@@ -131,7 +131,7 @@ export function reignSummary(h: History, r: Ruler, year: number): ReignSummary {
   if (decided.length) lines.push(`You decided: ${decided.join('; ')}.`)
   else lines.push('No matter of this reign came to you.')
   // (lane N3d: each line its own sentence, capitalised: the play-test's ". you chose…")
-  if (came.length) lines.push(`What came of it: ${came.map((c, i) => { const t = c.text.replace(/^Because /, ''); return i === 0 ? t : t.charAt(0).toUpperCase() + t.slice(1) }).join(' ')}`)
+  if (came.length) lines.push(`What came of it: ${came.map((c, i) => { const t = c.text.replace(/^Because /, '').replace(/^(you left it to [^:]*?), they chose/, '$1, and they chose'); return i === 0 ? t : t.charAt(0).toUpperCase() + t.slice(1) }).join(' ')}`)
   return { ruler: r.id, title: `${rulerTitle(r)}${epithet ? ` ${epithet}` : ''}`, epithet, lines, callbacks: came.map((c) => c.d), year: end }
 }
 

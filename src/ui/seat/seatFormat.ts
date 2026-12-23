@@ -12,7 +12,7 @@ import { battleName } from '../battlesData.ts' // n4c: battle names as said that
 import { commissionBuild } from '../../sim/history/orders/commission.ts' // lane N3c: build years of a commissioned work
 import { HUD, HUD_N } from '../../sim/history/seat/hud.ts'
 import { claimAdvOf } from '../../sim/history/seat/levers.ts' // lane R2: the claim to press
-import { allyCallWords, cardsBefore, claimWords, defaultWords, disasterMemory, disasterWords, masonsAskNo, patronageWords, regencyWords, risingWords, variantOf } from './throne/variants.ts' // lanes R2, W4
+import { allyCallWords, cardsBefore, matchWords, claimWords, defaultWords, disasterMemory, disasterWords, masonsAskNo, patronageWords, regencyWords, risingWords, variantOf } from './throne/variants.ts' // lanes R2, W4
 import { reignAt } from './throne/heirs.ts'
 import { hiddenLabel, hiddenSituation, hiddenTitle, oldCourt } from './throne/hiddenText.ts' // lane R1
 import { FIN } from '../../sim/history/finance/params.ts' // lane R4: the Credit card's reasons
@@ -313,7 +313,10 @@ export function decisionSituation(h: History, d: number): string {
         const how = why === 1000 + ReignEnd.Overthrown ? 'was overthrown and killed' : 'was driven from the throne'
         return `${old ? rulerTitleOf(old) : `The ruler of ${us}`} ${how}: ${now ? `${now.name}, of a new house,` : 'a usurper'} has seized the throne of ${us}. The old house’s friends are many; the lords wait to see whether the usurper holds.`
       }
-      if (why === EventType.Regency) return regencyWords(variantOf(h, d, true), us) // (lane R2: not the same words twice in a reign)
+      if (why === EventType.Regency) { // (lane R2: not the same words twice in a reign; lane W4: nor on the throne, and the child by name)
+        const r = reignAt(h, D.polity[d], y)
+        return regencyWords(cardsBefore(h, d, (e) => D.info?.[e] === why).length, us, r && y - r.born < 16 ? `${rulerTitleOf(r)}, aged ${y - r.born},` : '')
+      }
       // (lane N3d: the play-test's "succession disputed" when the lawful heir had taken the throne by right)
       const now = (h.rulers ?? []).filter((r) => r.polity === D.polity[d] && r.acceded <= y && (r.ended < 0 || r.ended >= y)).pop()
       if (now && now.acceded >= y - 1 && now.how === AccessionHow.Inherited) return `${rulerTitleOf(now)} took the throne of ${us} by right, but a rival of the house claims it: magnates take sides and the provinces wait to see who wins.`
@@ -323,7 +326,7 @@ export function decisionSituation(h: History, d: number): string {
       return `The succession of ${us} is disputed: magnates take sides and the provinces wait to see who wins.`
     }
     case DecisionKind.General: return `The army is restless after the wars, and its general is spoken of as a better ruler than ${name}.`
-    case DecisionKind.Match: return `The house ruling ${name} has a child to marry, and so has ours. A match would bind the two courts.`
+    case DecisionKind.Match: return matchWords(cardsBefore(h, d).length, name, us) // (lane W4: varied)
     case DecisionKind.AllianceMade: return `${capFirst(name)} and ${us} are now allies against a common rival. The treaty binds us both.`
     case DecisionKind.AllianceSought: return `A rival at least our size threatens ${us}, and ${name} too. They might stand with us.`
     case DecisionKind.Overlord: return D.info?.[d] === 1

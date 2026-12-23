@@ -138,6 +138,7 @@ async function scan() {
       }
       for (const [rule, re] of RULES) if (re.test(l.text)) hit(rule, l)
       const words = new Set(l.text.match(/[A-ZÀ-Þ][\p{L}’'ʻ-]{2,}/gu) ?? [])
+      if (/^Rose |^The /.test(l.text) && l.src === 'inspector') words.delete('Rose') // (a verb, and a town of that name)
       for (const w of words) for (const id of written.get(w) ?? []) {
         const said = spokenNameAt(h, id, l.year)
         if (said !== w && words.has(said) && !RENAMED.test(l.text)) hit('two spellings', l, `   <<${w} / ${said}>>`)

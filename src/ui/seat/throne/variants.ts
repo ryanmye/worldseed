@@ -33,12 +33,12 @@ export function masonsAskNo(h: History, d: number): number {
 const pick = (v: number, xs: readonly string[]): string => xs[v % xs.length]
 
 /** A regency: a child on the throne (Crisis, EventType.Regency). */
-export function regencyWords(v: number, us: string): string {
+export function regencyWords(v: number, us: string, child = ''): string {
   return pick(v, [
-    `A child sits on the throne of ${us}, and a regency rules in the child’s name. The magnates jostle for the regent’s ear.`,
-    `The child ruler of ${us} is still too young to rule, and the regency council is split: two great lords each claim the guardianship.`,
-    `In ${us} the regents quarrel over the young ruler’s seal and purse, and the provinces grow restless while the court argues.`,
-    `The regency of ${us} is weak: the regent’s own kin hold the great offices, and the lords who were passed over say so openly.`,
+    `${child || 'A child'} sits on the throne of ${us}, and a regency rules in the child’s name. The magnates jostle for the regent’s ear.`,
+    `${child ? `${child} is` : `The child ruler of ${us} is still`} too young to rule${child ? ` ${us}` : ''}, and the regency council is split: two great lords each claim the guardianship.`,
+    `${child ? `${child} reigns in ${us}, and the regents quarrel over the child’s` : `In ${us} the regents quarrel over the young ruler’s`} seal and purse; the provinces grow restless while the court argues.`,
+    `The regency of ${us}${child ? ` for ${child}` : ''} is weak: the regent’s own kin hold the great offices, and the lords who were passed over say so openly.`,
   ])
 }
 
@@ -111,6 +111,15 @@ export function patronageWords(h: History, d: number, o: { us: string; at: strin
     `${cap(work)} could stand at ${o.at} in ${o.years} years, at a price: ${o.cost}.`,
     `The master mason of ${o.at} has drawn plans for ${work}: ${o.years} years in the building, at a cost of ${o.cost}.`,
   ])}`
+}
+
+/** lane W4: a marriage between our house and `them`'s. */
+export function matchWords(v: number, them: string, us: string): string {
+  return pick(v, [
+    `The house ruling ${them} has a child to marry, and so has ours. A match would bind the two courts.`,
+    `A portrait has come from the court of ${them}, with a letter: they have a child of an age with ours, and would hear an offer.`,
+    `At a feast the envoys of ${them} let it be known that their ruler seeks a match, and ${us} has a child unwed. It would bind the two courts.`,
+  ])
 }
 
 /** lane W4: the crown has defaulted; `last` the year of the default card before (-1 none). */
