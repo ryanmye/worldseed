@@ -1,6 +1,6 @@
 # worldseed player primer
 
-Version: 16 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
+Version: 17 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
 this file, and nothing else, to learn how to play. Each item was checked against the code named beside it. A lane that
 changes the UI controls, the cards, the orders or the seat options updates this file and bumps the version (see
 _LANE_BRIEF.md "Bots and primer"). `src/bots/coverage.test.ts` fails when a keyboard shortcut or a decision kind is missing here.
@@ -94,6 +94,13 @@ Changelog:
   in proportion to the armies (5,000 against 650 shows about 8 blocks to 1). "Decided by: fortune" when the victors had
   less than 15 chances in 100 before the day's luck. Commanders may have a temperament (bold, cautious, cunning, beloved),
   shown beside their name in the battle summary.
+- v17 (2026-12-24, lane/w1 war honesty, from AI play-test #4): every card with a war option says who that war would be fought
+  against: the target's strength over yours, its overlord and allies who could come, and what they add up to; a side twice our
+  strength or more reads "could be the end of the realm" and its risk is **grave**. An Opening is titled "A neighbour is weak" only when the
+  neighbour and its friends together are weaker than you; otherwise **A neighbour with strong friends** or **A border left
+  thin**. "Seek an ally" names the ally. In worlds of link version 4 also: no Opening, and no first card, offers a war likely to end the realm;
+  on War is declared on us a neighbour of the enemy can be asked, and answers at once; and a new card, **A free town on our
+  border** (March on the town / Stay out), gives a realm with no weak neighbour something to fight for.
 
 ## 1. Starting a world
 
@@ -242,7 +249,7 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
   largest first, and the top one is a safe choice. A `seat=` id that is dead at `from` gives a seat that is lost at once.
 - **Ambitions:** `amb=` takes AmbitionKind numbers: 0 endure 300 years, 1 unify the land by war (lane N3b: lead the realm to
   war yourself at least once (Strike, Fight on, Join the war, Avenge it or Call the bluff chosen on a card, not left to the
-  court), take 8 towns in wars the realm declared since the seat's year, and hold your share of the landmass's people, vassals' and tributaries' counting, at
+  court), take 8 towns in wars the realm declared since the seat's year (lane W1: free towns taken by a march count), and hold your share of the landmass's people, vassals' and tributaries' counting, at
   most 10 points below your share at the start (or below 60%), 10 years running, with 5 towns of your own), 2 a faith of the
   realm, 3 the richest realm for 25 years running (counted from the year after the seat's year: lane R4), 4 two crowns at once, 5 a great monument of your doing (lane N3b: a great landmark begun and finished by the realm while
   you hold the seat, within 60 years of your order that leads to it (chosen by you, not left to the court): lane N3c, a great work you
@@ -306,12 +313,28 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
   but name: only urgent cards come (war on us, a crisis, plague, a battle, a default, a disaster, an ally's call, a betrayal, a city breaking free), the throne is less safe and successions are more contested. A Crisis card may then
   offer **Reclaim power**, which is risky.
 - **Card kinds** (contract.ts DecisionKind) and their options:
-  - War declared on us: Fight on / Sue for peace / Offer tribute / Seek an ally
+  - War declared on us: Fight on / Sue for peace / Offer tribute / Seek an ally. Lane W1: the text says how strong the enemy is.
+    **Seek an ally: X** comes when a realm that borders the enemy, is free to march and fears or hates it could be asked (link
+    version 4); your envoys get the answer at once: X takes the field beside you, or refuses. The option says how likely it
+    is ("They will likely come", "They may well come", "It is a long shot"). In older links it comes only against a sworn
+    rival of the enemy and may come too late for this war (the option says so).
   - A neighbour is weak (Opening): Strike / Stay out / Offer a match. It comes when a neighbour is in turmoil, or (lane N3;
     lane R2: checked every year once 20 years have passed since the last, 10 with Unify first) when a neighbour at peace with
     us is clearly weaker at the border. **Strike** declares the war the year the order is given (lane R2, orders/strike.ts:
     any card's war option, also Join the war, Avenge it, Call the bluff), unless a truce or a bond forbids it by then; the
     enemy's allies and protectors may join it.
+    Lane W1 (seat/foes.ts, throne/warWords.ts): the Strike line names them: "East Gufal is about a third of our strength. Slozios,
+    its ally, 1.5× our strength, may come to its aid. Together they would be 1.8× our strength." Strength is as your court believes
+    it (the dashboard's figure); a secret pact is not known. **Read it before you strike**: "could be lost" (a side 1.2 times
+    ours) and "could be the end of the realm" (twice, risk grave) are meant. When the neighbour and its friends are together the
+    stronger, the card is titled **A neighbour with strong friends: X** (its allies are the danger) or **A border left thin: X**
+    (its own army is the larger, but little of it stands here). From link version 4 a war that would likely cost you
+    the capital is not offered as an Opening at all; other cards (a breakaway, spies caught, an ally's call) may still offer one, and say so.
+  - **A free town on our border: X** (FreeTown; lane W1, seat/levers.ts, link version 4): no neighbour gives an opening, the realm is at peace and not worn
+    out, and a town of 150 people or more that no realm rules stands at your border: **March on the town** / Stay out. The levies
+    march the year the order is given; the option tells the captains' reckoning ("about 4 chances in 10"). If it falls, the town is
+    yours (and counts for Unify); if not, men are lost and the realm is worn for some years. At most every 20 years (10 with Unify
+    first). The same option comes on **A town breaks away** and **Provinces rise** when the lost town governs itself.
   - **A claim to press: <realm>** (Opening; lane R2, seat/levers.ts): no neighbour is weak, but one with at most two thirds
     of our people holds its border with at least about half our strength there, and the realm is at peace and not worn out:
     Strike / Seek an ally (against it, when one is known) / Stay out. The text says how hard the war would be ("could be won,
