@@ -35,6 +35,8 @@ export interface SeatControllerDeps {
   progress(label: string | null): void
   /** lane N3: each pause's History (the seat dashboard), null when the seat ends. */
   onUpdate?(h: History | null): void
+  /** lane W6: bring the past reigns (the dashboard's list) into view. */
+  pastReigns?(): void
   /** lane N3: a reign's share link (the page's address with its year; absent: no link). */
   shareLink?(year: number): string
 }
@@ -89,7 +91,7 @@ export function createSeatController(deps: SeatControllerDeps): SeatController {
   const clearWait = () => { if (wait !== null) clearInterval(wait); wait = null }
 
   /** Show cards[i...] of h; then send the orders chosen. */
-  function ask(h: History, cards: number[], i: number, chosen: Order[]) {
+  function ask(h: History, cards: number[], i: number, chosen: Order[], past: (() => void) | null = null) {
     if (i >= cards.length) {
       card.message('The court acts', 'Envoys ride and orders go out. The years go on…', null)
       deps.setOrders([...deps.getOrders(), ...chosen])
@@ -98,7 +100,7 @@ export function createSeatController(deps: SeatControllerDeps): SeatController {
     }
     const d = cards[i]
     const place = h.seat!.decisions.place[d]
-    card.show(h, d, i + 1, cards.length, (option) => ask(h, cards, i + 1, [...chosen, ...decisionOrders(h, d, option)]), place >= 0 ? () => deps.flyTo(place) : null)
+    card.show(h, d, i + 1, cards.length, (option) => ask(h, cards, i + 1, [...chosen, ...decisionOrders(h, d, option)], past), place >= 0 ? () => deps.flyTo(place) : null, past)
   }
 
   const api: SeatController = {
@@ -139,7 +141,7 @@ export function createSeatController(deps: SeatControllerDeps): SeatController {
           return
         }
         // lane N3: the reigns that ended since the last pause, told first (no ruler changes silently)
-        const go = () => { if (cards.length === 0) deps.post({ type: 'seatChoose', orders: [] }); else ask(h, cards, 0, []) }
+        const go = () => { if (cards.length === 0) deps.post({ type: 'seatChoose', orders: [] }); else ask(h, cards, 0, [], first?.live && deps.pastReigns && reignsEnded(h, h.seat!.seat.from, h.years).length > 0 ? deps.pastReigns : null) }
         const ended = reignsEnded(h, prevPause, h.years).filter((r) => first === null || r.ended <= first.tellUntil)
         const tell = (i: number) => {
           if (i >= ended.length) { go(); return }

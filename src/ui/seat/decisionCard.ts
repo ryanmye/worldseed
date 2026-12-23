@@ -15,7 +15,8 @@ import './seat.css'
 
 export interface DecisionCard {
   /** Show decision d of h (`n` of `total` this year); `pick(option)` once chosen; `showMe()` for the place. */
-  show(h: History, d: number, n: number, total: number, pick: (option: number) => void, showMe: (() => void) | null): void
+  /** `past` (lane W6): a replayed link's first card: a "Past reigns" button beside Show me, for the summaries not told on the way. */
+  show(h: History, d: number, n: number, total: number, pick: (option: number) => void, showMe: (() => void) | null, past?: (() => void) | null): void
   /** A plain message (the seat lost, waiting) with buttons; null buttons: a status line only. */
   /** `callbacks`: decisions whose outcomes the message tells (lane N3: the bots' visible-consequence metric). `extra`: a DOM node shown under the text (the reign summary's share link). */
   message(title: string, text: string, buttons: { label: string; run: () => void }[] | null, callbacks?: number[], extra?: HTMLElement): void
@@ -82,7 +83,7 @@ export function createDecisionCard(parent: HTMLElement): DecisionCard {
 
   const api: DecisionCard = {
     get open() { return !screen.classList.contains('hidden') || !msg.classList.contains('hidden') },
-    show(h, d, n, total, pick, showMe) {
+    show(h, d, n, total, pick, showMe, past) {
       clearKeys()
       msg.classList.add('hidden')
       setPeek(false)
@@ -168,6 +169,13 @@ export function createDecisionCard(parent: HTMLElement): DecisionCard {
         const m = el('button', 'seat-showme', 'Show me')
         m.type = 'button'
         m.addEventListener('click', () => { setPeek(true); showMe() })
+        actions.append(m)
+      }
+      if (past) {
+        const m = el('button', 'seat-showme', 'Past reigns')
+        m.type = 'button'
+        m.title = 'The reigns that ended before this decision (kept in Your throne). The decision waits.'
+        m.addEventListener('click', () => { setPeek(true); past() })
         actions.append(m)
       }
       screen.append(actions)

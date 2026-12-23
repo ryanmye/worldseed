@@ -269,7 +269,8 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
 - **The loop:** "Reaching your reign…" plays the years up to `from`. The timeline then plays on and pauses at each year
   with decisions, and the decision screen shows. Your choices go into the address as `o=`, so reloading the link replays the
   same reign to its last pause and opens there, at the live card (lane W6: the reigns that ended on the way are not told one by
-  one; read them under **Reigns** in Your throne, the older ones under **Earlier reigns**). "The seat is lost" ends the reign; "Watch on" continues as a spectator.
+  one; **Past reigns** on that first card shows them, under **Reigns** in Your throne, the older ones under **Earlier
+  reigns**; **Back to the decision** returns). "The seat is lost" ends the reign; "Watch on" continues as a spectator.
   - **Orders are dated the year after their card** (`o=702:choice:…` for a card of 701): the watcher reads the year's events
     after that year has run, so what you choose acts from the next year (seat/watch.ts; contract decisionOrders). This is
     by design; old links decode as before.

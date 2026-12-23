@@ -1,6 +1,6 @@
 // lane W6 (play-test 4: replaying a throne link queued 6+ reign summaries before the card).
 import { describe, expect, it } from 'vitest'
-import type { History, Order, SeatOptions } from '../../contract.ts'
+import { SeatKind, type History, type Order, type SeatOptions } from '../../contract.ts'
 import type { DecisionCard } from './decisionCard.ts'
 import { createSeatController, replayStart } from './seatController.ts'
 
@@ -22,18 +22,18 @@ describe('replayStart', () => {
 
 describe('the controller', () => {
   const run = async (orders: Order[], viewFrom?: number) => {
-    const seat = { kind: 0, id: 3, from: 700 } as unknown as SeatOptions
+    const seat = { kind: SeatKind.Polity, id: 3, from: 700 } as unknown as SeatOptions
     const reign = (id: number, acceded: number, ended: number) => ({ id, polity: 3, acceded, ended, born: acceded - 30, end: 1, dynasty: 0, predecessor: -1, name: `K${id}` })
     const h = {
       years: 880, events: [], rulers: [reign(0, 690, 720), reign(1, 720, 750), reign(2, 750, 790), reign(3, 790, 860)],
       seat: { seat, lostYear: -1, polityAt: new Int32Array(181).fill(3), decisions: { count: 1, year: [880], place: [-1], polity: [3], chosen: [-1] } },
     } as unknown as History
     const log: string[] = []
-    const card = { open: false, show: () => log.push('card'), message: (t: string) => log.push(t), hide() {} } as unknown as DecisionCard
+    const card = { open: false, show: (...a: unknown[]) => log.push(a[6] ? 'card, past reigns' : 'card'), message: (t: string) => log.push(t), hide() {} } as unknown as DecisionCard
     let keep = -1
     const ctl = createSeatController({
       card, post() {}, replaceHistory: (_h, _ms, y) => { keep = y }, year: () => Infinity, getOrders: () => orders, setOrders() {}, setUrlParam() {},
-      flyTo() {}, watchYears: (y) => y, progress() {},
+      pastReigns() {}, flyTo() {}, watchYears: (y) => y, progress() {},
     })
     ctl.start(seat, undefined, viewFrom)
     ctl.onPause(h, 1, [0], false)
@@ -42,7 +42,13 @@ describe('the controller', () => {
   }
   it('goes straight to the live card, the view at its year, no summary queued', async () => {
     const { log, keep } = await run([at(702), at(880)])
-    expect(log).toEqual(['Returning to your throne…', 'card'])
+    expect(log).toEqual(['Returning to your throne…', 'card, past reigns'])
     expect(keep).toBe(880)
+  })
+  it('a fresh seat tells the reigns as they end; its card has no past-reigns button', async () => {
+    const { log } = await run([])
+    expect(log[0]).toBe('Reaching your reign…')
+    expect(log[1]).toMatch(/^The reign of .* ends$/)
+    expect(log).not.toContain('card, past reigns')
   })
 })
