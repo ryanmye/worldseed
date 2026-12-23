@@ -130,6 +130,8 @@ const HEART_EVERY = 20
 const HEART_HEARTH_YEARS = 250
 /** n4c: a caption goes once the year shown is this far from its own (lane R3, play-test 3: "1982" still up at 1988). */
 const CAPTION_LAG_YEARS = DIRECTOR.captionLagYears
+/** lane W6: the most real seconds one frame takes off a caption (a long stall, or a wake from sleep, does not eat it whole). */
+const WALL_DT_MAX = 1.5
 /** lane R3: the quiet-stretch notice's id (plan notes are 0..), and the shortest stretch it is shown for (years). */
 const QUIET_NOTICE = -7
 const QUIET_NOTICE_YEARS = 30
@@ -977,6 +979,7 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
   if (realmWanted >= 0 || realmWanted === REALM_AUTO) pendingOn = true
 
   let tickYear = 0
+  let tickAt = performance.now()
   let captionBattle = false
   /** n4b: Show me on a decision card: resume following once this says the card has closed. */
   let peekOpen: (() => boolean) | null = null
@@ -1027,7 +1030,12 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
       const wasFf = director.fastForward
       const prevYear = tickYear
       tickYear = year
-      director.tick(dt)
+      // lane W6: captions run on the wall clock. A frame's dt is capped (0.1 s, so the year never leaps on a slow device); with
+      // it a caption stayed up for 60 frames, over a minute at one frame a second, and the year looked frozen.
+      const now = performance.now()
+      const wall = Math.min(WALL_DT_MAX, (now - tickAt) / 1000)
+      tickAt = now
+      director.tick(Math.max(dt, director.state === DirectorState.Dwell ? wall : 0))
       if (director.on) {
         heartClock += dt
         // a quiet stretch begins: back to where the people are

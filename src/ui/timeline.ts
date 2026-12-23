@@ -23,6 +23,10 @@ export const SPEEDS = [0.25, 1, 4, 16] as const
 const DEFAULT_SPEED = 1
 /** While playing this close to the end of the history (years), more is requested. */
 export const PREFETCH_YEARS = 150
+/** lane W6: and never more than this far ahead. On a slow machine the lead for 4× or 16× (years a second by the time a longer run
+ * takes) was longer than the history itself, so each extension asked for the next at once, up to year 6000: the worker never
+ * rested and every swap rebuilt the page. (With its captions a followed story covers about 10 years a second at 4×, 30 at 16×.) */
+export const PREFETCH_MAX_YEARS = 600
 /** Length of the default history: marked on the slider once the range runs past it. */
 const BASE_YEARS = 2000
 
@@ -695,7 +699,7 @@ export function createTimeline(container: HTMLElement, callbacks: TimelineCallba
           return year
         }
         setYear(next)
-        if (more === More.Yes && years - year < Math.max(PREFETCH_YEARS, leadSeconds * speed * YEARS_PER_SECOND)) callbacks.onWantMore()
+        if (more === More.Yes && years - year < Math.max(PREFETCH_YEARS, Math.min(PREFETCH_MAX_YEARS, leadSeconds * speed * YEARS_PER_SECOND))) callbacks.onWantMore()
         if (year >= years) {
           if (more !== More.No) {
             waiting = true
