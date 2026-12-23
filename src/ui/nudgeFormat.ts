@@ -66,6 +66,7 @@ export function reasonWords(reason: number, kind: number): string {
       // (lane N3: by kind; "the ruler would not" was read as a truncated line)
       if (kind === OrderKind.Idea) return 'its faithful or its guilds would not have it'
       if (kind === OrderKind.Placate || kind === OrderKind.Borrow || kind === OrderKind.Levy) return 'the treasury could not pay for it'
+      if (kind === OrderKind.March) return 'the town held' // lane W1
       if (kind === OrderKind.Marry || kind === OrderKind.Ally || kind === OrderKind.Submit) return 'the other court said no'
       if (kind === OrderKind.Seat) return 'the ruler would not leave the old capital'
       if (kind === OrderKind.Faith) return 'the ruler would not turn from the old faith'
@@ -223,6 +224,7 @@ function doneWords(h: History, o: Order, r: OrderOutcome): string {
     case OrderKind.Repudiate: return o.target === o.actor ? 'refuses its debts' : 'breaks the bond'
     case OrderKind.Defy: return 'stops the tribute'
     case OrderKind.Betray: return 'makes its own peace'
+    case OrderKind.March: return 'takes the town' // lane W1
   }
   return 'does it'
 }

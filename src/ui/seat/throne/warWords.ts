@@ -1,0 +1,140 @@
+// lane W1 (war honesty): what a card says about the war behind an option: who it would really be fought against (the target, its
+// overlord and allies who could come) and how strong they are, and on War is declared on us the enemy's strength and the ally we
+// could ask. AI play-test #4: "A neighbour is weak: East Gufal", whose unnamed ally took the realm two years after Strike; "A
+// neighbour is weak: Kiwuna", 6.3 times our strength. DOM-free; the rows are what the court knew at the decision
+// (History.seat.decisions foe*, sim/history/seat/foes.ts); a decision without them says what it said before.
+import { DecisionKind, OrderKind, SeatOptionKey } from '../../../contract.ts'
+import type { History } from '../../../contract.ts'
+import { FoeRole } from '../../../sim/history/seat/foes.ts'
+import { otherWord } from '../seatFormat.ts'
+
+export interface FoeRow { polity: number; role: number; strength: number; join: number }
+const cap = (t: string) => (t ? t[0].toUpperCase() + t.slice(1) : t)
+
+/** The foes of decision d as recorded ([] none). */
+export function foeRows(h: History, d: number): FoeRow[] {
+  const D = h.seat?.decisions
+  if (!D?.foeStart || !D.foePolity || !D.foeRole || !D.foeStrength || !D.foeJoin || d + 1 >= D.foeStart.length) return []
+  const out: FoeRow[] = []
+  for (let i = D.foeStart[d]; i < D.foeStart[d + 1]; i++) out.push({ polity: D.foePolity[i], role: D.foeRole[i], strength: D.foeStrength[i], join: D.foeJoin[i] })
+  return out
+}
+
+/** "about a third of our strength", "about as strong as we are", "2.4× our strength" (the dashboard's figure in words). */
+export function strengthWords(r: number): string {
+  if (r < 0.15) return 'a fraction of our strength'
+  if (r < 0.42) return 'about a third of our strength'
+  if (r < 0.6) return 'about half our strength'
+  if (r < 0.85) return 'weaker than we are'
+  if (r < 1.2) return 'about as strong as we are'
+  return `${r.toFixed(1)}× our strength`
+}
+const comes = (j: number) => (j >= 0.5 ? 'will likely come to its aid' : 'may come to its aid')
+
+/** The target with its friends together, over our strength (NaN without rows). */
+export function sideOf(rows: readonly FoeRow[]): number {
+  const xs = rows.filter((f) => f.role !== FoeRole.OurAlly && f.role !== FoeRole.Town)
+  return xs.length === 0 ? NaN : xs.reduce((n, f) => n + f.strength, 0)
+}
+
+/** How grave the war is by the strength of everyone who may come: 'even' below 1.2 of ours, 'hard' below 2, else 'grave' ('' unknown). */
+export function warGravity(rows: readonly FoeRow[]): '' | 'light' | 'even' | 'hard' | 'grave' {
+  const x = sideOf(rows)
+  return !Number.isFinite(x) ? '' : x < 0.75 ? 'light' : x < 1.2 ? 'even' : x < 2 ? 'hard' : 'grave'
+}
+
+/** "Slozios, its ally, 1.5× our strength, may come to its aid." for each friend of the target ('' none). */
+export function friendsWords(h: History, d: number): string {
+  const us = h.seat!.decisions.polity[d]
+  return foeRows(h, d).filter((f) => f.role === FoeRole.Overlord || f.role === FoeRole.Ally)
+    .map((f) => `${cap(otherWord(h, f.polity, us))}, its ${f.role === FoeRole.Overlord ? 'overlord' : 'ally'}, ${strengthWords(f.strength)}, ${comes(f.join)}.`).join(' ')
+}
+
+/** The line of a war option: the target's strength, who may come, and what that adds up to ('' without rows). */
+export function warOptionWords(h: History, d: number): string {
+  const rows = foeRows(h, d)
+  const t = rows.find((f) => f.role === FoeRole.Target)
+  if (!t || h.seat!.decisions.kind[d] === DecisionKind.WarOnUs) return ''
+  const name = cap(otherWord(h, t.polity, h.seat!.decisions.polity[d]))
+  const friends = friendsWords(h, d)
+  const side = sideOf(rows), g = warGravity(rows)
+  const all = friends ? `${friends} Together they would be ${strengthWords(side)}.` : 'We know of no friend of theirs who could reach us.'
+  const end = g === 'grave' ? ' Such a war could be the end of the realm.' : g === 'hard' ? ' Such a war could be lost, and towns with it.' : ''
+  return `${name} is ${strengthWords(t.strength)}. ${all}${end}`
+}
+
+/** The Opening's kind by the armies: a weak neighbour; one we overmatch at the border whose friends, or whose own army, are the stronger. */
+export function openingKind(h: History, d: number): 'weak' | 'friends' | 'strong' {
+  const rows = foeRows(h, d)
+  const t = rows.find((f) => f.role === FoeRole.Target)
+  if (!t || sideOf(rows) < 1) return 'weak'
+  return t.strength >= 1 ? 'strong' : 'friends'
+}
+
+/** The Opening's title when the neighbour is not weak (null: the usual). */
+export function openingTitle(h: History, d: number): string | null {
+  const D = h.seat!.decisions
+  const k = openingKind(h, d)
+  if (k === 'weak') return null
+  const name = otherWord(h, D.subject[d], D.polity[d])
+  return k === 'friends' ? `A neighbour with strong friends: ${name}` : `A border left thin: ${name}`
+}
+
+/** The Opening's situation when the neighbour is not weak (null: the usual); the state lever's or a neighbour's crisis's. */
+export function openingWords(h: History, d: number, turmoil: boolean): string | null {
+  const D = h.seat!.decisions
+  const k = openingKind(h, d)
+  if (k === 'weak') return null
+  const name = cap(otherWord(h, D.subject[d], D.polity[d]))
+  const t = foeRows(h, d).find((f) => f.role === FoeRole.Target)!
+  const why = turmoil ? `${name} is in turmoil, and our forces at the border are the stronger` : `Along the border our levies outmatch those of ${name}`
+  if (k === 'strong') return `${why}. But its whole army is ${strengthWords(t.strength)}: it holds little here, and could bring the rest.${friendsWords(h, d) ? ` ${friendsWords(h, d)}` : ''}`
+  return `${why}. But it does not stand alone. ${friendsWords(h, d)}`
+}
+
+/** An Opening of a claim (levers.ts claimInfo) whose border we match or better: the border alone would mislead, so the armies are told (null: the claim's own words fit). */
+export function matchedClaimWords(h: History, d: number, adv: number): string | null {
+  if (adv < 0.985 || foeRows(h, d).length === 0) return null
+  const D = h.seat!.decisions
+  return openingWords(h, d, false) ?? `The border of ${otherWord(h, D.subject[d], D.polity[d])} is held no more strongly than ours is near it: a war could be won, but not quickly. The war party says the claim will never be cheaper to press.`
+}
+
+/** "about 4 chances in 10" (never 0 or 10 of 10). */
+export const chanceWords = (p: number): string => { const n = Math.min(9, Math.max(1, Math.round(p * 10))); return `about ${n} chance${n === 1 ? '' : 's'} in 10` }
+
+/** The march on a free town (OrderKind.March) on decision d: the captains' reckoning ('' without the row). */
+export function marchWords(h: History, d: number): string {
+  const t = foeRows(h, d).find((f) => f.role === FoeRole.Town)
+  return t ? `The levies march at once. The captains give it ${chanceWords(t.join)}: if the town falls it is ours, and no realm stands behind it; if not, the levies come home beaten and the realm is worn by it.` : ''
+}
+
+/** War is declared on us: the enemy's strength, and the ally we could ask ('' without rows). */
+export function warOnUsWords(h: History, d: number): string {
+  const D = h.seat!.decisions
+  const rows = foeRows(h, d)
+  const t = rows.find((f) => f.role === FoeRole.Target)
+  if (!t) return ''
+  const a = rows.find((f) => f.role === FoeRole.OurAlly)
+  const ask = a ? ` ${cap(otherWord(h, a.polity, D.polity[d]))}, ${strengthWords(a.strength)}, has its own quarrel with them and could be asked for help.` : ''
+  return `They are ${strengthWords(t.strength)}.${ask}`
+}
+
+/** The ally an option asks for by name: "Seek an ally: Rise" (null: not one). */
+export function seekAllyLabel(h: History, d: number, option: number): string | null {
+  const D = h.seat!.decisions
+  const o = D.optStart[d] + option
+  if (D.optKey[o] !== SeatOptionKey.SeekAlly) return null
+  for (let j = D.orderStart[o]; j < D.orderStart[o + 1]; j++) if (D.orderKind[j] === OrderKind.Ally) return `Seek an ally: ${otherWord(h, D.orderTarget[j], D.polity[d])}`
+  return null
+}
+
+/** What Seek an ally likely brings on War is declared on us (null: the usual words): an answer now (link version 4), or a treaty that may come too late. */
+export function seekAllyLikely(h: History, d: number, option: number): string | null {
+  const D = h.seat!.decisions
+  if (D.kind[d] !== DecisionKind.WarOnUs || D.optKey[D.optStart[d] + option] !== SeatOptionKey.SeekAlly) return null
+  const a = foeRows(h, d).find((f) => f.role === FoeRole.OurAlly)
+  if (!a) return null
+  const name = cap(otherWord(h, a.polity, D.polity[d]))
+  if (a.join < 0) return `${name} may bind itself to us, but treaties are slow: it may come too late for this war.`
+  return `Our envoys ride at once: ${name} takes the field beside us, or refuses. ${a.join >= 0.5 ? 'They will likely come.' : a.join >= 0.3 ? 'They may well come.' : 'It is a long shot.'}`
+}

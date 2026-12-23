@@ -9,7 +9,7 @@
 // a great work raised in the seat's time and of its doing: a great landmark begun and finished by the realm while the seat is
 // held, following an order of the seat's that leads to it (drivenBy); a town's temple, met by every realm, no longer counts.
 // Lane N3c: the patronage order (OrderKind.Commission) is such an order: a work the seat commissioned counts when it is finished.
-import { AmbitionKind, DEFER_OPTIONS, EventType, FaithKind, LandmarkKind, LandmarkRank, OrderKind, SeatOptionKey } from '../../../contract.ts'
+import { AmbitionKind, DEFER_OPTIONS, EventType, FaithKind, LandmarkKind, LandmarkRank, OrderKind, OrderStatus, SeatOptionKey } from '../../../contract.ts'
 import type { HistoryState } from '../state.ts'
 import type { SeatState } from './state.ts'
 import { SEAT } from './params.ts'
@@ -62,7 +62,7 @@ export function commissioned(s: HistoryState, st: SeatState, id: number): boolea
 }
 
 /** lane N3b: the options that lead the realm to war (Unify asks for one chosen by the player). */
-const WAR_KEYS: readonly number[] = [SeatOptionKey.Strike, SeatOptionKey.FightOn, SeatOptionKey.JoinWar, SeatOptionKey.Avenge, SeatOptionKey.CallBluff]
+const WAR_KEYS: readonly number[] = [SeatOptionKey.Strike, SeatOptionKey.FightOn, SeatOptionKey.JoinWar, SeatOptionKey.Avenge, SeatOptionKey.CallBluff, SeatOptionKey.MarchOn]
 
 /** Ambitions of the year (after the seat is resolved; the seat is held). */
 export function seatAmbitions(s: HistoryState, st: SeatState): void {
@@ -79,6 +79,8 @@ export function seatAmbitions(s: HistoryState, st: SeatState): void {
     if (x.type !== EventType.Conquered || s.year <= st.opts.from || x.settlement < 0 || x.settlement >= ps.polity.length || ps.polity[x.settlement] !== p) continue
     if (w >= 0 && w < ps.wAtt.length && ps.wAtt[w] === p) st.townsTaken++
   }
+  // (lane W1: and the free towns its levies marched on this year and took)
+  if (s.orders !== null) { const ox = s.orders; for (let i = 0; i < ox.n; i++) if (ox.kind[i] === OrderKind.March && ox.actor[i] === p && ox.acted[i] === s.year && ox.status[i] === OrderStatus.Fulfilled) st.townsTaken++ }
   if (!st.warChoice && s.orders !== null) {
     const ox = s.orders
     for (let i = 0; i < ox.n && !st.warChoice; i++) {

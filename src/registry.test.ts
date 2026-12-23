@@ -63,7 +63,7 @@ describe('reserved order and decision rows (R40)', () => {
   it('ORDER_KINDS is contiguous 0..143: 0–20, 22, 136 and 143 live, 21, 23–135 and 137–142 reserved placeholders with no encode key', () => {
     const K = describeOrderKinds()
     expect(K.length).toBe(ORDER_KIND_COUNT)
-    expect(ORDER_KIND_COUNT).toBe(144)
+    expect(ORDER_KIND_COUNT).toBe(156)
     K.forEach((k, i) => expect(k.kind).toBe(i))
     expect(K.filter((k) => !k.reserved).map((k) => k.kind)).toEqual(Object.values(OrderKind))
     for (const k of K.filter((x) => x.reserved)) {
@@ -105,7 +105,7 @@ describe('reserved order and decision rows (R40)', () => {
   it('DecisionKind table is contiguous 0..114: 0–17 seat-mode (live), 18–101 reserved, 102–112 surfacing, 113 patronage and 114 recall (live)', () => {
     const D = describeDecisionKinds()
     expect(D.length).toBe(DECISION_KIND_COUNT)
-    expect(DECISION_KIND_COUNT).toBe(115)
+    expect(DECISION_KIND_COUNT).toBe(126)
     D.forEach((d, i) => { expect(d.kind).toBe(i); if (i < 18 || i >= 102) { expect(d.reserved).toBeUndefined(); expect(d.key.length).toBeGreaterThan(0) } else { expect(d.reserved).toBe(true); expect(d.reservedFor?.length).toBeGreaterThan(0) } })
     expect(D[0].key).toBe('warOnUs')
     expect(D[17].key).toBe('idea')

@@ -44,6 +44,7 @@ const GLYPH: Record<number, Glyph> = {
   [K.SendRelief]: coins, [K.RewardArmy]: coins, [K.RecallGeneral]: dagger, [K.JoinWar]: sword, [K.Avenge]: sword, [K.CallBluff]: sword,
   [K.OfferTerms]: branch,
   [K.Commission]: tower, // lane N3c
+  [K.MarchOn]: sword, // lane W1
   [K.RecallVictor]: seal, [K.LetHimFinish]: hourglass, // lane R5
 }
 

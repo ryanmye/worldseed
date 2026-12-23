@@ -9,19 +9,19 @@
 import { BondKind } from '../../../contract.ts'
 import type { HistoryState } from '../state.ts'
 import type { PolityState } from '../polity/state.ts'
+import { localOf, projAt } from '../polity/state.ts'
 import { atWar } from '../polity/formation.ts'
 import { bound } from '../polity/policy.ts'
-import { overlordOf } from '../polity/bonds.ts'
+import { advantageAt, overlordOf } from '../polity/bonds.ts'
 import { relIdx } from '../polity/relations.ts'
 import { WAR } from '../polity/params.ts'
 import { joinChance } from '../polity/oaths.ts'
 import { believedMass } from '../beliefs/system.ts'
 import { isSecret } from '../beliefs/deception.ts'
-import { borderAdvantage } from './watch.ts'
 import { SEAT } from './params.ts'
 
-/** What a foe row's realm is to the card (SeatDecisions.foeRole): the target, its overlord, its ally, or the ally we would seek. */
-export const FoeRole = { Target: 0, Overlord: 1, Ally: 2, OurAlly: 3 } as const
+/** What a foe row's realm is to the card (SeatDecisions.foeRole): the target, its overlord, its ally, the ally we would seek, or a free town we would march on (polity -1; join: the chance it falls). */
+export const FoeRole = { Target: 0, Overlord: 1, Ally: 2, OurAlly: 3, Town: 4 } as const
 
 export interface Foe {
   polity: number
@@ -30,17 +30,34 @@ export interface Foe {
   strength: number
   /** Its army over ours, in truth (never shown). */
   mass: number
-  /** Its best front over us: its power at our nearest towns over ours there (truth; never shown). */
-  reach: number
+  /** Its strike at our capital when its towns border it: its power there over our defence, as a battle weighs it (0: the capital is no front; truth, never shown). */
+  capital: number
+  /** Its power projected to our capital over our own (bonds.ts advantageAt; truth, never shown). */
+  shadow: number
   /** The chance it comes (the target: 1). */
   join: number
   /** Our court knows of its bond with the target. */
   known: boolean
 }
 
+/** x's strike at p's capital from a town of its own next to it (polity/war.ts strike, before walls' siege years), 0 when none borders it. */
+export function capitalStrike(s: HistoryState, ps: PolityState, x: number, p: number): number {
+  const v = ps.pCapital[p], nb = ps.gNb[v], co = ps.gCost[v]
+  if (!nb) return 0
+  const def = projAt(ps, p, ps.dist[v]) * WAR.capitalField * ps.defense[s.cell[v]] + localOf(s, ps, v) + 1e-9
+  let best = 0
+  for (let k = 0; k < nb.length; k++) {
+    const u = nb[k]
+    if (ps.polity[u] !== x || s.abandoned[u] >= 0) continue
+    const r = projAt(ps, x, ps.dist[u] + co[k]) / def
+    if (r > best) best = r
+  }
+  return best
+}
+
 function row(s: HistoryState, ps: PolityState, p: number, x: number, role: number, join: number, known: boolean): Foe {
   const m = ps.pMass[p] + 1e-9
-  return { polity: x, role, strength: believedMass(s, ps, p, x) / m, mass: ps.pMass[x] / m, reach: borderAdvantage(ps, x, p), join, known }
+  return { polity: x, role, strength: believedMass(s, ps, p, x) / m, mass: ps.pMass[x] / m, capital: capitalStrike(s, ps, x, p), shadow: advantageAt(s, ps, x, p), join, known }
 }
 
 /** The realms p would face in a war it declares on q now: q first, then those who may join it, the strongest first. */
@@ -61,14 +78,15 @@ export function foesOf(s: HistoryState, ps: PolityState, p: number, q: number, c
 }
 
 /**
- * A war on these foes would likely be the realm's end: one of them overmatches us at our own towns (reach >= SEAT.doomReach) and
- * the side together is the stronger army (mass >= SEAT.doomMass of ours). The truth, not the belief: it decides only what is
- * offered (a first card, an Opening), and is never told.
+ * A war on these foes would likely be the realm's end: one of them who would likely come can strike our capital from next door at
+ * even odds (capital >= SEAT.doomCapital), or stands far over it (shadow >= SEAT.doomShadow). A realm dies in war when its
+ * capital falls (polity/war.ts capitalFalls). Calibrated on the 1,085 wars of conquest that realms of 3 towns or more declared in
+ * 6 seeds and both presets (runs/w1/doom2.py): the attacker was gone within 5 years in 35% of those this flags (66 wars) and 1% of the
+ * rest; the old tests (people, the border front) told them apart hardly at all. The truth, not the belief: it decides only what
+ * is offered (a first card, an Opening), and is never told.
  */
 export function doomed(foes: readonly Foe[]): boolean {
-  let reach = 0
-  for (const f of foes) if (f.role !== FoeRole.OurAlly && f.join >= SEAT.foeLikely && f.reach > reach) reach = f.reach
-  return reach >= SEAT.doomReach && sideStrength(foes, (f) => f.mass) >= SEAT.doomMass
+  return foes.some((f) => f.role !== FoeRole.OurAlly && f.join >= SEAT.foeLikely && (f.capital >= SEAT.doomCapital || f.shadow >= SEAT.doomShadow))
 }
 
 /** The strength of the target with everyone likely to come (join >= SEAT.foeLikely), by `of` (believed strength, or the truth). */

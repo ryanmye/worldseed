@@ -36,6 +36,7 @@ cool[DecisionKind.ColdWar] = 30
 cool[DecisionKind.Houses] = 20
 cool[DecisionKind.Patronage] = 40 // lane N3c
 cool[DecisionKind.Recall] = 10 // lane R5
+cool[DecisionKind.FreeTown] = 20 // lane W1 (as Opening; watch.ts coolOf)
 
 export const SEAT = {
   // at most maxCards decisions a year (by PRIORITY), none within minGap years of the last one unless urgent
@@ -177,9 +178,9 @@ export const SEAT = {
   // ---- lane W1 (war honesty; seat/foes.ts, seat/levers.ts, orders/allyCall.ts) ----
   // foes: a protector of the target counts as coming when its chance to join is at least foeLikely
   foeLikely: 0.25,
-  // doomed: a war likely to be the realm's end
-  doomReach: 1.1,
-  doomMass: 1.4,
+  // doomed: a war likely to be the realm's end (calibrated: foes.ts)
+  doomCapital: 1,
+  doomShadow: 1.5,
   // Opening: "weak" only when the target and those likely to come are together below openSide of our army
   openSide: 1,
   // an ally called to a war under way comes with chance callBase + callRival x its rivalry with the enemy + callFear x the threat
@@ -190,6 +191,12 @@ export const SEAT = {
   callCold: 0.3,
   callMax: 0.75,
   callMin: 0.15,
+  // a march on a free town (orders/march.ts): offered on its own card at a power ratio of marchAdv (even odds are 1) for a town of
+  // marchPop people; on a breakaway's card from marchMin; a march lost adds marchWorn to the realm's war exhaustion
+  marchAdv: 0.7,
+  marchPop: 150,
+  marchMin: 0.4,
+  marchWorn: 0.25,
   // Heir: an old ruler's succession is put to the throne only when it is contested with at least heirOldContest (watch.ts heirMatters)
   heirOldContest: 0.3,
   // ---- lane N3b (throne balance r2) ----
@@ -259,7 +266,7 @@ export const URGENT: readonly number[] = [
 /** The order cards are kept in when more than maxCards come in one year (first kept). */
 export const PRIORITY: readonly number[] = [
   DecisionKind.WarOnUs, DecisionKind.Crisis, DecisionKind.Plague, DecisionKind.Overlord, DecisionKind.General, DecisionKind.Heir,
-  DecisionKind.Revolt, DecisionKind.Betrayal, DecisionKind.Opening, DecisionKind.AllianceMade, DecisionKind.AllianceSought,
+  DecisionKind.Revolt, DecisionKind.Betrayal, DecisionKind.Opening, DecisionKind.FreeTown, DecisionKind.AllianceMade, DecisionKind.AllianceSought,
   DecisionKind.Betrayed, DecisionKind.Battle, DecisionKind.Default, DecisionKind.WarChest, DecisionKind.Disaster, DecisionKind.Commune,
   DecisionKind.AllyCalls, DecisionKind.Intelligence, DecisionKind.Bluff, DecisionKind.Houses, DecisionKind.ColdWar,
   DecisionKind.Credit, DecisionKind.Charter, DecisionKind.Match, DecisionKind.Faith, DecisionKind.Frontier, DecisionKind.Idea,
@@ -279,6 +286,7 @@ export const DIVISIVE: readonly number[] = (() => {
   t[DecisionKind.Intelligence] = 0.4; t[DecisionKind.Disaster] = 0.4; t[DecisionKind.AllyCalls] = 0.7; t[DecisionKind.Betrayed] = 0.6
   t[DecisionKind.Commune] = 0.7; t[DecisionKind.ColdWar] = 0.5; t[DecisionKind.Houses] = 0.6
   t[DecisionKind.Patronage] = 0.2 // lane N3c
+  t[DecisionKind.FreeTown] = 0.3 // lane W1
   t[DecisionKind.Recall] = 0.7 // lane R5: the army against the court
   return t
 })()
@@ -303,4 +311,6 @@ export const OPTION_RISK: Record<number, number> = {
   [SeatOptionKey.Commission]: 0.45,
   // lane R5: a cautious court recalls the general (the throne's safety before the war's gains)
   [SeatOptionKey.RecallVictor]: 0.3, [SeatOptionKey.LetHimFinish]: 0.6,
+  // lane W1: a march on a free town (no realm behind it, but men die)
+  [SeatOptionKey.MarchOn]: 0.65,
 }

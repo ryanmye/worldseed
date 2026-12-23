@@ -48,7 +48,8 @@ import { DIVISIVE, OPTION_RISK, PRIORITY, SEAT, URGENT } from './params.ts'
 import { AmbitionKind } from '../../../contract.ts'
 import { RULERS as RP } from '../rulers/params.ts'
 import { HUD_N, hudRow } from './hud.ts'
-import { openingCard } from './levers.ts' // lane R2
+import { freeTownCard, openingCard } from './levers.ts' // lane R2, lane W1
+import { freeTown, marchChance, marchFront } from '../orders/march.ts' // lane W1
 import { absorbCard, bowCard, hiddenCool, hiddenUrgent, plainOverlordInfo, risingCard, seizedCard } from './hiddenDrama.ts' // lane R1
 import { commissionAfford, commissionOf, commissionPick, commissionTown, waitingCommission, askYear } from '../orders/commission.ts' // lane N3c
 import { FoeRole, doomed, foesOf, type Foe } from './foes.ts' // lane W1
@@ -107,6 +108,11 @@ export function borderAdvantage(ps: PolityState, p: number, q: number): number {
     if (x > best) best = x
   }
   return best
+}
+
+/** lane W1: on a breakaway's card, the march on the town when it governs itself and the levies have some chance (link version 4; [] otherwise): it had no warlike answer. */
+export function marchOption(s: HistoryState, ps: PolityState, p: number, v: number): Option[] {
+  return s.seatRules >= WAR_HONESTY_V && freeTown(s, ps, v) && marchFront(s, ps, p, v)[0] >= SEAT.marchMin ? [{ key: SeatOptionKey.MarchOn, orders: [[OrderKind.March, p, v]] }] : []
 }
 
 /** The year's cards (before cadence), from the year's events and the state. */
@@ -184,7 +190,7 @@ function candidates(s: HistoryState, st: SeatState, from: number, cards: Card[])
         const now = ps.polity[x.settlement]
         cards.push({ kind: DecisionKind.Revolt, subject: x.settlement, place: x.settlement, info: gone ? 2 : crushed, options: gone ? [
           { key: SeatOptionKey.Placate, orders: [[OrderKind.Placate, p, -1]] },
-          ...(now >= 0 && now !== p && ps.pEnded[now] < 0 && contacted(s, ps, k, now) ? [{ key: SeatOptionKey.Strike, orders: [[OrderKind.War, p, now] as O] }] : []),
+          ...(now >= 0 && now !== p && ps.pEnded[now] < 0 && contacted(s, ps, k, now) ? [{ key: SeatOptionKey.Strike, orders: [[OrderKind.War, p, now] as O] }] : marchOption(s, ps, p, x.settlement)),
           { key: SeatOptionKey.Fortify, orders: [[OrderKind.Fortify, cap, -1]] },
           { key: SeatOptionKey.Ignore, orders: [] },
         ] : [
@@ -596,7 +602,7 @@ export function coolOf(st: SeatState, kind: number, info = -1): number {
   const hc = hiddenCool(kind, info) // lane R1
   if (hc >= 0) return hc
   if (kind === DecisionKind.WarChest && info === 1) return 0 // (lane N3d: each war the realm declares; repeats() keeps one enemy to one card)
-  if (kind === DecisionKind.Opening && a === AmbitionKind.Unify) return SEAT.openCoolUnify
+  if ((kind === DecisionKind.Opening || kind === DecisionKind.FreeTown) && a === AmbitionKind.Unify) return SEAT.openCoolUnify
   return SEAT.cool[kind]
 }
 
@@ -680,6 +686,7 @@ function courtCards(s: HistoryState, st: SeatState, ps: PolityState, p: number, 
   }
   // Opening (lane N3, a lever for the Unify ambition; lane R2: every year past the cooldown, and a claim to press: seat/levers.ts)
   openingCard(s, st, ps, p, coolOf(st, DecisionKind.Opening), (q) => contacted(s, ps, k, q), (a, b) => borderAdvantage(ps, a, b), (q) => allyAgainst(s, ps, k, p, q), cards)
+  freeTownCard(s, st, ps, p, coolOf(st, DecisionKind.Opening), (v) => knownTown(s, k, v), cards) // lane W1
   // AllianceSought: a rival at least our size threatens us and a contacted neighbour too, who is calm with us (every 5 years)
   if (!off(st, s, DecisionKind.AllianceSought) && year % 5 === 0) {
     let best = -1, foe = -1
@@ -864,8 +871,10 @@ function recordFoes(s: HistoryState, st: SeatState, c: Card, opts: Option[]): vo
     if (w) foes = foesOf(s, ps, p, warTarget(w), known).filter((f) => f.known)
     else if (c.kind === DecisionKind.WarOnUs) {
       foes = foesOf(s, ps, p, c.subject, known).slice(0, 1)
-      for (const o of opts) for (const [k, , t] of o.orders) if (k === OrderKind.Ally) foes.push({ polity: t, role: FoeRole.OurAlly, strength: believedMass(s, ps, p, t) / (ps.pMass[p] + 1e-9), mass: 0, reach: 0, join: s.seatRules >= WAR_HONESTY_V ? callChance(s, ps, p, c.subject, t) : -1, known: true })
+      for (const o of opts) for (const [k, , t] of o.orders) if (k === OrderKind.Ally) foes.push({ polity: t, role: FoeRole.OurAlly, strength: believedMass(s, ps, p, t) / (ps.pMass[p] + 1e-9), mass: 0, capital: 0, shadow: 0, join: s.seatRules >= WAR_HONESTY_V ? callChance(s, ps, p, c.subject, t) : -1, known: true })
     }
+    // (a march: the free town, how strong its walls and people stand against what we could bring, and the captains' reckoning of the day)
+    for (const o of opts) for (const [k, , t] of o.orders) if (k === OrderKind.March) { const [r] = marchFront(s, ps, p, t); foes.push({ polity: -1, role: FoeRole.Town, strength: r > 0 ? 1 / r : 99, mass: 0, capital: 0, shadow: 0, join: marchChance(r), known: true }) }
     for (const f of foes) { st.foePolity.push(f.polity); st.foeRole.push(f.role); st.foeStrength.push(f.strength); st.foeJoin.push(f.join) }
   }
   st.foeStart.push(st.foePolity.length)

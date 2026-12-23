@@ -23,6 +23,7 @@ import type { SeatState } from './state.ts'
 import { SEAT } from './params.ts'
 import { doomed, foesOf, sideStrength } from './foes.ts' // lane W1
 import { WAR_HONESTY_V } from '../presets.ts' // lane W1
+import { freeTown, marchChance, marchFront } from '../orders/march.ts' // lane W1
 
 /** An order of an option: kind, actor, target (-1 none). */
 type O = [number, number, number]
@@ -88,7 +89,7 @@ export function openingCard(
       if (doomed(foes)) continue
       const weak = adv >= SEAT.openAdvState && rev < SEAT.openRevWeak && sideStrength(foes, (f) => f.strength) < SEAT.openSide && sideStrength(foes, (f) => f.mass) < SEAT.openSide
       if (weak) { if (adv > ba) { ba = adv; best = q } continue }
-      if (fresh && adv >= SEAT.claimAdv && rev < SEAT.openRevWeak && adv > ca) { ca = adv; claim = q }
+      if (fresh && adv >= SEAT.claimAdv && (adv >= SEAT.openAdvState || ps.pPop[p] >= SEAT.claimPop * ps.pPop[q]) && rev < SEAT.openRevWeak && adv > ca) { ca = adv; claim = q }
       continue
     }
     if (adv >= SEAT.openAdvState) { if (rev < SEAT.openRevWeak && !protectedBy(ps, q, p, SEAT.openGuard) && adv > ba) { ba = adv; best = q } continue }
@@ -110,6 +111,36 @@ export function openingCard(
   cards.push({ kind: DecisionKind.Opening, subject: claim, place: ps.pCapital[claim], info: claimInfo(ca), options: [
     { key: SeatOptionKey.Strike, orders: [[OrderKind.War, p, claim]] },
     ...(r >= 0 ? [{ key: SeatOptionKey.SeekAlly, orders: [[OrderKind.Ally, p, r] as O] }] : []),
+    { key: SeatOptionKey.StayOut, orders: [] },
+  ] })
+}
+
+/**
+ * lane W1: a free town on the border (link version 4; orders/march.ts): when no neighbour gave an Opening this year, the realm is at
+ * peace, fresh and settled, and `cool` years have passed since the last such card or Opening: the known free town of SEAT.marchPop
+ * people or more that the levies would most profit from marching on (its people times the chance), at a power ratio of at least
+ * SEAT.marchAdv. A realm that borders no other realm (seed 61343's Tidu, for centuries) had no lever of war at all.
+ */
+export function freeTownCard(s: HistoryState, st: SeatState, ps: PolityState, p: number, cool: number, known: (v: number) => boolean, cards: LeverCard[]): void {
+  const last = Math.max(st.lastKind[DecisionKind.Opening], st.lastKind[DecisionKind.FreeTown])
+  if (s.seatRules < WAR_HONESTY_V || s.year - last < cool || cards.some((c) => c.kind === DecisionKind.Opening) || ps.pWars[p] > 0 || ps.pExh[p] >= SEAT.claimExh || unsettled(s, ps, p)) return
+  let best = -1, bw = 0
+  const seen = new Set<number>()
+  for (const u of s.living) {
+    const nb = u < ps.polity.length && ps.polity[u] === p ? ps.gNb[u] : null
+    if (!nb) continue
+    for (const v of nb) {
+      if (seen.has(v)) continue
+      seen.add(v)
+      if (!freeTown(s, ps, v) || s.pop[v] < SEAT.marchPop || !known(v)) continue
+      const [r] = marchFront(s, ps, p, v)
+      const w = marchChance(r) * s.pop[v]
+      if (r >= SEAT.marchAdv && w > bw) { bw = w; best = v }
+    }
+  }
+  if (best < 0) return
+  cards.push({ kind: DecisionKind.FreeTown, subject: best, place: best, options: [
+    { key: SeatOptionKey.MarchOn, orders: [[OrderKind.March, p, best]] },
     { key: SeatOptionKey.StayOut, orders: [] },
   ] })
 }

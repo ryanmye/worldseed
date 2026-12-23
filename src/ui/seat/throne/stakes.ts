@@ -10,6 +10,7 @@ import { HUD, hudRowOf, oddsOfRow, oddsPct } from './hudModel.ts'
 import { commissionBuild } from '../../../sim/history/orders/commission.ts' // lane N3c
 import { heirOf, heirPhrase, heirsAt } from './heirs.ts'
 import { hiddenLikely } from './hiddenText.ts' // lane R1
+import { foeRows, seekAllyLikely, warGravity } from './warWords.ts' // lane W1
 import { spokenNameAt } from '../../../sim/names/spoken.ts'
 import { WALLS } from '../../../sim/history/polity/params.ts' // lane R4: walls only for a town with the people
 import { ORDERS } from '../../../sim/history/orders/params.ts'
@@ -54,6 +55,7 @@ const LIKELY: Partial<Record<number, string>> = {
   [K.DefyWithAlly]: 'An ally is sought against the overlord and the tribute stops: free, with a friend, if they come to collect.',
   // lane N3c
   [K.Commission]: 'Masons and coin for years: the work rises while the realm keeps the peace; a war halts it and may take the masons, and a default, a rising or a civil war ends it unfinished.',
+  [K.MarchOn]: 'A siege: men die on both sides, whoever wins.', // lane W1
   // lane R5
   [K.RecallVictor]: 'The general is called home in his hour of victory: no coup from him, the war likely ends soon on the border it has reached, and his army mutters.',
 }
@@ -150,7 +152,7 @@ export function stakesOf(h: History, d: number, option: number): Stakes {
     if (t >= 0 && t < h.settlements.length) likely = likely.replace(/^The court (leaves the stricken capital for a sounder seat|escapes the sickness)/, (m) => `${m} at ${spokenNameAt(h, t, D.year[d])}`)
   }
   if (key === K.Purge && D.kind[d] === DecisionKind.Crisis) likely = 'The usurper’s throne is safer while it holds; the old house will remember.'
-  likely = hiddenLikely(h, d, option) ?? likely // lane R1
+  likely = hiddenLikely(h, d, option) ?? seekAllyLikely(h, d, option) ?? likely // lane R1; lane W1
   if (key === K.LawDecides) {
     const law = D.info?.[d] ?? -1
     const x = law >= 0 ? heirOf(h, d, law) : null
@@ -161,6 +163,8 @@ export function stakesOf(h: History, d: number, option: number): Stakes {
   const after = oddsAfter(h, d, option)
   let odds = Number.isFinite(now) && Number.isFinite(after) && Math.abs(after - now) >= 0.005 ? `Odds the realm stands 50 years: ${pct(now)} → ${pct(after)}` : ''
   let risk = riskWord(key)
+  // (lane W1: a war's risk is that of everyone it would be fought against, not one word for every Strike)
+  if (!court && D.orderKind[D.orderStart[o]] === OrderKind.War) { const g = warGravity(foeRows(h, d)); if (g === 'grave') risk = 'grave'; else if (g === 'light') risk = 'some' }
   if (key === K.Commission && !court && r0) { // (lane N3c; lane R4: the years left and the asks left as the court can reckon them)
     const kind = (D.info?.[d] ?? -1) % 16
     if (!ask) odds = workOdds(r0, kind, -1, SEAT.overrunAsks)

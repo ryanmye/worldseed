@@ -75,6 +75,7 @@ const K = SeatOptionKey
 const NO_ORDER: Record<string, string> = {
   [`${DecisionKind.AllyCalls}:${K.StayOut}`]: 'our ally fought its war without us',
   [`${DecisionKind.Opening}:${K.StayOut}`]: 'the chance passed, and the peace held',
+  [`${DecisionKind.FreeTown}:${K.StayOut}`]: 'the free town kept its gates shut, and its peace', // lane W1
   [`${DecisionKind.Bluff}:${K.StayOut}`]: 'we kept the peace',
   [`${DecisionKind.Commune}:${K.StayOut}`]: 'the town went its own way',
   [`*:${K.LawDecides}`]: 'the law was left to choose the heir',
