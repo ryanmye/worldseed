@@ -37,6 +37,7 @@ import { createDramaStrip } from './dramaStrip.ts'
 import { arcEntries, findArcs } from './arcs.ts'
 import { createStoryCard, type CaptionMore, type StoryCard } from './storyCard.ts'
 import { buildRealmStory, defaultRealm, EntryKindR, REALM_AUTO, REALM_PACE, type RealmStory } from './realmFollow.ts' // lane N4d: follow one realm
+import { handoverLine, thenLine, turnCaption } from './realmTurns.ts' // lane W3
 import { createRealmChip } from './realmChip.ts'
 import { describeEvent } from '../format.ts'
 import { withEventNames } from '../renamingData.ts'
@@ -301,6 +302,18 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
     const s = subject ?? decadeOf(Math.floor(year))
     return { paragraphs: out, open: () => deps.openSaga(s) }
   }
+  /** lane W3: the words of turning point `entry` of realm story `r`, and of the next one when it comes while the caption shows. */
+  function turnTold(r: RealmStory, entry: number): { title: string; body: string } | null {
+    const h = history!, pd = politiesOf(h)
+    if (!pd) return null
+    const e = h.events[r.drama.rep[entry]]
+    const c = turnCaption(h, pd, r.polity, r.turnKind[entry], e)
+    if (!c) return null
+    let n = entry + 1
+    while (n < r.turnKind.length && !r.turnKind[n]) n++
+    const next = n < r.turnKind.length ? { kind: r.turnKind[n], e: h.events[r.drama.rep[n]] } : null
+    return { title: c.title, body: c.body + thenLine(h, pd, r.polity, next, e.year) }
+  }
   /** The caption of entry `entry` told at `year`. */
   function captionOf(entry: number, year: number, cell: number, scale: number) {
     const h = history!
@@ -333,10 +346,12 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
     // battles: a beat told by a battle offers its replay
     const be = rep >= 0 ? h.events[rep] : null
     const battle = be && (be.type as number) === EventType.BattleFought && deps.openBattle && h.battles && be.value >= 0 && be.value < h.battles.count ? be.value : -1
+    // lane W3: a followed realm's turning point is told from its side, with the one that comes hard on it (realmTurns.ts)
+    const turn = realm && rep >= 0 && realm.turnKind[entry] ? turnTold(realm, entry) : null
     return {
       eyebrow: realm && realm.kind[entry] === EntryKindR.Meanwhile ? `Meanwhile · ${yearText}` : `${DRAMA_CAT_NAMES[drama!.cat[entry]] ?? 'Story'} · ${yearText}`,
-      title: scene?.title ?? line?.text ?? '',
-      body: scene ? scene.text : '',
+      title: turn?.title ?? scene?.title ?? line?.text ?? '',
+      body: turn?.body ?? (scene ? scene.text : ''),
       more: () => moreOf(subject, year, scene && line && scene.title !== line.text ? line.text : ''),
       pinCell,
       pinLabel,
@@ -949,6 +964,8 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
   /** The realm's end: the story passes to its successor (the seat's next realm while seated), else to the whole world. */
   function realmEnded(year: number) {
     if (!realm || !history || year < realm.endYear) return
+    // (lane W3: the caption of its end is told first: the hand-over used to hide it in the frame it showed)
+    if (director.state === DirectorState.Lead || director.state === DirectorState.Dwell) return
     const pd = politiesOf(history)
     if (!pd) return
     const old = pd.names[realm.polity]
@@ -960,8 +977,7 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
       return
     }
     setRealm(next.polity, false)
-    const why = next.why === 'conquered' ? 'its conqueror' : next.why === 'capital' ? 'it kept the capital' : next.why === 'heir' ? 'its largest heir' : 'your throne'
-    realmChip.note(`The story passes to ${pd.names[next.polity]} (${why})`, 7)
+    realmChip.note(handoverLine(pd.names[next.polity], next.why), 7) // (lane W3: in the words of the realm's own end)
   }
   if (realmWanted >= 0 || realmWanted === REALM_AUTO) pendingOn = true
 

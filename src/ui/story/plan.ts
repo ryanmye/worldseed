@@ -66,6 +66,8 @@ export interface StoryPlan {
   noteScore: Float32Array
   /** lane N4d: a beat is kept at speed k when its prominence >= promUnit·k (absent: min(STORY.gMin, STORY.promPerSpeed)). */
   promUnit?: number
+  /** lane W3: a realm's plan: per beat its importance as a turning point (realmTurns.ts TurnWeight: 0 ordinary, 2 major, 3 the realm's crown lost). */
+  beatTurn?: Uint8Array
 }
 
 /** lane N4d: the plan's constants, overridden for one plan (a realm's story: shorter gaps, lower thresholds). */
