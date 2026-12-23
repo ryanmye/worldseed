@@ -239,7 +239,7 @@ export function createSheet(deps: SheetDeps): Sheet {
     grabber.setAttribute('aria-label', s === 'peek' ? 'Raise the panels' : s === 'half' ? 'Raise the panels to full height' : 'Lower the panels')
     applyPanels()
     place(heights[s], false)
-    if (on) deps.onLayout() // (lane W7: the view moves with it)
+    if (current) deps.onLayout() // (lane W7: the view moves with it; not yet while the overlay is being built)
   }
 
   // ---------- dragging the handle; tapping it ----------

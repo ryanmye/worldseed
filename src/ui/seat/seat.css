@@ -151,7 +151,8 @@
 .seat-compact .seat-opt-label { font-size: 16px; }
 .seat-compact .seat-opt-badge { grid-area: 1 / 3; position: static; font-size: 12px; }
 .seat-compact .seat-opt-note { grid-area: 2 / 1 / auto / -1; font-size: 14px; }
-.seat-compact .seat-opt-tag { grid-area: 3 / 1 / auto / 3; }
+.seat-compact .seat-opt-tag { grid-area: 3 / 1 / auto / 3; justify-self: start; }
+.seat-compact .seat-opt-num { display: none; } /* (the keys' numbers) */
 .seat-screen.seat-compact .seat-opt-risk { grid-area: 3 / 3; margin: 0; font-size: 13px; justify-self: end; }
 .seat-screen.seat-compact .seat-opt-odds { grid-area: 4 / 1 / auto / -1; margin: 0; font-size: 13px; }
 .seat-compact .seat-opt, .seat-compact .seat-opt:hover, .seat-compact .seat-opt:focus-visible { transform: none; box-shadow: none; }

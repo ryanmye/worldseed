@@ -38,7 +38,7 @@ export function createPhoneGuide(host: HTMLElement): PhoneGuide {
     progress(years, target) {
       if (over || !isCompact()) return
       if (!bar || !line) {
-        const r = make('loading')
+        const r = make('pg-loading')
         const t = document.createElement('div')
         t.className = 'pg-title'
         t.textContent = 'Telling the first centuries'
@@ -59,7 +59,7 @@ export function createPhoneGuide(host: HTMLElement): PhoneGuide {
       over = true
       api.hide()
       if (!tips || !isCompact()) return
-      const r = make('tips')
+      const r = make('pg-tips')
       const dl = document.createElement('dl')
       for (const [k, v] of TIPS) dl.append(Object.assign(document.createElement('dt'), { textContent: k }), Object.assign(document.createElement('dd'), { textContent: v }))
       const ok = document.createElement('button')

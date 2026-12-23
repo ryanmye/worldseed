@@ -444,11 +444,18 @@ html.landing-planting .landing-about {
     grid-column: 1 / -1;
   }
   .landing-paths > .landing-path-or {
+    grid-column: 1 / -1;
+    justify-self: center;
     min-height: 44px;
     margin: -4px 0 0;
     padding: 0 16px;
+    border: 0;
+    background: none;
+    color: var(--landing-text-2);
     font: inherit;
     font-size: 15px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
   .landing-fields {
     grid-template-columns: minmax(0, 1fr) 92px;

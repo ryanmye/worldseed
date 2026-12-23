@@ -42,7 +42,7 @@ html.compact-landscape .phone-guide {
   transform-origin: left;
   transition: transform 0.25s linear;
 }
-.phone-guide.tips {
+.phone-guide.pg-tips {
   display: flex;
   align-items: center;
   gap: 10px;
