@@ -239,10 +239,10 @@ function within(ps: PolityState, from: number, t: number, hops: number): boolean
 }
 
 /** The men polity p fields, times `share` (a detachment): WAR.army x mass within WAR.armyMin..armyMax; lane W5 with musters: at least musterFloor of its people, at most musterMax. */
-export function musterOf(bs: BattleState, ps: PolityState, p: number, share: number): number {
+export function musterOf(ps: PolityState, p: number, share: number, musters: boolean): number {
   let m = WAR.army * ps.pMass[p] * share
   let hi: number = WAR.armyMax
-  if (bs.terms.musters) {
+  if (musters) {
     const lo = BATTLE.musterFloor * ps.pPop[p] * share
     if (m < lo) m = lo
     hi = BATTLE.musterMax
@@ -436,15 +436,13 @@ export function battleFought(s: HistoryState, bs: BattleState, ps: PolityState, 
   }
   // Men (no draws: computed before the outcome for the relief's strength).
   const men0 = WAR.army * ps.pMass[p]
-  const armyMax = bs.terms.musters ? BATTLE.musterMax : WAR.armyMax
-  const menA = musterOf(bs, ps, p, 1)
+  const menA = musterOf(ps, p, 1, false)
   const qA = qualityOf(s, u), qD = qualityOf(s, v)
   const ratioD = A > 0 ? ((D / A) * qA) / qD : 1
   let menD = menA * ratioD
   if (kind === BattleKind.Siege) menD /= wallFactor(ps, v, isCapital(ps, v))
   if (menD < WAR.armyMin * BATTLE.menDLo) menD = WAR.armyMin * BATTLE.menDLo
-  const menDMax = bs.terms.musters ? armyMax : armyMax * BATTLE.menDHi
-  if (menD > menDMax) menD = menDMax
+  if (menD > WAR.armyMax * BATTLE.menDHi) menD = WAR.armyMax * BATTLE.menDHi
   // Lane R5: the turn of the day (A5 relief, A7 defection): four course draws a battle while either switch is on.
   let turn = 0, tSide = -1, third = -1, menJ = 0, jUnits = 0, delta = 0, defCmd = -1
   if (!neutral && (bs.terms.relief || bs.terms.defect)) {
@@ -462,7 +460,7 @@ export function battleFought(s: HistoryState, bs: BattleState, ps: PolityState, 
         const tj = bs.terms.traits && jc >= 0 ? traitOf(bs, jc) : 0
         const chance = BATTLE.join * (sJ / (sJ + 1)) * (tj === CommanderTrait.Bold ? 1.2 : tj === CommanderTrait.Cautious ? 0.8 : 1)
         if (c2 < chance) {
-          const mj = musterOf(bs, ps, j, BATTLE.joinShare)
+          const mj = musterOf(ps, j, BATTLE.joinShare, false)
           const menL = defLoses ? menD : menA, qL = defLoses ? qD : qA
           let J = (mj * qualityOf(s, joinTown)) / (menL * qL)
           if (J > BATTLE.joinMax) J = BATTLE.joinMax
@@ -599,12 +597,24 @@ export function battleFought(s: HistoryState, bs: BattleState, ps: PolityState, 
   const enemyFameA = fameNow(bs, cD, s.year), enemyFameD = fameNow(bs, cA, s.year)
   const gainA = won ? fameGain(fD, menD, menA, isCapital(ps, v), enemyFameA) : 0
   const gainD = won ? 0 : fameGain(fA, menA, menD, false, enemyFameD)
+  // Lane W5 (musters): the men as recorded, without the display clamps; the losses keep their shares. Recorded only: every
+  // draw, outcome, toll, fame and flag above and below reads the clamped men.
+  let recA = menA, recD = menD, recJ = menJ
+  if (bs.terms.musters) {
+    recA = musterOf(ps, p, 1, true)
+    recD = recA * ratioD
+    if (kind === BattleKind.Siege) recD /= wallFactor(ps, v, isCapital(ps, v))
+    const lo = WAR.armyMin * BATTLE.menDLo
+    recD = recD < lo ? lo : recD > BATTLE.musterMax ? BATTLE.musterMax : recD
+    if (turn === 1) recJ = musterOf(ps, third, BATTLE.joinShare, true)
+    else if (turn === 2) recJ = delta * (tSide === 0 ? recA : recD)
+  }
   // Record the row (before the events that name it).
   bs.bWar.push(w); bs.bYear.push(s.year); bs.bKind.push(kind); bs.bCounter.push(attacker ? 0 : 1); bs.bSite.push(site); bs.bTarget.push(v); bs.bFrom.push(u)
-  bs.bAtt.push(p); bs.bDef.push(q); bs.bCmdA.push(cA); bs.bCmdD.push(cD); bs.bMenA.push(menA); bs.bMenD.push(menD); bs.bLossA.push(lossA); bs.bLossD.push(lossD)
+  bs.bAtt.push(p); bs.bDef.push(q); bs.bCmdA.push(cA); bs.bCmdD.push(cD); bs.bMenA.push(recA); bs.bMenD.push(recD); bs.bLossA.push(bs.terms.musters ? fA * recA : lossA); bs.bLossD.push(bs.terms.musters ? fD * recD : lossD)
   bs.bDead.push(dead); bs.bWinner.push(won ? 0 : 1); bs.bHours.push(hours); bs.bWeather.push(weather); bs.bFlags.push(flags); bs.bRatio.push(xe)
   bs.bBreakA.push(bA); bs.bBreakD.push(bD); bs.bSiegeYear.push(siegeYear > 255 ? 255 : siegeYear); bs.bCourse.push(course)
-  bs.bPWin.push(pWin); bs.bPWin1.push(pWin1); bs.bRatio1.push(ratio1); bs.bThird.push(third); bs.bMenJ.push(menJ); bs.bTurnAt.push(turnAt)
+  bs.bPWin.push(pWin); bs.bPWin1.push(pWin1); bs.bRatio1.push(ratio1); bs.bThird.push(third); bs.bMenJ.push(recJ); bs.bTurnAt.push(turnAt)
   bs.diag.battles++
   bs.diag.byKind[kind]++
   bs.diag.byWeather[weather]++
@@ -655,7 +665,7 @@ export function battleFought(s: HistoryState, bs: BattleState, ps: PolityState, 
   }
   // Events.
   if (menA + menD >= BATTLE.logMen || fell || (won && siege) || first || turn !== 0) logEx(s, EventType.BattleFought, v, u, b, kind | ((won ? 0 : 1) << 3))
-  if (turn === 1) logEx(s, EventType.BattleJoined, v, ps.pCapital[third], b, Math.round(menJ)) // lane R5
+  if (turn === 1) logEx(s, EventType.BattleJoined, v, ps.pCapital[third], b, Math.round(recJ)) // lane R5
   else if (turn === 2) {
     const recv = tSide === 0 ? q : p, town = tSide === 0 ? u : v
     logEx(s, EventType.WingDefected, v, ps.pCapital[recv], b, defCmd)

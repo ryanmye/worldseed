@@ -42,12 +42,21 @@ describe('lane W5: pure pieces', () => {
   it('musters: set by no preset; without it the display clamps, with it a share of the people and no 5,000', () => {
     expect(BATTLE_TERMS.musters).toBe(false)
     for (const p of Object.values(PRESET_PARAMS)) expect(p.battleTerms?.musters).toBeUndefined()
-    const ps = { pMass: [700, 200000], pPop: [7500, 90000] } as unknown as Parameters<typeof musterOf>[1]
-    const bs = (musters: boolean) => ({ terms: { musters } }) as unknown as Parameters<typeof musterOf>[0]
-    expect([musterOf(bs(false), ps, 0, 1), musterOf(bs(false), ps, 1, 1)]).toEqual([50, 5000])
-    expect(musterOf(bs(true), ps, 0, 1)).toBeCloseTo(BATTLE.musterFloor * 7500, 9)
-    expect(musterOf(bs(true), ps, 1, 1)).toBeCloseTo(10000, 9)
+    const ps = { pMass: [700, 200000], pPop: [7500, 90000] } as unknown as Parameters<typeof musterOf>[0]
+    expect([musterOf(ps, 0, 1, false), musterOf(ps, 1, 1, false)]).toEqual([50, 5000])
+    expect(musterOf(ps, 0, 1, true)).toBeCloseTo(BATTLE.musterFloor * 7500, 9)
+    expect(musterOf(ps, 1, 1, true)).toBeCloseTo(10000, 9)
   })
+  it('musters changes the recorded sizes and nothing else', () => {
+    const run = (musters: boolean) => { const saved = BATTLE_TERMS.musters; BATTLE_TERMS.musters = musters; try { return simulateHistory(generateWorld(1), { years: 1400, preset: 'dramatic' }) } finally { BATTLE_TERMS.musters = saved } }
+    const a = run(false), b = run(true)
+    expect(b.population).toEqual(a.population)
+    expect(b.wars).toEqual(a.wars)
+    expect(b.commanders).toEqual(a.commanders)
+    expect(b.events.length).toBe(a.events.length)
+    for (const k of ['winner', 'dead', 'flags', 'hours', 'pWin', 'site', 'course'] as const) expect(b.battles[k]).toEqual(a.battles[k])
+    expect(b.battles.menA).not.toEqual(a.battles.menA)
+  }, 900000)
 })
 
 describe('lane W5: a Dramatic history', () => {

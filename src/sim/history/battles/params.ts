@@ -50,7 +50,8 @@ export const BATTLE_MODE: { neutral: boolean; toll: 'baseline' | 'split' | 'esca
  *            suspicion from the coup factor). AI realms draw; the seat is asked (the Recall card, OrderKind.Recall).
  *   musters  lane W5, for a later link version (no preset sets it): the armies' sizes without the display clamps. Men = the larger of
  *            WAR.army x mass and musterFloor of the realm's people, at least WAR.armyMin, at most musterMax (else WAR.armyMax:
- *            the 5,000, and with menDHi the 15,000, that recur). Defenders and reliefs alike, and the Army journeys. No draws.
+ *            the 5,000, and with menDHi the 15,000, that recur). Defenders and reliefs alike, and the Army
+ *            journeys. Recorded sizes only: no draw, outcome, toll or fame reads them, so wars, towns and people are the same.
  * The course stream ('history-battles-course') exists when any of season, traits, relief, defect or recall is on. Its draws, in
  * order: the season draw (season on), a trait draw per general appointed (traits on), four course draws [c0 defect A, c1
  * defect D, c2 relief, c3 spare] per land battle (relief or defect on), and per year a recall draw per eligible general.
