@@ -26,16 +26,21 @@ export function isFamilyHeadline(h: History, e: HistoryEvent): boolean {
 
 const nm = (h: History, id: number) => (id >= 0 && id < h.settlements.length ? settlementName(h, id) : 'a far place')
 
+const ORDINAL = ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth', 'thirteenth', 'fourteenth', 'fifteenth']
 function headLine(fd: FamilyData, k: number): string {
   const F = fd.history.families
-  const who = headFullName(fd, k)
+  const name = headFullName(fd, k)
+  // (lane W4: a house that names every son alike: "Fecheni Gaduta succeeds his father" 12 times word for word)
+  let nth = 1
+  for (let j = 0; j < k; j++) if (F.headFamily[j] === F.headFamily[k] && headFullName(fd, j) === name) nth++
+  const who = nth > 1 ? `${name}, the ${ORDINAL[nth] ?? `${nth}th`} of the name,` : name
   const fem = F.headFemale[k] === 1
   switch (F.how[k]) {
     case HeadHow.Son: return `${who} succeeds ${fem ? 'her' : 'his'} father at the head of ${familyTitle(fd, F.headFamily[k])}`
     case HeadHow.Brother: return `${who} succeeds ${fem ? 'her' : 'his'} brother at the head of ${familyTitle(fd, F.headFamily[k])}`
     case HeadHow.Nephew: return `${who} succeeds ${fem ? 'her' : 'his'} uncle at the head of ${familyTitle(fd, F.headFamily[k])}`
     case HeadHow.Widow: return `${who} takes up the keys of ${familyTitle(fd, F.headFamily[k])} at her husband's death`
-    case HeadHow.SonInLaw: return `${who}, who married the last head's daughter, takes over ${familyTitle(fd, F.headFamily[k])}`
+    case HeadHow.SonInLaw: return `${who}${nth > 1 ? '' : ','} who married the last head's daughter, takes over ${familyTitle(fd, F.headFamily[k])}`
     default: return `${who} heads ${familyTitle(fd, F.headFamily[k])}`
   }
 }

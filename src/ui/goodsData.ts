@@ -8,6 +8,8 @@
 import { CraftKind, EventType, LegKind, PostKind, SecretKind, StructureType, VarietyKind, type History, type LongHaul, type Structure } from '../contract.ts'
 import { politiesOf, polityAtYear } from './politiesData.ts'
 import { peopleName, settlementName } from './format.ts'
+import { townNameSaid } from './languageData.ts'
+import { namesYear } from './renamingData.ts'
 
 /** English nouns of the deposit kinds (DepositKind order). */
 export const DEPOSIT_NOUNS: readonly string[] = ['gold', 'silver', 'gems', 'amber', 'pearls', 'murex', 'copper', 'tin', 'fine iron', 'kaolin']
@@ -829,12 +831,52 @@ export function townGoodsState(history: History, id: number, year: number): Town
   }
 }
 
+const townByName = new WeakMap<History, Map<string, number>>()
+/** The one town founded under `name` (-1: none, or several). A variety's maker is kept as that written name. */
+function townFounded(h: History, name: string): number {
+  let m = townByName.get(h)
+  if (!m) {
+    m = new Map()
+    for (let i = 0; i < h.settlements.length; i++) { const n = h.settlements[i].name; m.set(n, m.has(n) ? -1 : i) }
+    townByName.set(h, m)
+  }
+  return m.get(name) ?? -1
+}
+
+/**
+ * lane W4: a maker as said at the year names are told at (renamingData.ts namesYear). Goods keep the name their town was founded
+ * under, so a line said "Koinkefime dyed cloth ... far beyond Koinkefim": one town, two spellings. A people's name stays.
+ */
+export function makerSaid(h: History, maker: string, town = -1, year = namesYear()): string {
+  const id = town >= 0 && h.settlements[town]?.name === maker ? town : townFounded(h, maker)
+  return id < 0 ? maker : townNameSaid(h, id, year)
+}
+const saidIn = (h: History, name: string, maker: string | undefined, town = -1, year = namesYear()): string => (maker && name.startsWith(`${maker} `) ? makerSaid(h, maker, town, year) + name.slice(maker.length) : name)
+
+/** Tradition t's name ("Koinkefim dyed cloth") with its town as said at the names' year. */
+export function traditionSaid(gd: GoodsData, t: number, year = namesYear()): string {
+  const x = gd.history.traditions[t], name = gd.traditionNames[t]
+  if (!x || !name) return name
+  const v = x.variety >= 0 ? gd.history.varieties[x.variety]?.maker : undefined
+  return saidIn(gd.history, name, v || x.maker, x.bornAt, year)
+}
+/** Variety v's name with its maker as said at the names' year. */
+export function varietySaid(gd: GoodsData, v: number, year = namesYear()): string {
+  const name = gd.varietyNames[v]
+  return name && saidIn(gd.history, name, gd.history.varieties[v]?.maker, -1, year)
+}
+/** Deposit d's name ("Prupo silver") with its place as said at the names' year. */
+export function depositSaid(gd: GoodsData, d: number): string {
+  const v = gd.history.deposits[d]?.variety ?? -1
+  return (v >= 0 && gd.varietyNames[v] ? varietySaid(gd, v) : gd.depositNames[d]) ?? gd.depositNames[d]
+}
+
 /** Display noun of a deposit kind with the place ("silver of Venet"). */
 export function depositOf(gd: GoodsData, d: number): string {
   const x = gd.history.deposits[d]
   if (!x) return 'a deposit'
   const v = x.variety >= 0 ? gd.history.varieties[x.variety] : undefined
   const noun = DEPOSIT_NOUNS[x.kind] ?? 'treasure'
-  return v?.maker ? `${noun === 'murex' ? 'murex beds' : noun} of ${v.maker}` : noun
+  return v?.maker ? `${noun === 'murex' ? 'murex beds' : noun} of ${makerSaid(gd.history, v.maker)}` : noun
 }
 

@@ -5,7 +5,7 @@
 
 import { spokenNameAt } from '../sim/names/spoken.ts' // language: the name as said in the year
 import { OrderKind, OrderReason, OrderStatus, describeOrderKinds } from '../contract.ts'
-import { choiceStory, crisisPurgeAt } from './seat/seatFormat.ts'
+import { choiceStory, crisisPurgeAt, purgedCourt } from './seat/seatFormat.ts'
 import type { History, HistoryEvent, Order, OrderOutcome } from '../contract.ts'
 
 export const ORDER_KINDS = describeOrderKinds()
@@ -217,7 +217,7 @@ function doneWords(h: History, o: Order, r: OrderOutcome): string {
     case OrderKind.Submit: return 'buys peace with tribute'
     case OrderKind.Designate: return 'sees the named heir crowned'
     case OrderKind.Placate: return 'pays off the restive lords'
-    case OrderKind.Purge: return crisisPurgeAt(h, o.actor, o.year) ? 'breaks the old house’s friends at court' : 'breaks the general'
+    case OrderKind.Purge: return crisisPurgeAt(h, o.actor, o.year) ? `breaks ${purgedCourt(h, o.actor, o.year)}’s friends at court` : 'breaks the general'
     case OrderKind.Borrow: return 'borrows'
     case OrderKind.Levy: return 'raises the levy'
     case OrderKind.Repudiate: return o.target === o.actor ? 'refuses its debts' : 'breaks the bond'

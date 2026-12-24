@@ -4,7 +4,7 @@
 // Every function tolerates a history without goods data (null: the caller falls back).
 
 import { EventType, LeakChannel, PostKind, SecretKind, type History, type HistoryEvent } from '../contract.ts'
-import { CRAFTSMEN, DEPOSIT_NOUNS, coastWord, goodsOf, secretNoun, seedWords, type GoodsData } from './goodsData.ts'
+import { CRAFTSMEN, DEPOSIT_NOUNS, coastWord, goodsOf, makerSaid, secretNoun, seedWords, traditionSaid, type GoodsData } from './goodsData.ts'
 import { formatPopulation, peopleName, peopleOf, settlementName } from './format.ts'
 import { politiesOf, polityAtYear, polityTitle, snapAfter } from './politiesData.ts'
 
@@ -61,7 +61,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 function depositPlace(gd: GoodsData, d: number, fallback: string): string {
   const x = gd.history.deposits[d]
   const v = x && x.variety >= 0 ? gd.history.varieties[x.variety] : undefined
-  const where = v?.maker || fallback
+  const where = v?.maker ? makerSaid(gd.history, v.maker) : fallback
   if (where === fallback) {
     // named after the finders' own town
     switch (x?.kind) {
@@ -88,7 +88,7 @@ function theDeposit(gd: GoodsData, d: number, fallback: string): string {
   const x = gd.history.deposits[d]
   const v = x && x.variety >= 0 ? gd.history.varieties[x.variety] : undefined
   const noun = x ? (x.kind === 5 ? 'murex' : DEPOSIT_NOUNS[x.kind] ?? 'treasure') : 'treasure'
-  return `the ${noun} of ${v?.maker || fallback}`
+  return `the ${noun} of ${v?.maker ? makerSaid(gd.history, v.maker) : fallback}`
 }
 const shareWords = (f: number) => (f >= 0.6 ? 'most' : f >= 0.42 ? 'half' : f >= 0.29 ? 'a third' : f >= 0.2 ? 'a quarter' : f >= 0.1 ? 'a tenth' : 'a little')
 
@@ -142,31 +142,32 @@ export function describeGoodsEvent(h: History, e: HistoryEvent): string | null {
     }
     case EventType.MineExhausted: {
       const k = h.deposits[e.value]?.kind ?? 0
-      const where = h.deposits[e.value]?.variety >= 0 ? h.varieties[h.deposits[e.value].variety]?.maker || S : S
+      const m = h.deposits[e.value]?.variety >= 0 ? h.varieties[h.deposits[e.value].variety]?.maker : ''
+      const where = m ? makerSaid(h, m) : S
       return k === 4 ? `The pearl beds off ${where} are fished out` : k === 5 || k === 3 ? `The ${k === 5 ? 'murex beds' : 'amber shores'} of ${where} give out` : `The mines of ${where} give out`
     }
     case EventType.Boom:
       return `A rush to ${theDeposit(gd, e.value, S)}: it floods the markets with ${shareWords(e.extra ?? 0)} of the world's treasure`
     case EventType.TraditionBorn: {
       const x = h.traditions[e.value]
-      return x ? `The ${CRAFTSMEN[x.craft] ?? 'craftsmen'} of ${S} become known for ${gd.traditionNames[e.value]}` : null
+      return x ? `The ${CRAFTSMEN[x.craft] ?? 'craftsmen'} of ${S} become known for ${traditionSaid(gd, e.value)}` : null
     }
     case EventType.TraditionRenowned: {
-      const n = gd.traditionNames[e.value] ?? 'Its craft'
+      const n = traditionSaid(gd, e.value) ?? 'Its craft'
       return `${n} is renowned: it is sought far beyond ${S}` + (e.extra ? ` (quality ${e.extra.toFixed(1)})` : '')
     }
     case EventType.TraditionMoved: {
       const x = h.traditions[e.value]
-      const n = gd.traditionNames[e.value] ?? 'their craft'
+      const n = traditionSaid(gd, e.value) ?? 'their craft'
       const who = x ? cap(CRAFTSMEN[x.craft] ?? 'craftsmen') : 'Craftsmen'
       const made = x ? (x.craft === 3 ? 'forged' : x.craft === 0 || x.craft === 2 || x.craft === 8 || x.craft === 9 ? 'woven' : 'made') : 'made'
-      const daughter = x && x.parent >= 0 ? ` (a daughter of ${gd.traditionNames[x.parent] ?? 'the old craft'})` : ''
+      const daughter = x && x.parent >= 0 ? ` (a daughter of ${traditionSaid(gd, x.parent) ?? 'the old craft'})` : ''
       if (e.extra === 1) return `${who} of ${O} are carried off to ${S}: ${n} is now ${made} there${daughter}`
       if (e.extra === 2) return `${who} flee ${O} for ${S}: ${n} is now ${made} in ${S}${daughter}`
       return `${who} from ${O} carry ${n} to ${S}${daughter}`
     }
     case EventType.TraditionLost:
-      return `The last workshops of ${gd.traditionNames[e.value] ?? 'the craft'} at ${S} close: the craft is lost`
+      return `The last workshops of ${traditionSaid(gd, e.value) ?? 'the craft'} at ${S} close: the craft is lost`
     case EventType.SecretGuarded: {
       const x = gd.secrets[e.value]
       const noun = secretNoun(gd, e.value)
@@ -225,7 +226,13 @@ export function describeMineBuilt(h: History, e: HistoryEvent, forId: number): s
   if (!gd || !st) return null
   const d = h.deposits.findIndex((x) => x.cell === st.cell)
   if (d < 0) return null
-  return forId >= 0 ? `Sank a mine into ${theDeposit(gd, d, name(h, e.settlement))}` : `${name(h, e.settlement)} sinks a mine into ${theDeposit(gd, d, name(h, e.settlement))}`
+  // (lane W4: "Tagit sinks a mine into the gems of Tagit": a town's own deposit is its own, and named once)
+  const S = name(h, e.settlement), dep = theDeposit(gd, d, S)
+  const own = dep.endsWith(` of ${S}`) ? `its own ${dep.slice(4, -4 - S.length)}` : dep
+  // (lane W4: a mine on a deposit worked before is reopened: "Tei sinks a mine into …" came 18 times of one hill)
+  const again = gd.minesOf[d]?.some((m) => m.builtYear < st.builtYear) ?? false
+  if (again) return forId >= 0 ? `Reopened the mine on ${own}` : `${S} reopens the mine on ${own}`
+  return forId >= 0 ? `Sank a mine into ${own}` : `${S} sinks a mine into ${own}`
 }
 
 /** Whether settlement id ever built a port. */
@@ -251,13 +258,13 @@ export function describeGoodsEventFor(h: History, e: HistoryEvent, id: number): 
     case EventType.Boom:
       return `A rush to ${theDeposit(gd, e.value, S)}, which it works`
     case EventType.TraditionBorn:
-      return `${gd.traditionNames[e.value] ?? 'A craft'} was born here`
+      return `${traditionSaid(gd, e.value) ?? 'A craft'} was born here`
     case EventType.TraditionRenowned:
-      return `${gd.traditionNames[e.value] ?? 'Its craft'} became renowned` + (e.extra ? ` (quality ${e.extra.toFixed(1)})` : '')
+      return `${traditionSaid(gd, e.value) ?? 'Its craft'} became renowned` + (e.extra ? ` (quality ${e.extra.toFixed(1)})` : '')
     case EventType.TraditionMoved:
-      return self ? `Craftsmen from ${O} brought ${gd.traditionNames[e.value] ?? 'their craft'} here` : `Its craftsmen carried ${gd.traditionNames[e.value] ?? 'their craft'} to ${S}`
+      return self ? `Craftsmen from ${O} brought ${traditionSaid(gd, e.value) ?? 'their craft'} here` : `Its craftsmen carried ${traditionSaid(gd, e.value) ?? 'their craft'} to ${S}`
     case EventType.TraditionLost:
-      return `${gd.traditionNames[e.value] ?? 'Its craft'} died out here`
+      return `${traditionSaid(gd, e.value) ?? 'Its craft'} died out here`
     case EventType.SecretGuarded:
       return self ? `Began to guard the secret of ${secretNoun(gd, e.value)}` : `The secret of ${secretNoun(gd, e.value)} made here was guarded by ${stateOf(h, e.settlement, e.year)}`
     case EventType.SecretLeaked:

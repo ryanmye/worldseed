@@ -181,7 +181,7 @@ describe('lane R4: the seat lost, the flood, the odds', () => {
   it('a killer flood is not "Routine business"', () => {
     const disasters = { count: 1, kind: [3], year: [781], deaths: [3400], struck: [4] }
     const h = mk([{ kind: DecisionKind.Disaster, year: 781, subject: 0, opts: [[K.SendRelief, [[OrderKind.Placate, 0, -1]]], [K.Endure, []]] }], { disasters } as unknown as Partial<History>)
-    expect(deferHint(h, 0)).toBe('A calamity (some 3,400 dead, 4 towns struck): little authority is lost by leaving it.')
+    expect(deferHint(h, 0)).toBe('A calamity (some 3,400 dead, 4 towns struck): leave it, and the survivors will thank those who acted, not you.') // (lane W4)
     const credit = mk([{ kind: DecisionKind.Credit, year: 800, opts: [[K.Retrench, []]] }])
     expect(deferHint(credit, 0)).toMatch(/^Routine business/)
   })

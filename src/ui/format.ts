@@ -264,8 +264,11 @@ export function describePeoplesEvent(h: History, e: HistoryEvent, southern = fal
 }
 
 /** Chronicle line for `count` events of one of these types in one decade, naming `example` (the largest, where size matters) and `people` in all. */
-export function describePeoplesBurst(h: History, example: HistoryEvent, count: number, people: number): string {
+export function describePeoplesBurst(h: History, example: HistoryEvent, count: number, people: number, places: readonly number[] = []): string {
   const name = settlementName(h, example.settlement)
+  // (lane W4: up to three places are all named: "2 great floods, among them at Gadu" came ten times a world)
+  const at = [...new Set(places)].map((id) => settlementName(h, id))
+  const where = at.length === 0 || at.length > 3 ? `, among them at ${name}` : ` at ${at.length === 1 ? at[0] : `${at.slice(0, -1).join(', ')} and ${at[at.length - 1]}`}`
   switch (example.type as number) {
     case PeoplesEvent.VoyageLost:
       return `${count} expeditions lost at sea (${formatInt(people)} people), the largest from ${name}`
@@ -276,9 +279,9 @@ export function describePeoplesBurst(h: History, example: HistoryEvent, count: n
     case PeoplesEvent.TechAdvance:
       return `${count} advances in technology, among them ${thePeople(h, peopleOf(h, example.settlement))} in ${TECH_FIELD_NAMES[example.value] ?? 'learning'}`
     case EventType.Earthquake:
-      return `${count} earthquakes, among them at ${name}` // (disasters: a decade's quakes are one entry)
+      return `${count} earthquakes${where}` // (disasters: a decade's quakes are one entry)
     case EventType.Flood:
-      return `${count} great floods, among them at ${name}`
+      return `${count} great floods${where}`
     default:
       return `${count} events, among them at ${name}`
   }

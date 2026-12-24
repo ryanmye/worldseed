@@ -374,7 +374,7 @@ export function createChronicle(container: HTMLElement, callbacks: ChronicleCall
         if (e.value > h.events[ev].value) ev = ix.notableMembers[q]
       }
       if ((h.events[ev].type as number) === PeoplesEvent.TechAdvance) ev = ix.notableMembers[lo + m - 1] // the latest, not the highest field number
-      text = describePeoplesBurst(h, h.events[ev], m, people)
+      text = describePeoplesBurst(h, h.events[ev], m, people, Array.from({ length: m }, (_, i) => h.events[ix.notableMembers[lo + i]].settlement))
       yearText = `${Math.floor(h.events[ev].year / FOUNDING_BUCKET_YEARS) * FOUNDING_BUCKET_YEARS}s`
       r.target = h.events[ev].settlement
     } else if (kind === EntryKind.Landfalls && m > 1) {

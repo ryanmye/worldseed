@@ -50,7 +50,7 @@ Changelog:
   deaths are news; epithets vary and "Child-king" needs a crowned minor; the dashboard is a column's width; the inspector says "By the throne's order" for your orders. Orders are dated the year
   after their card (by design, below). Also: Space twice if playback stalls; SwiftShader timings; seat names.
 - v12 (2026-12-07, lane/r4, fixes from AI play-test #3): the masons' ask is its own card (**The masons ask for more:
-  <town>**, badge "−0.75 yr revenue", "the masons may ask once more" / "this is the masons' last ask"); the odds a work is
+  <town>**, badge "−0.75 yr revenue", or more from a rich treasury ("−1.5 yrs revenue"), the sum the text names, "the masons may ask once more" / "this is the masons' last ask"); the odds a work is
   finished say the years of work left and the yearly risk behind the figure; no odds read "100%" (">99%"); "Refuse the
   debts" and "Garrison the town" no longer begin with another order's words; Garrison the town and Fortify the capital are
   not offered where the walls are already up or the town has too few people; "Purge the old court" is told as the old
@@ -311,7 +311,7 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
   button names it ("They would choose: …"). The body can be your court, the elders, the regent's council (only while the
   ruler is a minor), the league's council or the family (decider.ts). The button's hint says how grave the matter is
   ("Routine business", "A grave matter"; lane R4: a disaster by its toll, "A calamity (some 3,400 dead, 4 towns struck)")
-  and what leaving it costs ("little authority is lost", or the blame falls on them). Each deferral lowers Authority by
+  and what leaving it costs ("little authority is lost", or the blame falls on them; after a calamity, "the survivors will thank those who acted, not you"). Each deferral lowers Authority by
   (0.2 + 0.4 × divisiveness) / 5 (lane N3d: SEAT.deferMin, deferSpan, deferCost, deferFull): about 5 for routine business
   (a new idea or crop, a match), about 11 for a grave matter (a crisis, the succession, a faith), whose blame then falls on
   the body. The "Because you left it to …" lines name the body that decided (the regent's council, not always the court). Each
@@ -388,7 +388,7 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
     Every option but the last gives a real order, named in its line of consequence; the last is the court's own course:
     - The crown defaults (Default; finance): Raise taxes / Refuse the debts / Placate them / Retrench
     - The war chest (WarChest; finance): after your realm declares a war (by your Strike or the court's own doing: lane N3d,
-      always, once per enemy in 15 years; "Our court has declared war on X, our own tributary"), Borrow / Raise taxes /
+      always, once per enemy in 15 years; "At your word, we have declared war on X" after your order, "The court, to which you left the matter, …" after a deferral, else "Our court has declared war on X, our own tributary"), Borrow / Raise taxes /
       Retrench; when the soldiers go unpaid, Sue for peace / Raise taxes / Borrow / Fight on. Its text gives the treasury
       as it stands ("The treasury holds 6.1 years of revenue and owes little…").
     - After the battle (Battle; battles, at least 300 men on the field, both armies together, at most one every 8 years;

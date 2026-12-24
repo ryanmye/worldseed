@@ -9,7 +9,7 @@ import { OPTION_RISK, SEAT, deferCost } from '../../../sim/history/seat/params.t
 import { HUD, hudRowOf, oddsOfRow, oddsPct } from './hudModel.ts'
 import { commissionBuild } from '../../../sim/history/orders/commission.ts' // lane N3c
 import { heirOf, heirPhrase, heirsAt } from './heirs.ts'
-import { hiddenLikely } from './hiddenText.ts' // lane R1
+import { hiddenLikely, oldCourt } from './hiddenText.ts' // lane R1
 import { spokenNameAt } from '../../../sim/names/spoken.ts'
 import { WALLS } from '../../../sim/history/polity/params.ts' // lane R4: walls only for a town with the people
 import { ORDERS } from '../../../sim/history/orders/params.ts'
@@ -19,20 +19,20 @@ const K = SeatOptionKey
 /** Plain words of what likely follows (an option with orders: added to its order's effect line). */
 const LIKELY: Partial<Record<number, string>> = {
   [K.FightOn]: 'The levies march: land may be won or lost, and the war wears the realm.',
-  [K.SuePeace]: 'The war ends sooner; they may keep what they took.',
+  [K.SuePeace]: 'They may keep what they took.',
   [K.OfferTribute]: 'Peace for silver, paid for years, if they accept.',
   [K.SeekAlly]: 'Another crown at our side, if they will have us.',
   [K.Strike]: 'War: their towns could be ours, or our levies broken.',
   [K.OfferMatch]: 'A marriage would bind the two houses; one day it could bring their crown.',
   [K.Arrange]: 'The two houses are bound; a claim to their throne may follow.',
-  [K.Placate]: 'The magnates quiet down for a while; the treasury pays.',
+  [K.Placate]: 'The treasury pays now, and will be asked again.',
   [K.Purge]: 'No coup while it holds, but the army is weaker, and he may strike first.',
   [K.Fortify]: 'Walls at the capital: harder to take, at the cost of labour.',
   [K.Crush]: 'A garrison holds the town that rose: walls go up there; the grievance stays.',
   [K.Defy]: 'Free of the overlord, unless the overlord comes to collect.',
   [K.Renounce]: 'The treaty ends at once; they will remember.',
-  [K.Borrow]: 'Coin now, debt later.',
-  [K.Levy]: 'Coin now; the grumbling fades in a few years.', // (lane N3d: the order's own line already says the towns grumble)
+  [K.Borrow]: 'The debt, and its interest, comes later.',
+  [K.Levy]: 'The coin comes at once; the grumbling fades in a few years.', // (lane N3d: the order's own line already says the towns grumble)
   [K.RepudiateDebts]: 'The debts vanish; no lender will trust us for years.',
   [K.Quarantine]: 'Fewer ships bring the sickness in; trade suffers.',
   [K.MoveCourt]: 'The court escapes the sickness; the old capital may sulk.',
@@ -53,7 +53,7 @@ const LIKELY: Partial<Record<number, string>> = {
   [K.RewardArmy]: 'Gold for the victors: the army is content, and the throne safer from its generals.',
   [K.DefyWithAlly]: 'An ally is sought against the overlord and the tribute stops: free, with a friend, if they come to collect.',
   // lane N3c
-  [K.Commission]: 'Masons and coin for years: the work rises while the realm keeps the peace; a war halts it and may take the masons, and a default, a rising or a civil war ends it unfinished.',
+  [K.Commission]: 'Finished, it outlasts the ruler who paid for it; a war halts it and may take the masons, and a civil war ends it unfinished.',
   // lane R5
   [K.RecallVictor]: 'The general is called home in his hour of victory: no coup from him, the war likely ends soon on the border it has reached, and his army mutters.',
 }
@@ -149,8 +149,9 @@ export function stakesOf(h: History, d: number, option: number): Stakes {
     const t = D.orderTarget[D.orderStart[o]]
     if (t >= 0 && t < h.settlements.length) likely = likely.replace(/^The court (leaves the stricken capital for a sounder seat|escapes the sickness)/, (m) => `${m} at ${spokenNameAt(h, t, D.year[d])}`)
   }
-  if (key === K.Purge && D.kind[d] === DecisionKind.Crisis) likely = 'The usurper’s throne is safer while it holds; the old house will remember.'
+  if (key === K.Purge && D.kind[d] === DecisionKind.Crisis) likely = `The usurper’s throne is safer while it holds; ${oldCourt(h, d) === 'the old house' ? 'the old house' : 'the old ruler’s men'} will remember.`
   likely = hiddenLikely(h, d, option) ?? likely // lane R1
+  if (court && key === K.Endure && D.kind[d] === DecisionKind.Disaster) likely = 'Nothing is done: the stricken bury their dead and rebuild without the crown.' // (lane W4: not "the crisis runs its course")
   if (key === K.LawDecides) {
     const law = D.info?.[d] ?? -1
     const x = law >= 0 ? heirOf(h, d, law) : null

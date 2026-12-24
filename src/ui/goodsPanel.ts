@@ -20,7 +20,7 @@ import { requestRender } from '../render/invalidate.ts'
 import { formatPopulation, settlementName } from './format.ts'
 import { namesEpoch } from './renamingData.ts'
 import {
-  aliveAt, CHANNEL_WORDS, CRAFT_WORDS, DEPOSIT_WORDS, depositOutputAt, depositsNear, depositState, goodsOf, guardAt, holderName, holdersAt, industryAt, industryWords,
+  aliveAt, depositSaid, traditionSaid, varietySaid, CHANNEL_WORDS, CRAFT_WORDS, DEPOSIT_WORDS, depositOutputAt, depositsNear, depositState, goodsOf, guardAt, holderName, holdersAt, industryAt, industryWords,
   INDUSTRY_LIST, legOpen, legVolumeAt, martAt, martTrade, merchantWealthAt, metalAt, metalWords, mineAt, pairSpan, pairSpellAt, popSnapAt, POST_WORDS, postLives,
   PRICE_GOODS, PRICE_WORDS, priceAt, priceSpread, qualityAt, rushAt, SECRET_KIND_WORDS, secretNoun, secretTitle, seatsAt, topMarts, tradeSnapAt, traditionLives,
   traditionsAt, wealthPerHead, type GoodsData,
@@ -443,9 +443,9 @@ export function createGoodsView(deps: GoodsViewDeps): GoodsView {
         const lives = traditionLives(gd, k, year)
         const seats = seatsAt(gd, k, year)
         const q = qualityAt(gd, k, year)
-        const r = row('tradition', k, sel.kind === 'tradition' && sel.id === k, dot(CRAFT_COLORS[x.craft] ?? '#fff'), span('gp-name', gd.traditionNames[k]), span('gp-sub', CRAFT_WORDS[x.craft] ?? ''), lives ? qbar(q) : span('gp-sub', 'lost'), span('gp-num', lives ? String(seats.length) : '', 'Seats'))
+        const r = row('tradition', k, sel.kind === 'tradition' && sel.id === k, dot(CRAFT_COLORS[x.craft] ?? '#fff'), span('gp-name', traditionSaid(gd, k)), span('gp-sub', CRAFT_WORDS[x.craft] ?? ''), lives ? qbar(q) : span('gp-sub', 'lost'), span('gp-num', lives ? String(seats.length) : '', 'Seats'))
         if (!lives) r.classList.add('ended')
-        r.title = `${gd.traditionNames[k]}: ${CRAFT_WORDS[x.craft] ?? ''}, born ${x.bornYear} at ${sname(x.bornAt)}` + (lives ? `; quality ${q.toFixed(1)}, ${seats.length} ${seats.length === 1 ? 'seat' : 'seats'}` : '')
+        r.title = `${traditionSaid(gd, k)}: ${CRAFT_WORDS[x.craft] ?? ''}, born ${x.bornYear} at ${sname(x.bornAt)}` + (lives ? `; quality ${q.toFixed(1)}, ${seats.length} ${seats.length === 1 ? 'seat' : 'seats'}` : '')
         pane.append(r)
       }
     } else if (tab === 1) {
@@ -517,9 +517,9 @@ export function createGoodsView(deps: GoodsViewDeps): GoodsView {
         const st = depositState(gd, d, year)
         const mine = mineAt(gd, d, year)
         const out = depositOutputAt(gd, d, year)
-        const r = row('deposit', d, sel.kind === 'deposit' && sel.id === d, dot(DEPOSIT_COLORS[x.kind] ?? '#fff'), span('gp-name', gd.depositNames[d]), span('gp-sub', st === 2 ? 'spent' : rushAt(gd, d, year) ? 'rush' : mine ? sname(mine.settlement) : out > 0.01 ? 'worked' : 'idle'), span('gp-num', st === 2 ? '' : out > 0.01 ? out.toFixed(1) : '', 'Output a year'))
+        const r = row('deposit', d, sel.kind === 'deposit' && sel.id === d, dot(DEPOSIT_COLORS[x.kind] ?? '#fff'), span('gp-name', depositSaid(gd, d)), span('gp-sub', st === 2 ? 'spent' : rushAt(gd, d, year) ? 'rush' : mine ? sname(mine.settlement) : out > 0.01 ? 'worked' : 'idle'), span('gp-num', st === 2 ? '' : out > 0.01 ? out.toFixed(1) : '', 'Output a year'))
         if (st === 2) r.classList.add('ended')
-        r.title = `${gd.depositNames[d]} (${DEPOSIT_WORDS[x.kind]}${x.richness >= 3 ? ', a bonanza' : ''}): found ${x.foundYear}${x.foundBy >= 0 ? ` by ${sname(x.foundBy)}` : ''}` + (st === 2 ? `, spent ${x.exhaustedYear}` : '')
+        r.title = `${depositSaid(gd, d)} (${DEPOSIT_WORDS[x.kind]}${x.richness >= 3 ? ', a bonanza' : ''}): found ${x.foundYear}${x.foundBy >= 0 ? ` by ${sname(x.foundBy)}` : ''}` + (st === 2 ? `, spent ${x.exhaustedYear}` : '')
         pane.append(r)
       }
     } else if (tab === 5) {
@@ -577,9 +577,9 @@ export function createGoodsView(deps: GoodsViewDeps): GoodsView {
     }
     if (sel.kind === 'tradition') {
       const x = H.traditions[sel.id]
-      detail.append(el('div', 'gp-d-title', dot(CRAFT_COLORS[x.craft] ?? '#fff'), gd.traditionNames[sel.id], close))
+      detail.append(el('div', 'gp-d-title', dot(CRAFT_COLORS[x.craft] ?? '#fff'), traditionSaid(gd, sel.id), close))
       line(`${CRAFT_WORDS[x.craft]} of the ${H.peoples[x.people]?.name ?? ''} people, born ${x.bornYear} at `, settLink(x.bornAt))
-      if (x.parent >= 0) line(`A daughter of ${gd.traditionNames[x.parent]}`)
+      if (x.parent >= 0) line(`A daughter of ${traditionSaid(gd, x.parent)}`)
       if (year < x.bornYear) {
         line('(not yet)')
         return
@@ -638,7 +638,7 @@ export function createGoodsView(deps: GoodsViewDeps): GoodsView {
       detail.append(el('div', 'gp-cap', `Holders ${y0}–${y1}`), tl)
     } else if (sel.kind === 'deposit') {
       const x = H.deposits[sel.id]
-      detail.append(el('div', 'gp-d-title', dot(DEPOSIT_COLORS[x.kind] ?? '#fff'), gd.depositNames[sel.id], close))
+      detail.append(el('div', 'gp-d-title', dot(DEPOSIT_COLORS[x.kind] ?? '#fff'), depositSaid(gd, sel.id), close))
       line(`${DEPOSIT_WORDS[x.kind]}${x.richness >= 3 ? ', a bonanza' : x.richness >= 1.25 ? ', rich' : ''}`)
       if (x.foundYear < 0 || year < x.foundYear) {
         line(x.foundYear < 0 ? 'Never found' : `Found in ${x.foundYear} (not yet)`)
@@ -659,7 +659,7 @@ export function createGoodsView(deps: GoodsViewDeps): GoodsView {
       detail.append(el('div', 'gp-d-title', dot('#ffe9a8'), `${sname(L.a[k])} – ${sname(L.b[k])}`, close))
       const ev = gd.legEvent[k]
       const v = ev >= 0 ? H.events[ev].extra ?? -1 : -1
-      line(`${L.kind[k] === LegKind.Lane ? 'A direct lane' : 'A relay leg'}, opened ${L.openedYear[k]} from `, settLink(L.a[k]), v >= 0 ? ` in search of ${gd.varietyNames[v] ?? 'goods'}` : '')
+      line(`${L.kind[k] === LegKind.Lane ? 'A direct lane' : 'A relay leg'}, opened ${L.openedYear[k]} from `, settLink(L.a[k]), v >= 0 ? ` in search of ${varietySaid(gd, v) ?? 'goods'}` : '')
       const j = gd.legJourney[k]
       if (j >= 0 && H.journeys) line(`Found by an expedition from ${sname(H.journeys.from[j])} (${Math.floor(H.journeys.departYear[j])}–${Math.floor(H.journeys.arriveYear[j])}): its trail is dotted`).classList.add('gp-faint')
       const sp = pairSpan(gd, k, year)
@@ -707,13 +707,13 @@ export function createGoodsView(deps: GoodsViewDeps): GoodsView {
       if (p.kind === PostKind.Camp) {
         for (let d = 0; d < gd.D; d++) {
           const st = mineAt(gd, d, year)
-          if (st && st.settlement === id) out.push([`It works ${gd.depositNames[d]}`])
+          if (st && st.settlement === id) out.push([`It works ${depositSaid(gd, d)}`])
         }
       }
     }
     const bits = industryAt(gd, id, year)
     if (bits) out.push([`Industries: ${industryWords(bits).join(', ').toLowerCase()}`])
-    for (const { t, since } of traditionsAt(gd, id, year)) out.push([`Seat of ${gd.traditionNames[t]}, quality ${qualityAt(gd, t, year).toFixed(1)}, since ${since}`])
+    for (const { t, since } of traditionsAt(gd, id, year)) out.push([`Seat of ${traditionSaid(gd, t)}, quality ${qualityAt(gd, t, year).toFixed(1)}, since ${since}`])
     const isMart = martAt(gd, id, year)
     if (isMart) {
       const { volume: v, legs: n } = martTrade(gd, id, year)
@@ -758,11 +758,11 @@ export function createGoodsView(deps: GoodsViewDeps): GoodsView {
     }
     for (let d = 0; d < gd.D; d++) {
       const st = mineAt(gd, d, year)
-      if (st && st.settlement === id) out.push([`Works the mine on ${gd.depositNames[d]} (${depositOutputAt(gd, d, year).toFixed(1)} a year)`])
+      if (st && st.settlement === id) out.push([`Works the mine on ${depositSaid(gd, d)} (${depositOutputAt(gd, d, year).toFixed(1)} a year)`])
     }
     if (world) {
       const near = depositsNear(gd, world.grid.positions, H.settlements[id].cell, year, 3.5).filter((d) => !(mineAt(gd, d, year)?.settlement === id))
-      if (near.length) out.push([`Nearby: ${near.slice(0, 3).map((d) => gd.depositNames[d] + (depositState(gd, d, year) === 2 ? ' (spent)' : '')).join(', ')}`])
+      if (near.length) out.push([`Nearby: ${near.slice(0, 3).map((d) => depositSaid(gd, d) + (depositState(gd, d, year) === 2 ? ' (spent)' : '')).join(', ')}`])
     }
     const [tools, arms] = metalAt(gd, id, year)
     if (gd.metal) out.push([metalWords(tools, arms)])
@@ -1012,7 +1012,7 @@ export function createGoodsView(deps: GoodsViewDeps): GoodsView {
         const st = depositState(gd, d, year)
         if (st > 0) {
           const mine = mineAt(gd, d, year)
-          parts.push(`${gd.depositNames[d]}` + (st === 2 ? ' (spent)' : mine ? `, worked by ${sname(mine.settlement)}` : '') + (rushAt(gd, d, year) ? ', a rush' : ''))
+          parts.push(`${depositSaid(gd, d)}` + (st === 2 ? ' (spent)' : mine ? `, worked by ${sname(mine.settlement)}` : '') + (rushAt(gd, d, year) ? ', a rush' : ''))
         }
       }
       for (const x of postsAt.get(cell) ?? []) {

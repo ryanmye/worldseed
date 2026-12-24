@@ -26,8 +26,18 @@ function hash(a: number, b: number, c: number): number {
 
 const SYL = /[^aeiouyáéíóúàèìòùâêîôûäëïöüāēīōū]*[aeiouyáéíóúàèìòùâêîôûäëïöüāēīōū]+(?:[^aeiouyáéíóúàèìòùâêîôûäëïöüāēīōū]+$)?/gi
 
-function syllables(w: string): string[] {
-  return w.toLowerCase().match(SYL) ?? [w.toLowerCase()]
+/** The consonants a syllable may begin with, at the end of a cluster ("lg" in Elgak: "el-gak", not "e-lgak"). */
+const ONSET = /(?:[bcdfgkpstvz]h?[rl]|[bcdgkpstz]h|.)$/
+/** A name's syllables. lane W4: a cluster inside a word is split, so no heir is named "Lgakmat" or "Mbakgot". */
+export function syllables(w: string): string[] {
+  const out = (w.toLowerCase().match(SYL) ?? [w.toLowerCase()]).slice()
+  for (let i = 1; i < out.length; i++) {
+    const c = /^[^aeiouyáéíóúàèìòùâêîôûäëïöüāēīōū]*/.exec(out[i])![0]
+    const on = ONSET.exec(c)?.[0] ?? ''
+    out[i - 1] += c.slice(0, c.length - on.length)
+    out[i] = out[i].slice(c.length - on.length)
+  }
+  return out
 }
 
 const cache = new WeakMap<History, Map<string, string>>()
