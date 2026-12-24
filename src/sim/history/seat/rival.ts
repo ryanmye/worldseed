@@ -739,13 +739,16 @@ export function rivalCard(s: HistoryState, st: SeatState, ps: PolityState, p: nu
   const theirs = realm ? frontOf(s, ps, x)[0] : x.town
   const burn: Option = { key: K.Reprisal, orders: [[OrderKind.Reprisal, p, theirs]] }
   const canGuard = want >= 0 && !ready(ps, T, want) && (realm || s.pop[want] >= ORDERS.fortifyPop * WALLS.pop)
+  // (merge v6, AI play-test #6: "holds with about 9 chances in 10, not 9 chances in 10": before an army gathers, walls are offered only where they would tell)
+  const tenth = (walled: boolean): number => Math.round(10 * holdChance(s, ps, x, walled, T.levies >= 0, T.friend >= 0))
+  const wall = canGuard && (!realm || tenth(true) > tenth(false))
   const levy: Option = { key: K.Levy, orders: [[OrderKind.Levy, p, -1]] }
   const making = stage === St.Muster || stage === St.Eve
   let opts: (Option | false)[]
   if (making) opts = [canGuard && guard, realm && T.levies < 0 && levy, af >= 0 && T.friend < 0 && T.sought < 0 && friend, payIt, strikes && strike, marches && marchOn, x.kind === Kd.Lord && { key: K.Placate, orders: [[OrderKind.Placate, p, -1]] }, want >= 0 && yieldIt]
   else if (stage === St.Heir) opts = [realm && matchChance(s, ps, p, q) >= RIVAL.matchMin && match, payIt, strikes && strike, marches && marchOn]
-  else if (realm && stage === St.Demand) opts = [payIt, matchChance(s, ps, p, q) >= RIVAL.matchMin && match, canGuard && guard, want >= 0 && yieldIt, burn]
-  else opts = [want >= 0 && yieldIt, payIt, realm && canGuard && guard, realm && matchChance(s, ps, p, q) >= RIVAL.matchMin && match, stage === St.Again && marches && marchOn, stage === St.Again && strikes && strike, x.kind !== Kd.Lord && burn, x.kind === Kd.Lord && canGuard && guard]
+  else if (realm && stage === St.Demand) opts = [payIt, matchChance(s, ps, p, q) >= RIVAL.matchMin && match, wall && guard, want >= 0 && yieldIt, burn]
+  else opts = [want >= 0 && yieldIt, payIt, realm && wall && guard, realm && matchChance(s, ps, p, q) >= RIVAL.matchMin && match, stage === St.Again && marches && marchOn, stage === St.Again && strikes && strike, x.kind !== Kd.Lord && burn, x.kind === Kd.Lord && wall && guard]
   const own: Option = { key: making || stage === St.Heir ? K.Endure : K.Refuse, orders: [] }
   const good = opts.filter((o): o is Option => o !== false && ok(o)).slice(0, making || stage === St.Again ? 4 : 3)
   return { kind: DecisionKind.Rival, subject: realm ? q : x.town, place: making && want >= 0 ? want : x.town, info: T.runs.indexOf(x) * 8 + stage, options: [...good, own] }

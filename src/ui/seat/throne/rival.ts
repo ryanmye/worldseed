@@ -312,7 +312,7 @@ export function rivalOption(h: History, d: number, option: number): RivalOption 
   const o = D.optStart[d] + option, key = D.optKey[o], muster = c.stage === St.Muster || c.stage === St.Eve, heir = c.stage === St.Heir, realm = c.kind === Kd.Realm
   const cut = (f: number) => chanceWords(c.chance * f)
   // (what a thing made ready does: the town's odds if the army comes, and how likely it still is to come)
-  const odds = (i: number, f: number) => (c.hold.length > i && c.hold[i] >= 0 ? ` If ${w.he} ${w.plural ? 'come' : 'comes'}, ${want} holds with ${chanceWords(c.hold[i])}, not ${chanceWords(c.hold[0]).replace('about ', '')}${muster ? `; and ${w.he} ${w.plural ? 'are' : 'is'} less likely to come (${cut(f)})` : ''}.` : '')
+  const odds = (i: number, f: number) => (c.hold.length > i && c.hold[i] >= 0 ? ` If ${w.he} ${w.plural ? 'come' : 'comes'}, ${want} holds with ${chanceWords(c.hold[i])}${chanceWords(c.hold[i]) === chanceWords(c.hold[0]) ? ', as it does today' : `, not ${chanceWords(c.hold[0]).replace('about ', '')}`}${muster ? `; and ${w.he} ${w.plural ? 'are' : 'is'} less likely to come (${cut(f)})` : ''}.` : '')
   const act = realm ? `${w.he} ${w.plural ? 'march' : 'marches'}` : `${want} rises`
   switch (key) {
     case K.YieldTown: return { label: realm ? `Give up ${want}` : `Let ${want} go`, note: `The quarrel ends today. ${want} is lost to us${realm ? `, and ${w.place} is the stronger for it` : ''}; our own lords will call it weakness (Authority −${Math.round((RIVAL.yieldDefer / SEAT.deferFull) * 100)}).`, risk: 'some', badge: '−1 town', tag: 'Diplomacy', tint: 'court' }
