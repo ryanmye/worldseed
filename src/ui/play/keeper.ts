@@ -49,11 +49,13 @@ export function createKeeper(deps: { host: HTMLElement; card: DecisionCard; year
   const store = deviceStore(), saves = createSaves(store)
   const link = () => runLink(window.location.search)
   const attempt = attemptOf(window.location.search)
-  document.body.classList.toggle('play-scn', attempt !== null) // (one goal at a time: lane Y2's own ambition line steps back, play.css)
   let game: SavedGame | null = saves.match(link())
   // (the very same run reopened: its card is known, and the replay must come back to it)
   let expect = game && game.link === link() ? game.next ?? null : null
   let last: History | null = null, asked = false, told = game?.result !== undefined, warned = false
+  // (one goal at a time: lane Y2's own ambition line steps back, play.css, until this one is decided: who rules on has the reign's ambitions again)
+  const lead = () => document.body.classList.toggle('play-scn', attempt !== null && !told)
+  lead()
 
   function toast(text: string) {
     const t = el('div', 'play-toast')
@@ -67,7 +69,7 @@ export function createKeeper(deps: { host: HTMLElement; card: DecisionCard; year
     const S = h.seat, here = link()
     if (!S) return
     // (gone back some years, in the page itself: the game as it was stays, and this is another)
-    if (game && !continues(game.link, here)) { game = saves.match(here); told = game?.result !== undefined }
+    if (game && !continues(game.link, here)) { game = saves.match(here); told = game?.result !== undefined; lead() }
     const p = S.network ? S.seat.id : [...S.polityAt].reverse().find((x) => x >= 0) ?? S.seat.id, r = reignAt(h, p, Math.max(S.seat.from, S.lostYear >= 0 ? S.lostYear - 1 : h.years))
     const g = game ?? { v: 1 as const, id: newId(), created: Date.now() }
     game = {
@@ -88,14 +90,14 @@ export function createKeeper(deps: { host: HTMLElement; card: DecisionCard; year
   chip.hidden = true
   if (attempt) deps.host.append(chip)
   let shown = ''
-  const line = (y: number): string => (last && attempt ? progress(attempt.theme, attempt, judge(last, attempt, y)) : '')
+  const line = (y: number): string => (last && attempt && !told ? progress(attempt.theme, attempt, judge(last, attempt, y)) : '')
   if (attempt) window.setInterval(() => {
     if (!last) return
     const y = Math.floor(deps.year() + 1e-6), v = final()
     const now = y >= attempt.from ? line(Math.min(y, last.years)) : ''
     if (now !== shown) { shown = now; chip.textContent = now; chip.hidden = !now }
     // (a scene of the realm's own war is played to its end first: lane Y1)
-    if (v && !told && !document.documentElement.classList.contains('scene-on') && deps.year() >= v.year - 1e-6) { told = true; finish(last, v) }
+    if (v && !told && !document.documentElement.classList.contains('scene-on') && deps.year() >= v.year - 1e-6) { told = true; lead(); finish(last, v) }
   }, 250)
   let judged: { h: History; v: Verdict } | null = null
   function final(): Verdict | null {
@@ -162,6 +164,7 @@ export function createKeeper(deps: { host: HTMLElement; card: DecisionCard; year
         saves.put({ ...game, drifted: true })
         game = null
         told = false
+        lead()
         toast('Worldseed has changed since you last played this. Your choices were played again, and the story took another turn. The old game stays on the start page.')
       }
       expect = null
