@@ -131,7 +131,7 @@ describe('how a war ended (lane W3)', () => {
     const h = mk([{ att: 0, def: 1, from: 881, to: 888, outcome: WarOutcome.DefenderGains, falls: [[1, 884]] }], [strike], { rulers: [r] } as unknown as Partial<History>)
     expect(reignSummary(h, r as unknown as NonNullable<History['rulers']>[number], 900).lines.join(' ')).toMatch(/Its war: the war with Kiwuna \(881–888\), lost: Dengi lost\./)
   })
-  it('"A common enemy" names the rival, and the friend on the button (an old row without it keeps the old words)', () => {
+  it('"A common enemy" names the rival, and the friend on the button (a rival our court does not know stays unnamed, and is never the friend)', () => {
     const d = (info: number): D => ({ kind: DecisionKind.AllianceSought, year: 800, subject: 1, info, opts: [[K.SeekAlly, [[OrderKind.Ally, 0, 1]]], [K.Decline, []]], chosen: 0 })
     const h = mk([], [d(2)])
     h.polities.push({ ...h.polities[1], id: 2, name: 'Rise' })
@@ -139,8 +139,8 @@ describe('how a war ended (lane W3)', () => {
     expect(decisionSituation(h, 0)).toMatch(/^Rise, a rival at least our size, threatens Tidu, and Kiwuna too\./)
     expect(optionLabel(h, 0, 0)).toBe('Seek an alliance with Kiwuna')
     const old = mk([], [d(-1)])
-    expect(decisionTitle(old, 0)).toBe('A common enemy: Kiwuna')
-    expect(optionLabel(old, 0, 0)).toBe('Seek an ally')
+    expect(decisionTitle(old, 0)).toBe('A common enemy')
+    expect(optionLabel(old, 0, 0)).toBe('Seek an ally: Kiwuna')
   })
   it('seed 1234, Gufal strikes on its first card and is taken whole (play-test #4): the war that ended it is told', () => {
     const seat = decodeSeat('polity:0:700')!
