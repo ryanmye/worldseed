@@ -80,7 +80,7 @@ Live from link version 6 (`RIVAL_V`, presets.ts; until LINK_VERSION is 6 a run a
 | SeatOptionKey 191–199 | 191–196 the six ambitions, 197 PayRival, 198 YieldTown, 199 Reprisal | — |
 | OrderKind 156–159 | 156 BuyPeace, 157 CedeTown, 158 Dowry, 159 Reprisal. `ORDER_KIND_COUNT` 160 | — |
 | EventType 473–478 | 473 RivalRose, 474 RivalActed, 475 RivalEnded | 476–478 |
-| new enums | RivalKind, RivalWhy, RivalAct, RivalEnd, RivalStage (contract.ts) | — |
+| new enums | RivalKind, RivalWhy, RivalAct (to 22 Held), RivalEnd (to 10 Held), RivalStage (to 4 Eve) (contract.ts) | — |
 | RNG stream | `'history-rival'` (seated runs of link version 6 only) | — |
 
 ## Throne stories (lane/ts0, 2026-12-24)
