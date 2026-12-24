@@ -7,6 +7,7 @@ import { generateWorld, simulateHistory } from '../../../sim/index.ts'
 import { resolveRun } from '../../../bots/presets.ts'
 import { SEAT } from '../../../sim/history/seat/params.ts'
 import { calledAt, heirName } from './heirs.ts'
+import { storyWords } from '../stories.ts'
 import { ambitionLine } from './ambition.ts'
 import { freeTownWords, smallTownWords } from './freeTown.ts'
 import { fightRisk, marchRisk, strengthWords } from './warWords.ts'
@@ -90,5 +91,19 @@ describe('the ambition line', () => {
     ;(h.seat as { ambitionAt?: Int32Array }).ambitionAt = Int32Array.from([0, 2, 3])
     expect(ambitionLine(h, 701)).toMatch(new RegExp(`^Ambition: Unify the land: 2 of ${SEAT.unifyTaken} towns won\\.`))
     expect(ambitionLine(h, 702)).toMatch(/: 3 of 8 towns won\./)
+  })
+})
+
+describe('strangers of a seat’s stories', () => {
+  it('no two stories of a seat share a name, whichever is told first', () => {
+    const make = (): History => {
+      const story = (start: number) => ({ id: 18, polity: 0, house: 0, reign: 0, start, end: start + 20, outcome: 2, data: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], cards: [{ d: 0, stage: 0, key: 42, year: start, data: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], effects: [] }] })
+      return { rulers: [ruler('Amoka', 0, 100, 70), ruler('Osuli', 0, 130, 100), ruler('Temira', 0, 160, 130), ruler('Balgon', 0, 190, 160)], dynasties: [{ name: 'Amo' }], polities: [{ name: 'Tarsa', capitals: [], capitalYears: [] }], settlements: [], events: [],
+        seat: { seat: { from: 200 }, stories: [200, 300, 400, 500, 600].map(story), decisions: { count: 0 } } } as unknown as History
+    }
+    const name = (h: History, i: number) => { const s = h.seat!.stories![i]; return storyWords(h, s, s.start).stranger(18, false) }
+    const h = make(), xs = [0, 1, 2, 3, 4].map((i) => name(h, i)), g = make()
+    expect(new Set(xs).size).toBe(5)
+    expect([4, 2, 0, 3, 1].map((i) => name(g, i))).toEqual([4, 2, 0, 3, 1].map((i) => xs[i]))
   })
 })

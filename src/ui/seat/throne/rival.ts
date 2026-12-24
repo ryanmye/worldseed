@@ -18,8 +18,15 @@ interface Leader { ruler: number; born: number; female: boolean; heirs: number; 
 /** A leader as they are called: "King Oru", "Oru of Tezu", "Lord Oru"; `full` with the realm; and the pronouns. */
 export interface Who { name: string; short: string; full: string; place: string; he: string; him: string; his: string; plural: boolean }
 
-function whoOf(h: History, x: SeatRival, l: Leader, year: number): Who {
-  const at = townWord(h, x.town, year)
+const runs = new WeakMap<SeatRival, { start: number; house: number }>()
+function nameRun(x: SeatRival): { start: number; house: number } {
+  let r = runs.get(x)
+  if (!r) runs.set(x, (r = { start: x.start, house: -1 }))
+  return r
+}
+
+function whoOf(h: History, x: SeatRival, l: Leader & { town?: number }, year: number): Who {
+  const at = townWord(h, l.town ?? x.town, year)
   const r = l.kind === Kd.Realm && l.ruler >= 0 ? h.rulers?.[l.ruler] : undefined
   const p = l.female ? { he: 'she', him: 'her', his: 'her' } : { he: 'he', him: 'him', his: 'his' }
   if (r) {
@@ -27,7 +34,7 @@ function whoOf(h: History, x: SeatRival, l: Leader, year: number): Who {
     return { name: r.name, short: t, full: `${t} of ${realm}`, place: realm, ...(r.female ? { he: 'she', him: 'her', his: 'her' } : { he: 'he', him: 'him', his: 'his' }), plural: false }
   }
   if (l.kind === Kd.Realm) { const realm = otherWord(h, x.polity, x.us); return { name: `the lords of ${realm}`, short: `the lords of ${realm}`, full: `the lords of ${realm}`, place: realm, he: 'they', him: 'them', his: 'their', plural: true } }
-  const name = strangerName(h, { start: x.start, house: -1 }, 31 + l.heirs * 7, l.female)
+  const name = strangerName(h, nameRun(x), 31 + l.heirs * 7, l.female)
   if (l.kind === Kd.Lord) { const t = `${l.female ? 'Lady' : 'Lord'} ${name}`; return { name, short: t, full: `${t} of ${at}`, place: at, ...p, plural: false } }
   return { name, short: name, full: `${name} of ${at}`, place: at, ...p, plural: false }
 }
@@ -196,7 +203,7 @@ export function revenue(y: number): string {
 export function rivalTitle(h: History, d: number): string | null {
   const at = rivalAt(h, d)
   if (!at) return null
-  const { x, c } = at, w = whoOf(h, { ...x, town: c.town }, c, c.year), want = c.want >= 0 ? townWord(h, c.want, c.year) : ''
+  const { x, c } = at, w = whoOf(h, x, c, c.year), want = c.want >= 0 ? townWord(h, c.want, c.year) : ''
   switch (c.stage) {
     case St.Muster: return c.kind === Kd.Realm ? `${cap(w.full)} gathers an army` : c.kind === Kd.Town ? `${cap(w.full)} calls on ${want} to rise` : `Spears in ${w.place}: ${w.short}`
     case St.Heir: return c.kind === Kd.Realm ? `A new ruler in ${w.place}: ${w.short}` : `${cap(w.short)} takes over in ${w.place}`
@@ -220,7 +227,7 @@ function memory(h: History, x: SeatRival, year: number, n: number): string {
 export function rivalSituation(h: History, d: number): string | null {
   const at = rivalAt(h, d)
   if (!at) return null
-  const { x, c } = at, y = c.year, w = whoOf(h, { ...x, town: c.town }, c, y), want = c.want >= 0 ? townWord(h, c.want, y) : ''
+  const { x, c } = at, y = c.year, w = whoOf(h, x, c, y), want = c.want >= 0 ? townWord(h, c.want, y) : ''
   const age = y - c.born
   if (c.stage === St.Demand) {
     const who = c.kind === Kd.Realm ? `${cap(w.full)}${w.plural ? '' : `, ${age},`} ${w.plural ? 'rule' : 'rules'} the land next to ours, with an army ${armyWords(x.strength)}.` : c.kind === Kd.Town ? `${cap(w.full)}, ${age}, speaks for a free town on our border. Its walls and people are ${strengthOf(x.strength)}.` : `${cap(w.full)}, ${age}, holds the town for us, and would rather hold it for no one.`
@@ -247,7 +254,7 @@ export interface RivalOption { label: string; note: string; risk: string; badge:
 export function rivalOption(h: History, d: number, option: number): RivalOption | null {
   const at = rivalAt(h, d)
   if (!at) return null
-  const D = h.seat!.decisions, { x, c } = at, y = c.year, w = whoOf(h, { ...x, town: c.town }, c, y), want = c.want >= 0 ? townWord(h, c.want, y) : ''
+  const D = h.seat!.decisions, { x, c } = at, y = c.year, w = whoOf(h, x, c, y), want = c.want >= 0 ? townWord(h, c.want, y) : ''
   const o = D.optStart[d] + option, key = D.optKey[o], muster = c.stage === St.Muster, heir = c.stage === St.Heir, realm = c.kind === Kd.Realm
   const cut = (f: number) => chanceWords(c.chance * f)
   const act = realm ? `${w.he} ${w.plural ? 'march' : 'marches'}` : `${want} rises`
@@ -274,7 +281,7 @@ export function rivalOption(h: History, d: number, option: number): RivalOption 
 export function rivalCame(h: History, d: number): string {
   const at = rivalAt(h, d)
   if (!at || at.c.key < 0) return ''
-  const { x, c } = at, w = whoOf(h, { ...x, town: c.town }, c, c.year), want = c.want >= 0 ? townWord(h, c.want, c.year) : '', no = c.failed === true
+  const { x, c } = at, w = whoOf(h, x, c, c.year), want = c.want >= 0 ? townWord(h, c.want, c.year) : '', no = c.failed === true
   switch (c.key) {
     case K.YieldTown: return no ? `${want} was no longer ours to give` : `${want} is ${c.kind === Kd.Realm ? `${w.place}’s` : 'its own master'} now`
     case K.PayRival: return no ? 'the treasury could not find the coin, and the envoys went home insulted' : `${w.short} took the coin and called ${w.his} men home`

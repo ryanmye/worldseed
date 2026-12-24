@@ -195,6 +195,9 @@ export function authorityLeft(card: CardModel): number {
   return (v - c) / 100
 }
 
+/** v14: what an option costs in Authority, as its line says it (a story's "Authority −22."): twenty points weigh as much as one step of a stance. */
+const authorityCost = (o: CardModel['options'][number]): number => Number(/Authority −(\d+)/.exec(o.note)?.[1] ?? 0) / 2
+
 function make(id: PersonaId, goal: string, choose: Persona['choose']): Persona {
   return { id, goal, choose }
 }
@@ -236,7 +239,7 @@ export const PERSONAS: Record<PersonaId, (ambition?: number) => Persona> = {
       const st = AMBITION_STANCE[ambition] ?? AMBITION_STANCE[AmbitionKind.Unify]
       // (v12, lane W1: a war the card calls the realm's possible end is no lever for an ambition: the option's risk word, grave)
       const want = (o: CardModel['options'][number]) => (st[o.key] > 0 && WAR_KEYS.has(o.key) && o.stakes.risk === 'grave' ? -1 : st[o.key])
-      const b = best(card, (o) => want(o) * 10 - risk(o.key) - (isWait(o) ? 0.5 : 0))
+      const b = best(card, (o) => want(o) * 10 - risk(o.key) - (isWait(o) ? 0.5 : 0) - authorityCost(o))
       const pick = card.options.find((o) => o.option === b.i)!
       const lever = card.options.some((o) => want(o) > 0)
       // (v7, n3d, LLM play-test #2: greedy Unify reports a drought of levers as aggressive does: the cards since the last that moved it)

@@ -42,7 +42,7 @@ function answer(run: StoryRun): void {
 const options = (xs: (StoryOption | null)[]): StoryOption[] => xs.filter((x) => x !== null)
 
 export const story: StoryDef = {
-  id: 18, key: 'election', kind: DecisionKind.StoryCrown, ready: true, drama: 5, cool: 130, maxYears: 55,
+  id: 18, key: 'election', kind: DecisionKind.StoryCrown, ready: true, drama: 4, cool: 200, maxYears: 55,
 
   begin(v) {
     const { R, r, year, p } = v
