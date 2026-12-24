@@ -3742,6 +3742,9 @@ export const RivalAct = {
   RoseFailed: 17, // it called `town` to rise, and the town stayed quiet or was put down
   Broke: 18, // the lord's town broke away from us
   PayAgain: 19, // what we paid is spent: it asks again
+  Friend: 20, // realm `n` gave us its word against it
+  NoFriend: 21, // realm `n` would not
+  Held: 22, // its war is over and `town` is still ours; `n` the neighbour that thinks better of us for it (-1)
 } as const
 export type RivalAct = (typeof RivalAct)[keyof typeof RivalAct]
 /** lane Y2: how a rivalry ended. */
@@ -3756,10 +3759,11 @@ export const RivalEnd = {
   Friends: 7, // the two realms became allies
   Given: 8, // we gave it the town it asked for
   Broken: 9, // the lord was put down, or the town made quiet
+  Held: 10, // it came with an army for a town of ours and went home without it
 } as const
 export type RivalEnd = (typeof RivalEnd)[keyof typeof RivalEnd]
 /** lane Y2: the stages of a Rival card. */
-export const RivalStage = { Demand: 0, Muster: 1, Heir: 2, Again: 3 } as const
+export const RivalStage = { Demand: 0, Muster: 1, Heir: 2, Again: 3, /** The army is still there a year after we began to make ready. */ Eve: 4 } as const
 
 /** lane Y2: one rival of the seat's realm (seat/rival.ts). */
 export interface SeatRival {
@@ -3783,10 +3787,13 @@ export interface SeatRival {
   want: number
   /** Its army (or the town's people) over ours when it rose, as our court believed it. */
   strength: number
+  /** Its last war on us: the chance, reckoned when it was declared, that the town it wants holds; and the points of Authority that holding it gave back. */
+  hold: number
+  gain: number
   /** Everything that happened between us: year, RivalAct, the town, a number. */
   log: { year: number; act: RivalAct; town: number; n: number }[]
   /** Its cards: the decision row, the stage, the option key taken (-1 not yet), whether its order failed, the year, what it cost then in years of revenue, the chance it comes (Muster) or that our own raid would succeed (the others), the chance a match is agreed, the ruler then. */
-  cards: { d: number; stage: number; key: number; failed?: true; year: number; price: number; chance: number; match: number; ruler: number; born: number; female: boolean; heirs: number; kind: RivalKind; want: number; town: number }[]
+  cards: { d: number; stage: number; key: number; failed?: true; year: number; price: number; chance: number; match: number; /** Realms, from Muster on or when the town could be walled: the chance the town holds if it comes: as we stand, walled, with the levies called up, with the ally asked; and that the ally says yes (-1: not to be had). */ hold: number[]; ruler: number; born: number; female: boolean; heirs: number; kind: RivalKind; want: number; town: number }[]
 }
 
 /** lane ts0: one throne story of the seat (sim/history/seat/stories): its cards are decisions of DecisionKind 80–85. */
