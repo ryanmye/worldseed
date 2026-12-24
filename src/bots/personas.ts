@@ -11,7 +11,7 @@ import { STORY_RISK } from '../sim/history/seat/stories/params.ts' // lane ts0
 import { WAR_KEYS } from './strikes.ts'
 import type { CardModel } from '../ui/seat/cardModel.ts'
 
-export const PERSONA_VERSION = 14
+export const PERSONA_VERSION = 15
 
 const K = SeatOptionKey
 export type PersonaId = 'cautious' | 'aggressive' | 'always-defer' | 'random' | 'greedy'

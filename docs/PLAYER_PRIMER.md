@@ -1,6 +1,6 @@
 # worldseed player primer
 
-Version: 20 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
+Version: 21 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
 this file, and nothing else, to learn how to play. Each item was checked against the code named beside it. A lane that
 changes the UI controls, the cards, the orders or the seat options updates this file and bumps the version (see
 _LANE_BRIEF.md "Bots and primer"). `src/bots/coverage.test.ts` fails when a keyboard shortcut or a decision kind is missing here.
@@ -166,6 +166,12 @@ Changelog:
   - **Since the last card** is short: at most four things, the most important first, none that the card or the scene has told (a war
     watched to its end is its headline). The row with your ambition's progress ends in **More**: tap it for the rest and for what
     the ambition asks. A bot reads all of it.
+- v21 (2026-12-24, lanes Y2 and Y3; **link version 6** and later; an older link keeps its own cards and rules): **the first card of a
+  throne asks what the reign is for** (What will this reign be for?), its count stands under the title of every card and in a chip
+  over the map; **Your rival**: one neighbour with a name, a cause and a wish, who asks, raids, gathers armies and is remembered. A
+  card's war that cannot be declared is no longer offered, and one that fails all the same is told on the next card. Options say
+  what they can win and what they cost (**Gain**, **Price**), cards remember what you did before, and after a choice one line
+  tells what people see and say that day. The rules that changed are in section 6.
 
 ## 1. Starting a world
 
@@ -576,6 +582,59 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
   curated seat names its realm as the dashboard does; if Factions has no such realm at that year, the realm is gone.
 - **Your orders in the inspector** read "By the throne's order: Kidezi, ordered to raise walls" (a Nudge reads "Nudge: …,
   urged to …").
+
+### Your ambition and your rival (link version 6 and later; seat/goals.ts, seat/rival.ts, ui/seat/throne/ambition.ts, rival.ts)
+
+- **What will this reign be for?** (Ambition) is decision 1 of the seat's first year, unless the link names one (`amb=`). It offers two
+  to four ambitions within this realm's reach, and says what each takes: **Lord of the whole land** (win and hold 3 to 8 towns, by war or by a
+  march: about two in five of the towns of your land that answer to someone else; a town lost again no longer counts), 
+  **Something that outlasts us** (one great work you commissioned or whose cause you ordered), **The richest crown of all** (the richest realm 25 years
+  running), **Keeper of the faith** (hold a faith's holy city and kneel to that faith), **Two crowns, one house** (the house on two thrones),
+  **A house that lasts** (one house on the throne for 100 years; a new house starts the count again). Left to the court: A house that
+  lasts. Your heirs carry it on. Once it is done, "What will your house do next?" offers the others.
+- **The count** ("3 of 6 towns", with ▲ or ▼ since the last card) is under the title of every card, in Your throne, and in the **chip** over
+  the map between cards (tap it for Your throne). An option that moves it says so in a blue line ("If the town falls, that makes 4 of 6
+  towns.").
+- **Your rival** is named beside it in the first year (Rival): a neighbouring ruler ("King Oru of Vosk wants Tezu"), a free town's leader
+  where no realm at your border counts, or a lord of a restive town of your own. The cause is always true: a town you took, a province that broke
+  away, an old war, a broken oath, a refused match, another faith, a shared border. The row at the foot of
+  **Since the last card** says in a few words how it stands ("King Oru wants Tezu"); **More** on that row, and Your throne, say who they are,
+  what they want and the last thing they did.
+  - **They ask** (… wants X; … asks again): **Give up the town** ("Give up X": the quarrel ends, the town is gone, Authority −12) / **Buy them
+    off** ("Buy King Oru off": 1.25 years' revenue, more each time; quiet for some 13 years; over if they die content) / Offer a marriage (a dowry, paid even if
+    refused; the card gives the chance) / **Burn their town** (a raid; the card gives the captains' chance) / **Refuse him, and wall X** (half a
+    year's revenue: a ditch and a garrison now, stone in two years where the town is big enough) / Refuse (free today; they grow angrier).
+  - **They act** between cards, as news: raids on a border town, a town stirred up, an alliance with another of your ill-wishers.
+  - **… gathers an army** (or **calls on X to rise**) comes two years or more before they march, with the chance that they do and the chance that
+    X holds if they come: Wall X / Call up the levies (the towns grumble) / Seek an ally (the answer comes at once) / Buy them off / Strike first / March on the town /
+    Give up X / Stand and wait. Each of the first three says what it does to both chances. After one of them a second card, **… is still at the border**, leaves
+    time for one more (Trust to what is done waits). For a lord or a free town: Send a garrison to X.
+  - **Their war is for the town they want.** The war card tells the town's chance. It ends when they hold it, or any two towns of yours; **if X holds for two summers
+    they go home without it**: they pay for their captives if they can, your towns are quieter, your neighbours think better of you, Authority rises, and nobody tries again for
+    some twenty years or more. Their army passes your capital by. A war
+    *you* begin has no such limit.
+  - **When their ruler dies** the heir may let the quarrel drop, or take it up: **A new ruler in Vosk** offers a marriage, a crowning
+    gift at half price, a strike while the throne is new, or leaving it.
+  - It ends when they are beaten, bought until they die, married, outlived, given what they want, or gone; ten to twenty years later
+    there is another.
+- **Strike** is offered only when war can be declared that year (no truce, no bond, a border, not hopeless). A province that has just broken away can be
+  struck at once. If it still fails by the next year, the next card says why.
+
+### What an option says, and the rules new in version 6 (seat/choices6.ts, ui/seat/throne/bargain.ts, memory.ts, reaction.ts)
+
+- Every option of an ordinary card has two lines: **Gain** (what it can win) and **Price** (what it costs), with the court's own numbers: chances in tenths, coups in % a year, silver in years of the crown's revenue beside what the treasury holds. The risk word, the odds and the ambition's line stay below them.
+- After a choice the panel shows one line of what people see and say that day. It promises nothing; what came of it is on the next card ("Because you…").
+- Cards remember: when we took a town and how long we held it, our last war with a realm and its end, what they answered when we last asked, what a captain has won for us.
+- **Pay (Placate)** costs half a year's revenue. It is offered only when the treasury has it, and not again within its 15 years unless it calms towns or ends a crisis.
+- **A disputed throne or a regency**: Pay the lords; Arrest the loudest lords (no coup for 12 years, no coin; the army a tenth weaker, and at least 1 chance in 7 they strike first); Stand firm and wait (free; the quarrel runs its course).
+- **The succession**: naming an heir costs a quarter of a year's revenue in gifts. Another than the law's heir is offered only when it wins something: a grown ruler for a child, or your own child for a cousin.
+- **Provinces rise, a town breaks away**: keep the others with gold; strike or march; or **Let it go** (Authority −8; the quarrel with the new realm falls to a third). A hamlet's leaving is news, not a card.
+- **A free town**: March; **Offer a charter** (a year's revenue; about 3 to 6 chances in 10; half the silver lost if they refuse; no dead; it does not count as a town won for Lord of the whole land); or leave it alone.
+- **A full treasury**: a great work, or gifts to the great families, or keep it. Once in 80 years unless the ambition is a great work or a war was just won. The masons ask for more **once**, half way (1.5 years' revenue, or 40% of the treasury if more): pay, pay and tax the towns for it, or send them home.
+- **An alliance sought by a card is answered the same year**; the card tells the chance. **Tribute** for peace is accepted 7 times in 10 a year (a plea for peace alone: 3 in 10).
+- **Disaster**: sending nothing leaves the town nearer to rising. A flood far from the capital that kills few is news.
+- New crops and ideas come only to a throne set on riches (ideas also to one set on a great work), and cost a quarter of a year's revenue. A match costs a dowry of the same.
+- A war of your own word brings the war chest card only when the treasury holds less than 3 years of revenue; never for a war already over.
 
 ### Throne stories (link version 5 and later; sim/history/seat/stories)
 
