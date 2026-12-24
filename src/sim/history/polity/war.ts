@@ -113,7 +113,7 @@ export function declarations(s: HistoryState, ps: PolityState): void {
     const rv = smoothstep(WAR.rLow, WAR.rHigh, wo !== 0 ? warRivalry(wo, ps.relR[r]) : ps.relR[r])
     if (rv <= 0 || ps.relEdges[r].length === 0) continue
     if (bound(ps, a, b)) continue // (v2: a vassal and its overlord never fight)
-    if (s.rival !== null && rivalPair(s.rival, a, b)) continue // lane Y2 (seated runs of link version 6): the rival declares its own war on the seat, foreseen by a card
+    if (s.rival !== null && wo === 0 && rivalPair(s.rival, a, b)) continue // lane Y2 (seated runs of link version 6): the rival declares its own war on the seat, foreseen by a card
     const oath = og !== null && (inTruce || allied(ps, a, b)) // oaths: a truce or an alliance to break
     for (let dir = 0; dir < 2; dir++) {
       const p = dir === 0 ? a : b, q = dir === 0 ? b : a
