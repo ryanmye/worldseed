@@ -1,6 +1,6 @@
 // lane v8b: what AI play-test #8 found the throne's cards to hide or to contradict. The words only; no simulation runs here.
 import { describe, expect, it } from 'vitest'
-import { AmbitionKind, BindWhy, CoinWhy, DecisionKind, EventType, OrderKind, OrderStatus, ReignEnd, WarKind } from '../../../contract.ts'
+import { AmbitionKind, CoinWhy, DecisionKind, EventType, OrderKind, OrderStatus, ReignEnd, WarKind } from '../../../contract.ts'
 import type { History, SeatBind } from '../../../contract.ts'
 import { ACCOUNTS } from '../../../sim/history/polity/outlaw.ts'
 import { told } from '../../../sim/history/seat/steerParams.ts'
@@ -11,7 +11,6 @@ import { houseLost } from './houseLost.ts'
 import { oddsNote } from './hudModel.ts'
 import { fieldOf } from './steer.ts'
 
-void BindWhy
 const bind = (x: Partial<SeatBind>): SeatBind => ({ authority: 80, moved: [], spent: [], chest: 4, owed: 0, due: -1, ...x }) as SeatBind
 
 describe('the chest', () => {
@@ -51,21 +50,17 @@ it('the odds give their cause in a clause', () => {
 
 describe('the goal’s towns', () => {
   // town 0 ours; 1 won in a war (1007), gone by itself (1012), back (1016); 2 by a march (1015)
-  const years = [[0, 5, -1], [0, 0, -1], [0, 0, -1], [0, -1, -1], [0, -1, 0], [0, 0, 0]] // (snapshots 1000, 1005, ...; realm 0, the enemy 5)
-  years[1] = [0, 5, -1]
   const count = Array.from({ length: 21 }, (_, i) => { const y = 1000 + i; return (y >= 1007 && y < 1012 ? 1 : 0) + (y >= 1016 ? 1 : 0) + (y >= 1015 ? 1 : 0) })
   const h = {
     years: 1020, snapshotInterval: 5, snapshotCount: 205, settlements: ['Ara', 'Tuho', 'Varo'].map((name, id) => ({ id, name })),
-    polity: Int32Array.from([...Array.from({ length: 199 * 3 }, () => -1), ...years.flat()]), population: new Float32Array(205 * 3).fill(500),
-    wars: { count: 1, attacker: [0], defender: [5], startYear: [1006], endYear: [1010], kind: [WarKind.Conquest ?? 0] },
+    polity: Int16Array.from([...Array.from({ length: 200 * 3 }, () => -1), 0, 5, -1, 0, 5, -1, 0, 0, -1, 0, -1, 0, 0, 0, 0]), // (snapshots 1000 to 1020: ours in 1010, gone in 1015, back in 1020)
+    population: new Float32Array(205 * 3).fill(500),
+    wars: { count: 1, attacker: [0], defender: [5], startYear: [1006], endYear: [1010], kind: [WarKind.Conquest] },
     events: [{ year: 1007, type: EventType.Conquered, settlement: 1, other: 0, value: 0 }],
     orders: [{ year: 1015, kind: OrderKind.March, actor: 0, target: 2 }], orderOutcomes: [{ status: OrderStatus.Fulfilled, year: 1015 }],
     seat: { seat: { from: 1000, ambitions: [AmbitionKind.Unify] }, goals: Object.assign([], { [AmbitionKind.Unify]: { need: 5 } }), ambitionAt: Int32Array.from(count), binds: null, decisions: { count: 1, year: [1002], kind: [DecisionKind.Ambition], chosen: [0], polity: [0], optStart: [0, 1], optKey: [0] } },
   } as unknown as History
   it('names the town that joined, left and came back', () => {
-    h.polity = Int32Array.from([...Array.from({ length: 200 * 3 }, () => -1), ...years.slice(0, 5).flat()])
-    // (snapshots 1000..1020: 1010 ours, 1015 gone, 1020 back)
-    h.polity.set([0, 5, -1, 0, 5, -1, 0, 0, -1, 0, -1, 0, 0, 0, 0], 200 * 3)
     expect(goalTowns(h, 0, 1002, 1020).map((x) => [x.year, x.how, ...x.towns])).toEqual([[1007, 'won', 1], [1012, 'left', 1], [1015, 'won', 2], [1016, 'back', 1]])
     const t = goalTownWords(h, 0, 1008, 1020, '').map((x) => x.text)
     expect(t[0]).toBe('Tuho left us in 1012 and governs itself: 0 of 5 towns.')
