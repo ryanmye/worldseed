@@ -42,6 +42,8 @@ export interface NetworkState {
   log: { year: number; kind: number; polity: number; a: number; b: number; d: number }[]
   cards: NetCard[]
   evSeen: number
+  /** lane v8a (link version 8; -1 before): this world's own number, for the words of its stories (SeatNetwork.telling). */
+  telling: number
   /** lane z3 (link version 7, network/door.ts; null before): the first act. */
   open: OpenState | null
 }
@@ -68,7 +70,7 @@ export function createNetwork(town: number, rng: Rng): NetworkState {
   return {
     rng, town, family: -1, coin: 0, vTown: [], vKind: [], vOpen: [], vClose: [], vEnd: [], vQuiet: [], tPol: [], tOff: [], tFrom: [], tTo: [], tEnd: [], tWho: [],
     people: [], until: [], holder: [], exp: [], known: [], low: [], hunter: [], reign: [], cheap: [], slip: [], strikes: [], stage: [], stageAt: [], watched: [], takenAt: [], raidAt: [], bribes: [], owed: [],
-    friend: [], heir: [], exile: [], road: [], ear: [], earWho: [], held: [], matters: [], wars: [], wordAt: [], focus: -1, cuts: [], log: [], cards: [], evSeen: 0, open: null,
+    friend: [], heir: [], exile: [], road: [], ear: [], earWho: [], held: [], matters: [], wars: [], wordAt: [], focus: -1, cuts: [], log: [], cards: [], evSeen: 0, telling: -1, open: null,
   }
 }
 

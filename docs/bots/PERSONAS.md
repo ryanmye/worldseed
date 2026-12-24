@@ -1,6 +1,6 @@
 # Fun-harness personas
 
-Version: 22 (src/bots/personas.ts PERSONA_VERSION). The scripted bots (headless and UI) run the policies in personas.ts.
+Version: 24 (src/bots/personas.ts PERSONA_VERSION). The scripted bots (headless and UI) run the policies in personas.ts.
 The LLM play-tester gets the prompt text below. Both read only what the seat UI shows (docs/PLAYER_PRIMER.md): the
 decision screen, the Authority meter, the chronicle and the map, plus their own memory of earlier cards.
 
@@ -234,3 +234,6 @@ Act like a sensible player before judging anything (in the browser: **after the 
   them home" when the card gives 6 in 10 or better, no spending to the last coin, the chest opened when Authority is low, a poor heir passed over from Authority 55, no waiting while a league stands.
   Unify arms the levies and offers charters; Endure opens the chest, pays its lenders and signs the lords' charter; aggressive commands, borrows, and does not sign (half the sense of the others: the careless one).
 - v22 (2026-12-25, lane/z3, primer v29): stances on two things a realm we rule can be made to do (Call an ally into the war, Have the crown build): Riches and Monument build, aggressive calls allies.
+- v24 (2026-12-25, lane/v8a, primer v32; v23 is another lane's): two kinds of card with the keys the personas know. Tidings (link version 8, quiet years) is judged by its options' own keys (Offer a match, Seek an ally,
+  Garrison the town, Placate them, Raise taxes, Move the court, Quarantine the ports; Stay out, Stay at home, Ignore it leave it be). A realm we rule (NetNudge, from version 8 by its matter) offers Buy silence, Lie low,
+  Stand behind the ruler, Pay them, Look over the officials, Turn to another realm and Have the ruler removed beside the old orders: every persona weighs them as on the cards they came from. No stance was changed.

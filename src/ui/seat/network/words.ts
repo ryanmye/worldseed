@@ -16,6 +16,7 @@ import { CHEESE } from './openings.ts' // lane z3
 import { isOrderHouse, orderBroken, orderHolds, orderMoods, orderRuled } from './order.ts' // lane z3
 import { OFFICE_WORD, WANTS_SHORT, WEAK_SHORT, Want, ageOf, loyalWords, moodWords, personName, personOf, portraitWords } from './people.ts'
 
+import { holdTitle, holdWait, holdWords } from './hold.ts' // lane v8a
 import { NET_OPTION_LABEL } from './optionLabels.ts'
 
 export { OFFICE_WORD, isNetKind }
@@ -93,7 +94,7 @@ export function netTitle(h: History, d: number): string {
     case D.NetExposed: return `They came at dawn: ${q}`
     case D.NetLedger: return 'The books do not balance'
     case D.NetOffice: return `An empty chair: the ${OFFICE_WORD[info] ?? 'official'} of ${q}`
-    case D.NetNudge: return `Behind the throne of ${q}`
+    case D.NetNudge: return holdTitle(h, d) ?? `Behind the throne of ${q}`
   }
   return 'A matter of the house'
 }
@@ -272,7 +273,7 @@ export function netSituation(h: History, d: number): string {
     case D.NetExposed: return (`${raidAt(h, c.polity, y) < y ? `It is a year since they came, in ${raidAt(h, c.polity, y)}, and nobody has forgotten the noise.` : pick(h, d, 13, [`They came at dawn, with a ladder for the back window.`, `They came at dawn and were very polite, and took the door off its hinges.`, 'They came at dawn, and one of them had been a regular for a year.', 'They came at dawn, counted the spoons twice, and gave us a receipt.', 'They came at dawn, and the whole street happened to be awake.', 'They came at dawn, in the rain, and wiped their boots first.'])} The house is shut, and what coin was there is the crown’s. ${c.houses > 0 ? `${cap(num(c.houses))} ${c.houses === 1 ? 'is' : 'are'} still open in ${q}.` : `None is left in ${q}.`} The hunt has not ended; it has learned where to look.`)
     case D.NetLedger: return `The network costs ${marks(c.upkeep)} a year and brings in ${marks(c.income)}. ${info < 1 ? 'The purse is empty within the year' : `At this pace the purse is empty in about ${num(info)} year${info === 1 ? '' : 's'}`}; then the last one we hired goes unpaid, and talks.`
     case D.NetOffice: { const fell = info === 2 ? networkOf(h)?.tales?.find((w) => w.id === 6 && w.chose === 1 && w.polity === c.polity && y - w.year <= 4) : undefined, by = fell ? personOf(h, fell.who) : null, gone = by ? `${personName(h, by)} has left the treasury between two guards.` : lastHolder(h, c.polity, info, y); return `${gone ? `${gone} The chair` : `Our ${OFFICE_WORD[info]} in ${q} is gone. The chair`} will be filled within the season, by somebody of ours or by somebody else’s.${bits(c.offices).length === NET.control - 1 ? ' Leave it three years and our hold on the realm is lost.' : ''}` }
-    case D.NetNudge: return add(`${networkOf(h)?.tales ? rulingWords(h, c, d, y) : pick(h, d, 14, [`${q} does what we wish, and the throne believes that it chose.`, `The council of ${q} met today. It voted as we had it written.`, `They have started to ask our ${OFFICE_WORD[bits(c.offices)[0] ?? 0]} what the weather will be.`])} What shall it do?`)
+    case D.NetNudge: { const own = holdWords(h, d); if (own !== null) return add(own); } return add(`${networkOf(h)?.tales ? rulingWords(h, c, d, y) : pick(h, d, 14, [`${q} does what we wish, and the throne believes that it chose.`, `The council of ${q} met today. It voted as we had it written.`, `They have started to ask our ${OFFICE_WORD[bits(c.offices)[0] ?? 0]} what the weather will be.`])} What shall it do?`)
   }
   return ''
 }
@@ -415,7 +416,7 @@ export function netOptionNote(h: History, d: number, option: number): string {
     case K.RemoveRuler: return t(`It comes off: ${pct(o.odds)}; traced even so, ${pct(o.trace)}. It fails: ${pct(1 - o.odds)}; traced then, ${pct(o.missed)}.`, `Unseen, exposure ${exp(o.exposure)}; traced, ${exp(o.traced)}${known(o.traced)}.`, c.attempts > 0 ? `The guard remembers ${c.attempts === 1 ? `our attempt of ${c.lastAttempt}` : `our ${num(c.attempts)} attempts, the last in ${c.lastAttempt}`}: ${10 * c.attempts} points worse for it.` : '', c.stage > 0 ? 'A new ruler may drop the hunt, or not.' : 'A new court is easier to buy.')
     case K.LieLow: return `For ${NET.lowYears} years we draw a third of the notice there, and ${networkOf(h)?.tales ? 'our houses take two fifths less' : 'take less at the tables'}.`
     case K.Bide: switch (S.kind[d]) {
-      case D.NetNudge: return 'The realm keeps its own course, and no one wonders who chose it.'
+      case D.NetNudge: return holdWait(h, d) || 'The realm keeps its own course, and no one wonders who chose it.'
       case D.NetCrackdown: return c.stage >= NetStage.Known ? `The order is carried out next year: every house in ${q} is shut.` : `We change nothing: ${aheadWords(c)}.`
       case D.NetInformer: return 'They wait for an answer, and may not wait long.'
       case D.NetTaken: return x || personOf(h, S.info?.[d] ?? -1) ? 'Nobody answers for them. They are lost to us either way, and will probably talk first.' : ''
@@ -442,7 +443,7 @@ export function netOptionNote(h: History, d: number, option: number): string {
     case K.MindFamily: return t(`${pct(o.odds)} that they say nothing and come back to us in time.`, fail('If they talk'))
     case K.CutLoose: return t('We never knew them.', move, 'The others will remember, and new ones will ask about it.')
     case K.CoverTraces: return t('Those who knew are paid to live far away.', move)
-    case K.StandBehind: return 'Gold for the coronation, and friends when friends are scarce: this ruler will not hunt us, and keeps our people in their places.'
+    case K.StandBehind: return S.kind[d] === D.NetNudge && y - (h.rulers?.[c.reign]?.acceded ?? y) > 1 ? 'Gold, quietly, for whatever the crown is short of: this ruler will not hunt us, and keeps our people in their places.' : 'Gold for the coronation, and friends when friends are scarce: this ruler will not hunt us, and keeps our people in their places.'
     case K.FillCourt: return 'Officials cost two fifths less while the court mourns. Next year we choose among them.'
     case K.KeepAway: return t('No one of ours is seen near the palace for a season.', move)
     case K.TakeSpoils: return t('Carts come home at night, and some come to us.', move)

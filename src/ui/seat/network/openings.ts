@@ -72,6 +72,91 @@ export const RETURNS: Record<number, readonly Say[]> = {
   [T.Strangers]: [(c, t) => `The clock from ${c.from} has struck the wrong hours in our attic since ${t.year}. Today ${c.x}, ${c.age}, took it down, and packed it. ${cap(c.now)} has better things to do than to guard one small town, and an inn with a good stove is standing empty there. “Tell me what you need,” says ${c.x}.`],
 }
 
+/**
+ * lane v8a (link version 8): one more thing seen at the door, a sentence that fits every opening of its story. Which opening and which sentence is told
+ * follows the world, the town and the kind of house (door.ts), so that a second game does not tell a story in the words of the first.
+ */
+export const DETAILS: Record<number, readonly ((c: Cast) => string)[]> = {
+  [T.General]: [
+    (c) => `The sword is in our umbrella stand, and ${c.x} has forgotten it twice.`,
+    () => 'A boy waits outside with two horses, and has been told to say that he is waiting for a dentist.',
+    () => 'The fiddler, who served, corrected a detail, and was promoted.',
+    () => 'The laundry has come to look, and says that it will not come out.',
+  ],
+  [T.Letter]: [
+    () => 'The cook thinks it is about money. The fiddler thinks it is about love. They have a bet on.',
+    () => 'The priest has asked, in passing, whether anything was found.',
+    () => 'We have put it behind the flour, where nobody looks, and everybody has looked.',
+    () => 'It is not heavy, for something that so many people have now carried.',
+  ],
+  [T.Heirs]: [
+    () => 'Each has brought two friends, and the friends have already found something to argue about.',
+    () => 'The cook wishes to know whether to hide the good plates.',
+    () => 'Somebody at the bar is taking bets, quietly, and in small coin.',
+    () => 'They have the same way of holding a spoon, and would hate to be told.',
+  ],
+  [T.Name]: [
+    () => 'The other players have gone home, out of tact, and taken their winnings.',
+    () => 'There is an aunt, it seems, who must on no account hear of it.',
+    () => 'The dog has come too. The dog is not part of the offer.',
+    () => 'The signet ring has been off and on all evening, and does not quite come off.',
+  ],
+  [T.Singer]: [
+    () => 'In the kitchen they have stopped washing up, in order to hear.',
+    () => 'The regulars have been told nothing, and are already angry.',
+    () => 'The purse is on the bar, and everyone is being careful not to look at it.',
+    () => 'There would be a pension in it, and a room with a stove.',
+  ],
+  [T.Street]: [
+    () => 'Their fiddler is worse than ours. It has been noted with relief.',
+    () => 'Our own cook was seen there on Tuesday, and says that it was to look at the ceiling.',
+    () => 'They give a free pickle with every cup, which is hard to answer.',
+    () => 'The cat has already moved.',
+  ],
+  [T.Book]: [
+    () => 'It is raining, and the ink of the second one runs.',
+    () => 'The clerk has a mother, a small room, and a very good memory for numbers.',
+    () => 'Somebody at the treasury will count the shelves on Monday.',
+    () => 'We gave the clerk soup. The spoon could be heard against the bowl.',
+  ],
+  [T.Strangers]: [
+    () => 'The smallest one has asked our cat its name, and been told.',
+    () => 'They have offered to pay, in the coin of a town that no longer strikes any.',
+    () => 'The neighbours have closed their shutters, and are standing behind them.',
+    () => 'The eldest has already begun to dry our glasses.',
+  ],
+  [T.Watcher]: [
+    (c) => `The last page says only: “${c.town}. Fish again.”`,
+    () => 'We are described in it as “cheerful, possibly on purpose”.',
+    () => 'There is a drawing of the cook, which the cook would like to have.',
+    () => 'Half of the names in it are spelled wrongly, and one of them is ours.',
+  ],
+  [T.Creditor]: [
+    () => 'The roof, which is among the things not paid for, has chosen tonight to drip.',
+    () => 'The baker has sent a boy to say that it was nothing personal.',
+    (c) => `${c.x} has asked for a second cushion, and was given one.`,
+    () => 'The sum is written on a card, and the card is face down.',
+  ],
+  [T.Favour]: [
+    () => 'The dog, who likes everybody, has gone to lie down in another room.',
+    () => 'Nobody has asked for a receipt, and nobody has offered one.',
+    () => 'There is snow on the cloak, and it has not snowed here.',
+    () => 'The coin is new, all of one year, and has not been counted.',
+  ],
+  [T.Wedding]: [
+    () => 'The ox has come in by the front door, on a plank, and is much admired.',
+    () => 'The bride has taken charge of the chairs, and of us.',
+    () => 'Two of the guests are magistrates, and one is already dancing.',
+    () => 'There is a cake, which has lost a storey on the way.',
+  ],
+}
+/** The same for the second cards. */
+export const LATER: Record<number, readonly ((c: Cast) => string)[]> = {
+  [T.General]: [() => 'The fiddler has been sent to tune something in the cellar.', () => 'It is the same table, and the same wine.', () => 'Neither of us has mentioned gravy.'],
+  [T.Name]: [() => 'There is a parrot, who says “Pay the man”, and will not be stopped.', () => 'The old debt, it turns out, was remembered to the mark.', () => 'The good coat is a new one, and fits.'],
+  [T.Strangers]: [() => 'The cat is not going, and has been told so.', () => 'The children speak as we do now, and have to be translated.', () => 'The cook has packed them bread for a week, and denies it.'],
+}
+
 /** What the crown is sent to look for, in the watcher’s notebook. */
 export const HARES: readonly string[] = ['a bishop with a wooden leg', 'a dwarf who speaks to nobody but horses', 'a society of left-handed bakers']
 /** What a search finds in rooms that have been emptied. */

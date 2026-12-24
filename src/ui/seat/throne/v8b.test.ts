@@ -6,7 +6,7 @@ import { ACCOUNTS } from '../../../sim/history/polity/outlaw.ts'
 import { told } from '../../../sim/history/seat/steerParams.ts'
 import { TOLLS, borrowedAt, chestWhy, creditWords, spentWords, tollYear } from './bind.ts'
 import { cut } from './brief.ts'
-import { goalTownWords, goalTowns } from './goalTowns.ts'
+import { counted, goalTownWords, goalTowns, heldBefore } from './goalTowns.ts'
 import { houseLost } from './houseLost.ts'
 import { oddsNote } from './hudModel.ts'
 import { fieldOf } from './steer.ts'
@@ -29,6 +29,10 @@ describe('the chest', () => {
     expect(t).toMatch(/the court borrows at interest, without asking: we owe 2\.9 years/)
     expect(cut(`Another year of dead, and of burnt fields, and of letters home to answer. ${t}`, 10).now).toContain('the court borrows')
     expect(borrowedAt(bind({ spent: [[CoinWhy.Credit, 2.8]] }))).toBe(2.8)
+  })
+  it('and from link version 8 says where the court stops without an order', () => {
+    expect(creditWords(bind({ chest: 0.8 }), true, 0.4, true)).toBe('What the chest cannot pay, the court borrows at interest, without asking, up to a debt of 1 year of revenue: we owe 0.4 already.')
+    expect(creditWords(bind({ chest: 0.1 }), true, 1.2, true)).toMatch(/^We owe 1\.2 years of revenue\. Past 1 year the court borrows nothing for a war without your order/)
   })
 })
 
@@ -65,6 +69,17 @@ describe('the goal’s towns', () => {
     const t = goalTownWords(h, 0, 1008, 1020, '').map((x) => x.text)
     expect(t[0]).toBe('Tuho left us in 1012 and governs itself: 0 of 5 towns.')
     expect(goalTownWords(h, 0, 1008, 1020, 'Tuho and Varo')).toEqual([])
+  })
+  it('of link version 8 are not the realm’s own, taken back', () => {
+    // town 0, the realm's own, lost in 1011 and retaken in 1013; town 1 won in 1007
+    const ev = [{ year: 1007, type: EventType.Conquered, settlement: 1, other: 0, value: 0 }, { year: 1011, type: EventType.Conquered, settlement: 0, other: 1, value: 0 }, { year: 1013, type: EventType.Conquered, settlement: 0, other: 0, value: 0 }]
+    const v7 = { ...h, events: ev } as History, v8 = { ...v7, seat: { ...h.seat!, tidings: [] } } as unknown as History
+    const came = [{ year: 1007, t: 1 }, { year: 1013, t: 0 }]
+    expect(counted(v7, 0, 1002, came)).toHaveLength(2)
+    expect(counted(v8, 0, 1002, came)).toEqual([{ year: 1007, t: 1 }])
+    expect(counted(v8, 0, 1002, [...came, { year: 1016, t: 0, charter: true }])).toHaveLength(2)
+    // (won in the year after the start: the snapshot that follows has it already, the one before does not)
+    expect([1006, 1007, 1009].map((y) => heldBefore(v7, 0, 1, y))).toEqual([5, 0, 0])
   })
 })
 

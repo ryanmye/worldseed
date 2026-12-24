@@ -1,6 +1,6 @@
 # worldseed player primer
 
-Version: 31 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
+Version: 32 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
 this file, and nothing else, to learn how to play. Each item was checked against the code named beside it. A lane that
 changes the UI controls, the cards, the orders or the seat options updates this file and bumps the version (see
 _LANE_BRIEF.md "Bots and primer"). `src/bots/coverage.test.ts` fails when a keyboard shortcut or a decision kind is missing here.
@@ -206,6 +206,10 @@ Changelog:
   (that one battle, by the plain count: nothing is promised of the war). A town that joins or leaves the count of Lord of the whole land is named. A house that loses the throne is told so. A war won on lost
   fields says by what. The chest says when five years' tolls came in at once, and Press on says when the court will borrow. The odds give their reason beside the figure when they move by 5 points. An arrest that
   can cost the throne is **grave** on every card.
+- v32 (2026-12-25, lane/v8a; **link version 8**; an older link keeps its own cards and rules): **every war of yours that lasts over a year** gets a card of
+  its own while it runs; **quiet years** end after about eight: what goes on in the world comes to you (section 6, "Quiet years"); a realm ruled from behind the throne asks **other things** as
+  its state changes (section 6b); the stories at the door are worded by the world and the kind of house; a cold war's crisis starts no war of yours unasked while Authority is 60 or more. All links:
+  leaving in a year with two matters keeps the first answer, and Continue comes back to the second.
 
 ## 1. Starting a world
 
@@ -721,6 +725,23 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
 - **Hire soldiers**: a year's revenue, 40% stronger for 3 years; the option says what that does to the next battle and to next year. **Buy X back** (Buy our captain back) and **Sell X back to them** (Sell their captain back): half a year's revenue.
 - **Press on**: nothing changes. Its risk word is the danger to the next town and to the capital. A war the chest cannot pay is fought on credit: the court borrows at interest without asking, and the option says so. While a line is held it reads **Keep to the line**.
 
+- **Link version 8**: a war that has lasted a year and has had no card gets one then, whatever happened (**A year of war with X** when nothing did: the battles fought, the towns taken, and
+  the same answers), before any other turn, and another captain can always be had on it. A war that belongs to another (its friends') is asked about with it.
+  **Beaten at X again** comes when your army has lost three times running at one place. A civil war that takes a fifth of the realm's people or more is asked about in its first year (**The realm is torn**).
+  **Borrow for the war** (Borrow) stands on the card when the chest holds under half a year: without it, or a loan of the empty chest's card, the treasury runs up no more than about a year's revenue of debt, and then
+  the war is fought with what there is. Your own towns, lost in a civil war or a rising and taken back, no longer count for Lord of the whole land.
+
+### Quiet years (link version 8 and later; seat/quiet.ts, ui/seat/throne/tidings.ts)
+
+- When about eight years have passed without a card, the court brings what concerns the realm most just then (Tidings; the title is the matter). Each has a last answer that leaves it be, and costs little to leave:
+  **The truce with X ends in 801** (from that year either may march), **X and Y at war** (one of them your neighbour, and glad of a friend), **A new ruler in X**, **X is 19** (a child of the house of an age to
+  marry: two courts, each with its army and the chance that it agrees), **X's first council** (your own new ruler), **X has outgrown the capital**, **X is restless** (how near it is to a rising, in per cent),
+  **A sickness at X** (abroad, not yet with you), **X has no walls** (the border town a neighbour would come for), **Silver, and nobody to spend it on** (after six quiet years, when the chest holds four years or more and Authority is 55 or more: press a claim, begin a great work, drill the levies, open the chest to the lords), **Land that nobody holds** (send settlers) or **The edge of the map** (send explorers).
+- **The rival** does not ask for one town for ever: a town asked for twice in 60 years is let be, and the rival looks at another, or stops asking and arms the sooner. Its cards of asking come 20 years apart.
+- The answers are orders you know: **Offer X a marriage** (Offer a match; a quarter of a year's revenue, whether or not they agree), **Offer X an alliance** (Seek an ally), **Wall X** (Garrison the town), **Gifts for the
+  lords and the towns** (Placate them), **Move the court to X**, **Quarantine the ports**. Every chance shown is the one the order acts by.
+- The same matter does not come twice in 45 years (25 when there is nothing else), and a kind that came lately gives way to another. A routine card due soon after one of these is left to the court instead.
+
 ### Throne stories (link version 5 and later; sim/history/seat/stories)
 
 - A story begins when the realm's own history gives it cause, and comes back every few years until it ends. Its card has its
@@ -851,6 +872,10 @@ year at most; `Esc` or "Do nothing — let the elders of the house decide" takes
     a gaming house in the realm, talkers with a wine or music house, the nervous; never the proud. Those leaned on are cold: first to be afraid, first to want more; refused, they become enemies.
   - **A realm's size sets every price** in it (a kingdom 1, an empire 1.6, a chiefdom 0.7): when it changes, a news line says what your people there cost from then on, and the panel shows their yearly pay.
   - **Behind the throne** follows the realm: at war it offers peace or a call to an ally, with a full treasury a great work (our masons are paid), with restless towns calm, and a levy again only after seven years.
+  - **What it asks changes** (`v=8` or later): the card's title is the matter. **The strings show** (exposure: silence, lying low, an honest name, one house fewer); **The head under the crown** (a new, old, very young
+    or hunting ruler: stand behind them, name the heir, have them removed); **Our realm at war** (peace, a call to an ally, a levy); **One chair is not ours** (look over the fifth); **X has stopped smiling** (one of
+    ours grown cold: pay, promise, or let them go); **X, next door** (war, or turn to another realm we are in); **The strongroom** (build, war, a levy). When none of these is so, **Behind the throne** as before.
+    The matter most out of the ordinary comes first, and one told lately later. Nothing is capped: price, exposure and whom you have inside are the limits.
   - **Coin is hard to hide.** Above about 110 marks (more in an empire, less in a chiefdom) the purse itself adds to exposure every year; the panel says "too much to hide". Spend it: **Give a great
     evening** (nine years of good will: officials 10 points likelier, three a season), **Pay for something for the town** (your houses there draw two fifths less notice for 12 years), a house, silence.
 - **The panel** stands where the Authority meter would be: the purse and a year's gain or loss; **Exposure** in the realm the card is about

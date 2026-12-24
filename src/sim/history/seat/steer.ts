@@ -37,7 +37,9 @@ import type { SeatState } from './state.ts'
 import { distTo } from '../polity/control.ts'
 import { CAPTAIN, STEER, told } from './steerParams.ts'
 import { gateDanger, gateFalls } from './foes.ts'
+import { polityOrder } from '../orders/hooks.ts' // lane v8a
 import { contacted, type Card, type Option } from './watch.ts'
+import { QUIET_V } from '../presets.ts' // lane v8a
 
 export { STEER } from './steerParams.ts'
 
@@ -320,7 +322,7 @@ export function steerYear(s: HistoryState, st: SeatState): void {
   }
   const bs = s.bat
   const note = (w: number, why: number, at: number, weight: number) => { const n = T.notes.get(w); if (!n || weight > n.weight) T.notes.set(w, { why, at, weight }) }
-  const mine = ps.activeWars.filter((w) => foeIn(ps, w, p) >= 0 && contacted(s, ps, st.people, foeIn(ps, w, p)))
+  const mine = ps.activeWars.filter((w) => foeIn(ps, w, p) >= 0 && (contacted(s, ps, st.people, foeIn(ps, w, p)) || (s.seatRules >= QUIET_V && ps.wKind[w] === WarKind.CivilWar))) // (lane v8a: whoever tears the realm is known to it)
   const live = new Set(mine)
   const pop = Math.max(1, ps.pPop[p])
   for (const w of mine) { if (!T.last.has(w)) T.last.set(w, ps.wStart[w]); if (!T.stir.has(w)) T.stir.set(w, ps.wStart[w]) }
@@ -347,6 +349,8 @@ export function steerYear(s: HistoryState, st: SeatState): void {
     const men = att ? bs.bMenA[b] : bs.bMenD[b], loss = att ? bs.bLossA[b] : bs.bLossD[b]
     if (beaten && cu >= 0) note(w, Y.Beaten, cu, men >= 150 && loss >= 0.15 * men ? 2.9 : 2.2)
   }
+  // lane v8a (link version 8): the same field lost again and again
+  if (bs !== null && s.seatRules >= QUIET_V) for (const w of mine) { const [n, v] = lostRunning(ps, bs, w, p, T.last.get(w)!); if (n >= STEER.again) note(w, Y.Again, v, STEER.grave + 0.1) }
   const R = finRevOrd(s, p)
   let ask = -1, best = 0
   for (const w of mine) {
@@ -357,12 +361,36 @@ export function steerYear(s: HistoryState, st: SeatState): void {
     if (since >= STEER.long) note(w, ps.pExh[p] >= 0.5 ? Y.Worn : Y.Lull, -1, STEER.floor)
     const n = T.notes.get(w)
     const early = T.last.get(w) === ps.wStart[w] // (no card of this war yet)
+    if (due(s, ps, T, w, p)) { // lane v8a: over a year old, and never asked about: before anything else, the longest waiting first
+      const weight = 100 + since + (n ? n.weight / 100 : 0)
+      if (weight > best) { best = weight; ask = w }
+      continue
+    }
     if (!n || n.weight < STEER.floor || since < (early ? STEER.first : n.weight >= STEER.grave ? STEER.gapHard : STEER.gap)) continue
     if (n.weight > best) { best = n.weight; ask = w }
   }
-  if (ask >= 0) T.ask = rowOf(s, ps, T, ask, p, T.notes.get(ask)!)
+  if (ask >= 0) { const n = T.notes.get(ask); T.ask = rowOf(s, ps, T, ask, p, n && (best < 100 || n.weight >= STEER.turn) ? n : { why: Y.Stands, at: -1, weight: STEER.floor }) }
 }
 
+/** lane v8a: how many battles of war w our side has lost running at one place, after year `since`, and that town. */
+export function lostRunning(ps: PolityState, bs: BattleState, w: number, p: number, since: number): [number, number] {
+  let n = 0, at = -1
+  for (let b = bs.bYear.length - 1; b >= 0 && bs.bYear[b] > since && bs.bYear[b] >= ps.wStart[w]; b--) {
+    if (bs.bWar[b] !== w || (bs.bAtt[b] !== p && bs.bDef[b] !== p)) continue
+    if (at >= 0 && bs.bTarget[b] !== at) break
+    if (bs.bWinner[b] === (bs.bAtt[b] === p ? 0 : 1)) break
+    at = bs.bTarget[b]; n++
+  }
+  return [n, at]
+}
+/** lane v8a: war w is a civil war for the realm of p itself, and the other side holds a good part of its people. */
+const torn = (ps: PolityState, w: number, p: number): boolean => { const q = foeIn(ps, w, p); return ps.wKind[w] === WarKind.CivilWar && q >= 0 && ps.pPop[q] >= STEER.civil * (ps.pPop[p] + ps.pPop[q]) }
+/** lane v8a (link version 8): war w has lasted a year and more, and neither it nor the war it belongs to has had a card (a civil war that tears the realm: from its first year). */
+export function due(s: HistoryState, ps: PolityState, T: SteerState, w: number, p: number): boolean {
+  if (s.seatRules < QUIET_V || (s.year <= ps.wStart[w] && !torn(ps, w, p))) return false
+  const og = ps.og, root = og === null ? w : grudgeAt(og.wAlly, w, -1) >= 0 ? grudgeAt(og.wAlly, w, -1) : w
+  return !T.runs.some((x) => x.us === p && x.year > ps.wStart[w] && (x.war === w || x.war === root || (og !== null && grudgeAt(og.wAlly, x.war, -1) === root)))
+}
 const yearOf = (y: { take: number; aim: number }): { take: number; aim: number } => ({ take: y.take, aim: y.aim })
 /** How war w stands now, for the card. */
 function rowOf(s: HistoryState, ps: PolityState, T: SteerState, w: number, p: number, n: Note): SeatSteer {
@@ -423,7 +451,7 @@ export function steerCard(s: HistoryState, ps: PolityState, p: number): Card | n
   const own: Option = { key: K.PressOn, orders: [] }
   const terms: Option | null = x.terms ? { key: K.SeekTerms, orders: [[OrderKind.Terms, p, q]] } : null
   const more: [number, Option][] = []
-  const back = x.why === Y.TownLost || x.why === Y.Beaten || x.why === Y.Worn || x.why === Y.AllyGone || x.why === Y.CaptainLost || x.why === Y.CaptainTaken
+  const back = x.why === Y.Again || x.why === Y.TownLost || x.why === Y.Beaten || x.why === Y.Worn || x.why === Y.AllyGone || x.why === Y.CaptainLost || x.why === Y.CaptainTaken
   const ours = x.captive >= 0 && bs!.cPolity[x.captive] === p
   if (x.ransom > 0) more.push([ours ? 8 : x.why === Y.TheirCaptain ? 7 : 3, { key: ours ? K.RansomOurs : K.SellTheirs, orders: [[OrderKind.Captive, p, x.captive]] }])
   if (x.beyond.length > 0) more.push([x.why === Y.TownLost ? 7.5 : x.why === Y.Worn || x.why === Y.AllyGone ? 6.5 : x.peril >= 0.5 ? 5.5 : 0, { key: K.HoldLine, orders: [[OrderKind.HoldLine, p, q]] }])
@@ -432,8 +460,12 @@ export function steerCard(s: HistoryState, ps: PolityState, p: number): Card | n
     const c = x.captain, gone = c < 0 && (x.why === Y.CaptainLost || x.why === Y.CaptainTaken || x.why === Y.Beaten)
     const bad = c >= 0 && (bs.cReign[c] >= 0 ? 5.2 : bs.cBattles[c] - bs.cWins[c] > bs.cWins[c] ? 6.2 : x.why === Y.Lull && bs.cTrait[c] !== CommanderTrait.Bold ? 5.4 : 0)
     x.as = x.hire > 0 ? [{ c: -1, ...yearWith(s, ps, T, x.war, p, q, -1, STEER.hired) }] : []
-    if (gone || bad) candidates(s, ps, T, x.war, p, gone && !ours ? 2 : 1).forEach((y, i) => (x.as.push({ c: y, ...yearWith(s, ps, T, x.war, p, q, bs.cTrait[y]) }), more.push([(gone ? 7 : (bad as number)) - i * 0.5, { key: K.ChangeCaptain, orders: [[OrderKind.Captain, p, y]] }])))
+    const first = !gone && !bad && s.seatRules >= QUIET_V && (x.why === Y.Again || !T.runs.some((r) => r.war === x.war)) ? 2 : 0 // (lane v8a: the first word on a war: another captain can always be had)
+    if (gone || bad || first) candidates(s, ps, T, x.war, p, gone && !ours ? 2 : 1).forEach((y, i) => (x.as.push({ c: y, ...yearWith(s, ps, T, x.war, p, q, bs.cTrait[y]) }), more.push([(gone ? 7 : bad ? (bad as number) : first) - i * 0.5, { key: K.ChangeCaptain, orders: [[OrderKind.Captain, p, y]] }])))
   }
+  // lane v8a: the lenders' coin for the war, on the crown's word (finance/system.ts borrows no more than BIND.unasked without it)
+  const Rp = finRevOrd(s, p)
+  if (s.seatRules >= QUIET_V && Rp > 0 && s.fin!.treas[p] < STEER.borrow * Rp && !(s.orders !== null && polityOrder(s.orders, OrderKind.Borrow, p) >= 0)) more.push([x.why === Y.ChestEmpty ? 7.2 : 4.5, { key: K.Borrow, orders: [[OrderKind.Borrow, p, -1]] }])
   more.sort((a, b) => b[0] - a[0])
   const sit = more.filter(([v]) => v > 0).slice(0, terms ? 2 : 3).map(([, o]) => o)
   const n = sit.length > 1 && sit[0].key === sit[1].key ? 2 : 1 // (two captains stand side by side)

@@ -14,6 +14,7 @@ import { isStoryKind, storyAuthority, storyDefers, storyOdds, storyOption } from
 import { STORY_RISK } from '../../../sim/history/seat/stories/params.ts' // lane ts0
 import { rivalOption } from './rival.ts' // lane Y2
 import { steerOption } from './steer.ts' // lane Z1
+import { tidingAt } from './tidings.ts' // lane v8a
 import { bindAt, obeyWords, reckonOption } from './bind.ts' // lane Z2
 import { coverOf, overLawOf } from '../../../sim/history/seat/bindParams.ts' // lane Z2
 import { aimOption } from './ambition.ts' // lane Y2
@@ -220,7 +221,7 @@ export function stakesOf(h: History, d: number, option: number): Stakes {
   if (town) risk = marchRisk(town.join)
   if (key === K.FightOn && D.kind[d] === DecisionKind.WarOnUs) { const x = sideOf(foeRows(h, d)); if (Number.isFinite(x)) risk = costRisk(foeRows(h, d)) || fightRisk(x, atOurGates(foeRows(h, d)) !== undefined) } // (merge v7: by the chance that it costs more than it wins, where that is told)
   if (key === K.Commission && !court && r0) { // (lane N3c; lane R4: the years left and the asks left as the court can reckon them)
-    const kind = (D.info?.[d] ?? -1) % 16
+    const kind = tidingAt(h, d)?.other ?? (D.info?.[d] ?? -1) % 16 // (lane v8a: a quiet year's card names the work itself)
     const most = asksOf(h)
     if (!ask) odds = workOdds(r0, kind, -1, most)
     else { const a = masonsAsk(h, d); odds = workOdds(r0, kind, a.left, most - a.n) }

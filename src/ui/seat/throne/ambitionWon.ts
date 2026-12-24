@@ -7,6 +7,8 @@ import { landmarkNameSaid } from '../../languageData.ts'
 import { townWord } from '../seatFormat.ts'
 import { goalName } from './ambition.ts'
 import { rulerTitle, townPolity } from './callbacks.ts'
+import { counted, heldBefore } from './goalTowns.ts' // merge v8
+import { charters } from './memory.ts' // merge v8
 import { reignSummary } from './summary.ts'
 import { warReport } from './warEnd.ts'
 
@@ -31,10 +33,19 @@ function townsWon(h: History, p: number, from: number, year: number): number[] {
   return [...out].filter((t) => t >= 0 && townPolity(h, t, year) === p)
 }
 
+/** Merge v8: the same as the rule of link version 8 counts them (goalTowns.ts `counted`), in the order they came. */
+function wonLater(h: History, p: number, from: number, year: number): number[] {
+  const W = h.wars, came: { year: number; t: number; charter?: boolean }[] = []
+  for (const e of h.events) if (e.type === EventType.Conquered && e.year > from && e.year <= year && (W.attacker[e.value] === p || W.defender[e.value] === p)) came.push({ year: e.year, t: e.settlement })
+  ;(h.orders ?? []).forEach((o, k) => { const r = h.orderOutcomes?.[k]; if (o.kind === OrderKind.March && o.actor === p && r?.status === OrderStatus.Fulfilled && r.year > from && r.year <= year && (o.target ?? -1) >= 0) came.push({ year: r.year, t: o.target! }) })
+  for (const c of charters(h)) if (c.yes && c.year > from && c.year <= year) came.push({ year: c.year, t: c.town, charter: true })
+  return [...new Set(counted(h, p, from, came).map((c) => c.t))].filter((t) => townPolity(h, t, year) === p)
+}
+
 /** Town t was ours when the ambition was taken up, or until the rebels of a civil war had it: won back, not won. */
 function ownFirst(h: History, p: number, t: number, from: number): boolean {
   const W = h.wars
-  if (townPolity(h, t, from) === p) return true
+  if (heldBefore(h, p, t, from) === p) return true // (merge v8: the snapshot after `from` may hold a town won since)
   return h.events.some((e) => e.type === EventType.Conquered && e.settlement === t && e.year > from && W.kind[e.value] === WarKind.CivilWar && h.polity[Math.floor((W.startYear[e.value] - 1) / h.snapshotInterval) * h.settlements.length + t] === p)
 }
 function ownWords(h: History, home: number[], won: number[], need: number, at: number): string {
@@ -51,9 +62,11 @@ export function ambitionWon(h: History, since: number, year: number): { title: s
   const kind = A[i], at = S.ambitionYear![i], from = takenUp(h, i), g = S.goals[kind], p = S.polityAt[at - S.seat.from] ?? S.seat.id
   const L = h.landmarks, R = (h.rulers ?? []).filter((r) => r.polity === p && r.acceded <= at && (r.ended < 0 || r.ended > from))
   const now = R.find((r) => r.ended < 0 || r.ended > at) ?? R[R.length - 1]
-  const won = kind === AmbitionKind.Unify ? townsWon(h, p, from, at) : []
+  // (merge v8: from link version 8 the realm's own towns, taken back, are not in the count, nor in its words; a town by charter is)
+  const v8 = S.tidings !== undefined
+  const won = kind !== AmbitionKind.Unify ? [] : v8 ? wonLater(h, p, from, at) : townsWon(h, p, from, at)
   // lane v8b (AI play-test #8: "Eight towns won, and held", when they were our own, taken back from rebels in a war nobody had ordered): the count is the rule's, the words are the record's
-  const home = won.filter((t) => ownFirst(h, p, t, from))
+  const home = v8 ? [] : won.filter((t) => ownFirst(h, p, t, from))
   const work = kind === AmbitionKind.Monument ? Array.from({ length: L?.count ?? 0 }, (_, k) => k).find((k) => L.completedYear[k] === at && townPolity(h, L.settlement[k], at) === p) ?? -1 : -1
   const done = kind === AmbitionKind.Unify && home.length > 0 && won.length - home.length < g.need ? ownWords(h, home, won, g.need, at)
     : kind === AmbitionKind.Unify ? `${cap(many(g.need, 'town'))} won, and held${won.length > 0 ? `${won.length >= g.need ? ': ' : ', among them '}${list(won.slice(0, 9).map((t) => townWord(h, t, at)))}${won.length > 9 ? ', and more' : ''}` : ''}.`

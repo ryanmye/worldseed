@@ -78,10 +78,12 @@ export const debtAt = (h: History, d: number): number => { const r = hudRowOf(h,
  * lane v8b (AI play-test #8: "my court borrowed 2.8 years of revenue without asking"): a crown at war borrows by itself when its chest is under a
  * year of the war's cost (finance/system.ts, FIN.chest). For the option that lets a war go on: '' while the chest carries this year and the next.
  */
-export function creditWords(x: SeatBind | null, ours: boolean, debt: number): string {
+export function creditWords(x: SeatBind | null, ours: boolean, debt: number, capped = false): string {
   const year = BIND.war * (ours ? FIN.warAtt : FIN.warDef)
   if (!x || x.chest >= year + FIN.chest * year) return ''
-  return `What the chest cannot pay, the court borrows at interest, without asking${debt >= OWES ? `: we owe ${debt.toFixed(1)} years of revenue already` : ''}.`
+  // (merge v8: from link version 8 a war's debt stops at BIND.unasked without an order to borrow: finance/system.ts)
+  if (capped && debt >= BIND.unasked - OWES) return `We owe ${yrs(debt)} of revenue. Past ${yrs(BIND.unasked)} the court borrows nothing for a war without your order, and it is fought with what there is.`
+  return `What the chest cannot pay, the court borrows at interest, without asking${capped ? `, up to a debt of ${yrs(BIND.unasked)} of revenue` : ''}${debt >= OWES ? `: we owe ${debt.toFixed(1)}${capped ? '' : ' years of revenue'} already` : ''}.`
 }
 /** What was borrowed for a war since the last card, in years of revenue (0 none worth a word). */
 export const borrowedAt = (x: SeatBind | null): number => { const n = x?.spent.find(([w]) => w === Cw.Credit)?.[1] ?? 0; return n >= 0.2 ? n : 0 }

@@ -3624,6 +3624,8 @@ export const DecisionKind = {
   WarTurn: 128, // a war of the realm's has turned (`info` = the row of History.seat.steers; `subject` the enemy)
   // lane Z2 (its id 129; link version 7 and later)
   Reckoning: 129, // the crown's chest is full or empty, a debt falls due, or the lords have sworn a league (`info` = the ReckonWhy; `subject` the realm)
+  // lane v8a (link version 8 and later)
+  Tidings: 130, // nothing was asked for years, and this is what goes on (`info` = the row of History.seat.tidings; `subject` the realm or the town)
   // lane ts0: throne stories (80–85, the registry's throne arcs), by family; `info` = the run (History.seat.stories) * 8 + the card's stage
   StoryCourt: 80, // those who rule in the throne's name: regents, ministers, consorts, captors
   StoryCaptain: 81, // the sword beside the throne: kingmakers, generals, magnates
@@ -3878,12 +3880,31 @@ export interface SeatHistory {
   rivals?: SeatRival[]
   /** lane Z1: the realm's wars as they stood each time a card asked about one (link version 7 and later; absent in older links), a row per WarTurn decision, in order. */
   steers?: SeatSteer[]
+  /** lane v8a: what was brought to the throne in quiet years (link version 8 and later; absent in older links). */
+  tidings?: SeatTiding[]
   /** lane Z2: what the crown could buy and command at each decision (link version 7 and later; absent in older links): one row per decision, in order. */
   binds?: SeatBind[]
   /** lane sn0: the shadow network of a Network seat (link version 6 and later; absent for every other seat). */
   network?: SeatNetwork
 }
 
+/** lane v8a: what a Tidings card is about (SeatTiding.why; seat/quiet.ts). */
+export const TidingWhy = { Truce: 0, TheirWar: 1, NewCrown: 2, HeirGrown: 3, OwnReign: 4, Outgrown: 5, Restless: 6, Sickness: 7, Walls: 8, Land: 9, Idle: 10 } as const
+export type TidingWhy = (typeof TidingWhy)[keyof typeof TidingWhy]
+/** lane v8a: a matter of quiet years, as the court knew it when the card was dealt. */
+export interface SeatTiding {
+  d: number; year: number; why: TidingWhy
+  /** The realm it is about (-1), and another: the other side of their war, the second suitor; NewCrown, OwnReign: the reign (History.rulers); Sickness: the epidemic; Idle: the kind of great work that could be begun (-1); Land: the cell of the free land (-1), and `n` how many days' cells away. */
+  foe: number; other: number
+  /** The town; Truce: the year it ends; TheirWar, NewCrown, OwnReign, Sickness: the year it began; Outgrown, Walls: the town's people; Restless: how near it is to rising (0..1 and over). */
+  town: number; n: number
+  /** HeirGrown, OwnReign: the person's year of birth, and sex. */
+  born: number; female: boolean
+  /** The army of `foe` beside ours, as we believe it (TheirWar: that of `other`); HeirGrown: and that of `other`. */
+  strength: number; strength2: number
+  /** The chance that `foe`, and `other`, agree to a match offered now, while the offer stands. */
+  match: number; match2: number
+}
 /** lane Z2: what a Reckoning card is about (its info). */
 export const ReckonWhy = { Full: 0, Empty: 1, Due: 2, League: 3 } as const
 export type ReckonWhy = (typeof ReckonWhy)[keyof typeof ReckonWhy]
@@ -3918,7 +3939,7 @@ export type BindWhy = (typeof BindWhy)[keyof typeof BindWhy]
 export const CoinWhy = { Taxes: 0, War: 1, Interest: 2, Eaten: 3, Repaid: 4, Credit: 5, Paid: 6, Loan: 7 } as const
 export type CoinWhy = (typeof CoinWhy)[keyof typeof CoinWhy]
 /** lane Z1: what turned in a war of the seat's (SeatSteer.why). */
-export const SteerWhy = { TownLost: 0, TownWon: 1, CaptainLost: 2, CaptainTaken: 3, Beaten: 4, TheirCaptain: 5, ChestEmpty: 6, AllyGone: 7, Lull: 8, Worn: 9 } as const
+export const SteerWhy = { TownLost: 0, TownWon: 1, CaptainLost: 2, CaptainTaken: 3, Beaten: 4, TheirCaptain: 5, ChestEmpty: 6, AllyGone: 7, Lull: 8, Worn: 9, /** lane v8a (link version 8): nothing has turned, but the war is over a year old and the throne was never asked. */ Stands: 10, /** lane v8a: beaten at one place again and again (`at` the town). */ Again: 11 } as const
 export type SteerWhy = (typeof SteerWhy)[keyof typeof SteerWhy]
 /** lane Z1: terms of peace (SeatSteer.terms): each keeps what it holds; we pay silver, give a town, bow and pay tribute; they pay silver, give a town. */
 export const TermsKind = { AsWeStand: 0, WePay: 1, WeCede: 2, WeBow: 3, TheyPay: 4, TheyCede: 5 } as const
@@ -4224,6 +4245,8 @@ export interface NetTale {
   chose2: number
   well2: boolean
 }
+/** lane v8a (link version 8): what a NetNudge card is about (its info & 7; Cold: info >> 3 the person): the council's day, the eyes on our doors, the head under the crown, a war, the last chair, one of ours grown cold, a neighbour, a full strongroom. */
+export const HoldMatter = { Council: 0, Eyes: 1, Crown: 2, War: 3, Chair: 4, Cold: 5, Abroad: 6, Plenty: 7 } as const
 /** What a captured realm was made to do (NetRacket's mode). */
 export const NetPull = { War: 0, Peace: 1, Calm: 2, Levy: 3, Heir: 4, /** lane z3 */ Ally: 5, Build: 6 } as const
 
@@ -4298,6 +4321,8 @@ export interface SeatNetwork {
   cards: NetCard[]
   /** lane z3 (link version 7; absent before): who came to the door; what kind of house it is (NetOrigin), and the faith of a hidden order (-1). */
   tales?: NetTale[]
+  /** lane v8a (link version 8; absent before): a number of this world's own, by which its stories are worded. */
+  telling?: number
   origin?: number
   faith?: number
 }
@@ -4419,7 +4444,7 @@ const RESERVED_DECISION_KINDS_3: readonly (readonly [string, readonly string[]])
 ]
 
 /** Rows in the decision-kind table: 0–127 (126–127 lane Y2's); 0–17 seat-mode's, 18–101 reserved until their owners fill them (R40), 102–112 the surfacing lane's, 113 lane N3c's, 114 lane R5's, 115–124 placeholders, 125 lane W1's. */
-export const DECISION_KIND_COUNT = 130
+export const DECISION_KIND_COUNT = 131
 
 const DECISION_KINDS: readonly DecisionKindInfo[] = [
   // seat-mode (0–17, §3.5): live rows (the watcher offers those whose order kinds exist; see seat/watch.ts)
@@ -4498,6 +4523,8 @@ const DECISION_KINDS: readonly DecisionKindInfo[] = [
   { kind: DecisionKind.WarTurn, key: 'warTurn', label: 'The war turns' },
   // lane Z2
   { kind: DecisionKind.Reckoning, key: 'reckoning', label: 'The crown’s reckoning' },
+  // lane v8a
+  { kind: DecisionKind.Tidings, key: 'tidings', label: 'Tidings' },
 ]
 
 /** The seat-decision kinds (a fresh copy; reserved rows included, flagged). */

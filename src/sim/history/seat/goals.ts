@@ -126,6 +126,7 @@ export function goalChoice(s: HistoryState, st: SeatState, d: number, option: nu
   st.ambitionYear.unshift(-1)
   st.ambitionRun.unshift(0)
   st.wonTowns = new Set()
+  st.homeTowns = new Set()
   st.goalFrom = s.year
 }
 /** The option a Choice record names (a deferral: the court's pick). */
@@ -137,10 +138,12 @@ export function wonThisYear(s: HistoryState, st: SeatState, ps: PolityState, p: 
     const x = s.events[e], w = x.value
     // (merge v6: `from` is 0 until the first ambition is chosen; the wars of earlier reigns had counted, 6 of 8 towns in the first year)
     if (x.type !== EventType.Conquered || x.year < s.year || s.year <= st.opts.from || !held(ps, x.settlement, p)) continue
-    if (w >= 0 && w < ps.wAtt.length && (ps.wAtt[w] === p || ps.wDef[w] === p)) st.wonTowns.add(x.settlement)
+    if (w >= 0 && w < ps.wAtt.length && (ps.wAtt[w] === p || ps.wDef[w] === p) && !(st.quiet !== null && st.homeTowns.has(x.settlement))) st.wonTowns.add(x.settlement)
   }
   const ox = s.orders
-  if (ox !== null) for (let i = 0; i < ox.n; i++) if (ox.kind[i] === OrderKind.March && ox.actor[i] === p && ox.acted[i] === s.year && ox.status[i] === OrderStatus.Fulfilled) st.wonTowns.add(ox.target[i])
+  if (ox !== null) for (let i = 0; i < ox.n; i++) if (ox.kind[i] === OrderKind.March && ox.actor[i] === p && ox.acted[i] === s.year && ox.status[i] === OrderStatus.Fulfilled && !(st.quiet !== null && st.homeTowns.has(ox.target[i]))) st.wonTowns.add(ox.target[i])
+  // lane v8a (link version 8): the realm's own towns, lost to a civil war or a rising and taken back, are no conquest
+  if (st.quiet !== null) for (const id of s.living) if (held(ps, id, p) && !st.wonTowns.has(id)) st.homeTowns.add(id)
 }
 
 /** How far ambition `kind` has come this year (its count of SeatGoal.need). `run`: the years running so far, for Riches. */

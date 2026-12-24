@@ -12,7 +12,7 @@ import { NET_RISK } from '../sim/history/network/params.ts' // lane sn0
 import { WAR_KEYS } from './strikes.ts'
 import type { CardModel } from '../ui/seat/cardModel.ts'
 
-export const PERSONA_VERSION = 22
+export const PERSONA_VERSION = 24
 
 const K = SeatOptionKey
 export type PersonaId = 'cautious' | 'aggressive' | 'always-defer' | 'random' | 'greedy'
@@ -204,6 +204,8 @@ export const HANDLED_DECISION_KINDS: ReadonlySet<number> = new Set([
   DecisionKind.WarTurn,
   // v20: lane Z2's reckoning
   DecisionKind.Reckoning,
+  // v24: lane v8a's matters of quiet years (judged by their option keys, which every persona knows)
+  DecisionKind.Tidings,
   // v13: lane ts0's throne stories (judged by their option keys; each story's file says how a persona should play it)
   // v14: lane sn0's shadow network
   DecisionKind.NetOrigin, DecisionKind.NetDoor, DecisionKind.NetVenue, DecisionKind.NetPick, DecisionKind.NetApproach, DecisionKind.NetTaken, DecisionKind.NetAftermath, DecisionKind.NetExile, DecisionKind.NetSuccession, DecisionKind.NetTarget, DecisionKind.NetCrackdown, DecisionKind.NetInformer, DecisionKind.NetExposed, DecisionKind.NetLedger, DecisionKind.NetOffice, DecisionKind.NetNudge,

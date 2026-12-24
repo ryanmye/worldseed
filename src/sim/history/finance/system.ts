@@ -20,6 +20,7 @@
 // Economic Studies 48(2): 289-309, https://doi.org/10.2307/2296886), serial defaulters (Reinhart & Rogoff 2009, This Time Is
 // Different), the fiscal-military state (Brewer 1989, The Sinews of Power); every number is a design default.
 
+import { QUIET_V } from '../presets.ts' // lane v8a
 import { CITY } from '../government/params.ts' // governments:
 import { socPatronO } from '../society/api.ts' // society:
 import { BondKind, CoinWhy as Cw, EventType, GrievanceKind, LenderKind, LoanEnd, OrderKind, PolityEnd, WarKind } from '../../../contract.ts'
@@ -227,6 +228,8 @@ export function fiscalYear(s: HistoryState, ps: PolityState, fin: FinanceState):
       const target = ps.pWars[p] > 0 ? FIN.chest * war : ox !== null && crownOrdered(ox, OrderKind.Borrow, p) ? FIN.chest * FIN.warAtt * R0 : 0 // (seat: Borrow: a war chest at peace)
       let need = target - fin.treas[p] + (fin.treas[p] < 0 ? FIN.cushion * E : 0)
       let room = headroomOf(s, fin, p)
+      // lane v8a (seated runs of link version 8): the seat's treasury runs up no great debt for a war unasked: past a year's revenue it takes the crown's order (Borrow) or a loan of its own card
+      if (bound && s.seatRules >= QUIET_V && ps.pWars[p] > 0 && !(ox !== null && crownOrdered(ox, OrderKind.Borrow, p))) room = Math.min(room, BIND.unasked * R0 - fin.debt[p])
       if (need > FIN.minLoan * R0 && r < FIN.refuse && room > 0) {
         lenderCandidates(s, ps, fin, p, pools, offers)
         for (const o of offers) {

@@ -5,6 +5,7 @@ import type { SeatState } from './state.ts'
 import { copySeat } from './state.ts'
 import { assembleNetwork } from '../network/assemble.ts' // lane sn0
 import { copyStories } from './stories/director.ts' // lane ts0
+import { copyTidings } from './quiet.ts' // lane v8a
 import { copyRivals } from './rival.ts' // lane Y2
 import { copySteers, type SteerState } from './steer.ts' // lane Z1
 import { copyBinds, type BindState } from './bind.ts' // lane Z2
@@ -49,6 +50,7 @@ export function assembleSeat(st: SeatState, orders: readonly Order[], years: num
     ...(st.goals !== null ? { goals: st.goals.map((g) => ({ ...g })) } : {}), // lane Y2 (absent before link version 6)
     ...(st.rival !== null ? { rivals: copyRivals(st.rival) } : {}), // lane Y2
     ...(steer !== null ? { steers: copySteers(steer) } : {}), // lane Z1 (absent before link version 7)
+    ...(st.quiet !== null ? { tidings: copyTidings(st.quiet) } : {}), // lane v8a (absent before link version 8)
     ...(bind !== null ? { binds: copyBinds(bind) } : {}), // lane Z2 (absent before link version 7)
   }
 }

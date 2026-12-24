@@ -25,6 +25,7 @@ export const SCENE_OF: Record<number, number> = {
   [D.Ambition]: Scene.Court, [D.Rival]: Scene.War, // lane Y2
   [D.WarTurn]: Scene.War, // lane Z1
   [D.Reckoning]: Scene.Court, // lane Z2
+  [D.Tidings]: Scene.Bond, // lane v8a
   [D.NetPick]: Scene.Court, [D.NetApproach]: Scene.Court, [D.NetTaken]: Scene.Unrest, [D.NetAftermath]: Scene.Court, [D.NetExile]: Scene.Frontier, // lane sn0
   [D.NetVenue]: Scene.Treasury, [D.NetLedger]: Scene.Treasury, [D.NetSuccession]: Scene.Court, [D.NetTarget]: Scene.Court, [D.NetOffice]: Scene.Court, [D.NetNudge]: Scene.Court, // lane sn0
   [D.NetCrackdown]: Scene.Unrest, [D.NetExposed]: Scene.Unrest, [D.NetInformer]: Scene.Bond, // lane sn0

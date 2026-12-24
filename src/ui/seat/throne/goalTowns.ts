@@ -12,6 +12,33 @@ export interface GoalTown { year: number; how: 'won' | 'back' | 'left'; towns: n
 
 const list = (xs: readonly string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`)
 
+/** Who held town t at the end of year y: the last snapshot, and what the wars of realm p did to it since (townPolity reads the next snapshot, where a town won a year later is ours already). */
+export function heldBefore(h: History, p: number, t: number, y: number): number {
+  const N = h.settlements.length, every = h.snapshotInterval, q = Math.max(0, Math.min(h.snapshotCount - 1, Math.floor(y / every))), W = h.wars
+  let who = h.polity[q * N + t]
+  for (const e of h.events) {
+    if (e.type !== EventType.Conquered || e.settlement !== t || e.year <= q * every || e.year > y || !(e.value >= 0 && e.value < W.count) || (W.attacker[e.value] !== p && W.defender[e.value] !== p)) continue
+    who = who === p && W.kind[e.value] !== WarKind.CivilWar ? (W.attacker[e.value] === p ? W.defender[e.value] : W.attacker[e.value]) : p
+  }
+  return who
+}
+
+/**
+ * Merge v8 (link version 8, sim/history/seat/goals.ts homeTowns): of the towns that came to realm p after `start`, those the rule counts. The realm's own, taken
+ * back from rebels or a neighbour, are no conquest; a town by charter always counts, and one that has counted once counts for good. An older link: all of them.
+ */
+export function counted<T extends { year: number; t: number; charter?: boolean }>(h: History, p: number, start: number, came: readonly T[]): T[] {
+  if (h.seat?.tidings === undefined) return [...came]
+  const N = h.settlements.length, every = h.snapshotInterval, own = new Set<number>(), ever = new Set<number>(), out: T[] = []
+  for (let t = 0; t < N; t++) if (heldBefore(h, p, t, start) === p) own.add(t)
+  let q = Math.floor(start / every)
+  for (const c of [...came].sort((a, b) => a.year - b.year)) {
+    while ((q + 1) * every < c.year && q + 1 < h.snapshotCount) { q++; for (let t = 0; t < N; t++) if (h.polity[q * N + t] === p && !ever.has(t)) own.add(t) }
+    if (c.charter || ever.has(c.t) || !own.has(c.t)) { ever.add(c.t); out.push(c) }
+  }
+  return out
+}
+
 /** The changes of the count in (from, to], for the ambition to win towns (none for another, or before link version 6). */
 export function goalTowns(h: History, p: number, from: number, to: number): GoalTown[] {
   const S = h.seat, at = S?.ambitionAt, D = S?.decisions
@@ -37,7 +64,12 @@ export function goalTowns(h: History, p: number, from: number, to: number): Goal
     if (who === p) add(e.year, e.settlement); else won.get(e.year)?.delete(e.settlement)
   }
   ;(h.orders ?? []).forEach((o, k) => { const r = h.orderOutcomes?.[k]; if (o.kind === OrderKind.March && o.actor === p && r?.status === OrderStatus.Fulfilled && r.year > start && r.year <= to) add(r.year, o.target ?? -1) })
-  if (S.binds) for (const c of charters(h)) if (c.yes && c.year > start) add(c.year, c.town)
+  const byCharter = S.binds ? charters(h).filter((c) => c.yes && c.year > start) : []
+  if (S.tidings !== undefined) { // merge v8: the realm's own towns come back are no conquest
+    const came = [...[...won].flatMap(([year, ts]) => [...ts].map((t) => ({ year, t }))).filter((c) => c.year > start), ...byCharter.map((c) => ({ year: c.year, t: c.town, charter: true }))]
+    won.clear()
+    for (const c of counted(h, p, start, came)) add(c.year, c.t)
+  } else for (const c of byCharter) add(c.year, c.town)
   const inIt = new Set<number>(), out = new Set<number>(), res: GoalTown[] = []
   for (let y = start + 1; y <= to; y++) {
     const was = y === start + 1 ? 0 : count(y - 1), n = count(y)
