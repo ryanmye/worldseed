@@ -3,7 +3,7 @@
 // everything is read from History.seat.binds, the crown as its own court reckoned it when the card was dealt.
 import { BindWhy as Y, DecisionKind, LandmarkKind, OrderStatus, ReckonWhy as Rw, SeatOptionKey as K } from '../../../contract.ts'
 import type { History, SeatBind } from '../../../contract.ts'
-import { BIND, lordsCarry, oathOf, overLawOf } from '../../../sim/history/seat/bindParams.ts'
+import { BIND, leaguePriceOf, lordsCarry, oathOf, overLawOf } from '../../../sim/history/seat/bindParams.ts'
 import { FIN } from '../../../sim/history/finance/params.ts'
 import { SEAT } from '../../../sim/history/seat/params.ts'
 import { commissionBuild } from '../../../sim/history/orders/commission.ts'
@@ -128,7 +128,7 @@ export function reckonOption(h: History, d: number, option: number): ReckonOptio
     case K.GiveCustoms: return { label: 'Give them the customs', win: 'The debt is gone, and not a coin leaves the chest.', price: `${pc(BIND.customs)} of the revenue is theirs for ${BIND.customsYears} years.`, risk: 'some', badge: `−${pc(BIND.customs)} revenue`, tag: 'Coin', tint: 'coin' }
     case K.RepudiateDebts: return { label: 'Send them away unpaid', win: `The chest keeps its ${yrs(Math.max(0, x.chest))}, and we owe nobody.`, price: `Authority −${BIND.refused}, and no loan for ${BIND.loanAgain} years. Lords who hear of it wonder what their own papers are worth.`, risk: 'high', badge: 'Credit', tag: 'Coin', tint: 'coin' }
     case K.GrantRights: return { label: 'Sign their charter', win: 'The league is over the day the ink is dry.', price: `${pc(BIND.rightsShare)} of the revenue is theirs for two generations, and Authority −${BIND.rights}.`, risk: 'some', badge: 'Rights', tag: 'Court', tint: 'court' }
-    case K.Placate: return { label: 'Buy them out of it', win: `${cap(chanceWords(BIND.leaguePaid))} that the league falls apart. Enough of them must take it. A coup is ${pc(1 - x.cover)} less likely while the gold is remembered.`, price: `${cap(revenueWords(x.price * BIND.leaguePay))}.${x.paid ? ` They were paid ${times(x.paid)} in living memory: each time is dearer, and quiets fewer.` : ''}`, risk: 'some', badge: sumBadge(x.price * BIND.leaguePay), tag: 'Coin', tint: 'coin' }
+    case K.Placate: return { label: 'Buy them out of it', win: `${cap(chanceWords(BIND.leaguePaid))} that the league falls apart. Enough of them must take it. A coup is ${pc(1 - x.cover)} less likely while the gold is remembered.`, price: `${cap(revenueWords(leaguePriceOf(x.price)))}.${x.paid ? ` They were paid ${times(x.paid)} in living memory: each time is dearer, and quiets fewer.` : ''}`, risk: 'some', badge: sumBadge(leaguePriceOf(x.price)), tag: 'Coin', tint: 'coin' }
     case K.Purge: return { label: 'Arrest its leaders', win: 'The league is over, and no coup for twelve years.', price: `At least 1 chance in 7 that they strike first, and that is the throne lost. It is more under a weak ruler. The army is a tenth weaker, and Authority −${BIND.purge}.`, risk: 'high', badge: 'Risk', tag: 'Court', tint: 'court' }
     case K.Endure: return { label: 'Wait', win: `Nothing is given away.${league ? ` If Authority is back at ${BIND.leagueEnd}, they may simply go home.` : ''}`, price: `${cap(chanceWords(x.peril))} a year that they take the throne.`, risk: x.peril >= 0.08 ? 'grave' : 'high', badge: 'Wait', tag: 'Court', tint: 'court' }
     case K.Retrench: return info === Rw.Full
@@ -148,7 +148,7 @@ export function tooDear(h: History, d: number): { key: number; label: string; ta
   const has = (key: number) => { for (let o = D.optStart[d]; o < D.optStart[d + 1]; o++) if (D.optKey[o] === key) return true; return false }
   const row = (key: number, label: string, sum: number) => ({ key, label, tag: 'Coin', tint: 'coin' as OptionTint, badge: sumBadge(sum), why: 'Too dear', note: `It would take ${revenueWords(sum)}; the chest holds ${x.chest < 0.05 ? 'nothing' : yrs(x.chest)}.` })
   const league = k === DecisionKind.Reckoning && infoOf(h, d) === Rw.League
-  if ((k === DecisionKind.Crisis || league) && !has(K.Placate)) { const sum = x.price * (league ? BIND.leaguePay : 1); if (x.chest < sum) return [row(K.Placate, 'Pay the lords', sum)] }
+  if ((k === DecisionKind.Crisis || league) && !has(K.Placate)) { const sum = (league ? leaguePriceOf(x.price) : x.price); if (x.chest < sum) return [row(K.Placate, 'Pay the lords', sum)] }
   if (k === DecisionKind.Reckoning && infoOf(h, d) === Rw.Due && !has(K.PayLenders)) return [row(K.PayLenders, 'Pay them', x.owed)]
   if (k === DecisionKind.FreeTown && !has(K.Grant) && x.chest < BIND.charter) return [row(K.Grant, 'Offer it a charter', BIND.charter)]
   return []

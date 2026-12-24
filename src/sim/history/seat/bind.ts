@@ -35,7 +35,7 @@ import { commissionAfford, commissionOf, commissionPick, commissionTown } from '
 import { SEAT } from './params.ts'
 import type { SeatState } from './state.ts'
 import { isStoryKind } from './stories/params.ts'
-import { BIND, coupOf, coverOf, faceOf, hoardOf, keptOf, lordsCarry, oathOf, obeyOf, overLawOf, priceOfLords } from './bindParams.ts'
+import { BIND, coupOf, coverOf, faceOf, hoardOf, keptOf, leaguePriceOf, lordsCarry, oathOf, obeyOf, overLawOf, priceOfLords } from './bindParams.ts'
 
 type Order = [number, number, number]
 interface Opt { key: number; orders: Order[] }
@@ -154,7 +154,7 @@ export function bindPay(s: HistoryState, ox: OrdersState, k: number): number | n
   const B = mine(s, ox.actor[k]), d = B === null ? -1 : rowOf(ox, k)
   if (B === null) return null
   const kind = d >= 0 && d < B.rows.length ? B.rowKind[d] : -1
-  return paysLords(kind) ? B.rows[d].price * (kind === DecisionKind.Reckoning ? BIND.leaguePay : 1) : null
+  return paysLords(kind) ? (kind === DecisionKind.Reckoning ? leaguePriceOf(B.rows[d].price) : B.rows[d].price) : null
 }
 /** The cards whose gold goes to the lords (or to towns that have learned from them); relief is grain, a story's and a rival's price is their own. */
 export const paysLords = (kind: number): boolean => kind === DecisionKind.Crisis || kind === DecisionKind.General || kind === DecisionKind.Houses || kind === DecisionKind.Revolt || kind === DecisionKind.Default || kind === DecisionKind.Reckoning
@@ -336,7 +336,7 @@ export function reckonCard(s: HistoryState, st: SeatState, ps: PolityState, p: n
     case Rw.League: {
       const purged = s.orders !== null && polityOrder(s.orders, OrderKind.Purge, p) >= 0
       // (a charter is signed once in its time: lords who have one and swear again want the crown)
-      return card([...(s.year - B.rights >= BIND.rightsYears ? [{ key: K.GrantRights, orders: [[OrderKind.Rights, p, -1] as Order] }] : []), ...(chestOf(s, p) >= lordsPrice(s, p) * BIND.leaguePay ? [{ key: K.Placate, orders: [[OrderKind.Placate, p, -1] as Order] }] : []), { key: K.FaceDown, orders: [[OrderKind.Command, p, -1]] }, ...(purged ? [] : [{ key: K.Purge, orders: [[OrderKind.Purge, p, -1] as Order] }]), { key: K.Endure, orders: [] }])
+      return card([...(s.year - B.rights >= BIND.rightsYears ? [{ key: K.GrantRights, orders: [[OrderKind.Rights, p, -1] as Order] }] : []), ...(chestOf(s, p) >= leaguePriceOf(lordsPrice(s, p)) ? [{ key: K.Placate, orders: [[OrderKind.Placate, p, -1] as Order] }] : []), { key: K.FaceDown, orders: [[OrderKind.Command, p, -1]] }, ...(purged ? [] : [{ key: K.Purge, orders: [[OrderKind.Purge, p, -1] as Order] }]), { key: K.Endure, orders: [] }])
     }
   }
   return null

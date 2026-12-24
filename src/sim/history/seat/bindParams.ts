@@ -70,6 +70,8 @@ export const keptOf = (a: number): number => (a >= BIND.keepFrom ? 0 : (BIND.kee
 export const faceOf = (a: number, war: boolean, unpaid: boolean): number => clamp(BIND.faceBase + (BIND.faceAuth * a) / 100 - (war ? BIND.faceWar : 0) - (unpaid ? BIND.faceUnpaid : 0), 0.05, 0.9)
 /** What quieting the lords costs, a crown with `chest` years of revenue at Authority `a` that has paid them `n` times in living memory. */
 export const priceOfLords = (chest: number, a: number, n: number): number => clamp(quarter((BIND.price + BIND.count * Math.max(0, chest - BIND.rich)) * (1 + BIND.again * n) * (1 + (BIND.weak * (100 - a)) / 100)), BIND.price, BIND.priceMax)
+/** What it costs to buy them out of a league. */
+export const leaguePriceOf = (price: number): number => quarter(price * BIND.leaguePay)
 /** What the gold leaves of the danger of a coup when they have been paid `n` times before. */
 export const coverOf = (n: number): number => Math.min(BIND.coverMax, BIND.cover + BIND.coverAgain * n)
 /** How much likelier a disputed succession is for an heir named against the law. */

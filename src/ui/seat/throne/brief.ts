@@ -12,9 +12,11 @@ export const wordsOf = (t: string): number => (t ? t.split(/\s+/).filter((x) => 
 export interface Cut { now: string; more: string; all: string }
 const CHANCE = /\d+ chances? in \d+/
 /** As many whole sentences from the start as `most` words hold, one at least, and the first that tells a chance if none of them does; the rest is held back. */
-export function cut(t: string, most: number): Cut {
+/** (`alone`: a chance too long to stand beside the first sentence stands by itself.) */
+export function cut(t: string, most: number, alone = false): Cut {
   const xs = sentences(t)
   const odds = xs.findIndex((x) => CHANCE.test(x))
+  if (alone && odds > 0 && wordsOf(xs[0]) + wordsOf(xs[odds]) > most) return { now: xs[odds], more: xs.filter((_, i) => i !== odds).join(' '), all: t }
   if (odds > 0) most -= wordsOf(xs[odds])
   let n = 1, w = wordsOf(xs[0] ?? '')
   while (n < xs.length && w + wordsOf(xs[n]) <= most) { w += wordsOf(xs[n]); n++ }
@@ -29,6 +31,6 @@ export function briefOf(kind: number, situation: string, options: readonly { win
   const whole = (t: string): Cut => ({ now: t, more: '', all: t })
   const told = isStoryKind(kind) || kind === DecisionKind.Ambition
   const S = told ? whole(situation) : cut(situation, SITUATION)
-  const O = options.map((o) => ({ win: cut(o.win, SIDE), price: cut(o.price, SIDE), note: told ? whole(o.note) : cut(o.note, NOTE) }))
+  const O = options.map((o) => ({ win: cut(o.win, SIDE), price: cut(o.price, SIDE), note: told ? whole(o.note) : cut(o.note, NOTE, true) }))
   return { situation: S, options: O, whole: told, more: S.more !== '' || O.some((o) => o.win.more !== '' || o.price.more !== '' || o.note.more !== '') }
 }
