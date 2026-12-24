@@ -465,7 +465,7 @@ export function threadLine(h: History, pd: PolitiesData, told: readonly Told[], 
     say(`${openTold ? 'So ends' : 'It ends'} the war of ${W.startYear[w]}${len > 0 ? `, after ${plural(len, 'year')}` : ''}: ${outcome(h, pd, w)}`, openTold)
   } else if (w >= 0) {
     const lastWord = W.endYear[w] >= y && !!opts.moreOf && !opts.moreOf(w)
-    if (lastWord) say(`The war of ${W.startYear[w]} ends ${W.endYear[w] === y ? 'that same year' : `in ${W.endYear[w]}`}: ${outcome(h, pd, w)}`, openTold)
+    if (lastWord) say(`The war of ${W.startYear[w]} ends ${W.endYear[w] === y ? 'this year' : `in ${W.endYear[w]}`}: ${outcome(h, pd, w)}`, openTold)
     else if (openTold && y > W.startYear[w]) say(`The war of ${W.startYear[w]} is in its ${nth(y - W.startYear[w] + 1)} year`, true)
     else if (y > W.startYear[w]) say(`The war began in ${W.startYear[w]}`, false)
     if (!openTold && type !== T.CivilWar) {

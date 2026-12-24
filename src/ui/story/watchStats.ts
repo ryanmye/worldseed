@@ -19,7 +19,8 @@ import { buildStoryPlan, type StoryPlan } from './plan.ts'
 import { createDirector, DIRECTOR, DirectorState, type PacingTune } from './director.ts'
 import { buildRealmStory, defaultRealm, REALM_PACE, type RealmStory } from './realmFollow.ts'
 import { loadDramaRules } from '../../bots/metrics.ts'
-import { greatKind, GREAT_AGAIN, isTrivia, WORLD_GAPS } from './watchPace.ts'
+import { greatKind, GREAT_AGAIN, isTrivia } from './watchPace.ts'
+import { worldStoryPlan } from './threads.ts'
 
 export interface Shown {
   /** Real seconds from the start, the year shown then, the beat's own year, its entry. */
@@ -116,7 +117,7 @@ async function main() {
     }
     const ix = buildHistoryIndex(h), ctx = createDramaCtx(h), pd = politiesOf(h)!
     const sd = buildStaticDrama(ix, ctx)
-    const plan = buildStoryPlan(sd, ix.notableYear, { until: h.years, arcs: arcEntries(findArcs(h), sd.rep), ...(OLD ? {} : { minor: Uint8Array.from(sd.rep, (i) => (i >= 0 && isTrivia(h, h.events[i]) ? 1 : 0)), gaps: WORLD_GAPS }) })
+    const plan = OLD ? buildStoryPlan(sd, ix.notableYear, { until: h.years, arcs: arcEntries(findArcs(h), sd.rep) }) : worldStoryPlan(ix, sd, pd) // (lane Z4: as the app)
     // the realm the start page picks (from the first 2000 years, as the app does) and its successors
     const chain: RealmStory[] = []
     for (let p = flag('realm') ? Number(flag('realm')) : defaultRealm(pd, 0, Math.min(2000, h.years)), from = -1; p >= 0 && chain.length < 12;) {

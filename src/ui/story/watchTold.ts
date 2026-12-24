@@ -91,7 +91,7 @@ async function main() {
       const i = sd.rep[c.entry], th = old ? null : threadLine(h, pd, seen, i, line(c.entry), { cast, moreOf: (w) => moreOfWar(h, sd, plan, plan.beatEntry.indexOf(c.entry), 1, w) })
       if (th?.again) says++
       if (th && /has taken all of/.test(th.text)) wordFall.add(h.wars.defender[warOf(h, h.events[i])])
-      if (th && / (ends that same year|ends in |lasts until|over within)/.test(th.text)) wordEnd.add(warOf(h, h.events[i]))
+      if (th && / (ends this year|ends in |lasts until|over within)/.test(th.text)) wordEnd.add(warOf(h, h.events[i]))
       longest = Math.max(longest, th?.text.length ?? 0)
       seen.push({ event: i, year: h.events[i].year, text: `${line(c.entry)} ${th?.text ?? ''}` })
       out.push({ t: c.t + t0, y: c.beatYear, k: 'CAPTION', s: `[${sd.score[c.entry].toFixed(0)}] ${line(c.entry)}${th ? `\n                      > ${th.text}` : ''}` })
