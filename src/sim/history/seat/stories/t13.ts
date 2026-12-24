@@ -14,7 +14,7 @@ import { AccessionHow, DecisionKind, SeatOptionKey as K } from '../../../../cont
 import { cap1, fresh, lastCard, levy, num, placate, purge, violentEnd, years } from './blood.ts'
 import { End, type CardWords, type StoryDef, type StoryOption, type StoryRun, type StoryWords } from './types.ts'
 
-const BAD = 2, SPAN = 50, SHORT = 8, FRESH = 3, BEYOND = 6, LEAST = 12
+const BAD = 2, SPAN = 50, SHORT = 10, FRESH = 3, BEYOND = 6, LEAST = 12
 const WAY = { None: 0, Paid: 1, Found: 2, WrongMan: 3, Guard: 4 } as const
 const DAY = { None: 0, Market: 1, Bed: 2, Plain: 3, Caught: 4 } as const
 const OUT = { Broken: 1, InBed: 2, Counted: 3 } as const
@@ -43,7 +43,7 @@ export const story: StoryDef = {
       n++
       if (len < SHORT || violentEnd(R.rCause[q])) { bad++; first = R.rAcc[q]; if (len > longest) longest = len }
     }
-    if (bad < BAD || bad < n - 1 || longest > 25) return null // (a good reign or two among them, and nobody counts)
+    if (bad < BAD || bad * 2 < n || longest > 25) return null // (a good reign or two among them, and nobody counts)
     const f = R.dFounder[v.house]
     return {
       data: [bad, acc - first, longest, f >= 0 && R.rHow[f] === AccessionHow.Usurped ? 1 : 0, (R.rBorn[r] + bad) % 3 === 0 ? 1 : 0, (r + R.rBorn[r]) % 2, WAY.None, 0, acc, 0, 0, DAY.None],
@@ -51,7 +51,7 @@ export const story: StoryDef = {
         { key: K.StoryBuy, orders: placate(v) },
         { key: K.StoryProbe, orders: purge(v) },
         { key: K.StoryGuard, orders: levy(v) },
-        { key: K.StoryWait, orders: [] },
+        { key: K.StoryWait, orders: [], effects: [['defer', 0.3]] },
       ] },
     }
   },
@@ -61,7 +61,7 @@ export const story: StoryDef = {
     readAnswer(run)
     if (v.r !== run.reign) {
       a[9] = R.rEnd[run.reign] - a[8]; a[10] = violentEnd(R.rCause[run.reign]) ? 1 : 0
-      return { end: a[10] || a[9] < SHORT ? OUT.Counted : OUT.InBed }
+      return { end: a[10] || a[9] < Math.min(SHORT, a[2] + 1) ? OUT.Counted : OUT.InBed }
     }
     const len = v.year - a[8]
     if (len >= Math.max(LEAST, a[2] + BEYOND)) { a[9] = len; return { end: OUT.Broken } }
@@ -69,7 +69,7 @@ export const story: StoryDef = {
     const options: StoryOption[] = [
       { key: K.StoryTake, orders: [], effects: [['reclaim']] },
       { key: K.StoryGuard, orders: levy(v), effects: [['defer', 0.4]] },
-      { key: K.StoryWait, orders: [] },
+      { key: K.StoryWait, orders: [], effects: [['defer', 0.3]] },
     ]
     if (a[5] && a[6] !== WAY.Found) options.unshift({ key: K.StoryBreak, orders: purge(v) })
     return { card: { stage: 1, options } }
@@ -109,7 +109,7 @@ export const story: StoryDef = {
         [K.StoryBreak]: { label: `Ask ${B} who paid for the candles`, likely: `In front of everyone, now, while the box is still in ${b.his} arms. Whoever paid is probably in the room.`, came: (ok) => ok ? `${B} said a name, very quietly, and the lord it belonged to was already at the door, where the guard was` : `${B} looked round before answering, and the one ${b.he} looked at was quicker than the guard` },
         [K.StoryTake]: { label: 'Walk through the market alone, and buy an apple', likely: `If ${who} comes home, the rhyme is finished, and everyone will have seen who finished it. Anyone who wants to can come very close.`, came: () => `${who} walked the length of the market with nobody beside ${w.him}, and paid for an apple, and ate it; by evening the children had gone back to an older rhyme` },
         [K.StoryGuard]: { label: 'Stay indoors with the shutters closed', likely: 'It is only a week. The council will manage without you, and will notice that it can.', came: () => `${who} spent the week playing draughts with the guard, and the council found that it could manage` },
-        [K.StoryWait]: { label: 'Do what you did yesterday', likely: `There were letters yesterday, and a quarrel about a mill. There is nothing to be seen in it, and people will look all the same.`, came: () => `${who} answered letters until dusk, and settled the matter of the mill; ${S}, on the steps, was sent some soup` },
+        [K.StoryWait]: { label: 'Do what you did yesterday', likely: `There were letters yesterday, and a quarrel about a mill. People will take the calm for not knowing, and make their own arrangements.`, came: () => `${who} answered letters until dusk, and settled the matter of the mill; ${S}, on the steps, was sent some soup` },
       },
     }
   },

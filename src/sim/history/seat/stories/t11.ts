@@ -67,9 +67,9 @@ export const story: StoryDef = {
     if (lastCard(run).failed && lastCard(run).key === K.StoryWed) return { end: End.Faded }
     if (lastCard(run).stage > 0 || v.year < run.start + NEXT) return null
     if (a[4] >= 0 && v.ps.pEnded[a[4]] >= 0) a[4] = shelter(v)
-    const o: StoryOption[] = [{ key: K.StoryWed, orders: [[OrderKind.ExileHome, v.p, a[0]]] }]
+    const o: StoryOption[] = [{ key: K.StoryWed, orders: [[OrderKind.ExileHome, v.p, a[0]]], effects: [['defer', a[5] === HEARD.Talk ? 1 : 0.7]] }]
     if (a[5] === HEARD.Talk) o.push({ key: K.StoryMarch, orders: [[OrderKind.ExileRises, v.p, a[0]]] })
-    o.push({ key: K.StoryBuy, orders: placate(v) }, { key: K.StoryWait, orders: [], effects: a[5] === HEARD.Talk ? [['defer', 1]] : [] })
+    o.push({ key: K.StoryBuy, orders: placate(v) }, { key: K.StoryWait, orders: [], effects: [['defer', a[5] === HEARD.Talk ? 1 : 0.4]] })
     return { card: { stage: 1, options: o } }
   },
 
@@ -102,7 +102,7 @@ export const story: StoryDef = {
     return {
       title: v.t, situation: v.s,
       options: {
-        [K.StoryWed]: { label: real || a[5] !== HEARD.Heard ? `Take ${P} into the family, as the lost child` : `Take ${P} into the family anyway`, likely: `A wedding, a name, a place among the heirs. ${real ? `${cap1(e.he)} may be exactly who ${e.he} says.` : `If enough people say that it is true, it will do as well as true.`} Whoever ${e.he} is, ${e.he} could one day be crowned.`, came: () => `${P} was given the lost child’s name, and a wedding, and wrote the name very carefully in the book${real ? '' : ', copying it from a card'}` },
+        [K.StoryWed]: { label: real || a[5] !== HEARD.Heard ? `Take ${P} into the family, as the lost child` : `Take ${P} into the family anyway`, likely: `A wedding, a name, a place among the heirs, and room at court for the old house’s friends. ${real ? `${cap1(e.he)} may be exactly who ${e.he} says.` : `If enough people say that it is true, it will do as well as true.`} Whoever ${e.he} is, ${e.he} could one day be crowned.`, came: () => `${P} was given the lost child’s name, and a wedding, and wrote the name very carefully in the book${real ? '' : ', copying it from a card'}` },
         [K.StoryMarch]: { label: `Meet ${P} in the field`, likely: `Farmers run, mostly. If these do not, the miller’s guest will sleep at ${w.capital}, and nobody will ask about the dog again.`, came: (ok) => ok ? `the farmers ran, and ${P} did not, which was remarked on` : `the farmers did not run` },
         [K.StoryBuy]: { label: a[5] === HEARD.Held ? `Open the tower: a purse, a horse and a road out` : `Offer ${P} a farm, a long way off, and a different name`, likely: `Liars take it. So do some tired people who are telling the truth.`, came: (ok) => ok ? `${P} took the ${a[5] === HEARD.Held ? 'purse' : 'farm'}, and asked only that it should have ${real ? 'a pear tree' : 'a good road past the door'}` : `there was no money for it, and ${P} was very civil about that, and stayed where ${e.he} was` },
         [K.StoryWait]: a[5] === HEARD.Heard ? { label: real ? 'Put the tin horse in the fire' : `Say that ${e.he} must work that out for ${f ? 'herself' : 'himself'}`, likely: real ? 'Nobody else has seen it. You will have.' : 'It is honest advice, and no use to anybody.', came: () => real ? `the tin horse went into the fire, where it lost its shape and did not burn` : `${P} thanked ${me}, and stood on the steps for some time before going one way rather than the other` }

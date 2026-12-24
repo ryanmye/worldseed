@@ -36,7 +36,7 @@ function cast(w: StoryWords, a: readonly number[]) {
   return { E: w.stranger(a[1] * 3 + 11, f), e: w.pronouns(f), age: w.year - a[1], tie: kinWord(a[3], f), Q: w.realm(a[4]), now: rulerNow(w, a, 11), old: w.before || 'the last ruler', f }
 }
 
-const home = (v: StoryView, row: number): StoryOption => ({ key: K.StoryWed, orders: [[OrderKind.ExileHome, v.p, row]] })
+const home = (v: StoryView, row: number): StoryOption => ({ key: K.StoryWed, orders: [[OrderKind.ExileHome, v.p, row]], effects: [['defer', 0.8]] })
 const march = (v: StoryView, row: number): StoryOption => ({ key: K.StoryMarch, orders: [[OrderKind.ExileRises, v.p, row]] })
 
 export const story: StoryDef = {
@@ -60,7 +60,7 @@ export const story: StoryDef = {
       card: { stage: 0, options: [
         { key: K.StorySpare, orders: placate(v) },
         { key: K.StoryGuard, orders: levy(v) },
-        { key: K.StoryWait, orders: [] },
+        { key: K.StoryWait, orders: [], effects: [['defer', 0.3]] },
       ] },
     }
   },
@@ -85,7 +85,7 @@ export const story: StoryDef = {
     if (last.stage > 1 || v.year < last.year + NEXT) return null
     return { card: { stage: 2, options: a[5]
       ? [march(v, a[0]), home(v, a[0]), { key: K.StoryWait, orders: [], effects: [['defer', 1.2]] }]
-      : [home(v, a[0]), { key: K.StoryBreak, orders: purge(v) }, { key: K.StoryWait, orders: [] }] } }
+      : [home(v, a[0]), { key: K.StoryBreak, orders: purge(v) }, { key: K.StoryWait, orders: [], effects: [['defer', 0.4]] }] } }
   },
 
   card(w, stage, a): CardWords {
@@ -103,7 +103,7 @@ export const story: StoryDef = {
         options: {
           [K.StorySpare]: { label: `Write that ${E} may come home`, likely: `The old house still has friends at ${w.capital}; gifts and a kind letter will quiet them. ${E} may keep the letter.`, came: (ok) => ok ? `the letter went to ${Q} with a present, and nobody answered; but the friends of the old house were seen to laugh again` : `the letter went to ${Q} without the present it mentioned, because there was no money for one` },
           [K.StoryGuard]: { label: 'Watch every road and ferry', likely: `Nobody comes in from ${Q} without being looked at twice. The towns on the border pay for the looking.`, came: () => `there were men at every ferry with a drawing of a ${age < ADULT ? 'child' : 'face'}, and the drawing was not very good` },
-          [K.StoryWait]: { label: `Announce that ${old}’s ${tie} is dead`, likely: 'A short mourning, a small stone, and no more questions. It is cheap, and it is true for as long as nobody comes home.', came: () => `a stone was put up at ${w.capital} with a name and two dates on it, and people brought flowers, which had not been foreseen` },
+          [K.StoryWait]: { label: `Announce that ${old}’s ${tie} is dead`, likely: 'A short mourning, a small stone, and no more questions. The lords know better, and that you say such things. It is cheap, and it is true for as long as nobody comes home.', came: () => `a stone was put up at ${w.capital} with a name and two dates on it, and people brought flowers, which had not been foreseen` },
         },
       }
     }
@@ -117,7 +117,7 @@ export const story: StoryDef = {
         `${me} found it on the desk, among the others, with nobody able to say how it got there. ${E}, ${num(age)} years old, sends greetings from ${Q}. ${said} ${crown ? `“I dream of the great stair,” it ended. “I am always going up.”` : `“I dream of the back stair,” it ended, “the one by the kitchen that creaks. Has it been mended?”`}`,
       ]),
       options: {
-        [K.StoryWed]: { label: `Bring ${E} home, and marry ${e.him} into the family`, likely: `Two houses in one, and no more letters. ${cap1(e.he)} would stand among the heirs: what was taken from ${e.him} could come back to ${e.him}, or to nobody.`, came: () => `${E} came in by the front gate and was married within the month, under both names, and that night somebody heard the back stair creak` },
+        [K.StoryWed]: { label: `Bring ${E} home, and marry ${e.him} into the family`, likely: `Two houses in one, and no more letters. The old house’s friends come in by the same door, and will want their places back. ${cap1(e.he)} would stand among the heirs: what was taken from ${e.him} could come back to ${e.him}, or to nobody.`, came: () => `${E} came in by the front gate and was married within the month, under both names, and that night somebody heard the back stair creak` },
         [K.StoryMarch]: { label: `Cross the border and settle it, before ${e.he} is ready`, likely: `${Q} has lent ${e.him} soldiers, though perhaps not many yet. If they lose, it is over. If they win, they will not stop at the border.`, came: (ok) => ok ? `they met at a ford in the rain, and ${E}’s side broke before noon` : `they met at a ford in the rain, and by evening the road to ${w.capital} was open` },
         [K.StoryBuy]: { label: `Send gold, every year, for as long as ${e.he} stays there`, likely: `A pension for being nobody. What ${e.he} does with it depends on what ${e.he} wants.`, came: (ok) => !ok ? `the first year’s gold could not be found, and an apology was sent instead` : crown ? `the gold was received with thanks, and there were new saddles in ${Q} that spring` : `the gold came back untouched, with a basket of pears from ${Q}, and a note that they were not as good` },
         [K.StoryWait]: { label: 'Leave it on the desk', likely: `No answer is also an answer. ${cap1(e.he)} has waited ${years(Math.max(1, w.year - a[8]))}, and has learned how.`, came: () => `the letter stayed on the desk until the next spring cleaning, and ${me} could have said every word of it by heart` },
@@ -144,7 +144,7 @@ export const story: StoryDef = {
       options: {
         [K.StoryWed]: { label: `Let ${e.him} in, and into the family`, likely: `${cap1(e.he)} would be one of the house, and one of its heirs. The lords will think it a mad thing to do, and tell their children about it.`, came: () => `${me} went down to the orchard; they came back together, with the pears, and there was a wedding before the next ones ripened` },
         [K.StoryBreak]: { label: `Have ${e.him} taken, quietly`, likely: `A person who asks for nothing is what every rebel in ${w.us} has been looking for. The guard will have to do it, and some of them brought ${e.him} bread.`, came: (ok) => ok ? `${E} was taken in the orchard and did not say anything, and has a room at ${w.capital} again, with a lock` : `the guard was told to take ${E}, and stood looking at one another; and then somebody rang the bell in the tower` },
-        [K.StoryWait]: { label: 'Change the lock', likely: `Nobody need be hurt. ${cap1(e.he)} will understand it, having had to understand worse.`, came: () => `the lock was changed that afternoon, and ${E} stood a while on the far side of the wall, and then the road was empty` },
+        [K.StoryWait]: { label: 'Change the lock', likely: `Nobody need be hurt. The guard will talk about it. ${cap1(e.he)} will understand it, having had to understand worse.`, came: () => `the lock was changed that afternoon, and ${E} stood a while on the far side of the wall, and then the road was empty` },
       },
     }
   },

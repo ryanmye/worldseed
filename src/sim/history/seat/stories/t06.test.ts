@@ -6,7 +6,7 @@ import { after, cardFlaws, endingFlaws, runOf, said, viewOf, wordsAt, type Fake 
 
 /** Two reigns cut short, then the brother of the last. */
 const realm = (year: number, x: Partial<Fake['reigns'][number]> = {}, end = -1): Fake => ({ year, reigns: [
-  { born: 740, acc: 780, end: 788, cause: 1 }, { born: 762, acc: 788, end: 792, cause: 2, parent: 0 }, { born: 764, acc: 792, end: 797, cause: 1, parent: 0 }, { born: 766, acc: 797, parent: 0, ability: 1.1, end, ...x },
+  { born: 730, acc: 765, end: 788, cause: 1 }, { born: 762, acc: 788, end: 792, cause: 2, parent: 0 }, { born: 764, acc: 792, end: 797, cause: 1, parent: 0 }, { born: 766, acc: 797, parent: 0, ability: 1.1, end, ...x },
   ...(end > 0 ? [{ born: 780, acc: end, parent: 0 }] : [])] })
 const b = story.begin(viewOf(realm(797)))!
 const run = (cards: Parameters<typeof runOf>[3]) => runOf(6, 797, b.data.slice(), cards, 3)

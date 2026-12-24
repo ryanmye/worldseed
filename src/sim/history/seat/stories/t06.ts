@@ -14,7 +14,7 @@ import { DecisionKind, AccessionHow, SeatOptionKey as K } from '../../../../cont
 import { ADULT, Kin, cap1, fresh, keyAt, kinOf, kinWord, lastCard, num, placate, purge, violentEnd, years } from './blood.ts'
 import { End, type CardWords, type StoryDef, type StoryRun, type StoryWords } from './types.ts'
 
-const BAD = 2, SPAN = 40, SHORT = 7, FRESH = 2, MID = 3, LONG = 16, ABLE = 0.98, OTHER = 9
+const BAD = 2, SPAN = 40, SHORT = 9, FRESH = 2, MID = 3, LONG = 16, ABLE = 0.98, OTHER = 9
 const MASK = { Kept: 0, Copies: 1, Off: 2, Late: 3, Proved: 4 } as const
 const OUT = { LongKept: 1, LongAble: 2, LongFool: 3, ShortKept: 4, ShortOff: 5 } as const
 

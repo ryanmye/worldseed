@@ -46,7 +46,7 @@ export const story: StoryDef = {
         { key: K.StoryRaise, orders: levy(v), effects: [['defer', 0.4]] },
         { key: K.StoryBuy, orders: placate(v) },
         { key: K.StoryExile, orders: purge(v) },
-        { key: K.StoryWait, orders: [] },
+        { key: K.StoryWait, orders: [], effects: [['defer', 0.3]] },
       ] },
     }
   },
@@ -63,7 +63,7 @@ export const story: StoryDef = {
     if (lastCard(run).stage > 0 || v.year < run.start + MID) return null
     return { card: { stage: 1, options: [
       { key: K.StoryProbe, orders: placate(v) },
-      { key: K.StoryWait, orders: [] },
+      { key: K.StoryWait, orders: [], effects: [['defer', a[3] ? 0.8 : 0.5]] },
       { key: K.StoryBreak, orders: purge(v) },
     ] } }
   },
@@ -85,7 +85,7 @@ export const story: StoryDef = {
           [K.StoryRaise]: { label: `Seat ${O} at your right hand, above the lords`, likely: `The one honest face in the hall, where all can see it. The lords who helped your ${par} will ask what that was for, and the feast is paid for by the towns.`, came: () => `${O} sat at the right hand and ate very little, and the lords who had held that seat for ${years(Math.max(1, a[1]))} counted the places between` },
           [K.StoryBuy]: { label: 'Give the old house its graves back', likely: `Stone, masons and a procession, for the people your ${par} put out. It says aloud that something was taken.`, came: (ok) => ok ? `the old rulers were laid side by side again under their own names, and ${O} walked behind them in ${o.his} best coat` : `the stones were ordered and could not be paid for, and stood in the mason’s yard with half the names on them` },
           [K.StoryExile]: { label: 'Dismiss everyone who served before', likely: `A household that has only ever known your family. Forty people who know every door of this palace will be standing outside it.`, came: (ok) => ok ? `forty old servants left in a line, ${O} last, who locked up behind ${o.him} and handed in the keys with the right labels on` : `forty old servants were told to go in the morning, and somebody let their friends in during the night` },
-          [K.StoryWait]: { label: 'Say that the fish is very good', likely: `It is only a word. ${cap1(o.he)} may say it one day, or you may stop listening for it.`, came: () => `${who} praised the fish, and ${O} said that ${o.he} would tell the kitchen` },
+          [K.StoryWait]: { label: 'Say that the fish is very good', likely: `It is only a word. The lords heard it left out too, and saw you let it go.`, came: () => `${who} praised the fish, and ${O} said that ${o.he} would tell the kitchen` },
         },
       }
     }
@@ -98,7 +98,7 @@ export const story: StoryDef = {
       ]),
       options: {
         [K.StoryProbe]: { label: 'Break the seals and read them aloud', likely: `Then you will know. So will the room. Whatever is in them, there will be lords to be kept quiet about it, and that costs gold.`, came: () => plot ? `the letters listed the watches, the keys and which of the lords might be asked; ${O} heard ${o.his} own words out, standing up, and then named the lords as well` : `they were about ${who}: how ${w.he} slept, what ${w.he} had said to the envoys, that ${w.he} was kinder than ${w.his} ${par} had been; ${O} had been writing to an old friend, for years, to say that it was turning out all right` },
-        [K.StoryWait]: { label: 'Burn them unread, with the steward watching', likely: `You will never know. ${cap1(o.he)} will know that. It is either the best thing you ever did in this room or the stupidest.`, came: () => `the packet burned slowly, because of the string, and ${O} watched all of it, and then asked if there would be anything else` },
+        [K.StoryWait]: { label: 'Burn them unread, with the steward watching', likely: `You will never know. ${cap1(o.he)} will know that. The captain who brought them will tell the lords what becomes of evidence here.`, came: () => `the packet burned slowly, because of the string, and ${O} watched all of it, and then asked if there would be anything else` },
         [K.StoryBreak]: { label: `Arrest ${O}, and ask afterwards`, likely: `Letters over the border are letters over the border. ${cap1(o.he)} has more friends below stairs than you have above.`, came: (ok) => !ok ? `${O} was not in ${o.his} room when the guard came, and the back gate, of which ${o.he} had once had the key, was open` : plot ? `${O} was taken, and three lords left the city before the seals were even broken` : `${O} was taken; then somebody read the letters, and nobody at court would meet ${who}’s eye for a week` },
       },
     }

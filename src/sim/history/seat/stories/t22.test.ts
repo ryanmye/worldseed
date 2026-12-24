@@ -10,11 +10,11 @@ const b = story.begin(viewOf(realm()))!
 const run = (cards: Parameters<typeof runOf>[3]) => runOf(22, 800, b.data.slice(), cards, 0)
 
 describe('T22 the conqueror without a grown heir', () => {
-  it('begins for a ruler past forty with towns won and only a small child', () => {
+  it('begins for a ruler of middle age with towns won and only a small child', () => {
     expect(b.data.slice(0, 5)).toEqual([792, 0, b.data[2], 5, 752])
     expect(b.card.options.map((o) => o.key)).toEqual([K.StoryNameHeir, K.StoryEntrust, K.StoryShare, K.StoryWait])
     expect(b.card.options[0].orders).toEqual([[OrderKind.Designate, 0, 792]])
-    expect(story.begin(viewOf(realm({ events: won(3) })))).toBe(null)
+    expect(story.begin(viewOf(realm({ events: won(2) })))).toBe(null)
     expect(story.begin(viewOf(realm({ heirs: [{ born: 780, parent: 0 }] })))).toBe(null)
     expect(story.begin(viewOf(realm({ reigns: [{ born: 770, acc: 780 }] })))).toBe(null)
   })

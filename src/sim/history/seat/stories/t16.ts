@@ -51,10 +51,10 @@ export const story: StoryDef = {
     return {
       data: [c.born, c.female, c.kin, FATE.Silent, 0, (c.born * 5 + r) % 2, why, GROWN.None, 0, 0, acc, 0, lifeOf(v, c.slot)],
       card: { stage: 0, replaces: [DecisionKind.Crisis], options: [
-        { key: K.StoryNameHeir, orders: designate(v, c.born) },
+        { key: K.StoryNameHeir, orders: designate(v, c.born), effects: [['defer', 0.5]] },
         { key: K.StoryExile, orders: placate(v) },
         { key: K.StoryGuard, orders: levy(v) },
-        { key: K.StoryWait, orders: [] },
+        { key: K.StoryWait, orders: [], effects: [['defer', 0.3]] },
       ] },
     }
   },
@@ -71,10 +71,10 @@ export const story: StoryDef = {
     if (lastCard(run).stage > 0) return v.year >= lastCard(run).year + LONG ? { end: OUT.OldTogether } : null
     if (v.year - a[0] < ADULT) return null
     return { card: { stage: 1, options: [
-      { key: K.StoryNameHeir, orders: designate(v, a[0]) },
+      { key: K.StoryNameHeir, orders: designate(v, a[0]), effects: [['defer', 0.4]] },
       { key: K.StoryShare, orders: placate(v), effects: [['defer', 0.7]] },
       { key: K.StoryExile, orders: purge(v) },
-      { key: K.StoryWait, orders: [] },
+      { key: K.StoryWait, orders: [], effects: [['defer', 0.5]] },
     ] } }
   },
 
@@ -96,7 +96,7 @@ export const story: StoryDef = {
           `There were two crowns in the chest at ${w.capital}: the great one, and a small one that ${dead} had ordered for ${C}, aged ${num(age)}. ${how} The great one is on the head of ${who}, the child’s ${up}. ${C} knows about the small one, because it had been tried on. ${sign}`,
         ]),
         options: {
-          [K.StoryNameHeir]: { label: `Swear that ${C} will have it after you`, likely: `The lords who muttered can stop. ${who} is only keeping the chair warm; everybody will remember that ${w.he} said so.`, came: () => `${who} swore it with a hand on the small crown, and ${C}’s lips moved along with the words` },
+          [K.StoryNameHeir]: { label: `Swear that ${C} will have it after you`, likely: `The lords who muttered can stop. ${who} is only keeping the chair warm: ${w.he} will have said so, and will be treated so.`, came: () => `${who} swore it with a hand on the small crown, and ${C}’s lips moved along with the words` },
           [K.StoryExile]: { label: `Send ${C} to be schooled a long way off, and pay for the best`, likely: `Out of sight, and out of the lords’ talk. ${cap1(c.he)} will grow up among strangers who tell ${c.him} who ${c.he} is.`, came: (ok) => ok ? `${C} left with four mules and a tutor, and looked back once, at the bridge` : `${C} left with one mule and no tutor, because there was no money for more, and people in the street took their hats off` },
           [K.StoryGuard]: { label: `Keep ${C} in the palace, with a guard on the door`, likely: 'Nobody will get to the child, or to the party that would like to have one. The towns pay for the men, and people count them.', came: () => `there were six men on ${C}’s door, day and night; it was for ${c.his} safety, and ${c.he} was told so` },
           [K.StoryWait]: { label: 'Say nothing and change nothing', likely: `${C} keeps ${c.his} room and ${c.his} place at supper. Everyone at that table can count to sixteen.`, came: () => `${C} went on coming down to supper, and sat where ${c.he} had always sat, two places from the chair` },

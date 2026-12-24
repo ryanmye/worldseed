@@ -1,6 +1,6 @@
 // T22, the conqueror without a grown heir.
 //
-// Trigger   a ruler of 40 or more who took TOWNS towns or more, still held, and has no grown lawful child.
+// Trigger   a ruler of AGE or more who took TOWNS towns or more, still held, and has no grown lawful child.
 // The other person is the quartermaster who fed the wars, and who holds the granaries: loyal or not (data 2), as one line of the
 // opening card shows to a reader who looks. Nobody says it aloud until the conqueror is dead.
 // 0 After you, whose?        name the child / name the grown kin / share out the commands / "to the strongest"
@@ -15,7 +15,7 @@ import { DecisionKind, SeatOptionKey as K } from '../../../../contract.ts'
 import { ADULT, Kin, cap1, contestedNow, designate, fresh, keyAt, kinWord, lastCard, lawful, levy, living, members, num, placate, purge, townsWon, years } from './blood.ts'
 import { End, type CardWords, type OptionWords, type StoryDef, type StoryOption, type StoryRun, type StoryWords } from './types.ts'
 
-const TOWNS = 4, AGE = 40, MID = 4, HOLD = 5
+const TOWNS = 3, AGE = 36, MID = 4, HOLD = 5
 const PATH = { Silent: 0, Child: 1, Kin: 2, Shared: 3 } as const
 const OUT = { Held: 1, Frayed: 2, Broken: 3, Grown: 4, GrownPassed: 5 } as const
 
@@ -45,7 +45,7 @@ export const story: StoryDef = {
 
   begin(v) {
     const R = v.R, age = v.year - R.rBorn[v.r]
-    if (v.house < 0 || age < AGE || age > 66 || v.year - R.rAcc[v.r] < 5) return null
+    if (v.house < 0 || age < AGE || age > 66 || v.year - R.rAcc[v.r] < 3) return null
     const all = members(v)
     if (all.some((m) => m.kin === Kin.Child && v.year - m.born >= ADULT - 2)) return null
     const won = townsWon(v, R.rAcc[v.r])
@@ -54,9 +54,9 @@ export const story: StoryDef = {
     const kin = all.find((m) => m.kin !== Kin.Child && v.year - m.born >= ADULT + 2 && v.year - m.born <= 60 && lawful(v, m.slot))
     const h = (R.rBorn[v.r] * 7 + v.r * 13 + won) >>> 0
     const options: StoryOption[] = []
-    if (child) options.push({ key: K.StoryNameHeir, orders: designate(v, child.born) })
-    if (kin) options.push({ key: K.StoryEntrust, orders: designate(v, kin.born) })
-    options.push({ key: K.StoryShare, orders: placate(v), effects: [['defer', 0.9]] }, { key: K.StoryWait, orders: [] })
+    if (child) options.push({ key: K.StoryNameHeir, orders: designate(v, child.born), effects: [['defer', 0.5]] })
+    if (kin) options.push({ key: K.StoryEntrust, orders: designate(v, kin.born), effects: [['defer', 0.3]] })
+    options.push({ key: K.StoryShare, orders: placate(v), effects: [['defer', 0.9]] }, { key: K.StoryWait, orders: [], effects: [['defer', 0.3]] })
     return {
       data: [child?.born ?? 0, child?.female ?? 0, h % 5 < 3 ? 1 : 0, won, kin?.born ?? 0, kin?.female ?? 0, kin?.kin ?? 0, PATH.Silent, 0, 0, 0, 0, 0, 0, 0, h % 4 === 1 ? 1 : 0],
       card: { stage: 0, options },
@@ -124,10 +124,10 @@ export const story: StoryDef = {
           `It took a clerk the whole morning to read ${w.ruler} the list of ${q.his} granaries, said ${Q}, the quartermaster, because ${num(a[3])} of them stand in towns that were somebody else’s when the reign began. “I can keep them full,” ${q.he} said. “For whom?” ${child} ${sign}`,
         ]),
         options: {
-          [K.StoryNameHeir]: { label: `Have the captains swear to ${C}`, likely: `They will kneel to a child because you are standing behind ${c.him}. ${cAge < 8 ? 'It will be years before they need not.' : `In ${years(Math.max(1, ADULT - cAge))} ${c.he} could stand there alone.`}`, came: () => `the captains knelt to ${C} one after another, and ${cAge < 3 ? `${c.he} slept through it` : `${c.he} learned their names by the marks on their belts`}` },
-          [K.StoryEntrust]: { label: `Name ${G}, a grown ${g.he === 'she' ? 'woman' : 'man'}`, likely: `Your ${gWord} can sit a horse and a council. ${C ? `${C} will be told when ${c.he} is older, by somebody.` : 'The captains know the face.'}`, came: () => `${G} was named before the army, which cheered${C ? `, and ${C} was taken to bed early` : ''}` },
+          [K.StoryNameHeir]: { label: `Have the captains swear to ${C}`, likely: `They will kneel to a child because you are standing behind ${c.him}, and each will want something for his knee. ${cAge < 8 ? 'It will be years before they need not.' : `In ${years(Math.max(1, ADULT - cAge))} ${c.he} could stand there alone.`}`, came: () => `the captains knelt to ${C} one after another, and ${cAge < 3 ? `${c.he} slept through it` : `${c.he} learned their names by the marks on their belts`}` },
+          [K.StoryEntrust]: { label: `Name ${G}, a grown ${g.he === 'she' ? 'woman' : 'man'}`, likely: `Your ${gWord} can sit a horse and a council. ${C ? `${C} will be told when ${c.he} is older, by somebody.` : 'The captains know the face, and will begin to look at it instead of yours.'}`, came: () => `${G} was named before the army, which cheered${C ? `, and ${C} was taken to bed early` : ''}` },
           [K.StoryShare]: { label: 'Give each captain a province to hold', likely: `Every new town gets a master who knows how to keep it. ${cap1(num(Math.min(4, a[3])))} small kings are quiet as long as there is a large one.`, came: (ok) => ok ? `each captain rode off to a province with a sealed letter, and ${Q} drew up what each would need in grain` : `there was not the gold to set the captains up in their provinces, but they went, and sent the bill` },
-          [K.StoryWait]: { label: 'Say: “The strongest”, and call for more wine', likely: 'Everyone laughs. It costs nothing tonight. Each of the captains goes home thinking of himself.', came: () => `the table laughed, and ${Q} wrote the answer down` },
+          [K.StoryWait]: { label: 'Say: “The strongest”, and call for more wine', likely: 'Everyone laughs. It costs no gold. Each of the captains goes home thinking of himself.', came: () => `the table laughed, and ${Q} wrote the answer down` },
         },
       }
     }
@@ -186,7 +186,7 @@ export const story: StoryDef = {
     return ''
   },
 
-  primer: '**The conqueror without a grown heir.** A ruler past forty has won town after town and has only a small child, or none. The quartermaster who fed the wars asks who comes after. Have the captains swear to the child, name a grown relative, share out the provinces, or laugh it off: each comes back once while the ruler lives, and again when they die. Watch the quartermaster: a line of the first card shows whether they can be trusted with the granaries, and after the death you must decide. Five years on, the towns still held are counted. If the child grows up first, the danger is past.',
+  primer: '**The conqueror without a grown heir.** A ruler of middle age has won town after town and has only a small child, or none. The quartermaster who fed the wars asks who comes after. Have the captains swear to the child, name a grown relative, share out the provinces, or laugh it off: each comes back once while the ruler lives, and again when they die. Watch the quartermaster: a line of the first card shows whether they can be trusted with the granaries, and after the death you must decide. Five years on, the towns still held are counted. If the child grows up first, the danger is past.',
   persona: 'Cautious shares out the provinces, or waits, and pays the captains after the death. Aggressive names nobody and later takes the keys. Greedy for Endure has the captains swear to the child and pays them. Read the quartermaster’s line: taking the keys from a loyal one gains nothing.',
 }
 
