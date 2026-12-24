@@ -220,6 +220,8 @@ export interface HistoryView {
   compareResult(r: CompareResult): void
   compareProgress(years: number, target: number): void
   /** onboarding: Follow the story turns on (or not) when the first history shows (the start page's play path). */
+  /** lane Y4: the world's story is still opening (its prologue, and the first war told after it). */
+  readonly opening: boolean
   setFollowOnShow(on: boolean): void
   /** lane N4d: follow one realm (its smaller events too), Follow on; null: the whole world. The seat lanes' hook. */
   followRealm(polity: number | null): void
@@ -611,7 +613,7 @@ export function createHistoryView(deps: HistoryViewDeps, initial: InitialHistory
     battleOpen: () => battleMap.isOpen(),
     initialPlay: initial.play, // lane W6: a play=0 link opens paused, following or not
     holding: () => holdingYear(),
-    partial: () => interim !== null, // lane Y4: the prologue waits for the longer run
+    partial: () => interim !== null && (index?.history.years ?? 0) < interim.target, // lane Y4: the prologue waits for the longer run
     lowerPanels: lowerSheet, // lane Y4: a phone's watching opens on the world, not on a table
     prologue: new URLSearchParams(window.location.search).get('prologue') !== '0' && !new URLSearchParams(window.location.search).has('year'),
     play: () => { timeline.play(); requestRender(); deps.wake() }, // n4c: wake the frame loop (it sleeps while paused)
@@ -1423,6 +1425,9 @@ export function createHistoryView(deps: HistoryViewDeps, initial: InitialHistory
   }
 
   const api: HistoryView = {
+    get opening() {
+      return story.opening
+    },
     setFollowOnShow: (on) => story.setFollowOnShow(on),
     followRealm: (p) => story.followRealm(p), // lane N4d
     get followedRealm() {

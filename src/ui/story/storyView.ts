@@ -110,6 +110,8 @@ export interface StoryView {
   setFollowOnShow(on: boolean): void
   /** lane Y4: whether h, the part of a run shown first, is about to open with a prologue that has no war to end on yet. */
   prologueDue(h: History): boolean
+  /** lane Y4: the prologue plays, or ended less than OPENING_MS ago. */
+  readonly opening: boolean
   /** The current plan and static scores (tests, perf=1 tools). */
   debug(): { plan: StoryPlan | null; drama: StaticDrama | null }
   /**
@@ -564,7 +566,8 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
     progressClock += dt
     if (progressClock < 1) return
     progressClock = 0
-    if (!director.on || !history || year >= history.years - 1) {
+    // (lane Y4: no time left is said of a run whose end is still being simulated)
+    if (!director.on || !history || year >= history.years - 1 || deps.partial?.()) {
       card.setProgress('')
       pace.model0 = -1
       return
@@ -886,6 +889,9 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
   let pro: { p: Prologue; k: number; t: number; a: number; year: number; still: boolean; partial: boolean } | null = null
   /** (following turns on a frame or two after playback has begun: up to this year it is still the start) */
   const PRO_START = 20
+  /** The first war's captions, after the prologue: nothing is laid over them. */
+  const OPENING_MS = 14_000
+  let proEnded = -Infinity
   let proMay = deps.prologue !== false
   function startPrologue(): boolean {
     if (!proMay || pro || realm || !history || !deps.timeline.playing || deps.timeline.year >= PRO_START) return false
@@ -928,6 +934,7 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
   function endPrologue() {
     if (!pro) return
     pro = null
+    proEnded = performance.now()
     hideCap()
     deps.timeline.setSlow(1, 0.4)
     resetNotes(deps.timeline.year)
@@ -1108,7 +1115,8 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
       index = ix
       drama = worldDrama = h && ix ? buildStaticDrama(ix, createDramaCtx(h)) : null
       const bd = h ? battlesOf(h) : null
-      topBattles = bd && deps.openBattle ? Array.from({ length: h!.battles.count }, (_, b) => b).filter((b) => bd.siegeOf[b] < 0 || bd.sieges[bd.siegeOf[b]].rows[bd.sieges[bd.siegeOf[b]].rows.length - 1] === b).sort((a, b) => battleWeight(bd.B, b) - battleWeight(bd.B, a) || a - b).slice(0, TOP_BATTLES) : []
+      // (lane Y4: of a part, its "greatest" battle is any skirmish: a siege of 400 men took the screen for half a minute)
+      topBattles = bd && deps.openBattle && !deps.partial?.() ? Array.from({ length: h!.battles.count }, (_, b) => b).filter((b) => bd.siegeOf[b] < 0 || bd.sieges[bd.siegeOf[b]].rows[bd.sieges[bd.siegeOf[b]].rows.length - 1] === b).sort((a, b) => battleWeight(bd.B, b) - battleWeight(bd.B, a) || a - b).slice(0, TOP_BATTLES) : []
       if (!extend) {
         replayed.clear()
         hideCap()
@@ -1187,6 +1195,9 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
       }
       if (director.on || notesOn) notices(dt, year)
       if (card.button.disabled !== !plan) syncButton()
+    },
+    get opening() {
+      return !!pro || performance.now() - proEnded < OPENING_MS
     },
     prologueDue: (h) => pendingOn && proMay && !openPaused && realmWanted === -1 && !!buildPrologue(h, politiesOf(h), true) && firstWar(h) < 0,
     debug: () => ({ plan, drama }),

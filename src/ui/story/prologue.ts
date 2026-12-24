@@ -16,10 +16,11 @@ export const PROLOGUE = {
   seconds: [5, 5, 4.5] as readonly number[],
   /** Of a run still being simulated (a phone): seconds a line, while more of them are told. */
   partSeconds: 4.5,
-  /** The prologue ends this many years before the first war: what its caption's lead takes at 1x. */
-  eve: 12,
+  /** The prologue ends this many years before the first war, on whose place the camera already is: its caption is next. (12 at
+   * first, the director's lead: on a slow device, whose frames move the year little, those took ten seconds.) */
+  eve: 2,
   /** The third line's years: it plays by from this many before the end. */
-  lastYears: 8,
+  lastYears: 10,
   /** No prologue when the first war comes sooner than this (it is near enough at the normal pace). */
   least: 150,
   /** What came of the first war is told when it came within this many years. */

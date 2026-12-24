@@ -17,7 +17,8 @@ export interface PhoneGuide {
   /** The first history is being simulated: `years` told of `target` (0: not known yet). */
   progress(years: number, target: number): void
   /** The first history is on screen: the tips (`tips`, a first visit), or nothing. */
-  shown(tips: boolean): void
+  /** lane Y4: with `busy`, the tips wait while it says so (the prologue and the first war are not covered). */
+  shown(tips: boolean, busy?: () => boolean): void
   hide(): void
 }
 
@@ -54,27 +55,33 @@ export function createPhoneGuide(host: HTMLElement): PhoneGuide {
       line.textContent = target > 0 ? `Year ${Math.round(years)} of ${target} · the story starts by itself` : 'The story starts by itself'
       bar.style.transform = `scaleX(${target > 0 ? Math.min(1, years / target).toFixed(3) : 0})`
     },
-    shown(tips) {
+    shown(tips, busy) {
       if (over) return
       over = true
       api.hide()
       if (!tips || !isCompact()) return
-      const r = make('pg-tips')
-      const dl = document.createElement('dl')
-      for (const [k, v] of TIPS) dl.append(Object.assign(document.createElement('dt'), { textContent: k }), Object.assign(document.createElement('dd'), { textContent: v }))
-      const ok = document.createElement('button')
-      ok.type = 'button'
-      ok.className = 'btn'
-      ok.textContent = 'Got it'
-      ok.addEventListener('click', () => api.hide())
-      r.append(dl, ok)
-      timer = window.setTimeout(() => api.hide(), TIPS_MS)
+      if (busy) {
+        const look = () => { if (busy()) timer = window.setTimeout(look, 1000); else showTips() }
+        timer = window.setTimeout(look, 2000)
+      } else showTips()
     },
     hide() {
       window.clearTimeout(timer)
       root?.remove()
       root = bar = line = null
     },
+  }
+  const showTips = () => {
+    const r = make('pg-tips')
+    const dl = document.createElement('dl')
+    for (const [k, v] of TIPS) dl.append(Object.assign(document.createElement('dt'), { textContent: k }), Object.assign(document.createElement('dd'), { textContent: v }))
+    const ok = document.createElement('button')
+    ok.type = 'button'
+    ok.className = 'btn'
+    ok.textContent = 'Got it'
+    ok.addEventListener('click', () => api.hide())
+    r.append(dl, ok)
+    timer = window.setTimeout(() => api.hide(), TIPS_MS)
   }
   return api
 }
