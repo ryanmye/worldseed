@@ -63,7 +63,7 @@ import { strikeBlocked } from '../orders/strike.ts' // lane Y2
 import { recallCandidate } from '../battles/recall.ts' // lane R5
 import { answerChance, weighCards } from './choices6.ts' // lane Y3
 import { CHOICES_V } from './bargainParams.ts' // lane Y3
-import { QUIET, quietCard, quietShown } from './quiet.ts' // lane v8a
+import { QUIET, idleLately, quietCard, quietShown } from './quiet.ts' // lane v8a
 import { bindCourt, bindShown, heirWorth, reckonCard } from './bind.ts' // lane Z2
 import { BIND } from './bindParams.ts' // lane Z2
 import { storyPass, storyShown, type StoryAsk } from './stories/director.ts' // lane ts0: throne stories
@@ -879,7 +879,7 @@ function watchYear(s: HistoryState, st: SeatState): void {
   // lane Z2 (link version 7): the crown's reckoning: its chest, its lenders, the lords' league (which is the quarrel at court, told whole)
   if (s.bind !== null && s.pol !== null && st.polity >= 0) {
     const w = reckonCard(s, st, s.pol, st.polity)
-    if (w !== null && !(w.info === ReckonWhy.Full && (cards.length > 0 || s.year - st.lastCard < SEAT.minGap))) {
+    if (w !== null && !(w.info === ReckonWhy.Full && idleLately(st.quiet, s.year)) && !(w.info === ReckonWhy.Full && (cards.length > 0 || s.year - st.lastCard < SEAT.minGap))) {
       if (w.info === ReckonWhy.League) for (let i = cards.length - 1; i >= 0; i--) if ((cards[i].kind === DecisionKind.Crisis && (cards[i].info ?? -1) < 1000) || cards[i].kind === DecisionKind.General) cards.splice(i, 1)
       cards.push(w)
     }

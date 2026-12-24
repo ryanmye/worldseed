@@ -48,7 +48,6 @@ export function holdWords(h: History, d: number): string | null {
   switch (x.m) {
     case M.Eyes:
       out.push(c.stage >= NetStage.Watched ? `The crown of ${q} pays our people twice: once for their offices, and once to find out who else pays them.` : `Somebody in ${q} has noticed that the council always agrees.`)
-      out.push(`Exposure stands at ${Math.round(c.exposure)}, and at this pace at ${Math.round(c.ahead)} in five years.`)
       out.push(say('A ballad about a puppet is sung in the market. The tune is good.', 'A clerk has drawn a map of who dines with whom, and has run out of ink at our door.', 'Two of our people were asked, separately, who had chosen the new carpets.'))
       break
     case M.Crown: {

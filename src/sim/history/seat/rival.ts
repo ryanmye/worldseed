@@ -77,8 +77,8 @@ export const RIVAL = {
   soften: 0.5, matchMin: 0.15, young: 8,
   /** Years a payment keeps it quiet; years between two cards of its asking, and after which an heir's coming is one. */
   quiet: 13, ask: 15, heir: 12,
-  /** lane v8a (link version 8): the years between two cards of its asking, and of its heirs; how often one town is asked for within `memory` years before it looks at another, or stops asking and arms. */
-  askLater: 20, heirLater: 20, times: 2, memory: 60,
+  /** lane v8a (link version 8): the years between two cards of its asking, of its heirs, and between two rivals; how often one town is asked for within `memory` years before it looks at another, or stops asking and arms. */
+  askLater: 20, heirLater: 20, restLater: [20, 34], times: 2, memory: 60,
   /** A free town (people) that can lead a quarrel, a lord's town. */
   town: 150, lord: 300,
   /** Unrest its men stir up; the authority a town given up costs. */
@@ -142,7 +142,7 @@ function finish(s: HistoryState, T: RivalState, outcome: number): void {
   x.outcome = outcome
   s.events.push({ year: s.year, type: EventType.RivalEnded, settlement: x.town, other: s.pol !== null ? s.pol.pCapital[x.us] : -1, value: T.runs.indexOf(x), extra: outcome })
   T.cur = null
-  T.nextRise = s.year + span(T.rng, RIVAL.rest)
+  T.nextRise = s.year + span(T.rng, s.seatRules >= QUIET_V ? RIVAL.restLater : RIVAL.rest)
   T.ask = -1; T.muster = -1; T.war = -1; T.levies = -1; T.works = -1; T.friend = -1
 }
 

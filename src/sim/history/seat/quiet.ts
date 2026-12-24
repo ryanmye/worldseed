@@ -6,7 +6,7 @@
 // throne already has) and one that leaves it be; the same matter is not brought twice in a lifetime, and the same kind waits its turn behind the others.
 //
 // Pure reads: nothing is drawn and no event is pushed. The rows are History.seat.tidings, absent before link version 8 and for a shadow network.
-import { PurseDeed, DecisionKind, EventType, OrderKind, OrderReason, SeatOptionKey as K, TidingWhy as W } from '../../../contract.ts'
+import { PurseDeed, ReckonWhy, DecisionKind, EventType, OrderKind, OrderReason, SeatOptionKey as K, TidingWhy as W } from '../../../contract.ts'
 import type { SeatTiding } from '../../../contract.ts'
 import type { HistoryState } from '../state.ts'
 import type { PolityState } from '../polity/state.ts'
@@ -35,7 +35,7 @@ export const QUIET = {
   /** Years without a card after which a fresh matter is brought, and after which any is. */
   fresh: 8, any: 8,
   /** A crown with silver and Authority to spare (years of revenue, points) is asked what to do with them sooner. */
-  idle: 6, chest: 3, authority: 55,
+  idle: 6, chest: 3, authority: 55, chestAgain: 40,
   /** Years a routine card keeps from the last one (SEAT.minGap before link version 8). */
   gap: 6,
   /** After this many, no routine matter is left to the court to make room for another (watch.ts, `owed`). */
@@ -160,7 +160,7 @@ export function quietCard(s: HistoryState, st: SeatState, ps: PolityState, p: nu
   if (late && big >= 0) add(W.Walls, 3.5, false, { town: big, n: s.pop[big] }, [wall(big)])
   // silver and the lords' ear, and nothing to do with either: a claim to press, a great work, the levies drilled
   const chest = chestOf(s, p)
-  if (s.bind !== null && chest >= QUIET.chest && authorityNow(s, p) >= QUIET.authority && ps.pWars[p] === 0) {
+  if (s.bind !== null && s.year - s.bind.last[ReckonWhy.Full] >= QUIET.late && chest >= QUIET.chest && authorityNow(s, p) >= QUIET.authority && ps.pWars[p] === 0) {
     let foe = -1, ca = 0
     for (const { q } of near) {
       const a = borderAdvantage(ps, p, q)
@@ -191,6 +191,9 @@ function freeLand(s: HistoryState, k: number, cap: number): number {
 const LAND_HOPS = 6
 /** A town worth the throne's word (people). */
 const SEAT_TOWN = 200
+
+/** The full chest was asked about lately, here or on the reckoning's card (seat/bind.ts): one of the two is enough. */
+export const idleLately = (Q: QuietState | null, year: number): boolean => Q !== null && Q.runs.some((r) => r.why === W.Idle && year - r.year < QUIET.chestAgain)
 
 /** The matter was put to the throne as decision d. */
 export function quietShown(st: SeatState, d: number): void {
