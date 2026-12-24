@@ -30,7 +30,9 @@ export type Shape = 0 | string | { o: Record<string, Shape> } | { a: Shape }
 // (re-recorded by lane N5 with the battle terms height, mud, frozen in Realistic; was 086a0ba67ed15ca6 / b81096d393b32e50 / 8b177fd80d554a37; approved by the coordinator at the merge)
 // (re-recorded by lane R5 with LINK_VERSION 3: the battles-fiction terms relief, defect, recall in Realistic (the coordinator's
 // follow-up, on main b55fce1); was 5e7f05d8ff3ef465 / 4411abcb29ca8e1e / 802f4d68ac303a22, now G0_V2_GOLDENS, which v=2 links keep)
-export const G0_GOLDENS: Readonly<Record<number, string>> = { 1: 'bc1be4071318f058', 42: '80170a463cb742a0', 1234: '4630f85fd7197d60' }
+// (re-recorded at the round-4 merge with LINK_VERSION 4: lane W5's musters, recorded army sizes only (journeys' size, the relief's men in
+// BattleJoined); realism 0.340 = 0.340, noise check OK; approved by the coordinator; was the values now in G0_V3_GOLDENS, which v=3 links keep)
+export const G0_GOLDENS: Readonly<Record<number, string>> = { 1: '8e35e7333b4f1324', 42: 'a7f6175bbf793e37', 1234: '965035c3a2465a48' }
 /**
  * G0-off: the same with preset 'off' (every post-8cabf09 system off; what a link without v= replays): the 8cabf09 perf goldens,
  * the stable identity for every lane.
