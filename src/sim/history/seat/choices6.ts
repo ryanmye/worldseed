@@ -21,7 +21,7 @@ import { relIdx, relationOf } from '../polity/relations.ts'
 import { repFactor } from '../polity/oaths.ts'
 import { ALLIANCE } from '../polity/params.ts'
 import { RULERS } from '../rulers/params.ts'
-import { overthrowHazard } from '../rulers/hazards.ts'
+import { contestChance, overthrowHazard } from '../rulers/hazards.ts'
 import { DeferenceCause, addDeference } from '../rulers/deference.ts'
 import { finSpend } from '../finance/hooks.ts'
 import { polityOrder } from '../orders/hooks.ts'
@@ -104,6 +104,8 @@ export function weighCards(s: HistoryState, st: SeatState, ps: PolityState, p: n
         const slot = (born: number) => { for (let j = 0; j < R!.hN[p]; j++) if (R!.hBorn[o + j] === born) return o + j; return -1 }
         const a = slot(law), child = (born: number) => { const x = slot(born); return x >= 0 && R!.hChild[x] === 1 }
         only((x) => x.orders.length === 0 || (x.orders[0][2] === law ? affords(s, p, BARGAIN.oath) : (s.year - law < 16 && s.year - x.orders[0][2] >= 16) || (a >= 0 && !child(law) && child(x.orders[0][2]))))
+        // (only whether to pay for an oath: worth the throne's time when the doubt is great)
+        if (!c.options.some((x) => x.orders.length > 0 && x.orders[0][2] !== law) && contestChance(s, ps, R!, p) < SEAT.heirContest) drop()
         break
       }
       case DK.Match: if (!affords(s, p, BARGAIN.dowry)) drop(); break
@@ -116,7 +118,8 @@ export function weighCards(s: HistoryState, st: SeatState, ps: PolityState, p: n
       case DK.Battle:
         only((o) => (o.key !== K.Levy || !(years >= BARGAIN.poor)) && ((o.key !== K.RecallGeneral && o.key !== K.RewardArmy) || coup >= BARGAIN.coup))
         break
-      case DK.Disaster: // (taxes from the ruins, only to pay for the carts the treasury cannot; the court moves only when its own city is struck: mergedCards)
+      case DK.Disaster: // (a flood that takes a few hundred of many thousands is news, unless the capital is struck; taxes from the ruins, only to pay for the carts the treasury cannot; the court moves only when its own city is struck: mergedCards)
+        if (s.dx !== null && c.place !== ps.pCapital[p] && c.subject >= 0 && c.subject < s.dx.rows.deaths.length && s.dx.rows.deaths[c.subject] < BARGAIN.calamity * ps.pPop[p]) { drop(); break }
         only((o) => o.key !== K.Levy || !gift)
         break
       case DK.Revolt: {
@@ -139,9 +142,9 @@ export function weighCards(s: HistoryState, st: SeatState, ps: PolityState, p: n
       }
       case DK.Patronage: {
         if (info >= 16) { c.options.splice(1, 0, { key: K.Levy, orders: [[OK.Commission, p, c.subject], [OK.Levy, p, -1]] }); break }
-        // a full treasury: once a reign, or for a monument to a war won, or for the ambition; and friends can be bought with it as well as stone
+        // a full treasury: once a reign and not twice in chestAgain years, or for a monument to a war won, or for the ambition; and friends can be bought with it as well as stone
         const r0 = R !== null && p < R.pcap && R.cur[p] >= 0 ? R.rAcc[R.cur[p]] : -1
-        if (amb !== AmbitionKind.Monument && info !== LandmarkKind.Monument && lastOf(st, DK.Patronage, (x) => st.dYear[x] >= r0) >= 0) { drop(); break }
+        if (amb !== AmbitionKind.Monument && info !== LandmarkKind.Monument && lastOf(st, DK.Patronage, (x) => st.dYear[x] >= r0 || s.year - st.dYear[x] < BARGAIN.chestAgain) >= 0) { drop(); break }
         if (gift && !paid) c.options.splice(1, 0, { key: K.Placate, orders: [[OK.Placate, p, -1]] })
         break
       }

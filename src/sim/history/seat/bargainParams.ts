@@ -32,6 +32,8 @@ export const BARGAIN = {
   smallTown: 0.03, hamlet: 0.01, riseAgain: 12, riseShare: 0.04,
   /** A free town left in peace comes back to the table after this many years. */
   townAgain: 40,
+  /** A full treasury is put to a throne with another ambition than a great work once in this many years; a disaster away from the capital when it kills this share of the realm's people. */
+  chestAgain: 80, calamity: 0.015,
   /** The levy is offered after a lost battle from a treasury below this. */
   poor: 1,
 } as const
