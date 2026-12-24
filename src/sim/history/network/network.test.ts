@@ -1,7 +1,7 @@
 // lane sn0: the shadow network's seat (sim/history/network): it changes nothing until it acts, replays from its URL, keeps to its rules, and its words
 // keep the owner's register. One seed at 48 subdivisions, short spans.
 import { describe, expect, it } from 'vitest'
-import { EventType, NetLog, NetStage, SeatEnd, SeatKind, SeatOptionKey as K, decisionOrders, decodeOrders, decodeSeat, encodeOrders, encodeSeat } from '../../../contract.ts'
+import { DecisionKind, EventType, NetLog, NetStage, NetWordKind, OrderKind, SeatEnd, SeatKind, SeatOptionKey as K, decisionOrders, decodeOrders, decodeSeat, encodeOrders, encodeSeat } from '../../../contract.ts'
 import type { History, HistoryOptions, Order, SeatOptions } from '../../../contract.ts'
 import { createHistoryRun, generateWorld, simulateHistory } from '../../index.ts'
 import { decisionCardModel } from '../../../ui/seat/cardModel.ts'
@@ -10,6 +10,7 @@ import { hashAll, hashWithout } from '../seat/hashing.ts'
 import { LINK_VERSION, NETWORK_V, presetOptionsFromParams, seatRulesOf } from '../presets.ts'
 import { personName } from '../../../ui/seat/network/people.ts'
 import { NET, NET_RISK } from './params.ts'
+import { pickNetworkSeat } from '../../../bots/headless.ts'
 
 const SEED = 42, FROM = 700
 const opts: HistoryOptions = { preset: 'realistic', presetVersion: NETWORK_V }
@@ -66,6 +67,57 @@ describe('the shadow network', () => {
     const own = (t: number) => (t >= 270 && t <= 273) || t === EventType.NetCrackdown
     expect(b.seat!.decisions.count).toBeGreaterThan(5)
     expect(hashWithout(b, ['seat'], own)).toBe(hashWithout(a, ['seat'], own))
+  }, 900_000)
+  it('merge v6: every option of "Word from the court" does what it says, whatever the word is (AI play-test #6: a war\'s word promised cheaper officials, and the price stood)', () => {
+    const house = pickNetworkSeat(SEED, FROM, opts) // (the capital of the largest realm: within 115 years all kinds of word but one)
+    const run = createHistoryRun(world(), { ...opts, seat: house }), given: Order[] = [], words = new Map<number, { d: number; year: number; before: Order[] }>()
+    while (run.year < FROM + 115) {
+      run.playSeat(FROM + 115)
+      const h = run.advanceTo(run.year), D = h.seat!.decisions
+      if (h.seat!.lostYear >= 0) break
+      for (let d = 0; d < D.count; d++) if (D.year[d] === run.year) {
+        const keys = Array.from(D.optKey.subarray(D.optStart[d], D.optStart[d + 1]))
+        if (D.kind[d] === DecisionKind.NetSuccession && !words.has(D.info![d])) words.set(D.info![d], { d, year: D.year[d], before: [...given] })
+        const i = [K.PlaceInformer, K.OpenHouse, K.PayInformer].map((k) => keys.indexOf(k)).find((x) => x >= 0) ?? keys.length - 1
+        const x = decisionOrders(h, d, i)
+        given.push(...x); run.addOrders(x)
+      }
+    }
+    expect([...words.keys()]).toEqual(expect.arrayContaining([NetWordKind.War, NetWordKind.NewReign]))
+    let cheaper = 0
+    for (const [info, { d, year, before }] of words) {
+      const at = simulateHistory(world(), { ...opts, seat: house, years: year, orders: before }), D = at.seat!.decisions, c = at.seat!.network!.cards[d], q = D.polity[d] >= 0 ? D.polity[d] : c.polity
+      const keys = Array.from(D.optKey.subarray(D.optStart[d], D.optStart[d + 1])), last = keys.length - 1
+      const go = (os: Order[], years = year + 1) => simulateHistory(world(), { ...opts, seat: house, years, orders: [...before, ...os] }).seat!
+      const kept = go(decisionOrders(at, d, keys.indexOf(K.KeepWord)))
+      expect(keys[last]).toBe(K.KeepWord)
+      expect(kept.network!.log.filter((l) => l.d === d)).toEqual([])
+      keys.forEach((key, o) => {
+        const x = c.options[o]
+        if (key === K.SellWord) { // (the year's own costs take a little of it)
+          const got = go(decisionOrders(at, d, o)).network!.coin - kept.network!.coin
+          expect(got, `sold, word ${info}`).toBeLessThanOrEqual(x.gain + 1e-6)
+          expect(got, `sold, word ${info}`).toBeGreaterThan(0.9 * x.gain)
+        }
+        if (key === K.StandBehind) {
+          const n = go(decisionOrders(at, d, o)).network!
+          expect(kept.network!.coin - n.coin, 'the coronation gold').toBeGreaterThan(0.9 * x.cost)
+          expect(n.log.some((l) => l.kind === NetLog.Friend && l.polity === q && l.d === d)).toBe(true)
+        }
+        if (key === K.UseWord) {
+          // (beside the same look at the court without the word: mode 1)
+          const used = decisionOrders(at, d, o), plain = used.map((y) => (y.kind === OrderKind.NetFocus ? { ...y, target: q * 8 + 1 } : y))
+          expect(plain).not.toEqual(used)
+          const list = (os: Order[]) => { const S = go(os, year + 3), e = Array.from(S.decisions.kind).findIndex((k, j) => j > d && k === DecisionKind.NetPick); expect(e, `no list after word ${info}`).toBeGreaterThan(0); return S.network!.cards[e].options.filter((y) => y.who >= 0).map((y) => [y.who, y.detail] as const) }
+          const a = list(used), b = new Map(list(plain))
+          expect(a.length).toBeGreaterThan(0)
+          const young = at.rulers!.some((y) => y.polity === q && y.acceded + NET.cheapYears > year) // (a new reign's court is cheaper by itself)
+          if (!young) cheaper++
+          for (const [who, price] of a) if (b.has(who)) expect(price / b.get(who)!, `word ${info}, official ${who}`).toBeCloseTo(young ? 1 : NET.cheapMul, 1)
+        }
+      })
+    }
+    expect(cheaper).toBeGreaterThan(0)
   }, 900_000)
   it('plays, replays from its orders, and shows only what is so', () => {
     const { h, orders } = play(FROM + 110, [K.PullLevy, K.PutForward, K.PlaceInformer, K.RemoveRuler, K.SaveThem, K.GiveMaster, K.StandBehind, K.OpenHouse, K.OfferWant, K.BuyOfficial, K.Approach, K.LookOver, K.UseWord, K.SellWord, K.GoHome])

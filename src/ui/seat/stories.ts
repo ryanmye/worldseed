@@ -166,12 +166,20 @@ export function storyCame(h: History, d: number): string {
   return at && at.c.key >= 0 ? at.words.options[at.c.key]?.came(at.c.failed !== true) ?? '' : ''
 }
 
-/** The stories that ended in (from, to]: how each came out, with its last card. */
-export function storyEndings(h: History, from: number, to: number, p = -1): { d: number; year: number; text: string }[] {
-  const out: { d: number; year: number; text: string }[] = []
+/** The endings that say who has the throne now. */
+const THRONED = /(?:has|have) the throne|is on the throne|has it now|new court|sits beside it/
+/**
+ * The stories that ended in (from, to]: how each came out, with its last card. `since` (merge v6, AI play-test #6: "Luma has the throne", told
+ * the year his son was crowned): what to add when an ending tells who reigns and another does by `to` ('' nothing).
+ */
+export function storyEndings(h: History, from: number, to: number, p = -1): { d: number; year: number; text: string; since: string }[] {
+  const out: { d: number; year: number; text: string; since: string }[] = []
   for (const run of h.seat?.stories ?? []) {
     if (run.end < 0 || run.end <= from || run.end > to || (p >= 0 && run.polity !== p) || run.cards.length === 0) continue
-    out.push({ d: run.cards[run.cards.length - 1].d, year: run.end, text: storyOf(run.id)!.ending(storyWords(h, run, run.end), run.outcome, run) })
+    const text = storyOf(run.id)!.ending(storyWords(h, run, run.end), run.outcome, run)
+    const later = THRONED.test(text) ? (h.rulers ?? []).filter((r) => r.polity === run.polity && r.acceded > run.end && r.acceded <= to).pop() : undefined
+    const name = later ? `${later.female ? 'Queen' : 'King'} ${later.name}${numeral(later.regnal)}` : ''
+    out.push({ d: run.cards[run.cards.length - 1].d, year: run.end, text, since: later ? ` That was in ${run.end}: ${later.ended >= 0 && later.ended <= to ? 'others have come to the throne since' : `${name} has the throne now`}.` : '' })
   }
   return out
 }

@@ -77,6 +77,8 @@ export function choiceClause(h: History, d: number): string {
   return verb
 }
 
+/** Years after which lenders who have not lent are not going to. */
+const LENDERS = 2
 /** The line for order k of decision d, if it is resolved by `year` (null otherwise). */
 function outcomeLine(h: History, d: number, k: number, year: number): { year: number; text: string } | null {
   const o = h.orders![k], r = h.orderOutcomes?.[k]
@@ -88,6 +90,8 @@ function outcomeLine(h: History, d: number, k: number, year: number): { year: nu
     const c = charters(h).find((x) => x.d === d), at = townWord(h, o.actor, o.year)
     if (c) return { year: c.year, text: c.yes ? `the council of ${at} signed, and the town is ours without a blow (${c.year})` : `the council of ${at} said no, and kept half the silver (${c.year})` }
   }
+  // (merge v6, AI play-test #6: the lenders' no is told within two years, while there is a war to pay for, not when the order runs out ten years on; a loan that comes later is still told)
+  if (r && o.kind === OrderKind.Borrow && !(st === OrderStatus.Fulfilled && r.year >= 0) && !(r.year >= 0 && r.year < o.year + LENDERS)) return { year: o.year + LENDERS, text: `no one would lend (${o.year + LENDERS})` }
   if (!r || r.year < 0 || st === OrderStatus.Active || st === OrderStatus.Pending) return null
   const y = r.year
   const them = o.target !== undefined && o.target >= 0 && o.kind >= OrderKind.War && o.kind !== OrderKind.Designate && o.kind !== OrderKind.ExileRises && o.kind !== OrderKind.ExileHome && o.kind !== OrderKind.Seat && o.kind !== OrderKind.Faith ? polityWord(h, o.target) : subjectWord(h, D.kind[d], D.subject[d], D.year[d], D.polity[d])
@@ -187,7 +191,7 @@ export function callbacksAt(h: History, year: number, since: number, span = 25, 
     const came = rivalCame(h, d)
     if (came) out.push({ d, year: D.year[d] + 1, text: `Because ${choiceClause(h, d)}: ${came}.` })
   }
-  const ends: Callback[] = [...rivalEndings(h, since, year).filter((x) => x.d >= 0), ...storyEndings(h, since, year)]
+  const ends: Callback[] = [...rivalEndings(h, since, year).filter((x) => x.d >= 0), ...storyEndings(h, since, year).map((x) => ({ ...x, text: x.text + x.since }))]
   return [...ends, ...out.sort((a, b) => b.year - a.year || b.d - a.d)].slice(0, max)
 }
 
@@ -253,7 +257,7 @@ export function realmNews(h: History, p: number, from: number, to: number, wars 
   }
   const W = h.wars
   // lane W3: how each war ended, told whole (warEnd.ts: was "the war with X ends badly for us")
-  if (wars) for (const x of [...storyEndings(h, from, to, p), ...rivalEndings(h, from, to, p)]) out.push({ year: x.year, kind: 'milestone', text: `${x.year}: ${x.text}` })
+  if (wars) for (const x of [...storyEndings(h, from, to, p).map((e) => ({ ...e, text: e.text + e.since })), ...rivalEndings(h, from, to, p)]) out.push({ year: x.year, kind: 'milestone', text: `${x.year}: ${x.text}` })
   for (const x of rivalNews(h, p, from, to)) out.push({ year: x.year, kind: 'rival', text: x.text }) // lane Y2
   if (wars) // lane ts0 (a card tells them among its callbacks)
   if (wars) for (const r of warsEnded(h, p, from, to)) out.push({ year: r.year, kind: 'war', text: `${r.year}: ${r.title}. ${r.text}` })
@@ -288,7 +292,8 @@ export function realmNews(h: History, p: number, from: number, to: number, wars 
     }
   }
   for (const x of bondNews(h, p, from, to)) out.push({ year: x.year, kind: x.loss ? 'loss' : 'milestone', text: x.text }) // lane R1: the overlord's bond begun or ended
-  for (const e of h.events) if (e.type === EventType.AmbitionFulfilled && e.year > from && e.year <= to) out.push({ year: e.year, kind: 'ambition', text: `${e.year}: an ambition is achieved: ${AMBITION_WORDS[e.value] ?? 'one of yours'}.` })
+  // (merge v6: from link version 6 an ambition won has a screen of its own, ambitionWon.ts; the dashboard's feed, `wars`, keeps the line)
+  if (wars || !h.seat?.goals) for (const e of h.events) if (e.type === EventType.AmbitionFulfilled && e.year > from && e.year <= to) out.push({ year: e.year, kind: 'ambition', text: `${e.year}: an ambition is achieved: ${AMBITION_WORDS[e.value] ?? 'one of yours'}.` })
   // lane N3c: commissioned works begun (their end is a "Because you…" line)
   const O = h.orders ?? [], OR = h.orderOutcomes ?? [], L = h.landmarks
   for (let k = 0; k < O.length; k++) {

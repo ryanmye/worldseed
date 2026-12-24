@@ -161,7 +161,8 @@ export function netGive(s: HistoryState, ox: OrdersState, k: number): number {
     case K.NetFocus: {
       const q = t >> 3
       nx.focus = q
-      if (lo === 1) { fillOffices(s, nx, q); matter(s, nx, DecisionKind.NetPick, q, -1, 1) }
+      if (lo === 3) nx.cheap[q] = Math.max(nx.cheap[q], s.year + NET.cheapYears) // (merge v6: a word used: the card's promise, whatever the word was; a new reign's court is cheaper by itself)
+      if (lo === 1 || lo === 3) { fillOffices(s, nx, q); matter(s, nx, DecisionKind.NetPick, q, -1, 1) }
       else if (lo === 2) { nx.exile[q] = -1; nx.road[q] = -1; nx.exp[q] = Math.min(nx.exp[q], 10); nx.hunter[q] = -1; setStage(s, nx, q, NetStage.Quiet); netLog(s, nx, NetLog.Returned, q, -1, -1, d) }
       else netLog(s, nx, NetLog.Turned, q, -1, -1, d)
       return DONE

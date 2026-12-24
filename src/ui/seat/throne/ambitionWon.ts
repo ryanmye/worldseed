@@ -1,0 +1,61 @@
+// Merge v6 (AI play-test #6: "won the ambition after 40 years: told as the third line on a routine card"): an ambition fulfilled has a
+// screen of its own at the next pause, before its cards: what was done, and what it took. DOM-free; link version 6 and later (the
+// ambitions counted by sim/history/seat/goals.ts). Every figure is the record's.
+import { AmbitionKind, DecisionKind, EventType, OrderKind, OrderStatus } from '../../../contract.ts'
+import type { History } from '../../../contract.ts'
+import { landmarkNameSaid } from '../../languageData.ts'
+import { townWord } from '../seatFormat.ts'
+import { goalName } from './ambition.ts'
+import { rulerTitle, townPolity } from './callbacks.ts'
+import { warReport } from './warEnd.ts'
+
+const cap = (t: string): string => (t ? t[0].toUpperCase() + t.slice(1) : t)
+const NUM = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve']
+const num = (n: number): string => NUM[n] ?? String(n)
+const many = (n: number, one: string, more = `${one}s`): string => `${num(n)} ${n === 1 ? one : more}`
+const list = (xs: readonly string[]): string => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`)
+
+/** The year ambition `i` (seat.ambitions, newest first) was taken up: its card's, else the seat's first. */
+function takenUp(h: History, i: number): number {
+  const D = h.seat!.decisions, asked: number[] = []
+  for (let d = D.count - 1; d >= 0; d--) if (D.kind[d] === DecisionKind.Ambition && D.chosen[d] !== -1) asked.push(D.year[d])
+  return asked[i] ?? h.seat!.seat.from
+}
+
+/** The towns won since `from` in wars of ours or by our levies, and ours at `year`. */
+function townsWon(h: History, p: number, from: number, year: number): number[] {
+  const W = h.wars, out = new Set<number>()
+  for (const e of h.events) if (e.type === EventType.Conquered && e.year > from && e.year <= year && (W.attacker[e.value] === p || W.defender[e.value] === p)) out.add(e.settlement)
+  ;(h.orders ?? []).forEach((o, k) => { const r = h.orderOutcomes?.[k]; if (o.kind === OrderKind.March && o.actor === p && r?.status === OrderStatus.Fulfilled && r.year > from && r.year <= year) out.add(o.target ?? -1) })
+  return [...out].filter((t) => t >= 0 && townPolity(h, t, year) === p)
+}
+
+/** The ambition fulfilled in (since, year], told as a screen (null: none, or an older link). */
+export function ambitionWon(h: History, since: number, year: number): { title: string; text: string; year: number } | null {
+  const S = h.seat, A = S?.seat.ambitions ?? []
+  if (!S?.goals || S.network) return null
+  const i = A.findIndex((_, k) => { const y = S.ambitionYear?.[k] ?? -1; return y > since && y <= year })
+  if (i < 0) return null
+  const kind = A[i], at = S.ambitionYear![i], from = takenUp(h, i), g = S.goals[kind], p = S.polityAt[at - S.seat.from] ?? S.seat.id
+  const L = h.landmarks, R = (h.rulers ?? []).filter((r) => r.polity === p && r.acceded <= at && (r.ended < 0 || r.ended > from))
+  const now = R.find((r) => r.ended < 0 || r.ended > at) ?? R[R.length - 1]
+  const won = kind === AmbitionKind.Unify ? townsWon(h, p, from, at) : []
+  const work = kind === AmbitionKind.Monument ? Array.from({ length: L?.count ?? 0 }, (_, k) => k).find((k) => L.completedYear[k] === at && townPolity(h, L.settlement[k], at) === p) ?? -1 : -1
+  const done = kind === AmbitionKind.Unify ? `${cap(many(g.need, 'town'))} won, and held${won.length > 1 ? `, ${list(won.slice(0, 3).map((t) => townWord(h, t, at)))} among them` : ''}.`
+    : kind === AmbitionKind.Endure ? `One house has kept the throne for ${g.need} years.`
+    : kind === AmbitionKind.Riches ? `For ${g.need} years running, no crown has been richer.`
+    : kind === AmbitionKind.Faith ? `The holy city of ${h.faiths?.[g.who]?.name ?? 'the faith'} is ours, and the crown kneels to its faith.`
+    : kind === AmbitionKind.Union ? 'Two thrones, and one house on both of them.'
+    : work >= 0 ? `${cap(landmarkNameSaid(h, work, at))} is finished.` : 'The great work is finished.'
+  // what it took: the years, the rulers, the wars and how they came out
+  const W = h.wars, wars: number[] = []
+  for (let w = 0; w < W.count; w++) if ((W.attacker[w] === p || W.defender[w] === p) && W.startYear[w] > from && W.startYear[w] <= at) wars.push(w)
+  const good = wars.filter((w) => W.endYear[w] >= 0 && W.endYear[w] <= at && warReport(h, p, w)?.result === 'won').length
+  const fell = R.filter((r) => r.ended > from && r.ended <= at && (r.end === 2 || r.end === 3)).map(rulerTitle)
+  const years = at - from
+  const took = `It took ${years < 1 ? 'less than a year' : `${years} year${years === 1 ? '' : 's'}`}, ${many(R.length, 'ruler')} and ${wars.length === 0 ? 'not one war' : `${many(wars.length, 'war')}${wars.length > 0 && good > 0 ? `, ${good === wars.length ? (good === 1 ? 'which we won' : 'every one of them won') : `${num(good)} of them won`}` : ''}`}.`
+  return {
+    year: at, title: `${goalName(kind)}: done`,
+    text: `${done} In ${from} your house set itself this, and in ${at}${now ? `, under ${rulerTitle(now)},` : ''} it is so. ${took}${fell.length > 0 ? ` ${list(fell)} did not live to see it.` : ''} Whatever is asked of you next, this stands in the chronicle.`,
+  }
+}

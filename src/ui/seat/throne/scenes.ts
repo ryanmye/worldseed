@@ -210,7 +210,9 @@ function whyWords(h: History, b: number, usAtt: boolean, won: boolean, foe: stri
   const why = decidingShort(h, b)
   if (!why) return ''
   const con = /^the (?:attackers|defenders) won, though (.*)$/.exec(why)
-  const said = fromOurSide(con ? con[1] : why, usAtt, foe)
+  // (merge v6: "against the odds" is the ground's and the walls' say; not said of the side with more men)
+  const B = h.battles, att = B.winner[b] === 0, more = att ? B.menA[b] >= B.menD[b] : B.menD[b] >= B.menA[b]
+  const said = fromOurSide((con ? con[1] : why).replace(/ against the odds$/, (m) => (more ? '' : m)), usAtt, foe)
   // (the clause speaks of the victor's doing, or, after "though", of the beaten side's: "the enemy" is us when that side is his)
   const his = con ? won : !won
   return `${con ? ', though ' : ': '}${his && !said.includes('our men') ? said.replace(/the enemy unready/, 'us unready').replace(/outgeneralled the enemy/, 'outgeneralled us') : said}`
@@ -262,9 +264,10 @@ export function sceneWords(h: History, s: WarScene, to: number): SceneWords {
   if (b >= 0) {
     const name = battleTitle(h, b), said = whyWords(h, b, usAtt, wonDay, `the men of ${other}`)
     rows.push({ label: 'The battle', text: stop(`${cap(name)} is ${wonDay ? 'won' : 'lost'}${said}`) })
-    const lost = (x: number, of: number) => (x < 1 ? 'none' : `some ${roundMen(x)} of ${roundMen(of)}`)
+    // (merge v6, AI play-test #6: these are the chroniclers' casualties, not the dead alone, whom the war's report counts)
+    const lost = (x: number, of: number, whose: string, what = '') => `${x < 1 ? 'none' : `some ${roundMen(x)}`} of ${whose} ${roundMen(of)}${what}`
     const [la, ma, ld, md] = [B.lossA[b], B.menA[b], B.lossD[b], B.menD[b]]
-    rows.push({ label: 'The cost', text: `We lost ${usAtt ? lost(la, ma) : lost(ld, md)}${(usAtt ? la : ld) < 1 ? '' : ships ? ' ships' : ' men'}, they ${usAtt ? lost(ld, md) : lost(la, ma)}.` })
+    rows.push({ label: 'The cost', text: `${ships ? 'Sunk, taken or scattered' : 'Killed, wounded, taken or scattered'}: ${usAtt ? lost(la, ma, 'our', ships ? ' ships' : ' men') : lost(ld, md, 'our', ships ? ' ships' : ' men')}, ${usAtt ? lost(ld, md, 'their') : lost(la, ma, 'their')}.` })
   }
   const fell: string[] = []
   if (r) fell.push(`${rulerTitle(r)} was ${year - r.born}, and had reigned ${year - r.acceded < 1 ? 'less than a year' : `${year - r.acceded} year${year - r.acceded === 1 ? '' : 's'}`}.`)
