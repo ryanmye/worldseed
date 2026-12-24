@@ -525,7 +525,7 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
         dl.appendChild(pair)
       }
       ctxRoot.append(eb, t, dl, p)
-      if (deps.openBattle) {
+      if (deps.openBattle && !veiled) {
         const w = document.createElement('button')
         w.type = 'button'
         w.className = 'btn'

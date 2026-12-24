@@ -25,7 +25,7 @@ const page = await ctx.newPage()
 const fails = []
 const check = (ok, what) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) fails.push(what) }
 const t0 = Date.now()
-await page.goto(url)
+await page.goto(`${url}${url.includes('scenes=') ? '' : '&scenes=0'}`) // (lane Y1: the card, not the scene before it)
 // (2) from the first history shown, the year never sits below the seat's year
 const years = []
 const sampler = setInterval(() => { page.evaluate(() => Number(document.querySelector('.tl-slider')?.value ?? -1)).then((y) => { if (y > 0) years.push(y) }).catch(() => {}) }, 400)

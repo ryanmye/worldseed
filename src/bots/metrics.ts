@@ -62,6 +62,8 @@ export interface RunMetrics {
   /** Scored chronicle entries at or above the weakest beat that became no beat and no card; merged-system events never surfaced. */
   unsurfaced: number; unsurfacedMerged: number; unsurfacedMergedByType: Record<string, number>
   /** Self-scored competence: choices made blind, cards offering the persona a lever, defers, wars the seat fought, ambitions met. */
+  /** lane Y1: scenes of the realm's own wars shown between cards (absent in snapshots before it). */
+  scenes?: number
   blind: number; levers: number; defers: number; warsStarted: number; warsFought: number; ambitionsMet: number[]
   lost: boolean; playHours: number; wallS: number
   /** Card kinds seen (titles' labels) and option keys chosen, for the coverage report. */
@@ -246,7 +248,7 @@ export async function measure(run: BotRun, preset: string): Promise<RunMetrics> 
     rarePerHour: r3(rareCount / (playS / 3600)), rare, deadAirS: r3(dead / YEARS_PER_SECOND), beats: beatYears.length,
     unsurfaced, unsurfacedMerged: um, unsurfacedMergedByType: byType,
     blind: shown.filter((c) => c.decision.blind).length, levers: shown.filter((c) => c.decision.lever).length,
-    defers: shown.filter((c) => c.decision.option === DEFER_OPTIONS.defer).length, warsStarted, warsFought, ambitionsMet,
+    defers: shown.filter((c) => c.decision.option === DEFER_OPTIONS.defer).length, warsStarted, warsFought, scenes: run.scenes.length, ambitionsMet,
     lost: run.lost, playHours: r3(playS / 3600), wallS: r3(run.wallMs / 1000),
     kindsSeen: [...new Set(ds.map((d) => D.kind[d]))].sort((a, b) => a - b),
     cardsByKind: ds.reduce((m: Record<string, number>, d) => { m[D.kind[d]] = (m[D.kind[d]] ?? 0) + 1; return m }, {}),

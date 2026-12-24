@@ -126,7 +126,8 @@ export function choiceBehind(h: History, p: number, w: number, foe: number): { d
     if (D.year[d] < y0 - 15) break
     const key = D.optKey[D.optStart[d] + D.chosen[d]]
     const orders = (byD.get(d) ?? []).map((k) => h.orders![k])
-    if (h.wars.attacker[w] === p && WAR_KEYS.has(key) && D.year[d] <= y0 && orders.some((o) => o.kind === OrderKind.War && o.target === foe)) return { d, text: `It began when ${said(d)}.` }
+    // (lane Y1: the war that order began, not a later one with the same realm: a war of 950 said to begin with a strike of 935)
+    if (h.wars.attacker[w] === p && WAR_KEYS.has(key) && D.year[d] <= y0 && (byD.get(d) ?? []).some((k) => h.orders![k].kind === OrderKind.War && h.orders![k].target === foe && ((h.orderOutcomes?.[k]?.product ?? -1) < 0 || h.orderOutcomes![k].product === w))) return { d, text: `It began when ${said(d)}.` }
     if (defied < 0 && D.year[d] <= y0 && orders.some((o) => o.kind === OrderKind.Defy && o.target === foe)) defied = d
     if (D.year[d] >= y0 && D.subject[d] === foe && (key === SeatOptionKey.FightOn || key === SeatOptionKey.SuePeace || key === SeatOptionKey.OfferTribute || key === SeatOptionKey.SeekAlly || key === SeatOptionKey.OfferTerms)) answer = d
     if (passed < 0 && D.year[d] <= y0 && D.subject[d] === foe && key === SeatOptionKey.StayOut) passed = d

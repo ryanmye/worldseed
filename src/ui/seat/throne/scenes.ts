@@ -245,7 +245,7 @@ export function sceneWords(h: History, s: WarScene, to: number): SceneWords {
     const ours = usAtt ? B.menA[b] : B.menD[b], theirs = usAtt ? B.menD[b] : B.menA[b], c = usAtt ? B.cmdA[b] : B.cmdD[b]
     const cr = c >= 0 && C.reign[c] >= 0 ? rulerTitle(h.rulers![C.reign[c]]) : c >= 0 ? captainWords(h, c) : ''
     const n = `${roundMen(ours)}${ships ? ' of our ships' : ' of our men'}`, m = `perhaps ${roundMen(theirs)}${ships ? '' : ` of ${other}`}`
-    before = cr ? `${cr} leads some ${n} against ${m}${ships ? ` of ${other}` : ''}.` : `Some ${n} stand against ${m}${ships ? ` of ${other}` : ''}.`
+    before = cr ? `${cap(cr)} leads some ${n} against ${m}${ships ? ` of ${other}` : ''}.` : `Some ${n} stand against ${m}${ships ? ` of ${other}` : ''}.`
   }
   // (what is at stake, when it is a throne's own town)
   if (b < 0 || B.kind[b] !== BattleKind.Relief) { if (capitalBefore(h, p, year) === s.place) before += ` ${place} is our capital.`; else if (capitalBefore(h, foe, year) === s.place) before += ` ${place} is their capital.` }
@@ -260,7 +260,7 @@ export function sceneWords(h: History, s: WarScene, to: number): SceneWords {
     : wonDay ? 'The day is ours' : 'The day is lost'
   if (b >= 0) {
     const name = battleTitle(h, b), said = whyWords(h, b, usAtt, wonDay, `the men of ${other}`)
-    rows.push({ label: 'The battle', text: stop(`${s.kind === 'battle' ? cap(name) : `${cap(name)} is ${wonDay ? 'won' : 'lost'}`}${said}`) })
+    rows.push({ label: 'The battle', text: stop(`${cap(name)} is ${wonDay ? 'won' : 'lost'}${said}`) })
     const lost = (x: number, of: number) => (x < 1 ? 'none' : `some ${roundMen(x)} of ${roundMen(of)}`)
     const [la, ma, ld, md] = [B.lossA[b], B.menA[b], B.lossD[b], B.menD[b]]
     rows.push({ label: 'The cost', text: `We lost ${usAtt ? lost(la, ma) : lost(ld, md)}${ships ? ' ships' : ' men'}, they ${usAtt ? lost(ld, md) : lost(la, ma)}.` })
@@ -277,10 +277,10 @@ export function sceneWords(h: History, s: WarScene, to: number): SceneWords {
   if (fell.length) rows.push({ label: 'The fallen', text: fell.join(' ') })
   // what changed on the map: the towns that changed hands at that place and year, or over the war when it is over
   if (rep) {
-    const some = (xs: number[]) => { const n = xs.slice(0, 3).map((t) => townWord(h, t, rep.year)); return xs.length > 3 ? `${n.slice(0, 2).join(', ')} and ${xs.length - 2} more towns` : n.length > 1 ? `${n.slice(0, -1).join(', ')} and ${n[n.length - 1]}` : n[0] }
+    const some = (ids: number[]) => { const xs = ids.includes(s.place) ? [s.place, ...ids.filter((t) => t !== s.place)] : ids, n = xs.slice(0, 3).map((t) => townWord(h, t, rep.year)); return xs.length > 3 ? `${n.slice(0, 2).join(', ')} and ${xs.length - 2} more towns` : n.length > 1 ? `${n.slice(0, -1).join(', ')} and ${n[n.length - 1]}` : n[0] }
     const is = (xs: number[]) => (xs.length > 1 ? 'are' : 'is')
     const bond = /By its terms ([^.]*)\./.exec(rep.text)?.[1] ?? ''
-    const xs = [rep.gained.length ? `${some(rep.gained)} ${is(rep.gained)} ours now.` : '', rep.lost.length ? `${some(rep.lost)} ${is(rep.lost)} lost to them.` : '', bond ? `${cap(bond)}.` : ''].filter(Boolean)
+    const xs = [rep.gained.length ? `${some(rep.gained)} ${is(rep.gained)} ours now.` : '', rep.lost.length ? `${some(rep.lost)} ${is(rep.lost)} lost to them.` : '', rep.back.includes(s.place) ? `${place} fell and was won back.` : '', bond ? `${cap(bond)}.` : ''].filter(Boolean)
     rows.push({ label: 'The map', text: xs.join(' ') || 'No town changed hands for good.' })
   } else {
     const took = h.events.filter((e) => e.type === EventType.Conquered && e.year === year && e.value === w).map((e) => e.settlement)

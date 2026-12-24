@@ -83,6 +83,9 @@ async function waitCard(page, ms = 900000) {
   for (let t = 0; t < ms; t += 400) {
     const c = await page.evaluate(READ_CARD)
     if (c) return c
+    // lane Y1: a scene of the realm's own war is watched to its result, then Continue
+    const scene = await page.evaluate(() => { const b = document.querySelector('.war-scene:not(.hidden) .ws-continue'); const t = b && document.querySelector('.ws-headline')?.textContent; if (b) b.click(); return t })
+    if (scene) console.log(`scene: ${scene}`)
     const lost = await page.evaluate(() => document.querySelector('.seat-msg:not(.hidden) .seat-msg-title')?.textContent === 'The seat is lost')
     if (lost) return 'lost'
     await page.waitForTimeout(400)
