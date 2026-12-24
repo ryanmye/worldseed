@@ -18,11 +18,11 @@ export const BIND = {
   /** A chest above `hoard` years is worth a throne: the danger of a coup rises by this much a year of it; a rival's price too. */
   hoard: 4, hoardCoup: 0.15, hoardRival: 0.15,
   /** The full chest is put to the throne from this many years on, once in fullEvery years. */
-  full: 4.5, fullEvery: 30,
+  full: 4.5, fullEvery: 45,
   open: 2, openGain: 14, openCover: 0.6, openYears: 15,
   arm: 1.5, armMass: 1.2, armYears: 12,
-  /** The empty chest: below this, once in emptyEvery years. */
-  empty: 0.4, emptyEvery: 20,
+  /** The empty chest: below this with a war on or soldiers unpaid (else it fills again and is no question), once in emptyEvery years. */
+  empty: 0.25, emptyEvery: 25,
   /** A loan: what it brings, what is owed, in how many years. The customs given instead: this share of the revenue for so many years. Refused: no loan for loanAgain years. */
   loan: 2, owed: 2.75, loanYears: 10, customs: 0.15, customsYears: 20, loanAgain: 25,
   // ---- Authority ----
@@ -55,7 +55,7 @@ export const BIND = {
   /** The chance a year, from the second on, that they come for the throne; how often they are held at the gate; and that they simply go home once Authority is back at leagueEnd. */
   come: 0.06, comeWeak: 0.14, comeUnpaid: 0.1, comeWar: 0.03, defiedCome: 0.08, held: 0.25, heldAuth: 0.45, leagueEnd: 65, fade: 0.3,
   /** Its card comes again while it stands. The lords paid to leave it: the price times, and the chance; their charter: this share of the revenue for good (rightsYears), and at most so many. */
-  leagueAgain: 5, leaguePay: 1.5, leaguePaid: 0.75, rightsShare: 0.07, rightsYears: 60,
+  leagueAgain: 6, leaguePay: 1.5, leaguePaid: 0.75, rightsShare: 0.07, rightsYears: 60,
   /** A free town's council signs more readily with a crown that is obeyed; its charter's price. */
   charterAuth: 0.2, charter: 0.75,
 } as const

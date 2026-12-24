@@ -306,7 +306,7 @@ export function bindYear(s: HistoryState, st: SeatState): void {
   const chest = chestOf(s, p), coin = finRevOrd(s, p) >= FIN.minRev, rest = (w: Rw, n: number) => s.year - B.last[w] >= n
   if (B.league >= 0 && s.year - B.leagueCard >= BIND.leagueAgain) B.ask = Rw.League
   else if (B.due >= 0 && s.year >= B.due) B.ask = Rw.Due
-  else if (coin && chest < BIND.empty && rest(Rw.Empty, BIND.emptyEvery)) B.ask = Rw.Empty
+  else if (coin && chest < BIND.empty && (ps.pWars[p] > 0 || unpaid(s, p)) && rest(Rw.Empty, BIND.emptyEvery)) B.ask = Rw.Empty
   else if (coin && chest >= BIND.full && ps.pWars[p] === 0 && rest(Rw.Full, BIND.fullEvery)) B.ask = Rw.Full
 }
 /** The chance a year that the league comes for the throne. */

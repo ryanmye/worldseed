@@ -607,11 +607,11 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
 - **Low Authority**: under 70 a war, a march, walls or taxes you order may not be carried out (the option says the chance; the next card says "the lords did not carry it out"); under 55 the lords keep back part of the taxes;
   a coup is up to 3.5 times as likely. From 85 a coup is a third less likely.
 - **The chest**: the court eats a tenth of what lies above two years, every year, and wars cost a third more than before. Above four years the hoard itself makes a coup likelier and your rival dearer.
-- **A full chest** (from 4½ years, at most every 30 years, at peace): **Open the chest to the lords** (Authority), **Arm and drill the levies** (army +20% for 12 years), a great work, or keep it shut.
-- **The chest is empty**: **Borrow from the lenders** (2 years' revenue now, 2¾ in ten years), Raise taxes, or live on what comes in.
+- **A full chest** (from 4½ years, at most every 45 years, at peace): **Open the chest to the lords** (Authority), **Arm and drill the levies** (army +20% for 12 years), a great work, or keep it shut.
+- **The chest is empty** (with a war on, or soldiers unpaid): **Borrow from the lenders** (2 years' revenue now, 2¾ in ten years), Raise taxes, or live on what comes in.
 - **The lenders' day**: **Pay them**, **Give them the customs** (15% of the revenue for 20 years), or send them away unpaid (Authority −15, no loan for 25 years).
 - **The lords swear a league** (only under Authority 55): while it stands the card says the chance a year that they take the throne. **That ends the seat.** **Sign their charter** (sure; 7% of the revenue for two
-  generations, Authority −12), Buy them out of it (3 in 4), Order them home, Arrest its leaders (1 in 7 or more that they strike first), or wait. It comes again every five years; above 65 they may go home by themselves.
+  generations, Authority −12), Buy them out of it (3 in 4), Order them home, Arrest its leaders (1 in 7 or more that they strike first), or wait. It comes again every six years; above 65 they may go home by themselves.
   A coup without a league is as before: a new house takes the throne and you go on.
 - **Heirs** from the age of 12 are spoken of: "quick, and the captains listen", or "slow", or "drinks". It is true: a poor ruler is weaker in war and likelier to be overthrown. Passing over the law's heir costs no silver but 8 Authority, and a disputed succession
   is likelier for it, less so for a crown that is feared. The succession card also comes when the law's heir is a poor one and another is much better.

@@ -154,7 +154,7 @@ export function weighCards(s: HistoryState, st: SeatState, ps: PolityState, p: n
         const d = lastOf(st, DK.FreeTown, (x) => st.dSubject[x] === v)
         if (d >= 0 && s.year - st.dYear[d] < BARGAIN.townAgain && !s.events.some((e) => e.year > st.dYear[d] && e.settlement === v && e.type === EventType.Revolt)) { drop(); break }
         const [r, u] = marchFront(s, ps, p, v)
-        if (u >= 0 && r > 0 && s.pop[v] >= ORDERS.fortifyPop * WALLS.pop && affords(s, p, B ? BIND.charter : BARGAIN.charter)) c.options.splice(1, 0, { key: K.Grant, orders: [[OK.Fortify, v, -1]] })
+        if (u >= 0 && r > 0 && (B || s.pop[v] >= ORDERS.fortifyPop * WALLS.pop) && affords(s, p, B ? BIND.charter : BARGAIN.charter)) c.options.splice(1, 0, { key: K.Grant, orders: [[OK.Fortify, v, -1]] })
         break
       }
       case DK.Credit: if (B) drop(); break // lane Z2: seat/bind.ts asks about an empty chest

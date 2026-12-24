@@ -605,6 +605,7 @@ export const SEAT_END_WORDS: Record<number, string> = {
 export function seatEndWords(h: History, extra: number): string {
   const S = h.seat
   if (S && extra === SeatEnd.Broken) return netBrokenWords(h) // lane sn0
+  if (S && extra === SeatEnd.Overthrown && S.seat.kind === SeatKind.Polity) { const l = S.binds?.filter((x) => x.league >= 0).pop()?.league ?? -1; return `the lords${l >= 0 ? ` of the league of ${l}` : ''} came for the throne, and took it` } // lane Z2
   if (S && extra === SeatEnd.Conquered && S.seat.kind === SeatKind.Polity && S.lostYear >= 0) {
     const i = S.lostYear - 1 - S.seat.from
     const p = i >= 0 && i < S.polityAt.length ? S.polityAt[i] : S.seat.id

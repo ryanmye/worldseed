@@ -279,6 +279,7 @@ export function wallsNoop(h: History, d: number, option: number): string {
   const D = h.seat!.decisions
   const o = D.optStart[d] + option
   if (D.orderStart[o + 1] === D.orderStart[o] || D.orderKind[D.orderStart[o]] !== OrderKind.Fortify) return ''
+  if (D.optKey[o] === K.Grant && bindAt(h, d)) return '' // (lane Z2: a charter is a charter, with or without the walls)
   const t = D.orderActor[D.orderStart[o]], y = D.year[d]
   if (t < 0 || t >= h.settlements.length || !h.population) return ''
   if (D.kind[d] === DecisionKind.Rival) return '' // (lane Y2: a ditch and a garrison where the town is too small for stone: seat/rival.ts)
