@@ -3880,6 +3880,8 @@ export interface SeatHistory {
   rivals?: SeatRival[]
   /** lane Z1: the realm's wars as they stood each time a card asked about one (link version 7 and later; absent in older links), a row per WarTurn decision, in order. */
   steers?: SeatSteer[]
+  /** Merge v8: the link version whose throne rules the run used (link version 8 and later; absent in older links): some words depend on it. */
+  rules?: number
   /** lane v8a: what was brought to the throne in quiet years (link version 8 and later; absent in older links). */
   tidings?: SeatTiding[]
   /** lane Z2: what the crown could buy and command at each decision (link version 7 and later; absent in older links): one row per decision, in order. */

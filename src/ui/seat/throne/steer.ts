@@ -207,7 +207,7 @@ export function steerOption(h: History, d: number, option: number): SteerOption 
   switch (key) {
     case K.PressOn: {
       const lent = (h.orders ?? []).some((q) => q.kind === OrderKind.Borrow && q.actor === x.us && q.year <= x.year && x.year < q.year + BORROW_YEARS)
-      const credit = creditWords(bindAt(h, d), h.wars.attacker[x.war] === x.us, debt, h.seat!.tidings !== undefined && !lent) // lane v8b; merge v8: the limit of link version 8, while no order to borrow stands
+      const credit = creditWords(bindAt(h, d), h.wars.attacker[x.war] === x.us, debt, (h.seat!.rules ?? 0) >= 8 && !lent) // lane v8b; merge v8: the limit of link version 8, while no order to borrow stands
       const falls = x.next >= 0 && x.falls >= 0.1 ? `${cap((x.next === capital(h, x.us, y) ? dangerWords : chanceWords)(x.falls))} that ${townWord(h, x.next, y)} falls next year.` : 'Another year of dead.'
       const spent = (credit ? ` ${credit}` : '') + (x.worn >= 0.5 ? ` We are ${pc(x.worn)} worn; at 100% the war ends as it stands that day.` : '')
       if (x.line) return { label: 'Keep to the line', win: `The line stands until ${x.line} at the latest, and each quiet year there are ${chanceWords(x.quits).replace('about ', '')} that they go home.`, price: falls + spent, risk: danger(Math.max(x.falls, x.gate * 0.75)), badge: 'Wait', tag: 'War', tint: 'works' }

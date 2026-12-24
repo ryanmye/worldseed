@@ -73,7 +73,7 @@ describe('the goal’s towns', () => {
   it('of link version 8 are not the realm’s own, taken back', () => {
     // town 0, the realm's own, lost in 1011 and retaken in 1013; town 1 won in 1007
     const ev = [{ year: 1007, type: EventType.Conquered, settlement: 1, other: 0, value: 0 }, { year: 1011, type: EventType.Conquered, settlement: 0, other: 1, value: 0 }, { year: 1013, type: EventType.Conquered, settlement: 0, other: 0, value: 0 }]
-    const v7 = { ...h, events: ev } as History, v8 = { ...v7, seat: { ...h.seat!, tidings: [] } } as unknown as History
+    const v7 = { ...h, events: ev } as History, v8 = { ...v7, seat: { ...h.seat!, rules: 8 } } as unknown as History
     const came = [{ year: 1007, t: 1 }, { year: 1013, t: 0 }]
     expect(counted(v7, 0, 1002, came)).toHaveLength(2)
     expect(counted(v8, 0, 1002, came)).toEqual([{ year: 1007, t: 1 }])

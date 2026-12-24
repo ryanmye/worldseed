@@ -28,7 +28,7 @@ export function heldBefore(h: History, p: number, t: number, y: number): number 
  * back from rebels or a neighbour, are no conquest; a town by charter always counts, and one that has counted once counts for good. An older link: all of them.
  */
 export function counted<T extends { year: number; t: number; charter?: boolean }>(h: History, p: number, start: number, came: readonly T[]): T[] {
-  if (h.seat?.tidings === undefined) return [...came]
+  if (!((h.seat?.rules ?? 0) >= 8)) return [...came]
   const N = h.settlements.length, every = h.snapshotInterval, own = new Set<number>(), ever = new Set<number>(), out: T[] = []
   for (let t = 0; t < N; t++) if (heldBefore(h, p, t, start) === p) own.add(t)
   let q = Math.floor(start / every)
@@ -65,7 +65,7 @@ export function goalTowns(h: History, p: number, from: number, to: number): Goal
   }
   ;(h.orders ?? []).forEach((o, k) => { const r = h.orderOutcomes?.[k]; if (o.kind === OrderKind.March && o.actor === p && r?.status === OrderStatus.Fulfilled && r.year > start && r.year <= to) add(r.year, o.target ?? -1) })
   const byCharter = S.binds ? charters(h).filter((c) => c.yes && c.year > start) : []
-  if (S.tidings !== undefined) { // merge v8: the realm's own towns come back are no conquest
+  if ((S.rules ?? 0) >= 8) { // merge v8: the realm's own towns come back are no conquest
     const came = [...[...won].flatMap(([year, ts]) => [...ts].map((t) => ({ year, t }))).filter((c) => c.year > start), ...byCharter.map((c) => ({ year: c.year, t: c.town, charter: true }))]
     won.clear()
     for (const c of counted(h, p, start, came)) add(c.year, c.t)

@@ -51,6 +51,11 @@ export const STEER_V = 7
  * goes on in the world (seat/quiet.ts), and the realm held from behind the throne asking other things (network/hold.ts): only seated runs differ.
  */
 export const QUIET_V = 8
+/**
+ * lane v8a: the cards of quiet years (seat/quiet.ts) are held back: on seeds never used, sensible bots lost 4 of 32 reigns with them against 2 of 32 on version 7,
+ * over the limit set before the runs. False: no Tidings card, and routine cards and the rival keep version 7's times. Once version 8 is public, turning this on needs a new link version.
+ */
+export const QUIET_YEARS: boolean = false
 
 /** The boolean HistoryOptions switches a preset sets, in URL order (each is also a URL key: `<key>=1` / `<key>=0`). */
 export const PRESET_SWITCHES = [

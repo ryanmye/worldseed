@@ -72,7 +72,7 @@ export function ambitionWon(h: History, since: number, year: number): { title: s
   const L = h.landmarks, R = (h.rulers ?? []).filter((r) => r.polity === p && r.acceded <= at && (r.ended < 0 || r.ended > from))
   const now = R.find((r) => r.ended < 0 || r.ended > at) ?? R[R.length - 1]
   // (merge v8: from link version 8 the realm's own towns, taken back, are not in the count, nor in its words; a town by charter is)
-  const v8 = S.tidings !== undefined
+  const v8 = (S.rules ?? 0) >= 8
   const won = kind !== AmbitionKind.Unify ? [] : v8 ? wonLater(h, p, from, at) : townsWon(h, p, from, at)
   // lane v8b (AI play-test #8: "Eight towns won, and held", when they were our own, taken back from rebels in a war nobody had ordered): the count is the rule's, the words are the record's
   const home = v8 ? [] : won.filter((t) => ownFirst(h, p, t, from))
