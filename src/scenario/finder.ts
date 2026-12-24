@@ -4,7 +4,7 @@ import { AccessionHow, BondKind, WarKind } from '../contract.ts'
 import type { History } from '../contract.ts'
 import { debtOf, judge, overlordAt, peopleOf, townsOf, type Goal, type Start } from './goals.ts'
 
-export const THEMES = ['child', 'debt', 'giant', 'last', 'stolen', 'yoke'] as const
+export const THEMES = ['child', 'debt', 'giant', 'last', 'stolen', 'yoke', 'lion'] as const
 export type Theme = (typeof THEMES)[number]
 export interface Found extends Start {
   theme: Theme
@@ -14,7 +14,7 @@ export interface Found extends Start {
   fate: string
 }
 
-export const SPAN: Record<Theme, number> = { child: 60, debt: 60, giant: 80, last: 100, stolen: 80, yoke: 80 }
+export const SPAN: Record<Theme, number> = { child: 60, debt: 60, giant: 80, last: 100, stolen: 80, yoke: 80, lion: 60 }
 
 /** Does the start still offer what its theme promises? The facts, or null. Reads nothing after `from`. */
 export function promise(h: History, theme: Theme, p: number, from: number, city = -1): Record<string, number> | null {
@@ -58,6 +58,10 @@ export function promise(h: History, theme: Theme, p: number, from: number, city 
       }
       return null
     }
+    case 'lion': {
+      // a young and warlike ruler, new to the throne of a middling realm
+      return base.age >= 16 && base.age <= 26 && r.warlike >= 0.6 && from - r.acceded <= 1 && r.how === AccessionHow.Inherited && towns >= 6 && towns <= 30 && lord < 0 ? base : null
+    }
     case 'yoke': {
       if (lord < 0 || towns < 4 || base.age < 16) return null
       let since = from, vassal = 0
@@ -76,6 +80,7 @@ export function goalOf(theme: Theme, f: Record<string, number>): Goal {
     case 'last': return { kind: 'regrow', need: 6 }
     case 'stolen': return { kind: 'city', need: 1, city: f.city }
     case 'yoke': return { kind: 'free', need: 10 }
+    case 'lion': return { kind: 'regrow', need: f.towns + Math.max(5, Math.ceil(f.towns / 2)) }
   }
 }
 
@@ -88,7 +93,7 @@ export function findStarts(h: History, seed: number, lo = 500, hi = h.years - 11
       if (P.foundedYear >= y || (P.endedYear >= 0 && P.endedYear <= y)) continue
       for (const theme of THEMES) {
         // (all but the child's are read from snapshots)
-        if (theme !== 'child' && y % 10 !== 0) continue
+        if (theme !== 'child' && theme !== 'lion' && y % 10 !== 0) continue
         const key = `${theme}:${P.id}`
         if (y - (last.get(key) ?? -999) < 60) continue
         const facts = promise(h, theme, P.id, y)
