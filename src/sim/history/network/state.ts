@@ -53,15 +53,17 @@ export interface OpenState {
   favour: number[]; front: number[]
   /** Per polity: the year of its last season at court (-1). */
   seasonAt: number[]
+  /** Per polity: its size when last looked at (-1). */
+  size: number[]
   /** Trade gained (or lost) for some years. */
   trade: { until: number; add: number }[]
-  /** The offices held where a season's first ask was made (so that the card's prices hold for all it asks): year, realm, count. */
-  asked: [number, number, number]
+  /** Where a season's first ask was made (so that the card's prices hold for all it asks): year, realm, the offices held, how many are asked. */
+  asked: [number, number, number, number]
   /** A town that fell lately, known to our people: the town, the year (-1). */
   fell: number; fellAt: number; evAt: number
 }
 
-export const createOpen = (): OpenState => ({ tales: [], origin: -1, faith: -1, doorAt: -1, favour: [], front: [], seasonAt: [], trade: [], asked: [-1, -1, 0], fell: -1, fellAt: -1, evAt: 0 })
+export const createOpen = (): OpenState => ({ tales: [], origin: -1, faith: -1, doorAt: -1, favour: [], front: [], seasonAt: [], size: [], trade: [], asked: [-1, -1, 0, 1], fell: -1, fellAt: -1, evAt: 0 })
 export function createNetwork(town: number, rng: Rng): NetworkState {
   return {
     rng, town, family: -1, coin: 0, vTown: [], vKind: [], vOpen: [], vClose: [], vEnd: [], vQuiet: [], tPol: [], tOff: [], tFrom: [], tTo: [], tEnd: [], tWho: [],
@@ -77,6 +79,6 @@ export function ensureNet(nx: NetworkState, P: number): void {
     for (const a of [nx.known, nx.low, nx.hunter, nx.reign, nx.cheap, nx.slip, nx.stageAt, nx.watched, nx.friend, nx.heir, nx.exile, nx.road, nx.ear, nx.earWho]) a.push(-1)
     nx.takenAt.push(-1000); nx.raidAt.push(-1000); nx.wordAt.push(-1000)
     for (let o = 0; o < 5; o++) nx.holder.push(-1)
-    if (nx.open !== null) { nx.open.favour.push(-1); nx.open.front.push(-1); nx.open.seasonAt.push(-1) }
+    if (nx.open !== null) { nx.open.favour.push(-1); nx.open.front.push(-1); nx.open.seasonAt.push(-1); nx.open.size.push(-1) }
   }
 }

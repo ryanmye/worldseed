@@ -87,8 +87,8 @@ export const OPEN_V = 7
 export const OPEN = {
   // someone comes to the door every doorEvery years (doorLater once a realm is ours; the first one the year after the house is founded), when no other card came for doorGap years; the back room every planEvery years
   doorFirst: 0, doorEvery: 3, doorLater: 11, doorGap: 1, planEvery: 6,
-  // a season at court: how many are asked at once (one more after a great evening), the years until the next one (it comes round by itself where we have an informer, the first one seasonFirst years after they are placed; a word used brings it on, seasonWord years after the last); asked alone, someone is likelier (aloneOdds)
-  atOnce: 2, seasonYears: 7, seasonFirst: 7, seasonWord: 5, aloneOdds: 0.08, minOdds: 0.3,
+  // a season at court: how many are asked at once (one more after a great evening), the years until the next one (it comes round by itself where we have an informer, the first one seasonFirst years after they are placed; a word used brings it on, seasonWord years after the last); asked alone, someone is likelier (aloneOdds); those asked together compare notes (together: less by how many)
+  atOnce: 2, seasonYears: 7, seasonFirst: 7, seasonWord: 5, aloneOdds: 0.08, together: [0, 0, 0.03, 0.18] as readonly number[], minOdds: 0.3,
   // consent: base with an informer, without one; by what they want when a purse is offered [coin, rank, safety, grudge, quiet]; by where they are weak
   base: 0.64, blind: 0.46, purseWant: [0.28, 0.02, -0.02, 0.04, -0.16] as readonly number[], purseDebts: 0.1, pursePride: -0.06,
   // what they want: with the means to give it, and without; coin is a share (cheap today, dear every year), a grudge costs little and is talked of, quiet is a small stipend

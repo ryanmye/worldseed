@@ -249,7 +249,7 @@ export function seasonWords(h: History, c: NetCard, year: number, q: string): st
   const how = c.informer ? 'We can carry purses, promise what is wanted, or let them know what we know' : 'Without an informer at court we can only carry purses, and guess'
   if (again) return `The court of ${q} is in town again.${isOrderHouse(h) && (c.favour ?? -1) >= year ? ' People still talk of our evening: two can be asked.' : (c.favour ?? -1) >= year ? ' People still talk of our evening: three can be asked.' : ''} ${all.join('. ')}.`
   if (isOrderHouse(h)) return `${orderSeason(h, q)} An order grows one at a time${(c.favour ?? -1) >= year ? ', or two while people still talk of our evening' : ''}. ${all.join('. ')}.`
-  return `The court of ${q} has come to town for the season. ${how}: each suits some of them and offends others. Those asked together are asked in one way; one asked alone is likelier. ${all.join('. ')}.`
+  return `The court of ${q} has come to town for the season. ${how}: each suits some of them and offends others. Those asked together are asked in one way; one asked alone is likelier; three at once compare notes. ${all.join('. ')}.`
 }
 const WAY_NOT = (x: NetPerson, a: NetAsk): string => (a.means ? '' : a.way === NetWay.Want ? (x.want === Want.Rank ? ' (we have nobody who could raise them)' : ' (we have no house abroad to send them to)') : x.weak === Weak.Debts ? ' (we have no gaming house here, and hold none of the debts)' : ' (we have no wine or music house here to hear them in)')
 export function seasonLabel(h: History, key: number, asks: readonly NetAsk[]): string {
@@ -258,7 +258,7 @@ export function seasonLabel(h: History, key: number, asks: readonly NetAsk[]): s
     const x = xs[0]
     if (isOrderHouse(h) && (key === K.OfferWant || x.paper === undefined)) return `Only ${who}: ${key === K.OfferWant ? ORDER_PROMISE[x.want] : ORDER_PRESS[x.weak] ?? 'what we know'}`
     return key === K.BuyOfficial ? `Only ${who}: a purse` : key === K.OfferWant ? `Only ${who}: ${['a share', 'a higher place', 'a way out, paid for', 'the name of whom we mean to humble', 'a promise to ask for little'][x.want]}`
-      : `Only ${who}: ${x.paper !== undefined ? 'what we have on paper' : ['buy up the debts', 'what was said after the second cup', 'the slights, one by one', 'a word about the family', 'a fright'][x.weak] ?? 'what we know'}`
+      : `Only ${who}: ${x.paper !== undefined ? 'what we have on paper' : ['buy up the debts', 'what was said after the second cup', 'let them hear the court laugh', 'a word about the family', 'a fright'][x.weak] ?? 'what we know'}`
   }
   return key === K.BuyOfficial ? `Purses for ${who}` : key === K.OfferWant ? `Promise ${who} what they want` : `Lean on ${who}`
 }
@@ -271,7 +271,7 @@ export function seasonNote(h: History, key: number, o: Opt, c: NetCard): string 
       : 'Cheap and cold: the first to be afraid, and an enemy if refused.'
   const y = o.yearly <= -0.5 ? `About ${marks(-o.yearly)} a year.` : o.yearly >= 0.5 ? `It brings about ${marks(o.yearly)} a year.` : ''
   const flow = c.income - c.upkeep + o.yearly, thin = flow < -0.5 ? `The purse would then lose ${marks(-flow)} a year.` : ''
-  return [...each, how, x0 ? DOES[x0.role] : '', y, thin, `${asks.length > 1 ? 'Both or all refuse' : 'Refused'}: exposure ${exp(o.traced)}${o.traced >= NET.steps[c.stage] && c.stage < 4 ? ', and the hunt steps closer' : ''}.`].filter(Boolean).join(' ').replace('Both or all refuse', asks.length === 2 ? 'Both refuse' : 'All refuse')
+  return [...each, how, x0 ? DOES[x0.role] : '', y, thin, `${asks.length > 1 ? 'Both or all agree' : 'Taken'}: exposure ${exp(o.exposure)}${o.exposure >= NET.steps[c.stage] && c.stage < 4 ? ', and the hunt steps closer' : ''}. ${asks.length > 1 ? 'Both or all refuse' : 'Refused'}: exposure ${exp(o.traced)}${o.traced >= NET.steps[c.stage] && c.stage < 4 ? ', and the hunt steps closer' : ''}.`].filter(Boolean).join(' ').replace('Both or all refuse', asks.length === 2 ? 'Both refuse' : 'All refuse').replace('Both or all agree', asks.length === 2 ? 'Both agree' : 'All agree')
 }
 const DOES = ['Raids would be half as likely.', 'We would draw a third less notice.', 'Coin from the crown’s purse every year.', 'Our people would keep their places longer.', 'A ruler would be easier to remove.']
 

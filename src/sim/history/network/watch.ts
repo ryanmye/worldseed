@@ -21,7 +21,7 @@ import { courting, isNetOrder } from './acts.ts'
 import { broke } from './system.ts'
 import { doorOptions, evening, foes, hoard, orderFaith, season } from './door.ts' // lane z3
 import type { NetworkState } from './state.ts'
-import { attempts, bestHouse, books, controls, countBits, exposureNext, housesIn, livePolity, officesIn, quote, raidChance, realmOf, removable, takings, temperOf, worldWealth } from './reads.ts'
+import { attempts, bestHouse, books, controls, countBits, exposureNext, housesIn, livePolity, officesIn, payIn, quote, raidChance, sizeOf, realmOf, removable, takings, temperOf, worldWealth } from './reads.ts'
 
 type Ord = [number, number, number]
 /** An option: its key, its orders (kind, actor, target), the figures of which order the card quotes (-1 the first), its object and detail. */
@@ -151,9 +151,10 @@ function asks(s: HistoryState, st: SeatState, nx: NetworkState): Ask[] {
         const all = open(nx, q), shut = all.filter((i) => doorShut(nx.people[i], s.year))
         if (o7 !== null) { // lane z3: a season at court: several asked at once
           const w = season(s, nx, q, all.filter((i) => !shut.includes(i)))
-          if (w.options.length < 2) break // (nothing to choose between yet: it waits)
-          out.push({ ...m, asks: w.all, options: [...w.options.map((x): Opt => ({ key: x.key, orders: x.asks.map((a) => net(O.NetTie, a.who * 8 + x.mode)), at: nx.people[x.asks[0].who].role, who: x.asks[0].who, asks: x.asks })), { key: K.NoOne, orders: [] }],
-            short: shut.map((i) => ({ ...approach(nx, i), why: 1, detail: nx.people[i].refused + NET.doorYears })) })
+          if (w.options.length === 0) break // (nobody we could ask yet: it waits)
+          const ord = (x: (typeof w.options)[number]): Opt => ({ key: x.key, orders: x.asks.map((a) => net(O.NetTie, a.who * 8 + x.mode)), at: nx.people[x.asks[0].who].role, who: x.asks[0].who, asks: x.asks })
+          out.push({ ...m, asks: w.all, options: [...w.options.map(ord), { key: K.NoOne, orders: [] }],
+            short: [...w.short.map((x) => ({ ...ord(x), why: 0 })), ...shut.map((i) => ({ ...approach(nx, i), why: 1, detail: nx.people[i].refused + NET.doorYears }))] })
           break
         }
         out.push({ ...m, options: [...all.filter((i) => !shut.includes(i)).map((i) => approach(nx, i)), { key: K.NoOne, orders: [] }],
@@ -275,7 +276,9 @@ function record(s: HistoryState, st: SeatState, nx: NetworkState, a: Ask, opts: 
   st.dDiv.push(0)
   // (the elders take the least risky course; when the crown knows, or one of ours is taken, doing nothing is not it)
   const act = (a.kind === D.NetCrackdown && a.info >= NetStage.Known) || a.kind === D.NetTaken
-  const skip = (i: number): boolean => act && opts[i].key === K.Bide && opts.length > 1
+  // (lane z3: an empty chair that would cost us the realm is filled)
+  const hold = nx.open !== null && a.kind === D.NetOffice && q >= 0 && countBits(officesIn(nx, q)) === NET.control - 1 && nx.held.some((h) => h.polity === q && h.to < 0)
+  const skip = (i: number): boolean => (act && opts[i].key === K.Bide && opts.length > 1) || (hold && opts[i].key !== K.PutForward && opts.some((o) => o.key === K.PutForward))
   let pick = opts.findIndex((_, i) => !skip(i))
   for (let i = pick + 1; i < opts.length; i++) if (!skip(i) && (NET_RISK[opts[i].key] ?? 0.5) < (NET_RISK[opts[pick].key] ?? 0.5)) pick = i
   st.dCourt.push(pick)
@@ -311,7 +314,7 @@ function record(s: HistoryState, st: SeatState, nx: NetworkState, a: Ask, opts: 
     friend: R !== null && q >= 0 && q < R.pcap && nx.friend[q] >= 0 && nx.friend[q] === R.cur[q], exile: q >= 0 ? nx.exile[q] : -1,
     attempts: attempts(s, nx, q), lastAttempt: q >= 0 && nx.strikes[q].length > 0 ? nx.strikes[q][nx.strikes[q].length - 1].year : -1, free: housesIn(s, nx, -1).length,
     others, houses: q >= 0 ? housesIn(s, nx, q).length : housesIn(s, nx).length,
-    ...(nx.open !== null ? { hoard: q >= 0 ? hoard(s, nx, q) : 0, favour: q >= 0 && nx.open.favour[q] >= year ? nx.open.favour[q] : -1, front: q >= 0 && nx.open.front[q] >= year ? nx.open.front[q] : -1, foes: q >= 0 ? foes(nx, q) : 0, ...(a.asks ? { asks: a.asks } : {}) } : {}), // lane z3
+    ...(nx.open !== null ? { hoard: q >= 0 ? hoard(s, nx, q) : 0, favour: q >= 0 && nx.open.favour[q] >= year ? nx.open.favour[q] : -1, front: q >= 0 && nx.open.front[q] >= year ? nx.open.front[q] : -1, ...(livePolity(ps, q) ? { size: sizeOf(ps, q), pay: payIn(s, nx, q) } : {}), foes: q >= 0 ? foes(nx, q) : 0, ...(a.asks ? { asks: a.asks } : {}) } : {}), // lane z3
     strike: ear && removable(s, q) >= 0 ? quote(s, nx, O.NetAssassinate, q).cost : -1,
     short: short.map((o) => ({ ...figures(o), key: o.key, why: o.why })),
     options: opts.map((o) => figures(o)),
