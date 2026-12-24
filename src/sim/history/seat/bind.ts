@@ -236,6 +236,7 @@ export function bindGive(s: HistoryState, ox: OrdersState, ps: PolityState, k: n
     return OrderStatus.Fulfilled
   }
   if (ox.kind[k] === OrderKind.Rights) {
+    if (B.rng.next() >= BIND.rightsSign) return no() // (too few of them sign: nothing is given, and the league stands)
     B.given.push({ share: BIND.rightsShare, until: s.year + BIND.rightsYears })
     shift(s, p, -BIND.rights, Y.Rights)
     B.rights = s.year
