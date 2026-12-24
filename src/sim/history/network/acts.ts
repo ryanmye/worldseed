@@ -131,6 +131,10 @@ function remember(nx: NetworkState, dl: number, but: number): void {
   for (const x of ours(nx)) if (x.id !== but) { x.loyal += dl * (x.weak === NetWeakKind.Pride ? 1.4 : 1); if (x.loyal < 0) x.loyal = 0; if (x.loyal > 1) x.loyal = 1 }
 }
 
+/** One approach over, the list of the court comes back to the table some years on. */
+function nextName(s: HistoryState, nx: NetworkState, q: number, years: number): void {
+  if (officesIn(nx, q) !== 0x1f && !nx.matters.some((y) => y.kind === DecisionKind.NetPick && y.polity === q)) nx.matters.push({ kind: DecisionKind.NetPick, polity: q, info: -1, from: s.year + years, until: s.year + years + 5 })
+}
 /** The decision behind order k (the Choice given just before it the same year), -1. */
 function decisionOf(ox: OrdersState, k: number): number {
   for (let j = k - 1; j >= 0 && ox.year[j] === ox.year[k]; j--) if (ox.kind[j] === K.Choice) return ox.target[j] >> 3
@@ -181,14 +185,14 @@ export function netGive(s: HistoryState, ox: OrdersState, k: number): number {
       if (draw.next() < u.odds) {
         x.loyal = Math.min(1, Math.max(0.1, x.loyal + (lo === NetWay.Want ? NET.wantLoyal : lo === NetWay.Lean ? NET.leanLoyal : 0)))
         addTie(s, nx, q, x.role, x.id, 0, d)
-        // (one who said yes speaks for us to the others: the next name is asked for before long)
-        if (officesIn(nx, q) !== 0x1f && !nx.matters.some((y) => y.kind === DecisionKind.NetPick && y.polity === q)) nx.matters.push({ kind: DecisionKind.NetPick, polity: q, info: -1, from: s.year + NET.nextYears, until: s.year + NET.nextYears + 3 })
+        nextName(s, nx, q, NET.nextYears)
         nx.exp[q] = u.exposure
         return DONE
       }
       nx.coin += u.cost / 2 // (half the purse comes back)
       nx.exp[q] = u.traced
       x.refused = s.year
+      nextName(s, nx, q, NET.nextRefused)
       netLog(s, nx, NetLog.Refused, q, x.id, 0, d)
       return refused()
     }

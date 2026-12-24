@@ -318,7 +318,7 @@ function optOf(h: History, c: NetCard, d: number, option: number): { key: number
   return option >= SHORT ? { key: c.short[option - SHORT].key, o: c.short[option - SHORT] } : { key: S.optKey[S.optStart[d] + option], o: c.options[option] }
 }
 /** Why an option is greyed. */
-export const shortWords = (c: NetCard, i: number): string => (c.short[i].why === 1 ? `Refused us; the door is shut until ${c.short[i].detail}` : `${marks(c.short[i].cost)}: more than we have`)
+export const shortWords = (c: NetCard, i: number): string => (c.short[i].why === 1 ? `Refused us; the door is shut until ${c.short[i].detail}` : 'More than we have')
 
 /** The option's object: the person, the realm, the house. */
 export function netOptionLabel(h: History, d: number, option: number): string | null {

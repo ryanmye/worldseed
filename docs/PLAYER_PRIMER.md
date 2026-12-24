@@ -1,6 +1,6 @@
 # worldseed player primer
 
-Version: 20 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
+Version: 21 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
 this file, and nothing else, to learn how to play. Each item was checked against the code named beside it. A lane that
 changes the UI controls, the cards, the orders or the seat options updates this file and bumps the version (see
 _LANE_BRIEF.md "Bots and primer"). `src/bots/coverage.test.ts` fails when a keyboard shortcut or a decision kind is missing here.
@@ -147,6 +147,8 @@ Changelog:
   The ambition line counts: years held, "3 of 8 towns won", years as the richest realm, thrones held.
 - v20 (2026-12-24, lane/sn0; link version 6 and later): **the shadow network**, a new seat: run an old merchant house's back rooms
   instead of a throne, with people, a hunt that closes in, exile and a way back (section 6b).
+- v21 (2026-12-24, lane/sn0): the network's officials are won one at a time (an approach), what you cannot afford is shown greyed with its price, and the
+  fourth office, a lost realm, a ruler's end and a named heir are news in their own right (section 6b).
 
 ## 1. Starting a world
 
@@ -677,18 +679,25 @@ year at most; `Esc` or "Do nothing — let the elders of the house decide" takes
   (0 to 100, marks at 38, 56 and 74), how far the hunt has come, where exposure is heading and the chance of a raid; the five offices, who holds
   each for you and how they are; and the other realms you are in.
 - **How to win**: hold **four of the five offices** of a realm. "Behind the throne" cards then let you lead it to war, make peace, name
-  its heir, calm its towns or raise a levy. Held for 12 years, the ending is told, and you may play on. An empty chair must be filled within three years.
+  its heir, calm its towns or raise a levy. Winning the fourth office has a card of its own. Held for 12 years (the panel counts them), the ending is told, and you may play on. An empty chair must be filled within three years, or the hold is lost.
 - **How to lose**: when your last house is shut. The loss screen says what undid you and offers **Try again** and **Go back ten years**.
 - **The hunt** moves one step a year: at 38 questions are asked; at 56 one of your houses is watched, earns less and may be raided any year;
   at 74 people of yours are taken; at 100 the crown knows, and **the next year it shuts every house you have in that realm. Waiting does not stop it.**
-  What does: Leave the realm, Give the crown a master (one of your own, and a house), Buy silence at three times the price, or the ruler's end.
+  What does: Leave the realm, Give the crown a master (coin, one of your own, and a house; the watch on your doors stays), Buy silence at three times the price, or the ruler's end.
 - **Exposure** grows with houses and officials (each official more in one realm counts for more), refusals, word sold, levies, and above all a traced
   attempt on a ruler. It fades by itself, more slowly while a hunt is on. Lie low, Empty the back rooms, Cover our traces and Close a house lower it.
   **Silence** takes off 30 at once, but more than half comes back within a few years, and each time costs more than the last.
-- **People**: every official and informer has a name, something they want and a weakness (seen only with an informer at court). A gambler is cheaper
-  once you have a gaming house there; someone who hates the throne says yes more easily; the nervous are the first to be afraid. They ask for more,
+- **People**: every official and informer has a name, something they want and a weakness (seen only with an informer at court). A gambler's debts are cheaper
+  to buy once you have a gaming house there; someone who hates the throne says yes more easily; the nervous are the first to be afraid. They ask for more,
   are frightened, are taken. **Get them out**, look after their family, or cut them loose: the others remember, for good or ill.
-- **Choosing**: "Look over the officials" brings a card next year with everyone in office who is not yours. "Turn to" another realm makes the next quiet
+- **Winning an official**: "Look over the officials" brings a card next year with everyone in office who is not yours. You choose **one** to get to know; two years
+  later you ask them, once: with a purse; with what they want (dearer, likelier, and they are more yours); or by leaning on their weakness (cheap, but they are colder, and
+  a refusal is louder). The last two need an informer at court. One who refuses is shut to you for 15 years, as long as they keep the office. The list comes
+  back a year or two after a yes, and about three after a refusal; you can also look over the court again yourself.
+- **Greyed options** (a dashed frame, no button) are what you cannot do now: too dear, with the price, or a door that is shut, with the year it opens.
+- **A framed headline** above the panel is news in its own right: a realm won or lost, the end of a ruler who mattered to you, what became of an heir you named.
+- **Risk** on a card is about this moment: waiting is "grave" when it would end the network. A watch moves to another house once the first is emptied or shut; the panel names the house.
+- **Choosing**: "Turn to" another realm makes the next quiet
   season about it. What an office does: judge, raids half as likely and people easier to get out; spymaster, a third less notice; treasurer, coin every
   year; chancellor, your people keep their places longer; marshal, a ruler is easier to remove.
 - **Rulers hunt by temper**: some break doors, some keep lists, the pious cannot be bought cheaply, and one you struck at never lets go. A ruler you stood behind, or an
@@ -697,9 +706,9 @@ year at most; `Esc` or "Do nothing — let the elders of the house decide" takes
   makes the next 10 points harder for 30 years. A card follows either way: cover your traces, fill the court, stand behind the new ruler.
 - **Exile**: shut out of one realm you live on in another. You cannot open houses there again until "The road home" comes.
 - **No act is capped.** What limits you is exposure, coin, and whom you have inside.
-- **Cards**: The back room; Whom shall we buy; Word from the court; A ruler who hunts us; the hunt (Questions are asked, We are watched, The hunt closes in, The crown knows);
+- **Cards**: The back room; Whom shall we approach; An approach (the official's name); Word from the court; A ruler who hunts us; the hunt (Questions are asked, We are watched, The hunt closes in, The crown knows);
   someone wants more, is afraid, or is missing; They came at dawn; what followed a great deed; Exile and The road home; The books do not balance; An empty chair; Behind the throne.
-- **Buttons** (the card names the town, the person or the ruler): Open a house; Open a house abroad; Place an informer at court; Buy an official; Have the ruler removed; Lie low; Bide our time; Buy silence; Close a house; Sell the word; Keep it to ourselves; Use it: look over the court; Put our own forward; Let the office go; Pay them; Let them go; Lead the realm to war; Have the realm make peace; Calm the towns; Raise a levy, and take our share; Stop an official’s stipend; Look over the officials; Turn to another realm; Empty its back rooms; Get them out; Cut them loose; Look after their family; Promise it; Refuse; Send them away for a while; Hold them to it; Give them a master; Leave the realm; Name the heir; Cover our traces; Fill the court while it grieves; Stand behind the new ruler; Keep away from the palace; Take our share of the spoils; Leave the spoils to the realm; Send for those who got away; Go home; Make a life here; None of them.
+- **Buttons** (the card names the town, the person or the ruler): Open a house; Open a house abroad; Place an informer at court; Offer them a purse; Offer them what they want; Lean on their weakness; Get to know an official; Have the ruler removed; Lie low; Bide our time; Buy silence; Close a house; Sell the word; Keep it to ourselves; Use it: look over the court; Put our own forward; Let the office go; Pay them; Let them go; Lead the realm to war; Have the realm make peace; Calm the towns; Raise a levy, and take our share; Stop an official’s stipend; Look over the officials; Turn to another realm; Empty its back rooms; Get them out; Cut them loose; Look after their family; Promise it; Refuse; Send them away for a while; Hold them to it; Give them a master; Leave the realm; Name the heir; Cover our traces; Fill the court while it grieves; Stand behind the new ruler; Keep away from the palace; Take our share of the spoils; Leave the spoils to the realm; Send for those who got away; Go home; Make a life here; None of them.
 
 ## 7. Playing sensibly (for bots and play-testers)
 

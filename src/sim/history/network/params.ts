@@ -49,8 +49,8 @@ export const NET = {
   // an official is lost with tieGone a year and tieSweep at a new reign (hunterSweep when the new ruler hunts us), less when they are more ours
   tieOdds: 0.74, tieBlind: 0.46, tieHunter: 0.18, tieGone: 0.008, tieSweep: 0.09, hunterSweep: 0.2, placeOdds: 0.82, placeMul: 0.6, cutMemory: 20, cutOdds: 0.07,
   // an approach: approachYears pass between choosing someone and asking them; asked, they are offered a purse, or what they want (dearer, likelier, and they are
-  // more ours for it), or their weakness is leaned on (cheap, but they are colder, and a refusal is louder); one who refused is shut to us for doorYears, one who agreed brings the next name after nextYears
-  approachYears: 2, nextYears: 2, doorYears: 15, wantMul: 1.5, wantOdds: 0.12, wantLoyal: 0.15, leanMul: 0.6, leanDebts: 0.45, leanLoyal: -0.2, xLean: 6,
+  // more ours for it), or their weakness is leaned on (cheap, but they are colder, and a refusal is louder); one who refused is shut to us for doorYears, and the list comes back to the table after nextYears (nextRefused after a refusal)
+  approachYears: 2, nextYears: 1, nextRefused: 3, doorYears: 15, wantMul: 1.5, wantOdds: 0.12, wantLoyal: 0.15, leanMul: 0.6, leanDebts: 0.45, leanLoyal: -0.2, xLean: 6,
   // a court in turmoil, or a word used: officials cost cheapMul for cheapYears
   cheapMul: 0.6, cheapYears: 3,
   // a ruler hunts us: able (hunterAble) where we are noticed (hunterSeen), or a hunt was on at the accession, or we struck at the throne and it is known
