@@ -14,7 +14,7 @@ export interface Found extends Start {
   fate: string
 }
 
-export const SPAN: Record<Theme, number> = { child: 60, debt: 30, giant: 80, last: 100, yoke: 80, lion: 60, strings: 80 }
+export const SPAN: Record<Theme, number> = { child: 60, debt: 30, giant: 80, last: 100, yoke: 80, lion: 60, strings: 60 }
 
 /** strings: the realm whose capital town c is at y, -1. */
 export function capitalOfAt(h: History, c: number, y: number): number {

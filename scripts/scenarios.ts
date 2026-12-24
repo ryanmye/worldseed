@@ -9,6 +9,7 @@
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { generateWorld, simulateHistory } from '../src/sim/index.ts'
 import { resolveRun } from '../src/bots/presets.ts'
+import { NET_PLAYERS, playNetwork } from './netPlayers.ts'
 import { runBot } from '../src/bots/headless.ts'
 import { personaOf } from '../src/bots/personas.ts'
 import { LINK_VERSION } from '../src/sim/history/presets.ts'
@@ -51,15 +52,16 @@ if (step === 'find') {
 } else if (step === 'try') {
   const out = arg('out', `${RUNS}/tries-v${LINK_VERSION}.jsonl`)
   const done = new Set(lines(out).map((x) => `${x.start}|${x.bot}`))
-  const bots = arg('bots', BOTS.join(',')).split(',')
   for (const spec of argv.filter((x) => /^\d+:\d+:\d+:/.test(x))) {
     const [seed, polity, from, theme] = spec.split(':')
+    const net = theme === 'strings', bots = net ? NET_PLAYERS : arg('bots', BOTS.join(',')).split(',')
     let start: Start | null = null
     for (const bot of bots) {
       if (done.has(`${spec}|${bot}`)) continue
-      const [id, k] = bot.split('#'), { persona } = personaOf(id)
+      const [id, k] = bot.split('#')
       const span = SPAN[theme as Theme]
-      const r = await runBot({ seed: +seed, seat: seatOf(theme as Theme, +polity, +from), persona, span, historyOptions: opts, rngSeed: k ? +k * 7919 + +seed : undefined })
+      const t0 = performance.now(), seat = seatOf(theme as Theme, +polity, +from), nr = net ? playNetwork(+seed, seat, bot, span, opts) : null
+      const r = nr ? { history: nr.history, o: nr.o, cards: { length: nr.cards }, wallMs: performance.now() - t0 } : await runBot({ seed: +seed, seat, persona: personaOf(id).persona, span, historyOptions: opts, rngSeed: k ? +k * 7919 + +seed : undefined })
       const facts = promise(r.history, theme as Theme, +polity, +from)
       if (!facts) { console.log(spec, 'does not offer', theme); break }
       start ??= { seed: +seed, polity: +polity, from: +from, span, goal: goalOf(theme as Theme, facts) }
