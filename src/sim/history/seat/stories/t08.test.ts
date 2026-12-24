@@ -19,7 +19,7 @@ describe('T8 the consort', () => {
   it('begins at a new match, not without one', () => {
     expect(story.begin(at(800))!.data.slice(0, 6)).toEqual([1, 0, 5, 1, 780, 0])
     expect(story.begin(at(800, { tie: false }))).toBe(null)
-    expect(story.begin(at(810))).toBe(null)
+    expect(story.begin(at(812))).toBe(null)
   })
   it('at peace the consort asks for something; at war the lords ask about the consort', () => {
     const r = begun(story, at(800), K.StoryWait)
