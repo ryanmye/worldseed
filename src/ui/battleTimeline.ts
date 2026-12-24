@@ -87,6 +87,21 @@ export function rateAt(tl: Timeline, t: number): number {
   return t >= p - SLOW_FROM && t < p + SLOW_TO ? SLOW : 1
 }
 
+/** Lane Y1: before the turning point a replay does not tell who won: neither its figures' legend nor the panels beside it. */
+export const revealedAt = (tl: Timeline, t: number): boolean => t >= pivotOf(tl).t
+
+/** Lane Y1: the decisive minutes of a replay, for a throne scene: from the last steps before the lines meet to the end of the rout. */
+export interface Cut { from: number; to: number; /** Playback rate at replay time t. */ rate(t: number): number; /** How long it plays (s). */ seconds: number }
+/** The longest the cut takes up to the turning point, and after its slow moment (s): a long clash is run through faster. */
+const CUT_BEFORE = 4.5, CUT_AFTER = 3.6
+export function decisiveCut(tl: Timeline): Cut {
+  const p = pivotOf(tl).t, a = p - SLOW_FROM, b = p + SLOW_TO
+  const adv = tl.phases.find((q) => q.kind === 'advance')!, rout = tl.phases.find((q) => q.kind === 'rout')!
+  const from = Math.max(0, adv.t1 - 1.2), to = rout.t1
+  const before = Math.max(1, (a - from) / CUT_BEFORE), after = Math.max(1, (to - b) / CUT_AFTER)
+  return { from, to, rate: (t) => (t < a ? before : t < b ? SLOW : after), seconds: (a - from) / before + (b - a) / SLOW + (to - b) / after }
+}
+
 function momentsOf(h: History, tl: Timeline): Moment[] {
   const at = (k: PhaseKind) => tl.phases.find((p) => p.kind === k)
   const b = tl.battle, loser = tl.winner === 0 ? 1 : 0

@@ -66,12 +66,17 @@ export interface HudModel {
 /** lane N3d: a move of the 50-year odds this large (0..1) between two decisions is explained (play-test #2: ±30 with no word). */
 export const ODDS_WHY = 0.1
 
+/** lane Y4: a ruler younger than this reigns through others. */
+const CHILD = 16
+
 /** What else the why-line knows of the time between the two rows. */
 export interface OddsSince {
   /** A usurper took the throne since. */
   usurped?: boolean
   /** The seat passed to another realm since: the two figures are of two realms. */
   passed?: boolean
+  /** lane Y4: another ruler reigns since. */
+  crowned?: boolean
 }
 
 /**
@@ -101,6 +106,10 @@ export function oddsWhy(r: ArrayLike<number>, p0: ArrayLike<number>, age: number
         // (the ruler's years, or the strength of the heir's claim: whichever moved the part more)
         const x = Array.from(r)
         x[HUD.DeathYear] = p0[HUD.DeathYear]
+        // lane Y4 (AI play-test #5: "33 → 49 under a disputed succession, when a child of 5 takes over ... reads backwards"). The
+        // rise is right: docs/odds-calibration.md "A child on the throne": the succession the old figure feared has happened, and
+        // the next is a lifetime away; so the line says that, and what is known of realms under a child
+        if (up && since.crowned) return `the succession we feared is behind us, and ${age >= 0 && age < 40 ? `at ${age} the new ruler may reign for decades, so the next is far off` : 'the new reign has begun'}${age >= 0 && age < CHILD ? '. Realms under a child have kept 50 quiet years as often as others' : ''}`
         const years = Math.abs(oddsParts(x).succession - a.succession) >= Math.abs(a.succession - b.succession) / 2
         if (years) return up ? `a contested succession less near${age >= 0 ? ` (the ruler is ${age}${age < 40 ? ', with years ahead' : ''})` : ''}` : `the chance of a contested succession${age >= 0 ? ` (the ruler is ${age})` : ''}`
         return up ? 'a surer succession' : 'a less sure succession'
@@ -122,6 +131,7 @@ export function oddsWhy(r: ArrayLike<number>, p0: ArrayLike<number>, age: number
   const spite: string[] = []
   if (up) {
     if (since.usurped) spite.push('the usurpation')
+    if (since.crowned && age >= 0 && age < CHILD) spite.push('a child on the throne')
     if (crisis && !crisis0) spite.push('the crisis at court')
     if (v(r, HUD.Wars) > v(p0, HUD.Wars)) spite.push('the new war')
   }
@@ -238,7 +248,7 @@ export function hudModel(h: History, d: number, year: number): HudModel | null {
   const founded = P?.foundedYear ?? y
   return {
     year: y, d, realm, realmAge: y - founded, rulerAge: ruler ? y - ruler.born : -1, meters, hazards,
-    oddsWhy: p0 ? oddsWhy(r, p0, ruler ? y - ruler.born : -1, { usurped: !!ruler && ruler.how === AccessionHow.Usurped && ruler.acceded > S.decisions.year[prevD], passed: S.decisions.polity[prevD] !== p }) : '',
+    oddsWhy: p0 ? oddsWhy(r, p0, ruler ? y - ruler.born : -1, { usurped: !!ruler && ruler.how === AccessionHow.Usurped && ruler.acceded > S.decisions.year[prevD], passed: S.decisions.polity[prevD] !== p, crowned: !!ruler && ruler.acceded > S.decisions.year[prevD] }) : '',
     odds, oddsText: oddsPct(odds), oddsTrend: trendOf(odds, ob, true, 0.005), oddsChange: arrow(odds, ob, 0.005, oddsPct),
     ageNote: `${realm} has stood ${y - founded} years. Age is not a risk: states do not die of old age.`,
   }

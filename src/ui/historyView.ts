@@ -45,6 +45,7 @@ import { buildRoadLayer, type RoadLayer } from '../render/roads.ts'
 import { tradeNetwork } from '../render/routeCurves.ts'
 import { addShortcut } from './shortcuts.ts'
 import { createBattleMap } from './battleMap.ts' // battles:
+import type { SceneStage } from './seat/throne/sceneView.ts' // lane Y1
 import { createLabelLayer, type LabelLayer } from '../render/labels.ts'
 import { setNamesYear } from './renamingData.ts'
 import { detectFeatures, featuresAt, type FeatureMap } from '../sim/names/features.ts'
@@ -79,12 +80,15 @@ import { createStoryView, type StoryView } from './story/storyView.ts'
 import { parseFollowRealm } from './story/realmFollow.ts'
 import { buildPeopleWash, type PeopleWash } from '../render/peopleWash.ts'
 import { flat } from '../render/mapProjection.ts'
+import { lowerSheet } from './sheet.ts' // lane Y4
 import { followByDefault, groupRightRail, isFirstVisit, markVisited } from './onboard.ts'
 import { polityAtYear, politiesOf } from './politiesData.ts'
 import { createWhatIfView, type CompareAsk, type CompareResult } from './whatifPanel.ts' // what-if:
 import { createSwipe } from './whatif/swipe.ts'
 
 export interface HistoryViewDeps {
+  /** lane Y1: the throne's scenes are shown (they play the seat's own battles). */
+  scenesOn?(): boolean
   /** Overlay containers. */
   bottom: HTMLElement
   left: HTMLElement
@@ -98,7 +102,7 @@ export interface HistoryViewDeps {
   onFly(): void
   setUrlParam(name: string, value: string | null): void
   /** Ask for a longer run (`years` long) of the current world; answered by extendHistory or extendFailed. `full`: the run the page was opened for (full speed). */
-  requestYears(years: number, full?: boolean): void
+  requestYears(years: number, full?: boolean, pastWar?: number): void
   /** Something changed outside a frame (a swapped-in history): wake the render loop. */
   wake(): void
   /** While a known world is shown the clouds are drawn over its mist (and back under the overlays after). */
@@ -219,6 +223,8 @@ export interface HistoryView {
   compareResult(r: CompareResult): void
   compareProgress(years: number, target: number): void
   /** onboarding: Follow the story turns on (or not) when the first history shows (the start page's play path). */
+  /** lane Y4: the world's story is still opening (its prologue, and the first war told after it). */
+  readonly opening: boolean
   setFollowOnShow(on: boolean): void
   /** lane N4d: follow one realm (its smaller events too), Follow on; null: the whole world. The seat lanes' hook. */
   followRealm(polity: number | null): void
@@ -226,6 +232,8 @@ export interface HistoryView {
   readonly followedRealm: number
   /** n4b: a decision card's Show me: select and fly to settlement `id`; following the story resumes once `stillOpen()` is false. */
   peek(id: number, stillOpen: () => boolean): void
+  /** lane Y1: what a throne scene (ui/seat/throne/sceneView.ts) moves: the camera, the year shown, the replay; null before a history is shown. */
+  stage(): (SceneStage & { /** The scene is over: playback goes on, or (`to`) the view goes to that year. */ end(to: number | null): void }) | null
   compareFailed(message: string): void
   /** what-if: open the comparison with these orders once the history is in (cmp= on load). */
   openCompare(orders: Order[]): void
@@ -341,11 +349,13 @@ export function createHistoryView(deps: HistoryViewDeps, initial: InitialHistory
    * The first history was shorter than the one asked for (year=6000: the default length is shown
    * first): the initial state still to apply when the longer one is swapped in (see applyInitial).
    */
-  let interim: { year: number | null; play: boolean; select: number | null; shownYear: number } | null = null
+  let interim: { year: number | null; play: boolean; select: number | null; shownYear: number; target: number } | null = null
   /** lane W6: a link's year= past the first history is still being reached (and the user has not moved the timeline since):
    * the address keeps its year and play, and following waits. */
   const holdingYear = () => interim !== null && interim.year !== null && !timeline.playing && Math.abs(timeline.year - interim.shownYear) < 1e-6
   let linkOpening = false
+  /** lane Y4: how far the run under way has got (the worker's progress). */
+  let simYear = 0
   /** Simulation milliseconds per simulated year (for the prefetch lead), from the last run. */
   let simMsPerYear = 0.6
   let lastSwap: SwapStats | null = null
@@ -608,8 +618,14 @@ export function createHistoryView(deps: HistoryViewDeps, initial: InitialHistory
     initialOn: followByDefault(new URLSearchParams(window.location.search), isFirstVisit()), // onboarding: a first visit follows
     openBattle: (b, o) => battleMap.open(b, o), // onboarding: the top battles' inline replays
     battleOpen: () => battleMap.isOpen(),
+    scenesOn: () => deps.scenesOn?.() ?? false, // lane Y1
+    unveiled: () => { requestRender(); deps.wake() },
     initialPlay: initial.play, // lane W6: a play=0 link opens paused, following or not
     holding: () => holdingYear(),
+    partial: () => interim !== null && (index?.history.years ?? 0) < interim.target, // lane Y4: the prologue waits for the longer run
+    lowerPanels: lowerSheet, // lane Y4: a phone's watching opens on the world, not on a table
+    simYear: () => simYear,
+    prologue: new URLSearchParams(window.location.search).get('prologue') !== '0' && !new URLSearchParams(window.location.search).has('year'),
     play: () => { timeline.play(); requestRender(); deps.wake() }, // n4c: wake the frame loop (it sleeps while paused)
     contextHost: deps.right, // ui-additions 2: the story's battle as the context panel
     // lane N4d: following one realm: the chronicle lists its entries, the Factions card (the context panel's realm) shows it
@@ -1224,12 +1240,16 @@ export function createHistoryView(deps: HistoryViewDeps, initial: InitialHistory
     else if (init && typeof init.people === 'number') peoples.select(init.people)
     if (init && typeof init.species === 'number') speciesView.select(init.species)
     if (!later) return
-    interim = { year: holdYear ? init!.year : null, play: init?.play ?? true, select: selNow ? null : sel, shownYear: timeline.year }
+    interim = { year: holdYear ? init!.year : null, play: init?.play ?? true, select: selNow ? null : sel, shownYear: timeline.year, target }
     requested = target
     timeline.setMore(More.Pending)
     timeline.setProgress(extendLabel(target), null)
-    deps.requestYears(target, true)
+    // (lane Y4: the prologue's first war first, a fraction of the run, then the rest)
+    deps.requestYears(target, true, !holdYear && story.prologueDue(h) ? PAST_WAR_YEARS : undefined)
   }
+
+  /** lane Y4: how far past the first war the prologue's part of the run goes: what plays while the rest is simulated. */
+  const PAST_WAR_YEARS = 150
 
   /** The progress strip's words while a longer run is simulated: lane W6, a link's own year when that is what it is for. */
   const extendLabel = (target: number) => (holdingYear() ? `Simulating on to the link’s year ${interim!.year}…` : `Extending to year ${target}…`)
@@ -1248,6 +1268,13 @@ export function createHistoryView(deps: HistoryViewDeps, initial: InitialHistory
   /** The longer run asked for by applyInitial is in: the year and selection that waited for it. */
   function finishInterim(h: History) {
     const it = interim!
+    if (h.years < it.target) { // (lane Y4: the part up to the first war: now the rest)
+      requested = it.target
+      timeline.setMore(More.Pending)
+      timeline.setProgress(extendLabel(it.target), null)
+      deps.requestYears(it.target, true)
+      return
+    }
     interim = null
     // (interim is cleared above, so holdingYear() no longer keeps the address: setYear writes the year reached)
     if (it.year !== null && !timeline.playing && Math.abs(timeline.year - it.shownYear) < 1e-6) {
@@ -1408,6 +1435,9 @@ export function createHistoryView(deps: HistoryViewDeps, initial: InitialHistory
   }
 
   const api: HistoryView = {
+    get opening() {
+      return story.opening
+    },
     setFollowOnShow: (on) => story.setFollowOnShow(on),
     followRealm: (p) => story.followRealm(p), // lane N4d
     get followedRealm() {
@@ -1416,6 +1446,23 @@ export function createHistoryView(deps: HistoryViewDeps, initial: InitialHistory
     peek(id, stillOpen) {
       api.select(id, true)
       story.resumeAfter(stillOpen)
+    },
+    stage() {
+      if (!index) return null
+      const setYear = (y: number) => { timeline.setYear(y); requestRender(); deps.wake() }
+      return {
+        fly: (id, dist, seconds) => { deps.onFly(); story.stageFly(id, dist, seconds, Math.floor(timeline.year) + 1) },
+        pause: () => timeline.pause(),
+        setYear,
+        pulse: (id) => story.stagePulse(id),
+        openBattle: (b, o) => battleMap.open(b, o),
+        closeBattle: () => battleMap.close(),
+        end(to) {
+          story.stageEnd()
+          if (to !== null) setYear(to)
+          else if (index && timeline.year < index.history.years - 1e-6) { timeline.play(); requestRender(); deps.wake() }
+        },
+      }
     },
     setWorld(w: World) {
       world = w
@@ -1494,6 +1541,7 @@ export function createHistoryView(deps: HistoryViewDeps, initial: InitialHistory
       else pendingCompare = orders
     },
     setSimProgress(years: number, target: number, label?: string | null) {
+      simYear = years
       if (label === null) return timeline.setProgress(null, null)
       const frac = target > 0 ? Math.min(1, years / target) : null
       timeline.setProgress(label ?? (index ? extendLabel(target) : `Simulating ${formatInt(target)} years…`), frac)
@@ -1807,8 +1855,8 @@ export function createHistoryView(deps: HistoryViewDeps, initial: InitialHistory
         trade?.setYield(tNear, tFar)
         roads?.setYield(near, far)
       }
-      chronicle.update(year)
       story.tick(Math.min(dt, 0.1), year)
+      chronicle.update(Math.min(year, story.veiledYear - 0.01)) // (merge r6d: a battle whose replay still hides its winner is not listed yet)
       peoples.tick(year, pos.s0, pulseYears, deps.camera, drawSize, pixelRatio)
       // factions: effects step back at high playback speed (as the merchants do)
       const fx = !timeline.playing ? 1 : timeline.speed >= 16 ? 0.35 : timeline.speed >= 4 ? 0.75 : 1

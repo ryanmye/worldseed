@@ -11,12 +11,14 @@ import { isCompact } from '../compact.ts'
 import { decisionCardModel, type CardModel } from './cardModel.ts'
 import { glyphInner, optionGlyph } from './art/glyphs.ts'
 import { decisionScene, optionArt } from './art/scenes.ts'
+import { sinceOf, type SinceItem, type Watched } from './throne/since.ts' // merge r6d
 import './seat.css'
 
 export interface DecisionCard {
   /** Show decision d of h (`n` of `total` this year); `pick(option)` once chosen; `showMe()` for the place. */
   /** `past` (lane W6): a replayed link's first card: a "Past reigns" button beside Show me, for the summaries not told on the way. */
-  show(h: History, d: number, n: number, total: number, pick: (option: number) => void, showMe: (() => void) | null, past?: (() => void) | null): void
+  show(h: History, d: number, n: number, total: number, pick: (option: number) => void, showMe: (() => void) | null, past?: (() => void) | null, watched?: Watched | null): void
+  /** `watched` (merge r6d): the scene the player has just watched to its result: the card does not tell it again. */
   /** A plain message (the seat lost, waiting) with buttons; null buttons: a status line only. */
   /** `callbacks`: decisions whose outcomes the message tells (lane N3: the bots' visible-consequence metric). `extra`: a DOM node shown under the text (the reign summary's share link). */
   message(title: string, text: string, buttons: { label: string; run: () => void }[] | null, callbacks?: number[], extra?: HTMLElement): void
@@ -87,7 +89,7 @@ export function createDecisionCard(parent: HTMLElement): DecisionCard {
 
   const api: DecisionCard = {
     get open() { return !screen.classList.contains('hidden') || !msg.classList.contains('hidden') },
-    show(h, d, n, total, pick, showMe, past) {
+    show(h, d, n, total, pick, showMe, past, watched) {
       clearKeys()
       msg.classList.add('hidden')
       setPeek(false)
@@ -134,22 +136,36 @@ export function createDecisionCard(parent: HTMLElement): DecisionCard {
       }
       // lane N3: since the last card: the realm's news (who died, who reigns) and what came of earlier choices
       const since = el('div', 'seat-since')
-      // lane W3: a war that ended comes first, told whole
-      for (const w of model.warEnds) {
-        const b = el('div', `seat-war-end war-${w.result}`)
-        b.append(el('strong', 'seat-war-end-title', w.title), el('p', 'seat-war-end-text', w.text))
-        since.append(b)
+      // merge r6d: the most important first and only so much of it, the rest under More (throne/since.ts)
+      const told = sinceOf(model, watched ?? null)
+      const draw = (x: SinceItem): HTMLElement => {
+        if (x.kind !== 'war') return el('p', x.kind === 'callback' ? 'seat-callback' : 'seat-news', x.text)
+        const b = el('div', `seat-war-end war-${x.result}`)
+        b.append(el('strong', 'seat-war-end-title', x.title), ...(x.text ? [el('p', 'seat-war-end-text', x.text)] : []))
+        return b
       }
-      for (const t of model.news) since.append(el('p', 'seat-news', t))
-      for (const c of model.callbacks) since.append(el('p', 'seat-callback', c.text))
-      if (model.ambition) since.append(el('p', 'seat-ambition', model.ambition))
+      since.append(...told.now.map(draw))
+      const rest = el('div', 'seat-since-rest')
+      rest.hidden = true
+      rest.append(...told.more.map(draw))
+      if (model.ambitionMore) rest.append(el('p', 'seat-ambition', model.ambitionMore))
       if (model.hud) {
         const o = el('p', 'seat-odds')
         o.append(el('span', 'seat-odds-label', 'Odds of 50 years unshaken: '), el('strong', '', model.hud.oddsText), el('span', `seat-odds-change trend-${model.hud.oddsTrend}`, model.hud.oddsChange ? ` ${model.hud.oddsChange}` : ''))
         o.title = 'If things stay as they are: the chance of 50 years with no overthrow, contested succession, default, lost town or lost war (the throne panel has the hazards).'
         since.append(o)
-        if (model.hud.oddsWhy) since.append(el('p', 'seat-odds-why', model.hud.oddsWhy)) // (lane N3d)
       }
+      // one row: the ambition as it stands, and More, which opens what it asks and the lines held back
+      if (rest.childElementCount) {
+        const more = el('button', 'seat-since-more')
+        more.type = 'button'
+        const word = el('span', 'seat-since-word'), n = told.more.length
+        const set = (open: boolean) => { rest.hidden = !open; more.setAttribute('aria-expanded', String(open)); word.textContent = open ? 'Less ▴' : n ? `More (${n}) ▾` : 'More ▾' }
+        set(false)
+        more.append(el('span', 'seat-ambition', model.ambitionShort), word)
+        more.addEventListener('click', () => set(rest.hidden !== false))
+        since.append(more, rest)
+      } else if (model.ambitionShort) since.append(el('p', 'seat-ambition', model.ambitionShort))
       screen.append(banner, sit, ...(since.childElementCount ? [since] : []), authorityMeter(model.authority), row)
       // the court's own course, Show me
       const actions = el('div', 'seat-actions')
@@ -201,7 +217,8 @@ export function createDecisionCard(parent: HTMLElement): DecisionCard {
       msg.classList.remove('hidden')
       msg.classList.toggle('seat-compact', isCompact())
       msg.classList.toggle('seat-status', !buttons) // (phone: a line above the timeline, not a sheet over it)
-      msg.append(el('div', 'seat-msg-title', title), el('p', 'seat-msg-text', text))
+      msg.append(el('div', 'seat-msg-title', title), ...(text ? [el('p', 'seat-msg-text', text)] : []))
+      msg.scrollTop = 0
       if (extra) msg.append(extra)
       if (buttons) {
         const opts = el('div', 'seat-msg-buttons')

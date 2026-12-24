@@ -34,13 +34,18 @@ function progress(h: History, kind: number, year: number): string {
 
 /** "Ambition: Unify the land: 3 of 8 towns won. Lead the realm…", or "achieved in 812". '' when none declared. */
 export function ambitionLine(h: History, year: number): string {
+  const { line, more } = ambitionParts(h, year)
+  return more ? `${line} ${more}` : line
+}
+/** Merge r6d: the same in two parts: the short line with its progress, and what the ambition asks (the card shows it on a tap). */
+export function ambitionParts(h: History, year: number): { line: string; more: string } {
   const S = h.seat
   const a = S?.seat.ambitions?.[0]
-  if (!S || a === undefined) return ''
+  if (!S || a === undefined) return { line: '', more: '' }
   const A = AMBITIONS.find((x) => x.kind === a)
-  if (!A) return ''
+  if (!A) return { line: '', more: '' }
   const y = S.ambitionYear?.[0] ?? -1
-  if (y >= 0 && y <= year) return `Ambition: ${A.label}: achieved in ${y}.`
+  if (y >= 0 && y <= year) return { line: `Ambition: ${A.label}: achieved in ${y}.`, more: '' }
   const so = progress(h, a, year)
-  return `Ambition: ${A.label}: ${so || 'not yet'}. ${A.goal}. ${A.hint}`
+  return { line: `Ambition: ${A.label}: ${so || 'not yet'}.`, more: `${A.goal}. ${A.hint}` }
 }

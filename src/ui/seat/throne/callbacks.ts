@@ -173,7 +173,7 @@ export function callbacksAt(h: History, year: number, since: number, span = 25, 
   return [...ends, ...out.sort((a, b) => b.year - a.year || b.d - a.d)].slice(0, max)
 }
 
-export interface NewsItem { year: number; kind: 'succession' | 'reign' | 'war' | 'ambition' | 'milestone' | 'callback' | 'works' | 'loss'; text: string; ruler?: number }
+export interface NewsItem { year: number; kind: 'succession' | 'reign' | 'war' | 'ambition' | 'milestone' | 'callback' | 'works' | 'loss'; text: string; ruler?: number; /** Merge r6d: the war begun. */ war?: number }
 
 /** lane N3c: a commissioned work by name ("the Laiku Market"), or "the work at Laiku" before it is begun. */
 function workName(h: History, id: number, town: number, year: number): string {
@@ -242,7 +242,7 @@ export function realmNews(h: History, p: number, from: number, to: number, wars 
     const y = W.startYear[w]
     if (y <= from || y > to || (W.attacker[w] !== p && W.defender[w] !== p)) continue
     const q = W.attacker[w] === p ? W.defender[w] : W.attacker[w]
-    out.push({ year: y, kind: 'war', text: W.attacker[w] === p ? `${y}: ${{ you: 'we declare', left: 'the court, as you left it to, declares', court: 'our court declares' }[warChooser(h, p, q, y)]} war on ${polityWord(h, q)}.` : `${y}: ${polityWord(h, q)} declares war on us.` })
+    out.push({ year: y, kind: 'war', war: w, text: W.attacker[w] === p ? `${y}: ${{ you: 'we declare', left: 'the court, as you left it to, declares', court: 'our court declares' }[warChooser(h, p, q, y)]} war on ${polityWord(h, q)}.` : `${y}: ${polityWord(h, q)} declares war on us.` })
   }
   // lane N3d: towns that rose and broke away (a won rising: the Revolt with no RevoltCrushed after it), and the named heirs who died
   const S = h.seat

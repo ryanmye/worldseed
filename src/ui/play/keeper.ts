@@ -86,7 +86,8 @@ export function createKeeper(deps: { host: HTMLElement; card: DecisionCard; year
     const y = Math.floor(deps.year() + 1e-6), v = final()
     const now = y >= attempt.from ? line(Math.min(y, last.years)) : ''
     if (now !== shown) { shown = now; chip.textContent = now; chip.hidden = !now }
-    if (v && !told && deps.year() >= v.year - 1e-6) { told = true; finish(last, v) }
+    // (a scene of the realm's own war is played to its end first: lane Y1)
+    if (v && !told && !document.documentElement.classList.contains('scene-on') && deps.year() >= v.year - 1e-6) { told = true; finish(last, v) }
   }, 250)
   let judged: { h: History; v: Verdict } | null = null
   function final(): Verdict | null {

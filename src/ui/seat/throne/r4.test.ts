@@ -197,6 +197,8 @@ describe('lane R4: the seat lost, the flood, the odds', () => {
     const old = new Float32Array(HUD_N), kid = new Float32Array(HUD_N)
     old[HUD.Contest] = 0.5; old[HUD.DeathYear] = 0.06; kid[HUD.Contest] = 0.5; kid[HUD.DeathYear] = 0.005
     expect(oddsWhy(kid, old, 12)).toMatch(/^Why the odds rose \(\d+% → \d+%\): mostly a contested succession less near \(the ruler is 12, with years ahead\)\.$/)
+    // (lane Y4: crowned since: the feared succession is over, and the line says why a child's realm reads better)
+    expect(oddsWhy(kid, old, 12, { crowned: true })).toMatch(/^Why the odds rose \(\d+% → \d+%\), in spite of a child on the throne: mostly the succession we feared is behind us, and at 12 the new ruler may reign for decades, so the next is far off\. Realms under a child have kept 50 quiet years as often as others\.$/)
   })
   it('no arrow when the two values read the same', () => {
     const h = mk([{ kind: DecisionKind.Credit, year: 800, opts: [[K.Retrench, []]], hud: { [HUD.Contest]: 0.3, [HUD.DeathYear]: 0.0365 } }, { kind: DecisionKind.Credit, year: 805, opts: [[K.Retrench, []]], hud: { [HUD.Contest]: 0.3, [HUD.DeathYear]: 0.0372 } }])
@@ -219,9 +221,11 @@ describe('lane R4: the reign summary', () => {
     const s = reignSummary(h, r as unknown as NonNullable<History['rulers']>[number], 1124)
     const text = s.lines.join(' ')
     expect(text).not.toMatch(/more\)/)
-    expect((text.match(/The treasury/g) ?? []).length).toBe(7)
-    expect(text).toMatch(/You chose to stay out \(Rise\) in 1110: our ally fought its war without us\./)
-    expect(text).toMatch(/You chose to seek an ally: Rise in 1120: it was still in hand when the reign ended\./)
+    // (lane Y4: the same choice with the same outcome is one row of its years, and nothing is said twice)
+    expect(text).toMatch(/1101, 1102, 1103, 1104, 1105, 1106, 1107: Retrench/)
+    expect(s.rows.flatMap((x) => x.years).length).toBe(9)
+    expect(text).toMatch(/1110: Stay out \(Rise\): our ally fought its war without us\./)
+    expect(text).toMatch(/1120: Seek an ally: Rise: still in hand when the reign ended\./)
   })
   it('no work epithet for a work not finished in the reign', () => {
     const r = { id: 0, polity: 0, name: 'Raisir', regnal: 4, female: false, born: 650, acceded: 690, ended: 711, end: ReignEnd.Natural, how: 1, dynasty: -1, predecessor: -1, parent: -1, traits: 0 }
