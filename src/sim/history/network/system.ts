@@ -8,10 +8,11 @@ import type { SeatState } from '../seat/state.ts'
 import type { PolityState } from '../polity/state.ts'
 import { topFamilyAt } from '../families/api.ts'
 import { finNeed } from '../finance/hooks.ts'
-import { NET } from './params.ts'
+import { NET, OPEN } from './params.ts'
 import { ensureNet, type NetworkState } from './state.ts'
 import { books, controls, exposureNext, fits, housesIn, hunts, livePolity, liveTown, officesIn, raidChance, realmOf, takings, temperOf, worldWealth } from './reads.ts'
 import { RULERS } from '../rulers/params.ts'
+import { backed, doorYear } from './door.ts' // lane z3
 import { closeHouse, exiled, losePerson, matter, netLog, openHouse, setStage } from './acts.ts'
 import { EAR, fillOffices, goneFromRecord, holderOf, ours, serves, talks } from './people.ts'
 
@@ -49,7 +50,7 @@ function shut(s: HistoryState, nx: NetworkState, q: number, list: number[], coin
   push(s, EventType.NetCrackdown, s.pol!.pCapital[q], -1, q, list.length)
 }
 
-function yearOf(s: HistoryState, nx: NetworkState): void {
+function yearOf(s: HistoryState, nx: NetworkState, people: number): void {
   const ps = s.pol!, R = s.rul, year = s.year
   // towns and realms gone
   for (const v of housesIn(s, nx)) if (!liveTown(s, nx.vTown[v])) closeHouse(s, nx, v, VenueEnd.TownGone)
@@ -73,11 +74,11 @@ function yearOf(s: HistoryState, nx: NetworkState): void {
     if (was >= 0 && (housesIn(s, nx, q).length > 0 || nx.ear[q] >= 0 || ours(nx, q).length > 0 || nx.exile[q] >= 0) && !nx.log.some((l) => l.kind === NetLog.Struck && l.a === was && l.b & 1))
       netLog(s, nx, NetLog.RulerDied, q, was, (nx.friend[q] === was ? 1 : 0) + (nx.hunter[q] === was ? 2 : 0) + (nx.log.some((l) => l.kind === NetLog.Struck && l.a === was) ? 4 : 0) + (nx.exile[q] >= 0 && nx.road[q] === was ? 8 : 0))
     const kin = ours(nx, q).find((x) => x.source === 2 && x.born === R.rBorn[r] && x.ref === R.rDyn[r])
-    const friend = kin !== undefined || (nx.heir[q] >= 0 && R.rBorn[r] === nx.heir[q])
+    const friend = backed(s, nx, q, r) || kin !== undefined || (nx.heir[q] >= 0 && R.rBorn[r] === nx.heir[q])
     if (nx.heir[q] >= 0 && R.rBorn[r] !== nx.heir[q]) netLog(s, nx, NetLog.HeirPassed, q, nx.heir[q], 0)
     nx.heir[q] = -1
     nx.friend[q] = friend ? r : -1
-    if (friend) netLog(s, nx, NetLog.Friend, q, r, kin !== undefined ? 2 : 1)
+    if (friend && !nx.log.some((l) => l.kind === NetLog.BackedCrown && l.year === year && l.polity === q)) netLog(s, nx, NetLog.Friend, q, r, kin !== undefined ? 2 : 1)
     if (kin !== undefined) losePerson(s, nx, kin.id, TieEnd.Crowned)
     const here = housesIn(s, nx, q).length + ours(nx, q).length, t = temperOf(s, nx, q)
     const hunted = !friend && here > 0 && nx.exile[q] < 0 && (nx.stage[q] >= NetStage.Watched || t === NetTemper.Avenger || (R.rAbility[r] >= NET.hunterAble && nx.exp[q] >= NET.hunterSeen))
@@ -122,9 +123,10 @@ function yearOf(s: HistoryState, nx: NetworkState): void {
     }
     if (year - x.from < 4 || year - x.moodAt < NET.restYears) continue
     const fear = nx.stage[q] >= NetStage.Watched || (hunts(s, nx, q) && nx.stage[q] > 0) ? NET.afraid * (x.weak === NetWeakKind.Nerves || x.want === NetWantKind.Safety ? 3 : 1) : 0
-    const more = NET.wants * (x.want === NetWantKind.Coin || x.want === NetWantKind.Rank ? 1.8 : 1)
-    if (u >= fear + more) continue
-    x.mood = u < fear ? NetMood.Afraid : NetMood.Wants
+    const cold = nx.open !== null && x.loyal < 0.45 ? OPEN.coldMood : 1 // lane z3: those who were leaned on
+    const more = cold * NET.wants * (x.want === NetWantKind.Coin || x.want === NetWantKind.Rank ? 1.8 : 1)
+    if (u >= fear * cold + more) continue
+    x.mood = u < fear * cold ? NetMood.Afraid : NetMood.Wants
     x.moodAt = year
     netLog(s, nx, NetLog.Mood, q, x.id, x.mood)
     matter(s, nx, DecisionKind.NetInformer, q, x.id, 2)
@@ -163,6 +165,7 @@ function yearOf(s: HistoryState, nx: NetworkState): void {
     return false
   })
   nx.matters = nx.matters.filter((m) => m.until >= year && livePolity(ps, m.polity))
+  if (nx.open !== null) doorYear(s, nx, people) // lane z3
 }
 
 /**
@@ -283,7 +286,7 @@ export function networkYear(s: HistoryState, st: SeatState): void {
     found(s, nx)
     push(s, EventType.SeatTaken, st.opts.id, -1, st.opts.id, SeatKind.Network)
     st.taken = true
-  } else yearOf(s, nx)
+  } else yearOf(s, nx, st.people)
   const open = housesIn(s, nx)
   if (open.length === 0) { lose(); return }
   // (the seat's people, the fog's knower: the founding town's while a house stands there, else the first open house's)

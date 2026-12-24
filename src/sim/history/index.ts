@@ -189,7 +189,8 @@ import { assembleRulers, emptyRulerHistory } from './rulers/assemble.ts'
 import { assembleBattles, emptyBattleHistory } from './battles/assemble.ts'
 import { nameBattles, nameCommanders } from './battles/names.ts'
 import { BATTLES_ON } from './battles/params.ts'
-import { createNetwork } from './network/state.ts' // lane sn0
+import { createNetwork, createOpen } from './network/state.ts' // lane sn0, z3
+import { OPEN_V } from './network/params.ts' // lane z3
 import { NETWORK_V, RIVAL_V, expandPreset, presetParams, seatRulesOf } from './presets.ts'
 import { createBattles } from './battles/state.ts'
 import type { BattleDiag } from './battles/state.ts'
@@ -615,6 +616,7 @@ export function createRunner(world: World, optionsIn?: HistoryOptions, probe?: (
   // seat: the player's seat, only with HistoryOptions.seat (none: the history is exactly the one without it).
   // lane sn0: a shadow network, only for a Network seat of link version 6 or later (its own stream)
   const net = options?.seat?.kind === SeatKind.Network && seatRulesOf(optionsIn) >= NETWORK_V ? createNetwork(options!.seat!.id, createRng(seed, 'history-network')) : null
+  if (net !== null && seatRulesOf(optionsIn) >= OPEN_V) net.open = createOpen() // lane z3
   s.net = net
   const seat: SeatState | null = options?.seat ? createSeatState(options.seat, seatRulesOf(optionsIn), net) : null
   s.seatRules = seatRulesOf(optionsIn) // lane W1

@@ -57,6 +57,7 @@ const GLYPH: Record<number, Glyph> = {
   [K.UseWord]: seal, [K.BuyOfficial]: coins, [K.Approach]: seal, [K.OfferWant]: star, [K.LeanOn]: scales, [K.PutForward]: crown, [K.LetOfficeGo]: hourglass, [K.DropOfficial]: broken, [K.RemoveRuler]: moon, [K.LieLow]: hourglass, [K.Bide]: hourglass, [K.BuySilence]: coins,
   [K.LookOver]: eye, [K.TurnTo]: road, [K.EmptyRooms]: lantern, [K.SaveThem]: linked, [K.CutLoose]: broken, [K.MindFamily]: coins, [K.PromiseThem]: seal, [K.RefuseThem]: broken, [K.SendAway]: road, [K.HoldThem]: scales, [K.GiveMaster]: scales,
   [K.Flee]: sail, [K.PullHeir]: crown, [K.CoverTraces]: moon, [K.FillCourt]: seal, [K.StandBehind]: crown, [K.KeepAway]: hourglass, [K.TakeSpoils]: coins, [K.LeaveSpoils]: star, [K.SendForThem]: sail, [K.GoHome]: road, [K.MakeLife]: lantern, [K.NoOne]: hourglass,
+  [K.DoorKind]: star, [K.DoorKeep]: scroll, [K.DoorSell]: coins, [K.DoorDeal]: seal, [K.DoorTakeIn]: lantern, [K.DoorAgainst]: broken, [K.DoorBack]: crown, [K.DoorBackOther]: crown, [K.GreatEvening]: lantern, [K.GoodName]: tower, [K.OriginHouse]: coins, [K.OriginOrder]: flame, // lane z3
   [K.PullWar]: sword, [K.PullPeace]: branch, [K.PullCalm]: coins, [K.PullLevy]: scroll,
   [K.StorySpare]: branch, [K.StoryExile]: road, [K.StoryProbe]: scales, [K.StoryRaise]: star, [K.StoryWed]: linked, [K.StoryNameHeir]: crown, [K.StoryMarch]: sword,
 }

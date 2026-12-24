@@ -2,16 +2,17 @@
 // given, and what it does at give. Each is done at once, against the quote the card showed (reads.ts quote), and draws only from the network's
 // own stream. Removing a ruler is an abstract hazard: a price, odds, a chance of being traced; its one effect on the world is the end of
 // the reign (rulers' R.kill, as an epidemic or a sack does), and the succession follows the rulers' own rules.
-import { DecisionKind, NetAfterMode, NetAnswer, NetDeed, NetLog, NetMood, NetPull, NetStage, NetWantKind, NetWay, NetWeakKind, OrderKind, OrderReason, OrderStatus, ReignEnd, TieEnd, VenueEnd } from '../../../contract.ts'
+import { DecisionKind, NetAfterMode, NetAnswer, NetDeed, NetLog, NetMood, NetOrigin, NetPull, NetStage, NetWantKind, NetWay, NetWeakKind, OrderKind, OrderReason, OrderStatus, ReignEnd, TieEnd, VenueEnd } from '../../../contract.ts'
 import type { HistoryState } from '../state.ts'
 import type { OrdersState } from '../orders/state.ts'
 import type { NetworkState } from './state.ts'
-import { NET } from './params.ts'
+import { NET, OPEN } from './params.ts'
 import { EAR, doorShut, fillOffices, holderOf, makeInformer, ours, placeOwn } from './people.ts'
+import { askOf, doorGive, doorOpen, orderFaith, waysOf } from './door.ts' // lane z3
 import { bestHouse, controls, fits, housesIn, lastHouse, livePolity, liveTown, officesIn, quote, realmOf, removable } from './reads.ts'
 
 const K = OrderKind
-const KINDS: ReadonlySet<number> = new Set([K.NetVenue, K.NetFocus, K.NetInformer, K.NetAssassinate, K.NetBribe, K.NetSellIntel, K.NetCutLoose, K.NetSave, K.NetWant, K.NetRelocate, K.NetTie, K.NetRecommend, K.NetCutouts, K.NetRetrench, K.NetRacket, K.NetSacrifice, K.NetAfter])
+const KINDS: ReadonlySet<number> = new Set([K.NetVenue, K.NetFocus, K.NetInformer, K.NetAssassinate, K.NetBribe, K.NetSellIntel, K.NetCutLoose, K.NetSave, K.NetWant, K.NetRelocate, K.NetTie, K.NetRecommend, K.NetCutouts, K.NetRetrench, K.NetRacket, K.NetSacrifice, K.NetAfter, K.NetDoor, K.NetHost])
 export const isNetOrder = (k: number): boolean => KINDS.has(k)
 
 /** A matter for the player, kept until the year's one card is free (at most `years`). */
@@ -30,6 +31,13 @@ export function netCheck(s: HistoryState, kd: number, t: number): number {
   if (t < 0) return R.NoTarget
   const lo = t & 7
   const paid = (): number => (quote(s, nx, kd, t).cost <= nx.coin ? R.None : R.TooWeak)
+  if (kd === K.NetDoor) return nx.open === null ? R.SystemOff : doorOpen(s, nx, t >> 3, lo) ? paid() : R.AlreadyDone // lane z3
+  if (kd === K.NetHost) {
+    if (nx.open === null) return R.SystemOff
+    if (lo === 7) return nx.open.origin >= 0 ? R.AlreadyDone : t >> 3 === NetOrigin.Order && orderFaith(s, nx) < 0 ? R.NoTarget : R.None
+    if (!livePolity(s.pol, t >> 3) || lo > 1 || housesIn(s, nx, t >> 3).length === 0) return R.NoTarget
+    return (lo === 0 ? nx.open.favour : nx.open.front)[t >> 3] >= s.year ? R.AlreadyDone : paid()
+  }
   if (kd === K.NetVenue) {
     const id = t >> 3
     if (!liveTown(s, id)) return R.NoTarget
@@ -44,10 +52,11 @@ export function netCheck(s: HistoryState, kd: number, t: number): number {
   }
   if (kd === K.NetTie) {
     const x = nx.people[t >> 3]
-    if (x === undefined || x.role === EAR || lo > NetWay.Lean || !livePolity(s.pol, x.polity) || holderOf(nx, x.polity, x.role) !== x.id) return R.NoTarget
+    if (x === undefined || x.role === EAR || (lo > NetWay.Lean && nx.open === null) || !livePolity(s.pol, x.polity) || holderOf(nx, x.polity, x.role) !== x.id) return R.NoTarget
     if (officesIn(nx, x.polity) & (1 << x.role)) return R.AlreadyDone
     if (doorShut(x, s.year)) return R.Refused
     if (lo === NetWay.Begin) return courting(nx, x.polity) ? R.AlreadyDone : R.None
+    if (nx.open !== null) return waysOf(nx, x).includes(lo > 4 ? lo - 4 : lo) ? paid() : R.Unknown // lane z3
     if (lo !== NetWay.Purse && nx.ear[x.polity] < 0) return R.Unknown // (it takes someone inside to know what they want, and where they are weak)
     return lo === NetWay.Lean && x.weak === NetWeakKind.None ? R.NoTarget : paid()
   }
@@ -113,12 +122,12 @@ function hire(s: HistoryState, nx: NetworkState, id: number): void {
   const x = nx.people[id]
   x.from = s.year; x.to = -1; x.end = -1; x.mood = NetMood.Calm; x.moodAt = s.year - 5
 }
-function addTie(s: HistoryState, nx: NetworkState, q: number, office: number, who: number, placed: number, d: number): void {
+export function addTie(s: HistoryState, nx: NetworkState, q: number, office: number, who: number, placed: number, d: number): void {
   hire(s, nx, who)
   nx.tPol.push(q); nx.tOff.push(office); nx.tFrom.push(s.year); nx.tTo.push(-1); nx.tEnd.push(-1); nx.tWho.push(who)
   netLog(s, nx, NetLog.Tied, q, nx.tPol.length - 1, placed, d)
 }
-function hireEar(s: HistoryState, nx: NetworkState, q: number, who: number): void { hire(s, nx, who); nx.ear[q] = s.year; nx.earWho[q] = who }
+export function hireEar(s: HistoryState, nx: NetworkState, q: number, who: number): void { hire(s, nx, who); nx.ear[q] = s.year; nx.earWho[q] = who }
 export function setStage(s: HistoryState, nx: NetworkState, q: number, stage: number): void {
   if (nx.stage[q] === stage) return
   netLog(s, nx, NetLog.Stage, q, stage, nx.stage[q])
@@ -127,7 +136,7 @@ export function setStage(s: HistoryState, nx: NetworkState, q: number, stage: nu
   nx.known[q] = stage === NetStage.Known ? s.year : -1
 }
 /** The others see what became of one of ours. */
-function remember(nx: NetworkState, dl: number, but: number): void {
+export function remember(nx: NetworkState, dl: number, but: number): void {
   for (const x of ours(nx)) if (x.id !== but) { x.loyal += dl * (x.weak === NetWeakKind.Pride ? 1.4 : 1); if (x.loyal < 0) x.loyal = 0; if (x.loyal > 1) x.loyal = 1 }
 }
 
@@ -151,6 +160,16 @@ export function netGive(s: HistoryState, ox: OrdersState, k: number): number {
   const DONE = OrderStatus.Fulfilled
   const refused = (): number => { ox.reason[k] = OrderReason.Refused; return OrderStatus.Failed }
   switch (kd) {
+    case K.NetDoor: return doorGive(s, nx, t >> 3, lo, u, d) ? DONE : refused() // lane z3
+    case K.NetHost: {
+      const o = nx.open!, q = t >> 3
+      if (lo === 7) { o.origin = q; o.faith = q === NetOrigin.Order ? orderFaith(s, nx) : -1; o.doorAt = s.year; return DONE }
+      if (lo === 0) o.favour[q] = s.year + OPEN.favourYears
+      else o.front[q] = s.year + OPEN.frontYears
+      nx.exp[q] = u.exposure
+      netLog(s, nx, NetLog.Hosted, q, lo, nx.vTown[housesIn(s, nx, q)[0]] ?? nx.town, d)
+      return DONE
+    }
     case K.NetVenue: {
       const id = t >> 3, q = realmOf(s, id)
       if (lo === 7) closeHouse(s, nx, lastHouse(nx, id), VenueEnd.Closed, d)
@@ -161,6 +180,7 @@ export function netGive(s: HistoryState, ox: OrdersState, k: number): number {
     case K.NetFocus: {
       const q = t >> 3
       nx.focus = q
+      if (nx.open !== null && (lo === 1 || lo === 3)) nx.matters = nx.matters.filter((m) => m.kind !== DecisionKind.NetPick || m.polity !== q) // lane z3: now, not when the season comes round
       if (lo === 3) nx.cheap[q] = Math.max(nx.cheap[q], s.year + NET.cheapYears) // (merge v6: a word used: the card's promise, whatever the word was; a new reign's court is cheaper by itself)
       if (lo === 1 || lo === 3) { fillOffices(s, nx, q); matter(s, nx, DecisionKind.NetPick, q, -1, 1) }
       else if (lo === 2) { nx.exile[q] = -1; nx.road[q] = -1; nx.exp[q] = Math.min(nx.exp[q], 10); nx.hunter[q] = -1; setStage(s, nx, q, NetStage.Quiet); netLog(s, nx, NetLog.Returned, q, -1, -1, d) }
@@ -182,6 +202,25 @@ export function netGive(s: HistoryState, ox: OrdersState, k: number): number {
         nx.until[x.id] = Math.max(nx.until[x.id], s.year + NET.approachYears + 1)
         netLog(s, nx, NetLog.Approach, q, x.id, 1, d)
         return DONE
+      }
+      if (nx.open !== null) { // lane z3: the season's asks: each against what the card showed, whatever came of the one before
+        const way = lo > 4 ? lo - 4 : lo, a = askOf(s, nx, x, lo)
+        if (nx.open.asked[0] !== s.year || nx.open.asked[1] !== q) nx.open.asked = [s.year, q, officesIn(nx, q)]
+        nextName(s, nx, q, OPEN.seasonYears)
+        if (draw.next() < a.odds) {
+          x.loyal = Math.min(1, Math.max(0.1, x.loyal + (way === NetWay.Want ? NET.wantLoyal : way === NetWay.Lean ? NET.leanLoyal : 0)))
+          if (way === NetWay.Want) x.pay = OPEN.wantYear[x.want]
+          addTie(s, nx, q, x.role, x.id, 0, d)
+          delete x.owes; delete x.paper
+          nx.exp[q] += a.exposure
+          return DONE
+        }
+        nx.coin += u.cost / 2
+        nx.exp[q] += a.traced
+        x.refused = s.year
+        if (way === NetWay.Lean) x.foe = s.year // (they speak against us while they are in office)
+        netLog(s, nx, NetLog.Refused, q, x.id, 0, d)
+        return refused()
       }
       if (draw.next() < u.odds) {
         x.loyal = Math.min(1, Math.max(0.1, x.loyal + (lo === NetWay.Want ? NET.wantLoyal : lo === NetWay.Lean ? NET.leanLoyal : 0)))
