@@ -55,10 +55,10 @@ import { OVERLORD_INFO, absorbCard, bowCard, hiddenCool, hiddenUrgent, plainOver
 import { commissionAfford, commissionOf, commissionPick, commissionTown, waitingCommission, askYear } from '../orders/commission.ts' // lane N3c
 import { FoeRole, gateFalls, warOdds, warOddsOnUs, doomed, foesOf, gateDanger, spread, type Foe } from './foes.ts' // lane W1
 import { callChance, callableAlly } from '../orders/allyCall.ts' // lane W1
-import { RIVAL_V, WAR_HONESTY_V } from '../presets.ts' // lane W1, lane Y2
+import { QUIET_V, RIVAL_V, WAR_HONESTY_V } from '../presets.ts' // lane W1, lane Y2, lane v8a
 import { rivalCard, rivalShown } from './rival.ts' // lane Y2
 import { ambitionCard } from './goals.ts' // lane Y2
-import { steerCard, steerCourt, steerShown } from './steer.ts' // lane Z1
+import { due, steerCard, steerCourt, steerShown } from './steer.ts' // lane Z1, lane v8a
 import { strikeBlocked } from '../orders/strike.ts' // lane Y2
 import { recallCandidate } from '../battles/recall.ts' // lane R5
 import { answerChance, weighCards } from './choices6.ts' // lane Y3
@@ -857,7 +857,9 @@ export function seatWatch(s: HistoryState, st: SeatState): void {
     // lane Z1 (link version 7): a war of ours that turned. It tells of the battle, the captain and the unpaid men, so their own cards do not come; a war just declared, or a ruler fallen in it, is asked about first
     if (s.steer !== null) {
       for (let i = cards.length - 1; i >= 0; i--) if (steerTells(cards[i])) cards.splice(i, 1)
-      const w = cards.some((c) => c.kind === DecisionKind.WarOnUs || (c.kind === DecisionKind.Crisis && c.info === 1000 + ReignEnd.Battle)) ? null : steerCard(s, s.pol, st.polity)
+      // (lane v8a, link version 8: a new war on us is no reason to be silent about the old one)
+      const old = s.steer.ask !== null && due(s, s.pol, s.steer, s.steer.ask.war, st.polity) ? s.steer.ask.foe : -1
+      const w = cards.some((c) => (c.kind === DecisionKind.WarOnUs && (old < 0 || c.subject === old)) || (old < 0 && c.kind === DecisionKind.Crisis && c.info === 1000 + ReignEnd.Battle)) ? null : steerCard(s, s.pol, st.polity)
       if (w !== null) cards.push(w)
     }
   }
@@ -880,7 +882,8 @@ export function seatWatch(s: HistoryState, st: SeatState): void {
   for (const i of order) {
     const c = cards[i]
     if (c.kind === DecisionKind.Plague) { if (st.epidemics.has(c.subject)) continue; st.epidemics.add(c.subject) }
-    if ((st.newRows >= SEAT.maxCards && !masons(c)) || seenKind.has(c.kind)) continue
+    const first = c.kind === DecisionKind.WarTurn && s.seatRules >= QUIET_V && s.pol !== null && s.steer?.ask != null && due(s, s.pol, s.steer, s.steer.ask.war, st.polity) // lane v8a: the first word on a war over a year old is not put off
+    if ((st.newRows >= SEAT.maxCards && !masons(c) && !first) || seenKind.has(c.kind)) continue
     const mine = c.kind === DecisionKind.Ambition || c.kind === DecisionKind.Rival || c.kind === DecisionKind.WarTurn || c.kind === DecisionKind.Reckoning // lane Y2: they keep their own time
     if (!masons(c) && s.year - st.lastKind[c.kind] < coolOf(st, c.kind, c.info)) continue
     if (!masons(c) && !c.story && !mine && repeats(st, s.year, c)) continue // (lane N3: the same matter again within SEAT.repeatYears; the masons' second ask is a new one)

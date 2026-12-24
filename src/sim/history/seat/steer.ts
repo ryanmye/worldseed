@@ -38,6 +38,7 @@ import { distTo } from '../polity/control.ts'
 import { CAPTAIN, STEER, told } from './steerParams.ts'
 import { gateDanger, gateFalls } from './foes.ts'
 import { contacted, type Card, type Option } from './watch.ts'
+import { QUIET_V } from '../presets.ts' // lane v8a
 
 export { STEER } from './steerParams.ts'
 
@@ -357,12 +358,23 @@ export function steerYear(s: HistoryState, st: SeatState): void {
     if (since >= STEER.long) note(w, ps.pExh[p] >= 0.5 ? Y.Worn : Y.Lull, -1, STEER.floor)
     const n = T.notes.get(w)
     const early = T.last.get(w) === ps.wStart[w] // (no card of this war yet)
+    if (due(s, ps, T, w, p)) { // lane v8a: over a year old, and never asked about: before anything else, the longest waiting first
+      const weight = 100 + since + (n ? n.weight / 100 : 0)
+      if (weight > best) { best = weight; ask = w }
+      continue
+    }
     if (!n || n.weight < STEER.floor || since < (early ? STEER.first : n.weight >= STEER.grave ? STEER.gapHard : STEER.gap)) continue
     if (n.weight > best) { best = n.weight; ask = w }
   }
-  if (ask >= 0) T.ask = rowOf(s, ps, T, ask, p, T.notes.get(ask)!)
+  if (ask >= 0) { const n = T.notes.get(ask); T.ask = rowOf(s, ps, T, ask, p, n && (best < 100 || n.weight >= STEER.turn) ? n : { why: Y.Stands, at: -1, weight: STEER.floor }) }
 }
 
+/** lane v8a (link version 8): war w has lasted a year and more, and neither it nor the war it belongs to has had a card. */
+export function due(s: HistoryState, ps: PolityState, T: SteerState, w: number, p: number): boolean {
+  if (s.seatRules < QUIET_V || s.year <= ps.wStart[w]) return false
+  const og = ps.og, root = og === null ? w : grudgeAt(og.wAlly, w, -1) >= 0 ? grudgeAt(og.wAlly, w, -1) : w
+  return !T.runs.some((x) => x.us === p && x.year > ps.wStart[w] && (x.war === w || x.war === root || (og !== null && grudgeAt(og.wAlly, x.war, -1) === root)))
+}
 const yearOf = (y: { take: number; aim: number }): { take: number; aim: number } => ({ take: y.take, aim: y.aim })
 /** How war w stands now, for the card. */
 function rowOf(s: HistoryState, ps: PolityState, T: SteerState, w: number, p: number, n: Note): SeatSteer {
@@ -432,7 +444,8 @@ export function steerCard(s: HistoryState, ps: PolityState, p: number): Card | n
     const c = x.captain, gone = c < 0 && (x.why === Y.CaptainLost || x.why === Y.CaptainTaken || x.why === Y.Beaten)
     const bad = c >= 0 && (bs.cReign[c] >= 0 ? 5.2 : bs.cBattles[c] - bs.cWins[c] > bs.cWins[c] ? 6.2 : x.why === Y.Lull && bs.cTrait[c] !== CommanderTrait.Bold ? 5.4 : 0)
     x.as = x.hire > 0 ? [{ c: -1, ...yearWith(s, ps, T, x.war, p, q, -1, STEER.hired) }] : []
-    if (gone || bad) candidates(s, ps, T, x.war, p, gone && !ours ? 2 : 1).forEach((y, i) => (x.as.push({ c: y, ...yearWith(s, ps, T, x.war, p, q, bs.cTrait[y]) }), more.push([(gone ? 7 : (bad as number)) - i * 0.5, { key: K.ChangeCaptain, orders: [[OrderKind.Captain, p, y]] }])))
+    const first = !gone && !bad && s.seatRules >= QUIET_V && !T.runs.some((r) => r.war === x.war) ? 2 : 0 // (lane v8a: the first word on a war: another captain can always be had)
+    if (gone || bad || first) candidates(s, ps, T, x.war, p, gone && !ours ? 2 : 1).forEach((y, i) => (x.as.push({ c: y, ...yearWith(s, ps, T, x.war, p, q, bs.cTrait[y]) }), more.push([(gone ? 7 : bad ? (bad as number) : first) - i * 0.5, { key: K.ChangeCaptain, orders: [[OrderKind.Captain, p, y]] }])))
   }
   more.sort((a, b) => b[0] - a[0])
   const sit = more.filter(([v]) => v > 0).slice(0, terms ? 2 : 3).map(([, o]) => o)

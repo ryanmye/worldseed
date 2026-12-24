@@ -17,6 +17,7 @@ import { debtAt, warCostBadge } from './bind.ts'
 const cap = (t: string) => (t ? t[0].toUpperCase() + t.slice(1) : t)
 const list = (xs: readonly string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`)
 const num = (x: number) => (x >= 1000 ? Math.round(x / 100) * 100 : x >= 100 ? Math.round(x / 10) * 10 : Math.round(x)).toLocaleString('en-US')
+const numWord = (n: number) => ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][n] ?? String(n)
 const pc = (x: number) => `${Math.round(100 * Math.min(1, x))}%`
 
 /** The row behind WarTurn decision d, null for another card. */
@@ -59,6 +60,7 @@ export function steerTitle(h: History, d: number): string | null {
     case Y.AllyGone: return `${cap(otherWord(h, x.at, x.us))} goes home`
     case Y.Lull: return `The war with ${them} stands still`
     case Y.Worn: return `Tired of the war with ${them}`
+    case Y.Stands: { const n = x.year - h.wars.startYear[x.war]; return `${n <= 1 ? 'A year' : `${cap(numWord(n))} years`} of war with ${them}` }
   }
   return `The war with ${them}`
 }
@@ -85,6 +87,14 @@ export function steerSituation(h: History, d: number): string | null {
     case Y.ChestEmpty: say(`The paymaster has brought the chest to show that it is empty. The soldiers have not been told.`, `The soldiers were paid in promises this quarter. They have begun to ask who else pays better.`); break
     case Y.AllyGone: out.push(`${cap(otherWord(h, x.at, x.us))} has made its own peace with ${them}. What is left of the war is ours alone.`); break
     case Y.Lull: say(`Nobody has taken a town for some time. Both armies are being fed.`, `The two camps have been looking at each other for so long that they trade in onions.`, `The war goes on in the accounts, where it costs the same every month, and hardly anywhere else.`); break
+    case Y.Stands: { // lane v8a: nothing has turned: the war as it is, in its own figures
+      const B = h.battles, w = x.war; let f = 0, k = 0
+      for (let b = 0; b < B.count; b++) if (B.war[b] === w && B.year[b] <= x.year) { f++; if ((B.winner[b] === 0) === (B.attacker[b] === x.us)) k++ }
+      const field = f === 0 ? 'No battle has been fought yet' : f === 1 ? `One battle has been fought, and ${k ? 'we' : 'they'} won it` : `${cap(numWord(f))} battles have been fought, and we won ${k === 0 ? 'none' : numWord(k)}`
+      const towns = x.lost.length + x.won.length === 0 ? 'no town has changed hands' : `the towns taken are ${x.won.length} by us and ${x.lost.length} by them`
+      say(`${field}; ${towns}. The council would like to know what the war is for now.`, `${field}; ${towns}. The captains ask for orders before the roads dry.`, `${field}; ${towns}. The bakers have started to ask how long they should bake for an army.`)
+      break
+    }
     case Y.Worn: say(`Every town has buried someone. ${x.worn >= 1 ? 'The realm cannot carry this another year.' : 'The levies come in late now, and fewer.'}`, 'The last levy was boys and their grandfathers. The captains sent the grandfathers home.'); break
   }
   // (what the captain believes, and what came of the last thing he believed)
