@@ -86,18 +86,19 @@ export const OPEN_V = 7
 /** Version 7's numbers (every one a design default; measured in runs/z3). */
 export const OPEN = {
   // someone comes to the door every doorEvery years (doorLater once a realm is ours), when no other card came for doorGap years; the back room every planEvery years
-  doorFirst: 2, doorEvery: 4, doorLater: 11, doorGap: 2, planEvery: 5,
+  doorFirst: 2, doorEvery: 3, doorLater: 11, doorGap: 1, planEvery: 6,
   // a season at court: how many are asked at once (one more after a great evening), the years until the next one (it comes round by itself where we have an informer, the first one seasonFirst years after they are placed); asked alone, someone is likelier (aloneOdds)
-  atOnce: 2, seasonYears: 7, seasonFirst: 3, aloneOdds: 0.08, minOdds: 0.3,
+  atOnce: 2, seasonYears: 8, seasonFirst: 5, aloneOdds: 0.08, minOdds: 0.3,
   // consent: base with an informer, without one; by what they want when a purse is offered [coin, rank, safety, grudge, quiet]; by where they are weak
-  base: 0.64, blind: 0.46, purseWant: [0.28, 0.02, -0.02, 0.04, -0.16] as readonly number[], purseDebts: 0.1, pursePride: -0.06,
+  base: 0.66, blind: 0.46, purseWant: [0.28, 0.02, -0.02, 0.04, -0.16] as readonly number[], purseDebts: 0.1, pursePride: -0.06,
   // what they want: with the means to give it, and without; coin is a share (cheap today, dear every year), a grudge costs little and is talked of, quiet is a small stipend
   want: [0.06, 0.24, 0.24, 0.14, 0.04] as readonly number[], wantNot: [0.06, -0.22, -0.22, 0.14, 0.04] as readonly number[],
   wantCost: [0.5, 1.4, 1.6, 0.5, 0.9] as readonly number[], wantYear: [1.9, 1, 1, 1, 0.5] as readonly number[], grudgeTalk: 5,
   // where they are weak: with a house where it shows (debts: a gaming house; talk: a wine or a music house; pride never), and without
   lean: [0.28, 0.24, -0.24, 0.04, 0.14] as readonly number[], leanNot: [-0.04, -0.02, -0.24, 0.04, 0.14] as readonly number[], leanCost: 0.5,
+  // (crowd: every one of ours already in office makes the next more careful)
   // a kindness owed, a paper held, good will at court; someone asked again after nothing came of it
-  owes: 0.22, owesCost: 0.55, paper: 0.26, paperCost: 0.35, favour: 0.1, favourYears: 8, stage: 0.04, none: -0.04, general: -0.05,
+  owes: 0.22, owesCost: 0.55, paper: 0.26, paperCost: 0.35, favour: 0.1, favourYears: 9, stage: 0.04, crowd: 0.05, none: -0.04, general: -0.05,
   // those who were leaned on are the first to be afraid, and to ask for more
   coldMood: 2,
   // coin that is hard to hide: every hoardStep marks above hoardFree (x the realm's size) add hoardDrip exposure a year, shared by the realms we have houses in

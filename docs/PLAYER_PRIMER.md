@@ -765,13 +765,13 @@ year at most; `Esc` or "Do nothing — let the elders of the house decide" takes
     heirs at one table, a debt, a singer, the house across the street, a clerk with a second book, a family from a town that fell, a clerk who watches you). Each answer leads somewhere:
     someone who **owes you** (likelier to say yes, half the price), a **paper** on someone (much likelier when leaned on, a third of the price), an **enemy** who speaks against you
     while in office (exposure every year), an informer, a new house, coin, an honest name. Some come back years later with a second card. Bide our time lets it be.
-  - **A season at the court** replaces "Whom shall we approach": it comes about three years after you place an informer (or the year after Look over the officials), and then about every seven years. One option asks two officials
+  - **A season at the court** replaces "Whom shall we approach": it comes about five years after you place an informer (or the year after Look over the officials), and then about every eight years. One option asks two officials
     at once (three after a great evening) in **one way**; "Only ..." asks one of them, 8 points likelier. Each option gives everyone's chance and price; the answers come at once.
   - **Which way suits whom.** *A purse*: those who want coin, and gamblers. *What they want*: a grudge and a wish to rise or be safe, but rising needs two offices, the chancellor or
     a friend on the throne, and safety needs a house abroad (the option says when you lack it); a share costs little today and double pay later. *Leaning*: gamblers with
     a gaming house in the realm, talkers with a wine or music house, the nervous; never the proud. Those leaned on are cold: first to be afraid, first to want more; refused, they become enemies.
   - **Coin is hard to hide.** Above about 110 marks (more in an empire, less in a chiefdom) the purse itself adds to exposure every year; the panel says "too much to hide". Spend it: **Give a great
-    evening** (eight years of good will: officials 10 points likelier, three a season), **Pay for something for the town** (your houses there draw two fifths less notice for 12 years), a house, silence.
+    evening** (nine years of good will: officials 10 points likelier, three a season), **Pay for something for the town** (your houses there draw two fifths less notice for 12 years), a house, silence.
 - **The panel** stands where the Authority meter would be: the purse and a year's gain or loss; **Exposure** in the realm the card is about
   (0 to 100, marks at 38, 56 and 74), how far the hunt has come, where exposure is heading and the chance of a raid; the five offices, who holds
   each for you and how they are; and the other realms you are in.

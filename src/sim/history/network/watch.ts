@@ -184,7 +184,8 @@ function asks(s: HistoryState, st: SeatState, nx: NetworkState): Ask[] {
       ...(last ? [{ key: K.DropOfficial, orders: [net(O.NetRetrench, last.polity * 8 + last.role)], at: last.role, who: last.id }] : []), ...(ear >= 0 ? [{ key: K.SellWord, orders: [net(O.NetSellIntel, ear)], at: ear }] : []), bide] })
   }
   if (since(D.NetNudge) >= NET.nudgeEvery) for (let q = 0; q < nx.exp.length; q++) if (livePolity(ps, q) && controls(nx, q)) out.push({ kind: D.NetNudge, polity: q, info: 0, options: [...pulls(s, nx, ps, q, st.people).slice(0, 5), bide] })
-  if (s.year - st.lastCard >= (o7 !== null && nx.held.length === 0 ? Math.min(OPEN.planEvery, NET.planEvery) : NET.planEvery) && (o7 === null || s.year - st.lastKind[D.NetVenue] >= OPEN.planEvery) || (o7 !== null && st.dYear.length === 1)) {
+  // (lane z3: from version 7 the back room comes every planEvery years, whatever else came, and right after the first card)
+  if (o7 === null ? s.year - st.lastCard >= NET.planEvery : st.dYear.length === 1 || (s.year - st.lastCard >= 2 && s.year - st.lastKind[D.NetVenue] >= OPEN.planEvery)) {
     const q = focus(s, nx)
     const list: Opt[] = []
     const house = (abroad: boolean): void => {
@@ -239,7 +240,7 @@ export function networkWatch(s: HistoryState, st: SeatState, nx: NetworkState): 
   if (s.year <= st.opts.from || st.lostYear >= 0 || s.pol === null) return
   const all = asks(s, st, nx).filter((a) => nx.open === null || a.kind !== D.NetDoor || (a.info & 1) === 1 || s.year - st.lastCard >= OPEN.doorGap) // lane z3: a story keeps its distance
   // (what cannot wait first: the crown knows; someone taken)
-  const rank = (a: Ask): number => (a.kind === D.NetCrackdown ? (a.info >= NetStage.Known ? -2 : a.info === NetStage.Questions ? 5.5 : 1.5) : a.kind === D.NetTaken ? -1 : NET_PRIORITY.indexOf(a.kind))
+  const rank = (a: Ask): number => (a.kind === D.NetCrackdown ? (a.info >= NetStage.Known ? -2 : a.info === NetStage.Questions ? 5.5 : 1.5) : a.kind === D.NetTaken ? -1 : a.kind === D.NetVenue && nx.open !== null ? NET_PRIORITY.indexOf(D.NetDoor) - 0.5 : NET_PRIORITY.indexOf(a.kind))
   const order = all.map((_, i) => i).sort((a, b) => rank(all[a]) - rank(all[b]) || a - b)
   for (const i of order) {
     const a = all[i]
