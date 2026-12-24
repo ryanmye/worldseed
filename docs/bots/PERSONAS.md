@@ -1,6 +1,6 @@
 # Fun-harness personas
 
-Version: 13 (src/bots/personas.ts PERSONA_VERSION). The scripted bots (headless and UI) run the policies in personas.ts.
+Version: 14 (src/bots/personas.ts PERSONA_VERSION). The scripted bots (headless and UI) run the policies in personas.ts.
 The LLM play-tester gets the prompt text below. Both read only what the seat UI shows (docs/PLAYER_PRIMER.md): the
 decision screen, the Authority meter, the chronicle and the map, plus their own memory of earlier cards.
 
@@ -79,6 +79,12 @@ Changelog:
   kinds. Aggressive takes the power back, breaks and marches; Endure keeps the means in hand, buys and settles the
   succession; Union binds by marriage; cautious goes by the stories' risk table (Divide the power and Let it be lowest).
   How each story should be played, below (written by `scripts/story-primer.ts --write`).
+- v14 (2026-12-24, lane/sn0, primer v19): the shadow network (a Network seat): stances on SeatOptionKey 60-80 and its nine
+  cards. Aggressive has rulers removed, leads captured realms to war and places informers; `greedy:1` (Unify) plays for
+  **control**: officials first, silence bought, lying low; `greedy:0` (Endure) stays unseen and opens houses abroad;
+  `greedy:3` (Riches) opens houses, sells word and raises levies; the other ambitions have little to say. Cautious takes the safest step
+  forward while exposure is under 30 and the purse fills, else the least risk (else it would only bide). Bots play it with
+  `--seat network --opts '{"presetVersion":6}'`.
 
 <!-- stories:begin -->
 - **T4 (regent).** Cautious shares the seal and buys it back. Aggressive keeps the guard, or takes the seal and

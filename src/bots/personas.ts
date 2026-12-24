@@ -8,10 +8,11 @@
 import { DecisionKind, DEFER_OPTIONS, SeatOptionKey, AmbitionKind } from '../contract.ts'
 import { OPTION_RISK } from '../sim/history/seat/params.ts'
 import { STORY_RISK } from '../sim/history/seat/stories/params.ts' // lane ts0
+import { NET_RISK } from '../sim/history/network/params.ts' // lane sn0
 import { WAR_KEYS } from './strikes.ts'
 import type { CardModel } from '../ui/seat/cardModel.ts'
 
-export const PERSONA_VERSION = 13
+export const PERSONA_VERSION = 14
 
 const K = SeatOptionKey
 export type PersonaId = 'cautious' | 'aggressive' | 'always-defer' | 'random' | 'greedy'
@@ -69,6 +70,8 @@ export const AGGRESSIVE: Stance = stance({
   [K.MarchOn]: 3.5,
   // v13 (lane ts0): the throne stories: power is taken, not shared or bought
   [K.StoryTake]: 3, [K.StoryBreak]: 3, [K.StoryMarch]: 4, [K.StoryGuard]: 2, [K.StoryExile]: 1, [K.StoryRaise]: 1, [K.StoryEntrust]: -2, [K.StoryShare]: -1, [K.StoryWait]: -1, [K.StoryBuy]: -1, [K.StorySpare]: -1,
+  // v14 (lane sn0): a shadow network: the covert arm first, then what feeds it
+  [K.RemoveRuler]: 5, [K.PullWar]: 4, [K.PlaceInformer]: 3, [K.OpenHouse]: 2, [K.OpenAbroad]: 2, [K.BuyOfficial]: 2, [K.UseWord]: 2, [K.PutForward]: 2, [K.PullLevy]: 1, [K.PayInformer]: 1, [K.SellWord]: 1, [K.LieLow]: -2, [K.Bide]: -1, [K.KeepWord]: -1, [K.LetOfficeGo]: -2, [K.CloseHouse]: -2, [K.DropInformer]: -1, [K.DropOfficial]: -2, [K.PullPeace]: -2,
 })
 
 /** Greedy's stance per ambition (AmbitionKind). */
@@ -86,6 +89,7 @@ export const AMBITION_STANCE: Record<number, Stance> = {
     // v7 (n3d, LLM play-test #2): allies against a stronger neighbour are survival (Seek an ally 2, was 1); a war chest is paid by
     // taxes, not debt (Raise taxes 1, Borrow -1: a debt can end in a default)
     [K.StoryGuard]: 2, [K.StoryNameHeir]: 2, [K.StoryBuy]: 2, [K.StoryShare]: 1, [K.StorySpare]: 1, [K.StoryWed]: 1, [K.StoryProbe]: 1, [K.StoryEntrust]: -1, [K.StoryBreak]: -2, [K.StoryMarch]: -2, // (v13: the throne stories)
+    [K.LieLow]: 3, [K.BuySilence]: 3, [K.PayInformer]: 2, [K.PlaceInformer]: 2, [K.OpenAbroad]: 2, [K.OpenHouse]: 1, [K.CloseHouse]: 1, [K.PullCalm]: 1, [K.PullPeace]: 1, [K.PutForward]: 1, [K.KeepWord]: 1, [K.BuyOfficial]: -1, [K.UseWord]: -1, [K.SellWord]: -1, [K.PullLevy]: -1, [K.PullWar]: -3, [K.RemoveRuler]: -4, // (v14: a shadow network)
   }),
   [AmbitionKind.Unify]: stance({
     [K.Strike]: 4, [K.FightOn]: 3, [K.CrushPretender]: 2, [K.Crush]: 2, [K.Settle]: 3, [K.ExploreOn]: 1, [K.SeekAlly]: 1, [K.Honour]: 1,
@@ -97,6 +101,7 @@ export const AMBITION_STANCE: Record<number, Stance> = {
     [K.MarchOn]: 4, // (v12: towns taken for the ambition)
     [K.RecallVictor]: -3, [K.LetHimFinish]: 3, // (v11: the enemy's capital is within reach)
     [K.StoryTake]: 2, [K.StoryMarch]: 4, [K.StoryRaise]: 1, [K.StoryGuard]: 1, [K.StoryEntrust]: -1, [K.StoryWait]: -1, // (v13: the throne stories)
+    [K.PutForward]: 5, [K.BuyOfficial]: 4, [K.UseWord]: 4, [K.BuySilence]: 3, [K.PlaceInformer]: 3, [K.OpenHouse]: 2, [K.PayInformer]: 2, [K.LieLow]: 2, [K.OpenAbroad]: 1, [K.PullCalm]: 1, [K.PullWar]: 1, [K.SellWord]: 1, [K.LetOfficeGo]: -3, [K.DropOfficial]: -3, [K.RemoveRuler]: -1, // (v14: a shadow network)
   }),
   [AmbitionKind.Faith]: stance({
     [K.Embrace]: 4, [K.Seek]: 1, [K.Fortify]: 1, [K.Placate]: 1, [K.LawDecides]: 1, [K.Quarantine]: 1,
@@ -104,6 +109,7 @@ export const AMBITION_STANCE: Record<number, Stance> = {
     [K.SendRelief]: 1, [K.CallBluff]: -1, [K.Avenge]: -1,
     [K.Commission]: -1, // (v5: no lever for the faith)
     [K.StorySpare]: 1, [K.StoryWed]: 1, // (v13: the throne stories)
+    [K.KeepWord]: 1, [K.PullPeace]: 1, [K.RemoveRuler]: -3, // (v14: a shadow network)
   }),
   [AmbitionKind.Riches]: stance({
     [K.TakeUp]: 4, [K.Seek]: 3, [K.Settle]: 2, [K.ExploreOn]: 1, [K.Retrench]: 2, [K.Quarantine]: 2, [K.SuePeace]: 2, [K.StayOut]: 2,
@@ -116,6 +122,7 @@ export const AMBITION_STANCE: Record<number, Stance> = {
     [K.MarchOn]: -1, // (v12)
     [K.RecallVictor]: 1, // (v11: the war ends sooner)
     [K.StoryWait]: 1, [K.StoryShare]: 1, [K.StoryGuard]: -1, [K.StoryBuy]: -2, [K.StoryMarch]: -2, // (v13: the throne stories)
+    [K.OpenHouse]: 4, [K.OpenAbroad]: 3, [K.PullLevy]: 4, [K.SellWord]: 3, [K.PlaceInformer]: 2, [K.BuySilence]: 1, [K.LieLow]: 1, [K.CloseHouse]: -2, [K.BuyOfficial]: -1, [K.PullWar]: -1, [K.RemoveRuler]: -3, // (v14: a shadow network)
   }),
   [AmbitionKind.Union]: stance({
     [K.OfferMatch]: 4, [K.Arrange]: 4, [K.Honour]: 1, [K.NameHeir]: 1, [K.LawDecides]: 1, [K.Strike]: 1, [K.SeekAlly]: 1,
@@ -123,6 +130,7 @@ export const AMBITION_STANCE: Record<number, Stance> = {
     [K.JoinWar]: 1, [K.Avenge]: -1,
     [K.Commission]: -1, // (v5)
     [K.StoryWed]: 5, [K.StoryNameHeir]: 1, [K.StorySpare]: 1, [K.StoryMarch]: -1, // (v13: the throne stories)
+    [K.BuyOfficial]: 1, [K.PullPeace]: 1, [K.RemoveRuler]: -2, // (v14: a shadow network)
   }),
   [AmbitionKind.Monument]: stance({
     [K.Retrench]: 2, [K.SuePeace]: 2, [K.StayOut]: 2, [K.Fortify]: 2, [K.TakeUp]: 2, [K.Seek]: 2, [K.Pay]: 1, [K.Quarantine]: 1,
@@ -133,6 +141,7 @@ export const AMBITION_STANCE: Record<number, Stance> = {
     [K.MarchOn]: -2, // (v12: a worn realm builds nothing)
     [K.RecallVictor]: 1, // (v11: peace for the masons)
     [K.StoryWait]: 1, [K.StoryShare]: 1, [K.StoryBuy]: -1, [K.StoryGuard]: -1, [K.StoryMarch]: -3, // (v13: the throne stories)
+    [K.OpenHouse]: 1, [K.PullCalm]: 1, [K.RemoveRuler]: -2, // (v14: a shadow network)
   }),
 }
 
@@ -151,6 +160,8 @@ export const HANDLED_DECISION_KINDS: ReadonlySet<number> = new Set([
   // v12: lane W1's free town card
   DecisionKind.FreeTown,
   // v13: lane ts0's throne stories (judged by their option keys; each story's file says how a persona should play it)
+  // v14: lane sn0's shadow network
+  DecisionKind.NetVenue, DecisionKind.NetSuccession, DecisionKind.NetTarget, DecisionKind.NetCrackdown, DecisionKind.NetInformer, DecisionKind.NetExposed, DecisionKind.NetLedger, DecisionKind.NetOffice, DecisionKind.NetNudge,
   DecisionKind.StoryCourt, DecisionKind.StoryCaptain, DecisionKind.StoryKin, DecisionKind.StoryClaim, DecisionKind.StoryCrown, DecisionKind.StoryRealm,
 ])
 
@@ -158,7 +169,7 @@ export const HANDLED_DECISION_KINDS: ReadonlySet<number> = new Set([
 export const NO_LEVER_AFTER = 5
 
 /** The option's risk as the card's badge and the court's table show it (OPTION_RISK; 0.5 unknown). */
-const risk = (key: number) => OPTION_RISK[key] ?? STORY_RISK[key] ?? 0.5
+const risk = (key: number) => OPTION_RISK[key] ?? STORY_RISK[key] ?? NET_RISK[key] ?? 0.5
 /** The card says the option does nothing ("The court keeps its own counsel"; the Wait badge). */
 const isWait = (o: CardModel['options'][number]) => o.court
 
@@ -193,7 +204,9 @@ export const PERSONAS: Record<PersonaId, (ambition?: number) => Persona> = {
   cautious: () => make('cautious',
     'Keep the realm safe and the throne secure. Lowest risk on every card (the court\'s risk table, the badges). Defers only routine matters, and only when the court would choose the same option and authority stays above 80.',
     (card) => {
-      const b = best(card, (o) => -risk(o.key) - (isWait(o) ? 0.05 : 0))
+      // (v14: a network that only waits is no network: unseen (exposure under 30) and in funds, the safest step forward; else the least risk)
+      const forward = card.network !== undefined && card.network.exposure < 30 && !card.network.losing
+      const b = best(card, (o) => -risk(o.key) - (isWait(o) ? (forward ? 0.4 : 0.05) : 0))
       const pick = card.options.find((o) => o.option === b.i)!
       if (routine(card) && card.defer.pickLabel === pick.label && authorityLeft(card) >= 0.8) return { option: DEFER_OPTIONS.defer, why: `routine; the court would also ${pick.label}`, blind: noInfo(card), lever: true }
       return { option: b.i, why: `least risky: ${pick.label}`, blind: noInfo(card), lever: true }
