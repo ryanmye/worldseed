@@ -13,6 +13,8 @@ export interface Caption {
   /** "War · 1590" */
   eyebrow: string
   title: string
+  /** lane Z4: how it goes on from what was told before ("Lirkan again: it took Lio Mo in 731"); shown under the title, on a phone's strip too. */
+  thread?: string
   /** The scene's text, or the chronicle line when the title is a scene's; '' for none. */
   body: string
   /** n4b: "Read more" expands the caption itself with more text (the subject's saga where it tells this moment); null: no button. */
@@ -25,6 +27,8 @@ export interface Caption {
   share?: (() => void) | null
   /** battles: "Watch the battle" opens the 2D replay of the beat's battle (null or absent: no button). */
   battle?: (() => void) | null
+  /** lane Z4: "Follow Lirkan": the story keeps to that realm for a while. */
+  follow?: { label: string; title: string; run: () => void } | null
   /** lane Y4: another button of this caption's own (the prologue's "From year 0"). */
   alt?: { label: string; title: string; run: () => void } | null
   /** lane Y4: the prologue's card: its text and buttons show at once, on a phone too. */
@@ -82,7 +86,7 @@ export interface StoryCardDeps {
   onResume(): void
   onNext(): void
   onClose(): void
-  /** n4b: Read more expanded (true) or folded (false) the caption. */
+  /** n4b: Read more (lane Z4: or a tap on a phone's strip) expanded (true) or folded (false) the caption. */
   onReading?(on: boolean): void
 }
 
@@ -124,6 +128,8 @@ export function createStoryCard(deps: StoryCardDeps): StoryCard {
   eyebrow.className = 'story-eyebrow'
   const title = document.createElement('h3')
   title.className = 'story-title'
+  const thread = document.createElement('p') // lane Z4
+  thread.className = 'story-thread'
   const body = document.createElement('p')
   body.className = 'story-body'
   const moreText = document.createElement('button')
@@ -164,13 +170,16 @@ export function createStoryCard(deps: StoryCardDeps): StoryCard {
   const altBtn = document.createElement('button') // lane Y4
   altBtn.type = 'button'
   altBtn.className = 'btn story-alt'
+  const followBtn = document.createElement('button') // lane Z4
+  followBtn.type = 'button'
+  followBtn.className = 'btn story-follow'
   const closeBtn = document.createElement('button')
   closeBtn.type = 'button'
   closeBtn.className = 'story-close'
   closeBtn.setAttribute('aria-label', 'Close')
   closeBtn.textContent = '×'
-  row.append(showBtn, battleBtn, readBtn, whyBtn, altBtn, shareBtn, nextBtn)
-  card.append(closeBtn, eyebrow, title, body, moreText, moreBox, row)
+  row.append(showBtn, followBtn, battleBtn, readBtn, whyBtn, altBtn, shareBtn, nextBtn)
+  card.append(closeBtn, eyebrow, title, thread, body, moreText, moreBox, row)
   root.append(toasts, chip, card)
   // n4b: the paused chip sits above a caption shown with it (they share the lower left corner)
   const placeChip = () => {
@@ -191,6 +200,14 @@ export function createStoryCard(deps: StoryCardDeps): StoryCard {
   let full = ''
   let caption: Caption | null = null
   let reading = false
+  /** lane Z4: a phone's strip opened by a tap: the story waits for it too (six seconds were not enough to read it and choose). */
+  let opened = false
+  let holding = false
+  const syncHold = () => {
+    if (holding === (reading || opened)) return
+    holding = reading || opened
+    deps.onReading?.(holding)
+  }
   const setReading = (on: boolean) => {
     if (on === reading) return
     reading = on
@@ -198,7 +215,7 @@ export function createStoryCard(deps: StoryCardDeps): StoryCard {
     readBtn.setAttribute('aria-expanded', String(on))
     moreBox.classList.toggle('hidden', !on)
     card.classList.toggle('reading', on)
-    deps.onReading?.(on)
+    syncHold()
   }
   const openMore = () => {
     if (reading) { setReading(false); return }
@@ -239,6 +256,9 @@ export function createStoryCard(deps: StoryCardDeps): StoryCard {
     const on = !card.classList.contains('expanded')
     card.classList.toggle('expanded', on)
     setBody(on)
+    opened = on
+    if (!on) setReading(false)
+    syncHold()
   })
   // ui-additions 4 (phone): a sideways swipe on the card, left for the next story, right to put it away
   let swipe: { id: number; x: number; y: number } | null = null
@@ -274,6 +294,7 @@ export function createStoryCard(deps: StoryCardDeps): StoryCard {
   battleBtn.addEventListener('click', () => caption?.battle?.())
   shareBtn.addEventListener('click', () => caption?.share?.())
   altBtn.addEventListener('click', () => caption?.alt?.run())
+  followBtn.addEventListener('click', () => caption?.follow?.run())
   nextBtn.addEventListener('click', () => deps.onNext())
   closeBtn.addEventListener('click', () => deps.onClose())
 
@@ -323,7 +344,15 @@ export function createStoryCard(deps: StoryCardDeps): StoryCard {
       title.textContent = c.title
       full = c.body
       card.classList.remove('expanded')
+      opened = false
       setReading(false)
+      syncHold()
+      thread.textContent = c.thread ?? ''
+      thread.hidden = !c.thread
+      card.classList.toggle('threaded', !!c.thread)
+      followBtn.hidden = !c.follow
+      followBtn.textContent = c.follow?.label ?? ''
+      followBtn.title = c.follow?.title ?? ''
       setBody(false)
       body.hidden = c.body === ''
       showBtn.hidden = !c.show
@@ -352,7 +381,9 @@ export function createStoryCard(deps: StoryCardDeps): StoryCard {
     },
     hideCaption() {
       caption = null
+      opened = false
       setReading(false)
+      syncHold()
       pin.classList.add('hidden')
       if (card.contains(document.activeElement)) (document.activeElement as HTMLElement).blur()
       card.classList.add('hidden')
@@ -421,7 +452,7 @@ export function createStoryCard(deps: StoryCardDeps): StoryCard {
       button.disabled = !available
     },
     get reading() {
-      return reading
+      return reading || opened
     },
     pinAt(x, y, label) {
       pin.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`

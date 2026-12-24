@@ -1,3 +1,6 @@
+import { linkedDay } from './ui/play/boot.ts' // lane sv: first, a daily= link's day is read before the parameters are
+import { mountStart } from './ui/play/startBlock.ts' // lane sv
+import type { Keeper } from './ui/play/keeper.ts' // lane sv
 import './style.css'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
@@ -76,6 +79,8 @@ import { LINK_VERSION, NETWORK_V, presetOptionsFromParams, seatRulesOf } from '.
 // cachecheck=1 (on a cache hit also simulate afresh and log whether the two are identical: slow, for checking)
 // seat=<kind:id:from[:amb=a.b]> (seat mode, contract.ts encodeSeat, e.g. seat=polity:12:800): the player holds a seat and
 // history pauses at each decision (ui/seat); with o= (the choices so far) a reload replays the same reign to its last pause.
+// scn=<id>.<theme>.<span>.<need> (lane sv, src/scenario/scenarios.ts): the throne is a start with a goal, shown and judged by ui/play/keeper.ts (it
+// changes nothing in the history); daily=<yyyy-mm-dd>: the start page with that day's throne (ui/play/boot.ts takes it out of the address)
 // o=<orders> (the player's nudges, contract.ts encodeOrders: `year:kind:actor[:target]` joined by `;`, e.g.
 // o=1000:explore:5:12345;1000:fortify:14): part of the world's history like the seed, so the link reproduces a nudged
 // world and its outcomes; written whenever the orders change (the Nudge panel, ui/nudgePanel.ts), cleared with a new seed
@@ -425,6 +430,8 @@ let pendingSeat = decodeSeat(params.get('seat') ?? '')
 const pendingSeatYear = params.has('year') ? Number(params.get('year')) : undefined
 /** seat mode (ui/seat/seatController.ts; created with the history view below). */
 let seatCtl: SeatController | null = null
+/** lane sv: keeps the game played, and a scenario's goal and ending (ui/play/keeper.ts). */
+let keeper: Keeper | null = null
 /** lane Y1: whether the throne's scenes are on (sceneView.ts scenesOn, once the seat's chunk is in). */
 let seatScenes: (() => boolean) | null = null
 /** The first hearths the player planted (c=, ui/hearthPicker.ts), canonical: the cradles the history shown or on its way was simulated with. */
@@ -567,6 +574,7 @@ function onWorkerMessage(ev: MessageEvent<WorkerResponse>) {
     console.error('re-simulation with orders failed (keeping the current history):', msg.message)
   } else {
     historyView.setHistoryError(msg.message)
+    keeper?.failed() // lane sv
   }
 }
 
@@ -858,7 +866,7 @@ const historyView = lazyHistoryView(
 
 // seat mode (ui/seat): decision cards over the timeline; the worker plays the seat's run from pause to pause.
 // (a later chunk, onboarding bundle split: a seat= link whose world came first starts its seat once it is in)
-appChunks.then(() => Promise.all([import('./ui/seat/seatController.ts'), import('./ui/seat/decisionCard.ts'), import('./ui/seat/throne/dashboard.ts'), import('./ui/story/dramaStrip.ts'), import('./ui/seat/throne/summary.ts'), import('./ui/seat/throne/sceneView.ts')])).then(([{ createSeatController }, { createDecisionCard }, { createSeatDashboard, createSeatChip }, { setSeatMarks }, { shareLink: reignShareLink }, { createSceneView, scenesOn }]) => {
+appChunks.then(() => Promise.all([import('./ui/seat/seatController.ts'), import('./ui/seat/decisionCard.ts'), import('./ui/seat/throne/dashboard.ts'), import('./ui/story/dramaStrip.ts'), import('./ui/seat/throne/summary.ts'), import('./ui/seat/throne/sceneView.ts'), import('./ui/play/keeper.ts')])).then(([{ createSeatController }, { createDecisionCard }, { createSeatDashboard, createSeatChip }, { setSeatMarks }, { shareLink: reignShareLink }, { createSceneView, scenesOn }, { createKeeper }]) => {
 // lane N3: the seat dashboard (the context panel while seated) and the drama strip's seat marks
 const seatSeat = () => decodeSeat(new URL(window.location.href).searchParams.get('seat') ?? '')
 let dashShown = false
@@ -883,6 +891,7 @@ const dash = createSeatDashboard({
 })
 const seatChip = createSeatChip(app, () => overlay.showPanelTab('seat-dash'), () => historyView.year) // lane Y2: the ambition's count and the rival, between cards
 const seatCard = createDecisionCard(app) // (n4b: Show me's peek asks whether the card is still open)
+const kept = keeper = createKeeper({ host: app, card: seatCard, year: () => historyView.year }) // lane sv
 // lane Y1: the great moments of the seat's own wars, played before the next card (a reloaded page does not show the last one again)
 seatScenes = scenesOn
 const SCENE_SEEN = 'worldseed.scene.seen'
@@ -906,6 +915,7 @@ seatCtl = createSeatController({
   onUpdate: (h) => {
     lastSeatHistory = h
     dash.update(h)
+    kept.update(h) // lane sv
     seatChip.update(h)
     // lane N3b: on a phone, the throne's tab opens with the first decision of the reign (play-test: nobody found it)
     if (h?.seat && h.seat.decisions.count > 0 && !dashShown) { dashShown = true; overlay.showPanelTab('seat-dash') }
@@ -917,7 +927,7 @@ seatCtl = createSeatController({
     overlay.showPanelTab('seat-dash')
     dash.root.querySelector('.seat-dash-reigns')?.scrollIntoView({ block: 'center' })
   },
-  card: seatCard, // (bots: the card is made here, the controller takes it; both in the seat chunk)
+  card: kept.card, // (lane sv: with the goal's line) (bots: the card is made here, the controller takes it; both in the seat chunk)
   post: (req) => {
     extending = 0
     worker.postMessage({ ...req, requestId: ++requestId } as WorkerRequest)
@@ -928,6 +938,7 @@ seatCtl = createSeatController({
   setOrders: (orders) => {
     currentOrders = decodeOrders(encodeOrders(orders))
     setUrlParam('o', currentOrders.length > 0 ? encodeOrders(currentOrders) : null)
+    kept.answered() // lane sv
   },
   setUrlParam,
   flyTo: (id) => {
@@ -2109,6 +2120,7 @@ if (showLanding) {
   })
   landing.setLoading(currentWorld === null)
   landing.mountPlantBar(hearths.bar)
+  mountStart(document.querySelector<HTMLElement>('.landing-hero')!, document.querySelector<HTMLElement>('.landing-form')!, linkedDay) // lane sv
 }
 
 /** Planting on the start page: the globe takes the pointer (a drag turns it, no zoom), the slow turn stops, the picker starts (again, for a new world) once the world's people count is known. */

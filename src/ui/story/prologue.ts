@@ -35,6 +35,8 @@ export interface PrologueLine {
   body: string
   /** The settlement the camera goes to (-1: stay). */
   place: number
+  /** lane Z4: the event it tells (History.events index), for the captions that come back to it. */
+  event?: number
 }
 export interface Prologue {
   /** The year normal pace takes over. */
@@ -108,7 +110,7 @@ function firstLine(h: History, realm: HistoryEvent | null): PrologueLine {
 function realmLine(h: History, pd: PolitiesData, e: HistoryEvent): PrologueLine {
   const text = withEventNames(e.year, () => describeEvent(h, e))
   const heir = h.rulers?.find((r) => r.polity === e.value && r.acceded === e.year)
-  return { from: e.year, title: `${e.year}: the first realm`, body: `${text}.${heir ? ` Its first ruler is ${heir.name}.` : ''}`, place: capitalAt(pd, e.value, e.year) >= 0 ? capitalAt(pd, e.value, e.year) : e.settlement }
+  return { from: e.year, title: `${e.year}: the first realm`, body: `${text}.${heir ? ` Its first ruler is ${heir.name}.` : ''}`, place: capitalAt(pd, e.value, e.year) >= 0 ? capitalAt(pd, e.value, e.year) : e.settlement, event: h.events.indexOf(e) }
 }
 /** lane Y4: on a phone the first war is still being simulated while the prologue plays: more of what the early years hold, so that
  * something is always told. Before the first realm: the first peoples to meet. */

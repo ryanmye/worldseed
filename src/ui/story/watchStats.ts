@@ -6,6 +6,7 @@
 // One JSON line per (seed, preset, years, tag, story, speed). The histories are cached in --cache (v8.serialize), so a rerun
 // after a change to the scheduler takes seconds. --list <speed> prints every caption of the realm's story at that speed.
 
+import '../seat/seatFormat.ts' // (first: the modules below reach each other in a ring that must be entered here)
 import { EventType, type History, type PresetName } from '../../contract.ts'
 import { generateWorld, simulateHistory } from '../../sim/index.ts'
 import { buildHistoryIndex } from '../historyIndex.ts'
@@ -18,7 +19,8 @@ import { buildStoryPlan, type StoryPlan } from './plan.ts'
 import { createDirector, DIRECTOR, DirectorState, type PacingTune } from './director.ts'
 import { buildRealmStory, defaultRealm, REALM_PACE, type RealmStory } from './realmFollow.ts'
 import { loadDramaRules } from '../../bots/metrics.ts'
-import { greatKind, GREAT_AGAIN, isTrivia, WORLD_GAPS } from './watchPace.ts'
+import { greatKind, GREAT_AGAIN, isTrivia } from './watchPace.ts'
+import { worldStoryPlan } from './threads.ts'
 
 export interface Shown {
   /** Real seconds from the start, the year shown then, the beat's own year, its entry. */
@@ -39,9 +41,12 @@ export interface Play {
 /** A caption up for less than this many seconds cannot be read: it does not end a gap, or tell its event. */
 export const READ_SECONDS = 2
 
+/** lane Z4 (watchTold.ts): called every frame after the director; true stops the play. */
+export type PlayFrame = (t: number, dt: number, year: number, state: DirectorState) => boolean | void
+
 /** Play `plan` from year `from` to `to` at `speed` (the timeline's eased slow factor, storyView.ts's caption-lag rule); at `to`
  * a realm's story passes on, after its last caption. */
-export function playAt(plan: StoryPlan, from: number, to: number, speed: number, tune?: PacingTune, fps = 60): Play {
+export function playAt(plan: StoryPlan, from: number, to: number, speed: number, tune?: PacingTune, fps = 60, frame?: PlayFrame): Play {
   const YPS = DIRECTOR.yps1x
   const tl = {
     year: from, playing: true, speed, intro: false, slow: 1, target: 1, rate: 0,
@@ -83,6 +88,7 @@ export function playAt(plan: StoryPlan, from: number, to: number, speed: number,
     d.tick(dt)
     t += dt
     if (up && tl.year - shown[shown.length - 1].beatYear > (DIRECTOR.captionLagYears ?? 5)) d.next()
+    if (frame?.(t, dt, tl.year, d.state)) break
   }
   down()
   if (t > freeT) gaps.push({ s: t - freeT, years: tl.year - freeY, from: Math.round(freeY) })
@@ -111,7 +117,7 @@ async function main() {
     }
     const ix = buildHistoryIndex(h), ctx = createDramaCtx(h), pd = politiesOf(h)!
     const sd = buildStaticDrama(ix, ctx)
-    const plan = buildStoryPlan(sd, ix.notableYear, { until: h.years, arcs: arcEntries(findArcs(h), sd.rep), ...(OLD ? {} : { minor: Uint8Array.from(sd.rep, (i) => (i >= 0 && isTrivia(h, h.events[i]) ? 1 : 0)), gaps: WORLD_GAPS }) })
+    const plan = OLD ? buildStoryPlan(sd, ix.notableYear, { until: h.years, arcs: arcEntries(findArcs(h), sd.rep) }) : worldStoryPlan(ix, sd, pd) // (lane Z4: as the app)
     // the realm the start page picks (from the first 2000 years, as the app does) and its successors
     const chain: RealmStory[] = []
     for (let p = flag('realm') ? Number(flag('realm')) : defaultRealm(pd, 0, Math.min(2000, h.years)), from = -1; p >= 0 && chain.length < 12;) {

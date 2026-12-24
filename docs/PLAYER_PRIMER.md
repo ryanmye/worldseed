@@ -1,6 +1,6 @@
 # worldseed player primer
 
-Version: 23 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
+Version: 25 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
 this file, and nothing else, to learn how to play. Each item was checked against the code named beside it. A lane that
 changes the UI controls, the cards, the orders or the seat options updates this file and bumps the version (see
 _LANE_BRIEF.md "Bots and primer"). `src/bots/coverage.test.ts` fails when a keyboard shortcut or a decision kind is missing here.
@@ -175,7 +175,15 @@ Changelog:
 - v22 (2026-12-24, lane/sn0, written as v20 and v21 in the lane; **link version 6** and later): **the shadow network**, a new seat: run an old merchant house's back
   rooms instead of a throne, with people, a hunt that closes in, exile and a way back (section 6b). Its officials are won one at a time (an
   approach); what you cannot afford is shown greyed with its price. It has no ambition card, no rival and no throne stories.
-- v23 (2026-12-24, lane/z3; **link version 7** and later; an older network link keeps its own cards and rules): **the network's first years** have a shape of their own:
+- v23 (2026-12-24, lane/z4, display only; no history, card or option changes): **watching is a few stories, not a list**. A dozen
+  realms carry the world's story; a war is told from its start to its end before the next thread opens, and a realm you have
+  met has its fall told. Under a caption's title one gold line says how it goes on from what you were told ("We last met Lirkan
+  when it saw its ruler overthrown in 747", "So ends the war of 640, after 11 years"). The "Quiet years" notice is gone: a quiet stretch
+  goes to look at something small and true (ships on a new crossing, a town grown, a border moved). New button on a caption:
+  **Follow <realm>** (section 3). On a phone a caption you tapped open waits for you.
+- v24 (2026-12-24, lane/sv; nothing in the simulation changes): **a throne game is kept** and **Continue** opens it, six **Thrones in trouble**
+  with a goal and a number of years, and **Today's throne**, the same for everybody on a date (the last section, "Coming back").
+- v25 (2026-12-24, lane/z3, written as v23 in the lane; **link version 7** and later; an older network link keeps its own cards and rules): **the network's first years** have a shape of their own:
   what the house is for, someone at the door, a season at court that asks several officials at once, three ways that each suit other people, and a purse that is hard
   to hide (section 6b, "The first years").
 
@@ -248,14 +256,20 @@ Changelog:
   time left at this speed, scaled by how fast the story has really gone on this device, so it counts down as it plays).
   Any camera move of yours (drag, zoom, a panel's fly-to) pauses following: the **Following paused · Resume** chip
   appears, and **Resume** follows again and plays on if the timeline was paused. With
-  Follow on, story notices show too; without it, "Story notices" in the layers toggles them. A long wait for the next
-  beat (30 years or more, and at least 2 seconds at the speed chosen) says so with a ⏩ notice ("Quiet years: nothing
-  great until 1971"; click it to skip ahead); it goes when that beat comes. A caption goes once the year shown runs 5 years past its own (not while you read it).
+  Follow on, story notices show too; without it, "Story notices" in the layers toggles them. A quiet stretch (some
+  5 seconds or more with no caption) goes to look at something small and true instead, with one line saying what it is ("Ships
+  begin to sail between Lirka and Nawalan"; ui/story/glance.ts); **Go** stays there. Story notices are of the realms the story is about. A caption goes once the year shown runs 5 years past its own (not while you read it).
   **How often** (lane W6, ui/story/watchPace.ts): playback slows on the way in to a beat and holds its year for 6 seconds
   (4 at 16×). At each speed the wait for the next caption has a limit, filled with the best smaller event there is: for a
   realm about 20 years at ¼×, 60 at 1×, 100 at 4× and 240 at 16×; for the world 25, 80, 160 and 400. Early centuries with
   nothing on record can still run longer. Small news (a flood that took 1%, a renowned cloth, a skirmish) is told only when
   a stretch has nothing else.
+- **Threads** (lane Z4, ui/story/threads.ts): the world's story keeps to a few realms, tells a war's start, turn and end, and a
+  realm's fall. The gold line under a caption's title ties it to what you were told before, or says who a new realm is. A war
+  with a single caption has its outcome said in a notice when its last year comes, never at its start.
+- **Follow <realm>** on a caption keeps to that realm for some 150 years, its smaller events too, and to the end of the war the
+  caption told of; then the whole world comes back by itself, with a notice whose **Go** follows the realm on. The × on the
+  realm's chip (or Esc) goes back at once. On a phone: tap the caption (the story waits while it is open), then the button. Not shown while you hold a throne.
 - **Captions** also have **Share** (a link with `year=` and `follow=1`) and, on battle beats, **Watch the battle** (the 2D
   replay). On a phone, swipe a caption sideways: left is Next, right closes it.
 - **Inline battle replays:** while following, the top three battles replay inline; the timeline pauses and resumes after.
@@ -816,3 +830,18 @@ year at most; `Esc` or "Do nothing — let the elders of the house decide" takes
 3. Use 16× (`4`) between cards and read every card in full before choosing.
 4. Note whether a later card or chronicle line shows what your last choice did. That is the "visible consequence" the
    harness measures.
+
+## Coming back: Continue, thrones in trouble, today's throne (v24, lane sv)
+
+- **Continue** (the gold button, first on the start page) opens the last throne game that is not over, at the card that was waiting. A game is kept by
+  itself after every answered year of cards. If two cards come in one year and the page closes between them, the first is asked again. Watching a world
+  is not kept.
+- **Your reigns** lists the games: ↗ shares one as a link, × deletes it (**Undo** for 8 seconds). **Keep a copy** sends all of them out as one file and
+  **Bring a copy back** reads it. A game whose replay comes out otherwise after an update says so, and the old one stays in the list.
+- **Thrones in trouble**: six starts with a goal and a number of years. The line under each is what the bots did with it ("Hard: 2 of 5 test reigns won"). One of them is a shadow network's: four of a realm's five great officers in your
+  pocket. A start with a goal asks for no ambition; the rival comes as ever.
+  The goal's count stands over the globe and on every card. The ending comes in the year the goal is reached or lost: **Share the result**, **Try again**,
+  **Rule on** (or **Look around** once the realm is gone), **Start page**.
+- **Today's throne**: one start a day, the same for everybody on that date. The first finished try is the day's result; days in a row are counted. The ten
+  marks: 🟩 peace, 🟥 war, 🟨 a town rose, 👑 won, 💀 lost, ⬛ the years after. `daily=2026-12-24` opens the start page with that day's throne.
+- `scn=` in a throne link is the goal. It changes nothing in the history.
