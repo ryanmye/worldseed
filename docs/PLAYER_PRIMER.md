@@ -1,6 +1,6 @@
 # worldseed player primer
 
-Version: 17 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
+Version: 18 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
 this file, and nothing else, to learn how to play. Each item was checked against the code named beside it. A lane that
 changes the UI controls, the cards, the orders or the seat options updates this file and bumps the version (see
 _LANE_BRIEF.md "Bots and primer"). `src/bots/coverage.test.ts` fails when a keyboard shortcut or a decision kind is missing here.
@@ -132,6 +132,9 @@ Changelog:
     thin**. "Seek an ally" names the ally. In worlds of link version 4 also: no Opening, and no first card, offers a war likely to end the realm;
     on War is declared on us a neighbour of the enemy can be asked, and answers at once; and a new card, **A free town on our
     border** (March on the town / Stay out), gives a realm with no weak neighbour something to fight for.
+
+- v18 (2026-12-24, lane/ts0 throne stories; link version 4 and later): **throne stories**, small dramas of the throne told
+  over two to four cards years apart, each with an ending (section 6, "Throne stories"). First: the regent who won't let go.
 
 ## 1. Starting a world
 
@@ -541,6 +544,33 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
   curated seat names its realm as the dashboard does; if Factions has no such realm at that year, the realm is gone.
 - **Your orders in the inspector** read "By the throne's order: Kidezi, ordered to raise walls" (a Nudge reads "Nudge: …,
   urged to …").
+
+### Throne stories (link version 4 and later; sim/history/seat/stories)
+
+- A story begins when the realm's own history gives it cause, and comes back every few years until it ends. Its card has its
+  own title and its own button words. What you choose is remembered: it decides which card comes next, and how hard it is.
+- At most two stories run at once and one story card comes in a year, about one a reign in the long run. A story's opening
+  may stand in for the ordinary card of the same matter (a child's accession: no "A crisis at court" that year).
+- An option may move **Authority** beside what its order does; the line says so ("Authority −32."). Authority lost makes the
+  throne less safe, successions more contested and the provinces restless. "Take the power back" restores it all at once and
+  leaves the throne less safe for ten years.
+- What is paid for fails when the treasury is empty, and the next card says so.
+- Every story ends: the ending is the first line of "Since the last card", on the dashboard's feed and in the reign's
+  summary, whose last line may be the ruler's epitaph. If the house loses the throne, its stories end with it.
+- What the buttons mean, whatever their words (the button's picture and risk are the same in every story): Give the power
+  whole, Divide the power, Keep the means in hand, Take the power back, Let it be (the court's own course), Buy it, Break
+  them, Spare them, Send them away, Find out the truth, Raise them higher, Bind them by marriage, Settle the succession,
+  Answer with an army.
+
+The stories in play (written by `scripts/story-primer.ts --write` from each story's own file; do not edit by hand):
+
+<!-- stories:begin -->
+- **The regent who won’t let go.** A child is crowned and someone must hold the seal: a kinsman, the mother, a
+  steward. How much power you give away at the start (the option says what Authority it costs) decides how hard it is
+  to get back when the ruler turns sixteen. Taking the seal then restores all Authority but leaves the throne less
+  safe for ten years; buying it back costs gold and restores part; arresting the regent later may fail and cost the
+  crown. A regent kept weak from the start hands the seal over with no card at all.
+<!-- stories:end -->
 
 ## 7. Playing sensibly (for bots and play-testers)
 

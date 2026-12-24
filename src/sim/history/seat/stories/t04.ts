@@ -178,7 +178,7 @@ export const story: StoryDef = {
       options: {
         [K.StoryBreak]: { label: `Have ${g.name} arrested`, likely: `By morning there is one ruler in ${w.us}: ${child}, if the guard obeys. If ${g.name} hears of it first, it is the other way about.`, came: (ok) => ok ? `the guard went down the corridor at night, and in the morning ${child} sealed ${w.his} first letter; it was about ${g.name}` : `${g.name} had heard of it before the guard did, and it was ${child}’s door they opened` },
         [K.StoryBuy]: { label: `Offer ${g.name} anything but the seal`, likely: `It costs more than it would have at sixteen. ${cap1(g.his)} friends stay in their offices.`, came: (ok) => ok ? `${g.name} named a price, and then a higher one, and ${child} paid both` : `${g.name} named a price the treasury could not meet, and was kind about it` },
-        [K.StoryWait]: { label: 'Go hunting', likely: `${g.name} rules ${w.us} until one of the two dies. The realm may not notice.`, came: () => 'nobody ever asked for the seal again' },
+        [K.StoryWait]: { label: 'Go hunting', likely: `${g.name} rules ${w.us} until one of the two dies. The realm may not notice.`, came: () => `${w.us} had a well-run treasury that year, and ${child} had the best hounds in it` },
       },
     }
   },

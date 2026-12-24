@@ -44,8 +44,8 @@ export function endStory(T: StoryState, i: number, year: number, outcome: number
   T.waiting = T.waiting.filter((x) => x[0] !== i)
 }
 
-/** The year's story card, or null; endings are recorded on the way. */
-export function storyPass(s: HistoryState, st: SeatState, from: number): StoryAsk | null {
+/** The year's story card, or null; endings are recorded on the way (`defs`: the tests' own stories). */
+export function storyPass(s: HistoryState, st: SeatState, from: number, defs: readonly StoryDef[] = STORIES): StoryAsk | null {
   const T = st.stories
   if (T === null) return null
   T.purse = Math.min(STORY.purse, T.purse + STORY.perYear)
@@ -55,7 +55,7 @@ export function storyPass(s: HistoryState, st: SeatState, from: number): StoryAs
   for (let i = 0; i < T.runs.length; i++) {
     const run = T.runs[i]
     if (run.end >= 0) continue
-    const def = STORIES.find((x) => x.id === run.id)!
+    const def = defs.find((x) => x.id === run.id)!
     // (a card nobody answered, a replay without its choices: the court's own course, as its option without orders)
     const c = run.cards[run.cards.length - 1]
     if (c.key < 0 && s.year > c.year) for (let o = st.optStart[c.d]; o < st.optStart[c.d + 1]; o++) if (st.orderStart[o] === st.orderStart[o + 1] && !c.effects.some(([k, e]) => k === o - st.optStart[c.d] && e[0] === 'reclaim')) { c.key = st.optKey[o]; break }
@@ -73,7 +73,7 @@ export function storyPass(s: HistoryState, st: SeatState, from: number): StoryAs
   }
   if (asks.length > 0) return asks.sort((a, b) => b.def.drama - a.def.drama || a.run - b.run)[0]
   if (v === null || active >= STORY.maxActive || T.purse < STORY.start || s.year - T.last < STORY.gap) return null
-  for (const def of STORIES) {
+  for (const def of defs) {
     if (!def.ready || s.year - (T.begun.get(def.id) ?? -1e6) < def.cool || T.runs.some((r) => r.id === def.id && r.end < 0)) continue
     const b = def.begin(v)
     if (b !== null) asks.push({ def, run: -1, card: b.card, data: b.data })

@@ -922,6 +922,8 @@ function record(s: HistoryState, st: SeatState, year: number, c: Card, opts: Opt
   if (c.kind === DecisionKind.Overlord && c.info === 1) { const kp = opts.findIndex((o) => o.key === SeatOptionKey.KeepPaying); if (kp >= 0) pick = kp }
   // (lane R1: left the absorption warning, the court bows: Keep paying, or Endure before a neighbour)
   if (c.kind === DecisionKind.Overlord && c.info === 7) { const kp = opts.findIndex((o) => o.key === SeatOptionKey.KeepPaying || o.key === SeatOptionKey.Endure); if (kp >= 0) pick = kp }
+  // (lane ts0: left a story's matter, the body that decides lets it be: the option without orders that takes nothing back)
+  if (c.story) pick = Math.max(0, opts.findIndex((o) => o.orders.length === 0 && !c.story!.card.options.find((x) => x.key === o.key)?.effects?.some((e) => e[0] === 'reclaim')))
   st.dCourt.push(pick)
   st.lastKind[c.kind] = year
   for (const o of opts) {

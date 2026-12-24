@@ -16,7 +16,7 @@ export const STORY_DIVISIVE = 0.7
 
 /** The risk a cautious court sees in each option key of the stories (as OPTION_RISK): left a story's matter, it takes the least. */
 export const STORY_RISK: Readonly<Record<number, number>> = {
-  [K.StoryEntrust]: 0.3, [K.StoryShare]: 0.2, [K.StoryGuard]: 0.35, [K.StoryTake]: 0.7, [K.StoryWait]: 0.25, [K.StoryBuy]: 0.3,
+  [K.StoryEntrust]: 0.3, [K.StoryShare]: 0.2, [K.StoryGuard]: 0.35, [K.StoryTake]: 0.7, [K.StoryWait]: 0.25, [K.StoryBuy]: 0.22,
   [K.StoryBreak]: 0.85, [K.StorySpare]: 0.35, [K.StoryExile]: 0.5, [K.StoryProbe]: 0.4, [K.StoryRaise]: 0.4, [K.StoryWed]: 0.3,
   [K.StoryNameHeir]: 0.45, [K.StoryMarch]: 0.8,
 }
