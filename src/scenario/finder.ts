@@ -27,7 +27,7 @@ export function capitalOfAt(h: History, c: number, y: number): number {
   return -1
 }
 
-/** Does the start still offer what its theme promises? The facts, or null. Reads nothing after `from`. */
+/** Does the start still offer what its theme promises? The facts, or null. Reads nothing after `from` (a child crowned in the seat's first year: that year). */
 export function promise(h: History, theme: Theme, p: number, from: number): Record<string, number> | null {
   if (theme === 'strings') {
     // (the seat is a town: the capital of a realm worth ruling)
@@ -39,6 +39,11 @@ export function promise(h: History, theme: Theme, p: number, from: number): Reco
   const towns = townsOf(h, p, from), people = peopleOf(h, p, from), lord = overlordAt(h, p, from)
   let r = null as (typeof h.rulers)[number] | null
   for (const x of h.rulers ?? []) if (x.polity === p && x.acceded <= from && (x.ended < 0 || x.ended > from)) r = x
+  if (theme === 'child' && r && !(from - r.born <= 10)) {
+    // (or the old ruler dies in the seat's first year and the child follows him: the regency then begins under the player, "Who holds the seal?")
+    const old = r, next = (h.rulers ?? []).find((x) => x.polity === p && x.acceded === from + 1 && x.dynasty === old.dynasty)
+    return next && next.how === AccessionHow.Inherited && from + 1 - next.born >= 3 && from + 1 - next.born <= 10 && towns >= 5 && lord < 0 ? { towns, people: Math.round(people), age: from + 1 - next.born, crowned: from + 1 } : null
+  }
   if (!r || r.dynasty < 0) return null
   const base = { towns, people: Math.round(people), age: from - r.born }
   switch (theme) {

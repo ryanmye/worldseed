@@ -14,13 +14,14 @@ import { runBot } from '../src/bots/headless.ts'
 import { personaOf } from '../src/bots/personas.ts'
 import { LINK_VERSION } from '../src/sim/history/presets.ts'
 import { findStarts, goalOf, promise, SPAN, THEMES, type Found, type Theme } from '../src/scenario/finder.ts'
-import { judge, type Start } from '../src/scenario/goals.ts'
+import { debtOf, judge, overlordAt, type Start } from '../src/scenario/goals.ts'
 import { seatOf, type Pick } from '../src/scenario/scenarios.ts'
 import { dailyPick, dayKey, nextDay, round, type Edition } from '../src/scenario/daily.ts'
 import { polityWord } from '../src/ui/seat/seatFormat.ts'
 import { rulerTitle } from '../src/ui/seat/throne/callbacks.ts'
 import { reignAt } from '../src/ui/seat/throne/heirs.ts'
-import type { History } from '../src/contract.ts'
+import { DecisionKind, type History } from '../src/contract.ts'
+import type { CardModel } from '../src/ui/seat/cardModel.ts'
 
 const argv = process.argv.slice(3)
 const arg = (k: string, d: string) => { const i = argv.indexOf(`--${k}`); return i >= 0 ? argv[i + 1] : d }
@@ -31,7 +32,7 @@ export const BOTS = ['cautious', 'aggressive', 'greedy:0', 'greedy:1', 'greedy:3
 
 function namesAt(h: History, p: number, y: number, f: Record<string, number>): Pick['names'] {
   if (f.age === undefined) return { realm: polityWord(h, f.foe), ruler: '' } // (strings: the realm to rule)
-  const r = reignAt(h, p, y)
+  const r = reignAt(h, p, f.crowned ?? y)
   return { realm: polityWord(h, p), ruler: r ? rulerTitle(r) : 'The ruler', ...(f.foe !== undefined ? { foe: polityWord(h, f.foe) } : {}) }
 }
 /** strings: any capital will do, so the finder offers none: the capital of the realm with the most towns, every 75 years. */
@@ -47,7 +48,34 @@ function crowns(h: History, seed: number): Found[] {
   }
   return out
 }
-interface Try { start: string; bot: string; score: number; state: string; cards: number; facts: Record<string, number>; names: Pick['names'] }
+interface First { year: number; kind: number; subject: number; title: string; text: string }
+/** Is a card about what the title of its start promises? (play-test 8: "A child on the throne" never showed the child) */
+function about(t: Theme, c: First, n: Pick['names'], f: Record<string, number>): boolean {
+  const s = `${c.title} ${c.text}`, foe = (!!n.foe && s.includes(n.foe)) || (c.subject === f.foe && [DecisionKind.WarTurn, DecisionKind.WarOnUs].includes(c.kind as never))
+  switch (t) {
+    case 'child': return /regent|holds the seal|the child/i.test(s)
+    case 'debt': return /lender|debt|chest is empty|pay is behind|owes?\b|borrow/i.test(s)
+    case 'giant': return foe
+    case 'yoke': return foe || /overlord|vassal|tribute/i.test(s)
+    // (one or two towns left: a card about who takes the next, who holds the realm under him, or what was ours)
+    case 'last': return [DecisionKind.WarTurn, DecisionKind.WarOnUs].includes(c.kind as never) || /^(An overlord|Tribute)|\bwants\b|was ours|broke away|is lost/.test(s)
+    case 'lion': return /\bStrike\b|\bBurn\b|March on|gathers an army|\bwar\b/.test(s)
+    case 'strings': return c.kind === DecisionKind.NetOrigin
+  }
+}
+/** What is wrong on the first day: a war, debts, a child or no sure heir, a neighbour at war with us before and twice as strong, a lord above us, the last towns. */
+function troubles(h: History, p: number, y: number, f: Record<string, number>): string[] {
+  const W = h.wars, out: string[] = []
+  if (f.age === undefined) return out // (strings)
+  for (let w = 0; w < W.count; w++) if ((W.attacker[w] === p || W.defender[w] === p) && W.startYear[w] <= y && (W.endYear[w] < 0 || W.endYear[w] > y)) { out.push('war'); break }
+  if (debtOf(h, p, y) >= 2) out.push('debt')
+  if (f.age <= 10) out.push('child')
+  if (overlordAt(h, p, y) >= 0) out.push('lord')
+  if (f.foe !== undefined && f.times >= 2) out.push('giant')
+  if (f.peak !== undefined) out.push('remnant')
+  return out
+}
+interface Try { topic?: boolean; trouble?: string[]; start: string; bot: string; score: number; state: string; cards: number; facts: Record<string, number>; names: Pick['names'] }
 /** Written by hand, best first: taken for the six while they still offer their theme and can be won and lost. */
 const FAVOURITES: string[] = (existsSync(new URL('../src/scenario/favourites.txt', import.meta.url)) ? readFileSync(new URL('../src/scenario/favourites.txt', import.meta.url), 'utf8') : '').split('\n').map((x) => x.split('#')[0].trim()).filter(Boolean)
 
@@ -78,9 +106,12 @@ if (step === 'find') {
       const facts = promise(r.history, theme as Theme, +polity, +from)
       if (!facts) { console.log(spec, 'does not offer', theme); break }
       start ??= { seed: +seed, polity: +polity, from: +from, span, goal: goalOf(theme as Theme, facts) }
-      const v = judge(r.history, start)
-      appendFileSync(out, JSON.stringify({ start: spec, bot, ...v, cards: r.cards.length, facts, names: namesAt(r.history, +polity, +from, facts), o: r.o, s: Math.round(r.wallMs / 1000) }) + '\n')
-      console.log(spec, bot, v.state, v.why ?? '', v.year, `${v.value}/${v.need}`, `score ${v.score}`, `${r.cards.length} cards`, `${Math.round(r.wallMs / 1000)} s`)
+      const v = judge(r.history, start), D = r.history.seat!.decisions, names = namesAt(r.history, +polity, +from, facts)
+      // the first two cards, as the player reads them: are they about what the title promises?
+      const first: First[] = 'cards' in r && Array.isArray(r.cards) ? (r.cards as { model: CardModel }[]).slice(0, 2).map(({ model: m }) => ({ year: m.year, kind: D.kind[m.d], subject: D.subject[m.d], title: m.title, text: `${m.situation} ${m.options.map((o) => o.label).join('. ')}` })) : [0, 1].map((d) => ({ year: D.year[d], kind: D.kind[d], subject: D.subject[d], title: '', text: '' }))
+      const topic = first.some((c) => about(theme as Theme, c, names, facts)), trouble = troubles(r.history, +polity, +from, facts)
+      appendFileSync(out, JSON.stringify({ start: spec, bot, ...v, cards: r.cards.length, facts, names, topic, trouble, first, o: r.o, s: Math.round(r.wallMs / 1000) }) + '\n')
+      console.log(spec, bot, v.state, v.why ?? '', v.year, `${v.value}/${v.need}`, `score ${v.score}`, `${r.cards.length} cards`, topic ? 'on its title' : 'OFF ITS TITLE', trouble.join('+') || 'at ease', `${Math.round(r.wallMs / 1000)} s`)
     }
   }
 } else if (step === 'candidates') {
@@ -100,12 +131,12 @@ if (step === 'find') {
   // the picks: a start is fit when some test reigns win it and some lose it, and leaving everything to the court does not win it
   const by = new Map<string, Try[]>()
   for (const x of lines(arg('in', `${RUNS}/tries-v${LINK_VERSION}.jsonl`)) as unknown as Try[]) if (x.names) by.set(x.start, [...(by.get(x.start) ?? []), x])
-  const fit: { spec: string; p: Pick; off: number;  }[] = []
+  const fit: { spec: string; p: Pick; off: number; trouble: string[] }[] = []
   for (const [spec, ts] of by) {
     const [seed, polity, from, theme] = spec.split(':'), t = theme as Theme, won = ts.filter((x) => x.state === 'won').length, idle = ts.find((x) => x.bot === 'always-defer')
     const cards = ts.reduce((a, x) => a + x.cards, 0) / ts.length
-    if (ts.length < 4 || won === 0 || won === ts.length || idle?.state === 'won' || cards < 4) continue
-    fit.push({ spec, off: Math.abs(won / ts.length - 0.35), p: { theme: t, v: LINK_VERSION, seed: +seed, polity: +polity, from: +from, span: SPAN[t], goal: goalOf(t, ts[0].facts), facts: ts[0].facts, names: ts[0].names, tests: ts.map((x) => x.score) } })
+    if (ts.length < 4 || won === 0 || won === ts.length || idle?.state === 'won' || cards < 4 || ts.some((x) => !x.topic)) continue
+    fit.push({ spec, off: Math.abs(won / ts.length - 0.35), p: { theme: t, v: LINK_VERSION, seed: +seed, polity: +polity, from: +from, span: SPAN[t], goal: goalOf(t, ts[0].facts), facts: ts[0].facts, names: ts[0].names, tests: ts.map((x) => x.score) }, trouble: ts[0].trouble ?? [] })
   }
   // (six on the page: the young lion's towns are what a version 6 throne offers anyway, so it is the daily's only)
   const PAGE = THEMES.filter((t) => t !== 'lion')
