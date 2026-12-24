@@ -43,7 +43,7 @@ const round = (x: number) => (x >= 1000 ? Math.round(x / 100) * 100 : Math.round
 const holderAt = (h: History, id: number, q: number) => h.polity[Math.max(0, Math.min(h.snapshotCount - 1, q)) * h.settlements.length + id]
 
 /** The capital of polity q in the year before `year` (-1). */
-function capitalBefore(h: History, q: number, year: number): number {
+export function capitalBefore(h: History, q: number, year: number): number {
   const P = h.polities?.[q]
   let c = -1
   if (P) for (let i = 0; i < P.capitals.length; i++) if (P.capitalYears[i] < year) c = P.capitals[i]
@@ -106,9 +106,9 @@ function warThatBrought(h: History, p: number, w: number, foe: number): number {
   return -1
 }
 
-const WAR_KEYS: ReadonlySet<number> = new Set([SeatOptionKey.Strike, SeatOptionKey.JoinWar, SeatOptionKey.Avenge, SeatOptionKey.CallBluff])
+export const WAR_KEYS: ReadonlySet<number> = new Set([SeatOptionKey.Strike, SeatOptionKey.JoinWar, SeatOptionKey.Avenge, SeatOptionKey.CallBluff])
 /** The player's choice behind war w: the war ordered, the overlord defied, the chance or the ally's call passed over, else the answer to its declaration. */
-function choiceBehind(h: History, p: number, w: number, foe: number): { d: number; text: string } | null {
+export function choiceBehind(h: History, p: number, w: number, foe: number): { d: number; text: string } | null {
   const D = h.seat?.decisions
   if (!D) return null
   // (the protector of a realm the player struck: the strike is the choice behind this war too)
@@ -117,7 +117,7 @@ function choiceBehind(h: History, p: number, w: number, foe: number): { d: numbe
     const q = h.wars.defender[own], c = choiceBehind(h, p, own, q)
     if (c !== null && WAR_KEYS.has(D.optKey[D.optStart[c.d] + D.chosen[c.d]])) return { d: c.d, text: `${cap(otherWord(h, foe, p))} came in for ${otherWord(h, q, p)}, after ${choiceClause(h, c.d)}.` }
   }
-  const y0 = h.wars.startYear[w], y1 = h.wars.endYear[w]
+  const y0 = h.wars.startYear[w], y1 = h.wars.endYear[w] < 0 ? Infinity : h.wars.endYear[w] // (lane Y1: a scene asks while the war is still fought)
   const byD = ordersOfDecisions(h)
   const said = (d: number) => choiceClause(h, d).replace(` (${otherWord(h, foe, p)})`, '') // (the report has named the enemy)
   let answer = -1, passed = -1, defied = -1
@@ -126,7 +126,8 @@ function choiceBehind(h: History, p: number, w: number, foe: number): { d: numbe
     if (D.year[d] < y0 - 15) break
     const key = D.optKey[D.optStart[d] + D.chosen[d]]
     const orders = (byD.get(d) ?? []).map((k) => h.orders![k])
-    if (h.wars.attacker[w] === p && WAR_KEYS.has(key) && D.year[d] <= y0 && orders.some((o) => o.kind === OrderKind.War && o.target === foe)) return { d, text: `It began when ${said(d)}.` }
+    // (lane Y1: the war that order began, not a later one with the same realm: a war of 950 said to begin with a strike of 935)
+    if (h.wars.attacker[w] === p && WAR_KEYS.has(key) && D.year[d] <= y0 && (byD.get(d) ?? []).some((k) => h.orders![k].kind === OrderKind.War && h.orders![k].target === foe && ((h.orderOutcomes?.[k]?.product ?? -1) < 0 || h.orderOutcomes![k].product === w))) return { d, text: `It began when ${said(d)}.` }
     if (defied < 0 && D.year[d] <= y0 && orders.some((o) => o.kind === OrderKind.Defy && o.target === foe)) defied = d
     if (D.year[d] >= y0 && D.subject[d] === foe && (key === SeatOptionKey.FightOn || key === SeatOptionKey.SuePeace || key === SeatOptionKey.OfferTribute || key === SeatOptionKey.SeekAlly || key === SeatOptionKey.OfferTerms)) answer = d
     if (passed < 0 && D.year[d] <= y0 && D.subject[d] === foe && key === SeatOptionKey.StayOut) passed = d

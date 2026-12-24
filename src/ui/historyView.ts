@@ -45,6 +45,7 @@ import { buildRoadLayer, type RoadLayer } from '../render/roads.ts'
 import { tradeNetwork } from '../render/routeCurves.ts'
 import { addShortcut } from './shortcuts.ts'
 import { createBattleMap } from './battleMap.ts' // battles:
+import type { SceneStage } from './seat/throne/sceneView.ts' // lane Y1
 import { createLabelLayer, type LabelLayer } from '../render/labels.ts'
 import { setNamesYear } from './renamingData.ts'
 import { detectFeatures, featuresAt, type FeatureMap } from '../sim/names/features.ts'
@@ -85,6 +86,8 @@ import { createWhatIfView, type CompareAsk, type CompareResult } from './whatifP
 import { createSwipe } from './whatif/swipe.ts'
 
 export interface HistoryViewDeps {
+  /** lane Y1: the throne's scenes are shown (they play the seat's own battles). */
+  scenesOn?(): boolean
   /** Overlay containers. */
   bottom: HTMLElement
   left: HTMLElement
@@ -226,6 +229,8 @@ export interface HistoryView {
   readonly followedRealm: number
   /** n4b: a decision card's Show me: select and fly to settlement `id`; following the story resumes once `stillOpen()` is false. */
   peek(id: number, stillOpen: () => boolean): void
+  /** lane Y1: what a throne scene (ui/seat/throne/sceneView.ts) moves: the camera, the year shown, the replay; null before a history is shown. */
+  stage(): (SceneStage & { /** The scene is over: playback goes on, or (`to`) the view goes to that year. */ end(to: number | null): void }) | null
   compareFailed(message: string): void
   /** what-if: open the comparison with these orders once the history is in (cmp= on load). */
   openCompare(orders: Order[]): void
@@ -608,6 +613,7 @@ export function createHistoryView(deps: HistoryViewDeps, initial: InitialHistory
     initialOn: followByDefault(new URLSearchParams(window.location.search), isFirstVisit()), // onboarding: a first visit follows
     openBattle: (b, o) => battleMap.open(b, o), // onboarding: the top battles' inline replays
     battleOpen: () => battleMap.isOpen(),
+    scenesOn: () => deps.scenesOn?.() ?? false, // lane Y1
     initialPlay: initial.play, // lane W6: a play=0 link opens paused, following or not
     holding: () => holdingYear(),
     play: () => { timeline.play(); requestRender(); deps.wake() }, // n4c: wake the frame loop (it sleeps while paused)
@@ -1416,6 +1422,23 @@ export function createHistoryView(deps: HistoryViewDeps, initial: InitialHistory
     peek(id, stillOpen) {
       api.select(id, true)
       story.resumeAfter(stillOpen)
+    },
+    stage() {
+      if (!index) return null
+      const setYear = (y: number) => { timeline.setYear(y); requestRender(); deps.wake() }
+      return {
+        fly: (id, dist, seconds) => { deps.onFly(); story.stageFly(id, dist, seconds, Math.floor(timeline.year) + 1) },
+        pause: () => timeline.pause(),
+        setYear,
+        pulse: (id) => story.stagePulse(id),
+        openBattle: (b, o) => battleMap.open(b, o),
+        closeBattle: () => battleMap.close(),
+        end(to) {
+          story.stageEnd()
+          if (to !== null) setYear(to)
+          else if (index && timeline.year < index.history.years - 1e-6) { timeline.play(); requestRender(); deps.wake() }
+        },
+      }
     },
     setWorld(w: World) {
       world = w

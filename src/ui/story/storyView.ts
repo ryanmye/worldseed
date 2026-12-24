@@ -76,6 +76,8 @@ export interface StoryViewDeps {
   holding?(): boolean
   /** The timeline's playback, paused by a replay, goes on after it (Follow still on). */
   play?(): void
+  /** lane Y1: the throne's scenes are shown. */
+  scenesOn?(): boolean
   /** n4c: quiet the map's moving layers (travellers, trade, expeditions) while a strip jump's caption shows (play-test 2: a busy map). */
   quiet?(on: boolean): void
   /** ui-additions 2: the right column, where the story's battle is the context panel while it is told (absent: none). */
@@ -97,6 +99,10 @@ export interface StoryView {
   /** A camera move the director did not make (a panel's fly-to, a pick): suspend following. */
   userMoved(): void
   tick(dt: number, year: number): void
+  /** lane Y1: a throne scene's flight to settlement `id` (into daylight), its place ringed and named until `stageEnd`; following waits. */
+  stageFly(id: number, dist: number, seconds: number, year: number): void
+  stagePulse(id: number): void
+  stageEnd(): void
   readonly director: Director
   /** onboarding: whether Follow turns on when the history shows (the start page's play path sets it before Start). */
   setFollowOnShow(on: boolean): void
@@ -139,6 +145,9 @@ const QUIET_NOTICE_YEARS = 30
 const QUIET_NOTICE_SECONDS = 2
 /** The top battles of a run that play their replay inline while following. */
 const TOP_BATTLES = 3
+
+/** lane Y1: the rows of a battle's summary that may show before its turning point. */
+const UNVEILED: ReadonlySet<string> = new Set(['Battle', 'Attackers', 'Defenders', 'Ground'])
 
 const tmp = new THREE.Vector3()
 const tmp2 = new THREE.Vector3()
@@ -439,11 +448,26 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
     if (auto) director.suspend()
     flyTo(h.battles.site[b], DIRECTOR.dist[0], reducedMotion() ? 0 : 1.2)
     replaying = true
+    // lane Y1: a battle played of itself is not told before its turning point: the caption that has the outcome waits, the panel beside
+    // it says who meets whom (asked for from its caption, the outcome has been read already)
+    veiled = auto
+    ctxBattle = -1
     setContextBattle(b)
+    const unveil = () => {
+      if (!veiled) return
+      veiled = false
+      ctxBattle = -1
+      setContextBattle(b)
+      if (heldCap) { const [c, loose] = heldCap; heldCap = null; showCap(c, loose) } else if (veilShown) hideCap()
+      veilShown = false
+    }
+    if (auto) veilCaption(b)
     deps.openBattle(b, {
       inline: auto,
+      onReveal: unveil,
       onDone: () => {
         replaying = false
+        unveil()
         if (!captionBattle) setContextBattle(-1)
         if (auto && director.on) {
           director.resume()
@@ -451,6 +475,19 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
         }
       },
     })
+  }
+  // lane Y1: a replay under way whose winner is not told yet, the caption held back meanwhile
+  let veiled = false, veilShown = false
+  let heldCap: [ReturnType<typeof captionOf>, boolean] | null = null
+  /** The caption shown while battle b plays: who meets whom, in place of any caption of that year (which returns at the turning point). */
+  function veilCaption(b: number) {
+    const h = history!, B = h.battles, pd = politiesOf(h)
+    if (shownCap && Math.floor(shownCap[0].year) === B.year[b]) heldCap = shownCap
+    if (!heldCap) return
+    const name = (p: number) => pd?.names[p] ?? 'the enemy', t = battleTitle(h, b)
+    const st = h.settlements[B.target[b]]
+    veilShown = true
+    showCap({ ...heldCap[0], eyebrow: `Battle · ${B.year[b]}`, title: t.charAt(0).toUpperCase() + t.slice(1), body: `The men of ${name(B.attacker[b])} meet the men of ${name(B.defender[b])}. The day is still in the balance.`, more: () => null, why: null, battle: null, pinCell: st?.cell ?? -1, pinLabel: st ? townAt(h, B.target[b], B.year[b]) : '' }, heldCap[1])
   }
   // the battle being told (a replay, or a caption about a battle) as the right column's context panel
   let ctxBattle = -1
@@ -475,11 +512,12 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
       t.textContent = battleTitle(h, b)
       const p = document.createElement('p')
       p.className = 'cb-text'
-      p.textContent = describeBattle(h, b)
+      p.textContent = veiled ? 'The day is still in the balance.' : describeBattle(h, b)
       // n5: the battle at a glance (ground, weather, what decided it)
       const dl = document.createElement('div')
       dl.className = 'cb-summary'
       for (const [k, v] of battleSummary(h, b)) {
+        if (veiled && !UNVEILED.has(k)) continue // lane Y1
         const pair = document.createElement('span'), dt = document.createElement('b')
         pair.className = 'cb-pair'
         dt.textContent = k
@@ -487,7 +525,7 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
         dl.appendChild(pair)
       }
       ctxRoot.append(eb, t, dl, p)
-      if (deps.openBattle) {
+      if (deps.openBattle && !veiled) {
         const w = document.createElement('button')
         w.type = 'button'
         w.className = 'btn'
@@ -499,11 +537,17 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
     ctxRoot.classList.toggle('hidden', ctxBattle < 0)
     contextChanged()
   }
+  /** lane Y1: battle b is one of the seat's own realm. */
+  function ofSeat(b: number): boolean {
+    const p = history?.seat ? seatRealm(history.battles.year[b]) : -1
+    return p >= 0 && (history!.battles.attacker[b] === p || history!.battles.defender[b] === p)
+  }
   function battlesDue(prev: number, year: number) {
     if (!history || topBattles.length === 0 || replaying || deps.battleOpen?.()) return
     const Y = history.battles.year
     for (const b of topBattles) {
       if (replayed.has(b)) continue
+      if (deps.scenesOn?.() && ofSeat(b)) continue // lane Y1: the throne's scenes show the seat's own battles
       if (realm && history.battles.attacker[b] !== realm.polity && history.battles.defender[b] !== realm.polity) continue // lane N4d
       if (Y[b] > prev && Y[b] <= year + 1e-6) {
         replay(b, true)
@@ -627,7 +671,16 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
   let looseCaption = false
   /** n4c: the year of the caption shown (NaN none). */
   let capYear = NaN
+  /** lane Y1: the caption shown, as given. */
+  let shownCap: [ReturnType<typeof captionOf>, boolean] | null = null
   function showCap(c: ReturnType<typeof captionOf>, loose: boolean) {
+    // (a caption of the battle's year that comes while its replay is undecided waits for the turning point)
+    if (veiled && !veilShown && history && ctxBattle >= 0 && Math.floor(c.year) === history.battles.year[ctxBattle]) {
+      shownCap = [c, loose]
+      veilCaption(ctxBattle)
+      return
+    }
+    shownCap = [c, loose]
     card.showCaption(c)
     capYear = c.year
     deps.quiet?.(loose) // n4c: a jump's caption: the moving layers step back while it shows
@@ -638,6 +691,8 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
   }
   function hideCap() {
     capYear = NaN
+    shownCap = null
+    heldCap = null
     deps.quiet?.(false)
     card.hideCaption()
     pinCell = -1
@@ -995,6 +1050,8 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
   let tickYear = 0
   let tickAt = performance.now()
   let captionBattle = false
+  /** lane Y1: following was suspended by a throne scene. */
+  let staged = false
   /** n4b: Show me on a decision card: resume following once this says the card has closed. */
   let peekOpen: (() => boolean) | null = null
   const api: StoryView = {
@@ -1024,6 +1081,24 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
     },
     resumeAfter(stillOpen) {
       peekOpen = director.on ? stillOpen : null
+    },
+    stageFly(id, dist, seconds, year) {
+      const st = history?.settlements[id]
+      if (!history || !st) return
+      if (director.on && director.state !== DirectorState.Suspended) { staged = true; director.suspend() }
+      hideCap()
+      flyTo(st.cell, dist, seconds)
+      pinCell = st.cell
+      pinLabel = townAt(history, id, year)
+    },
+    stagePulse(id) {
+      const st = history?.settlements[id]
+      if (st) pulse(st.cell)
+    },
+    stageEnd() {
+      pinCell = -1
+      card.hidePin()
+      if (staged) { staged = false; if (director.on && director.state === DirectorState.Suspended) director.resume() }
     },
     userMoved: () => {
       turn.active = false

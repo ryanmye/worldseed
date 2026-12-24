@@ -103,7 +103,18 @@ export function onFreeViewportChange(cb: (inset: ViewportInset) => void): () => 
   return () => insetListeners.delete(cb)
 }
 
+let laidOut: ViewportInset = ZERO_INSET
+let held: ViewportInset | null = null
+/** Lane Y1: a throne scene covers the panels: the view is centred in `inset` until released (null: the layout's own again). */
+export function holdFreeViewport(inset: ViewportInset | null) {
+  held = inset
+  applyInset(inset ?? laidOut)
+}
 function setFreeViewportInset(next: ViewportInset) {
+  laidOut = next
+  if (!held) applyInset(next)
+}
+function applyInset(next: ViewportInset) {
   const prev = freeInset
   if (prev.left === next.left && prev.right === next.right && prev.top === next.top && prev.bottom === next.bottom) return
   freeInset = next
@@ -776,7 +787,7 @@ export function createOverlay(container: HTMLElement, initialSeed: number, initi
   const GLIDE_MS = 240
   function glideTo(next: ViewportInset) {
     cancelAnimationFrame(glide)
-    const from = getFreeViewportInset()
+    const from = laidOut
     const far = from.top === next.top && from.right === next.right && Math.abs(from.bottom - next.bottom) > 60
     if (!far || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return setFreeViewportInset(next)
     const t0 = performance.now()

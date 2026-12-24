@@ -8,7 +8,7 @@ import { DECIDER, deciderChronicle, deciderNameOf } from './decider.ts'
 import { disasterTitle, volcanoName } from '../disastersFormat.ts'
 import { heirOptionLabel, heirsLine } from './throne/stakes.ts' // lane N3: named heirs
 import { SEAT } from '../../sim/history/seat/params.ts'
-import { battleName } from '../battlesData.ts' // n4c: battle names as said that year
+import { battleName, battleOfFall } from '../battlesData.ts' // n4c: battle names as said that year
 import { commissionBuild } from '../../sim/history/orders/commission.ts' // lane N3c: build years of a commissioned work
 import { HUD, HUD_N } from '../../sim/history/seat/hud.ts'
 import { claimAdvOf } from '../../sim/history/seat/levers.ts' // lane R2: the claim to press
@@ -321,9 +321,14 @@ export function decisionSituation(h: History, d: number): string {
           const minor = old !== null && y - old.born < 16
           let q = -1 // (the enemy: the Sue for peace option's target)
           for (let o = D.optStart[d]; o < D.optStart[d + 1]; o++) if (D.optKey[o] === SeatOptionKey.SuePeace && D.orderStart[o + 1] > D.orderStart[o]) q = D.orderTarget[D.orderStart[o]]
+          // (lane Y1: he fell in the battle on record, which may have been another war of that year than the one to be settled)
+          const b = old ? battleOfFall(h, old) : -1, w = b >= 0 ? h.battles.war[b] : -1, p = D.polity[d]
+          const foe = w < 0 ? -1 : h.wars.attacker[w] === p ? h.wars.defender[w] : h.wars.defender[w] === p ? h.wars.attacker[w] : -1
+          const goesOn = q >= 0 && foe >= 0 && foe !== q ? ` The war with ${otherWord(h, q, p)} goes on.` : ''
+          if (foe >= 0) q = foe
           const war = q >= 0 ? ` in the war with ${otherWord(h, q, D.polity[d])}` : ''
           const fell = old ? `${rulerTitleOf(old)} ${minor ? 'was killed in the fighting' : 'fell in battle'}${war}, aged ${y - old.born}${minor ? ', though a regency ruled for the child' : ''}.` : `The ruler of ${us} fell in battle${war}.`
-          return `${fell} The crown passes to ${heir}${now && y - now.born < 16 ? ', and a regency rules for the child' : ''}. The court is in mourning and the army waits for orders.`
+          return `${fell} The crown passes to ${heir}${now && y - now.born < 16 ? ', and a regency rules for the child' : ''}.${goesOn} The court is in mourning and the army waits for orders.`
         }
         const how = why === 1000 + ReignEnd.Overthrown ? 'was overthrown and killed' : 'was driven from the throne'
         return `${old ? rulerTitleOf(old) : `The ruler of ${us}`} ${how}: ${now ? `${now.name}, of a new house,` : 'a usurper'} has seized the throne of ${us}. The old house’s friends are many; the lords wait to see whether the usurper holds.`

@@ -32,7 +32,7 @@ const MEASURE = () => {
   s.scrollTop = 0
   return r
 }
-await page.goto(new URL('?seed=61343&seat=polity%3A0%3A700&preset=dramatic&lang=1&v=4', argv[0]).href, { waitUntil: 'commit' })
+await page.goto(new URL('?seed=61343&seat=polity%3A0%3A700&preset=dramatic&lang=1&v=4&scenes=0', argv[0]).href, { waitUntil: 'commit' })
 for (let k = 0; k < N; ) {
   await page.locator('.seat-screen:not(.hidden) .seat-opt, .seat-msg:not(.hidden) button').first().waitFor({ timeout: 600000 })
   const msg = page.locator('.seat-msg:not(.hidden) button')

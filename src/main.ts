@@ -425,6 +425,8 @@ let pendingSeat = decodeSeat(params.get('seat') ?? '')
 const pendingSeatYear = params.has('year') ? Number(params.get('year')) : undefined
 /** seat mode (ui/seat/seatController.ts; created with the history view below). */
 let seatCtl: SeatController | null = null
+/** lane Y1: whether the throne's scenes are on (sceneView.ts scenesOn, once the seat's chunk is in). */
+let seatScenes: (() => boolean) | null = null
 /** The first hearths the player planted (c=, ui/hearthPicker.ts), canonical: the cradles the history shown or on its way was simulated with. */
 let currentCradles: number[] = canonicalCradles(decodeCradles(params.get('c') ?? ''))
 /** The history options of the history asked for: its length, the orders and the cradles (undefined: all default). */
@@ -834,6 +836,7 @@ const historyView = lazyHistoryView(
     // (each object compiled in place, with the scene's lights: nothing is re-parented)
     precompile: (objects) => Promise.all(objects.map((o) => renderer.compileAsync(o, camera, scene))),
     addLayerToggle: (t) => overlay.addLayerToggle(t),
+    scenesOn: () => seatScenes?.() ?? false,
     onTakeSeat: (p, y) => seatCtl?.start({ kind: SeatKind.Polity, id: p, from: y }, currentCradles), // seat mode (ui/seat)
     onHistoryShown: () => {
       overlay.setLayersPending(false)
@@ -855,7 +858,7 @@ const historyView = lazyHistoryView(
 
 // seat mode (ui/seat): decision cards over the timeline; the worker plays the seat's run from pause to pause.
 // (a later chunk, onboarding bundle split: a seat= link whose world came first starts its seat once it is in)
-appChunks.then(() => Promise.all([import('./ui/seat/seatController.ts'), import('./ui/seat/decisionCard.ts'), import('./ui/seat/throne/dashboard.ts'), import('./ui/story/dramaStrip.ts'), import('./ui/seat/throne/summary.ts')])).then(([{ createSeatController }, { createDecisionCard }, { createSeatDashboard }, { setSeatMarks }, { shareLink: reignShareLink }]) => {
+appChunks.then(() => Promise.all([import('./ui/seat/seatController.ts'), import('./ui/seat/decisionCard.ts'), import('./ui/seat/throne/dashboard.ts'), import('./ui/story/dramaStrip.ts'), import('./ui/seat/throne/summary.ts'), import('./ui/seat/throne/sceneView.ts')])).then(([{ createSeatController }, { createDecisionCard }, { createSeatDashboard }, { setSeatMarks }, { shareLink: reignShareLink }, { createSceneView, scenesOn }]) => {
 // lane N3: the seat dashboard (the context panel while seated) and the drama strip's seat marks
 const seatSeat = () => decodeSeat(new URL(window.location.href).searchParams.get('seat') ?? '')
 let dashShown = false
@@ -879,7 +882,26 @@ const dash = createSeatDashboard({
   },
 })
 const seatCard = createDecisionCard(app) // (n4b: Show me's peek asks whether the card is still open)
+// lane Y1: the great moments of the seat's own wars, played before the next card (a reloaded page does not show the last one again)
+seatScenes = scenesOn
+const SCENE_SEEN = 'worldseed.scene.seen'
+const stageOf = () => historyView.stage()
+const sceneView = createSceneView(app, {
+  fly: (id, dist, s) => stageOf()?.fly(id, dist, s), pause: () => stageOf()?.pause(), setYear: (y) => stageOf()?.setYear(y), pulse: (id) => stageOf()?.pulse(id),
+  openBattle: (b, o) => stageOf()?.openBattle(b, o), closeBattle: () => stageOf()?.closeBattle(),
+})
 seatCtl = createSeatController({
+  playScene: (h, s, done) => {
+    const seen = `${currentSeed}:${new URL(window.location.href).searchParams.get('seat')}:${s.year}:${s.war}:${s.battle}`
+    if (!scenesOn() || sessionStorage.getItem(SCENE_SEEN) === seen || !stageOf()) return false
+    sceneView.play(h, s, (skipped) => {
+      sessionStorage.setItem(SCENE_SEEN, seen)
+      stageOf()?.end(skipped ? h.years : null)
+      done()
+    })
+    return true
+  },
+  closeScene: () => { if (sceneView.open) { sceneView.close(); stageOf()?.end(null) } },
   onUpdate: (h) => {
     lastSeatHistory = h
     dash.update(h)
