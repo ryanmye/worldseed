@@ -7,6 +7,7 @@ import { landmarkNameSaid } from '../../languageData.ts'
 import { townWord } from '../seatFormat.ts'
 import { goalName } from './ambition.ts'
 import { rulerTitle, townPolity } from './callbacks.ts'
+import { reignSummary } from './summary.ts'
 import { warReport } from './warEnd.ts'
 
 const cap = (t: string): string => (t ? t[0].toUpperCase() + t.slice(1) : t)
@@ -31,7 +32,7 @@ function townsWon(h: History, p: number, from: number, year: number): number[] {
 }
 
 /** The ambition fulfilled in (since, year], told as a screen (null: none, or an older link). */
-export function ambitionWon(h: History, since: number, year: number): { title: string; text: string; year: number } | null {
+export function ambitionWon(h: History, since: number, year: number): { title: string; lines: string[]; text: string; year: number } | null {
   const S = h.seat, A = S?.seat.ambitions ?? []
   if (!S?.goals || S.network) return null
   const i = A.findIndex((_, k) => { const y = S.ambitionYear?.[k] ?? -1; return y > since && y <= year })
@@ -41,7 +42,7 @@ export function ambitionWon(h: History, since: number, year: number): { title: s
   const now = R.find((r) => r.ended < 0 || r.ended > at) ?? R[R.length - 1]
   const won = kind === AmbitionKind.Unify ? townsWon(h, p, from, at) : []
   const work = kind === AmbitionKind.Monument ? Array.from({ length: L?.count ?? 0 }, (_, k) => k).find((k) => L.completedYear[k] === at && townPolity(h, L.settlement[k], at) === p) ?? -1 : -1
-  const done = kind === AmbitionKind.Unify ? `${cap(many(g.need, 'town'))} won, and held${won.length > 1 ? `, ${list(won.slice(0, 3).map((t) => townWord(h, t, at)))} among them` : ''}.`
+  const done = kind === AmbitionKind.Unify ? `${cap(many(g.need, 'town'))} won, and held${won.length > 0 ? `${won.length >= g.need ? ': ' : ', among them '}${list(won.slice(0, 9).map((t) => townWord(h, t, at)))}${won.length > 9 ? ', and more' : ''}` : ''}.`
     : kind === AmbitionKind.Endure ? `One house has kept the throne for ${g.need} years.`
     : kind === AmbitionKind.Riches ? `For ${g.need} years running, no crown has been richer.`
     : kind === AmbitionKind.Faith ? `The holy city of ${h.faiths?.[g.who]?.name ?? 'the faith'} is ours, and the crown kneels to its faith.`
@@ -54,8 +55,18 @@ export function ambitionWon(h: History, since: number, year: number): { title: s
   const fell = R.filter((r) => r.ended > from && r.ended <= at && (r.end === 2 || r.end === 3)).map(rulerTitle)
   const years = at - from
   const took = `It took ${years < 1 ? 'less than a year' : `${years} year${years === 1 ? '' : 's'}`}, ${many(R.length, 'ruler')} and ${wars.length === 0 ? 'not one war' : `${many(wars.length, 'war')}${wars.length > 0 && good > 0 ? `, ${good === wars.length ? (good === 1 ? 'which we won' : 'every one of them won') : `${num(good)} of them won`}` : ''}`}.`
-  return {
-    year: at, title: `${goalName(kind)}: done`,
-    text: `${done} In ${from} your house set itself this, and in ${at}${now ? `, under ${rulerTitle(now)},` : ''} it is so. ${took}${fell.length > 0 ? ` ${list(fell)} did not live to see it.` : ''} Whatever is asked of you next, this stands in the chronicle.`,
+  // the best moment of the reigns it took: the ruler's who saw it done, else the last one's that had one (summary.ts)
+  let best = ''
+  // (a war that cost more than it won is no one's best moment)
+  for (let k = R.length - 1; k >= 0 && !best; k--) {
+    const m = reignSummary(h, R[k].ended > at ? { ...R[k], ended: -1 } : R[k], at).best
+    if (!/\), (lost|more lost|even|mixed|neither|nothing won|drawn)/.test(m)) best = m
   }
+  const lines = [
+    done,
+    `In ${from} your house set itself this, and in ${at}${now ? `, under ${rulerTitle(now)},` : ''} it is so.`,
+    best ? `The best moment. ${best}` : '',
+    `${took}${fell.length > 0 ? ` ${list(fell)} did not live to see it.` : ''} Whatever is asked of you next, this stands in the chronicle.`,
+  ].filter(Boolean)
+  return { year: at, title: `${goalName(kind)}: done`, lines, text: lines.join(' ') }
 }

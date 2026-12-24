@@ -46,7 +46,7 @@ import { activeDioramaLayer } from './render/dioramas/active.ts'
 import { createLanding, randomSeed, YEARS_MAX, YEARS_MIN, type Landing } from './ui/landing.ts'
 import { lowerSheet } from './ui/sheet.ts'
 import { createPhoneGuide } from './ui/phoneGuide.ts'
-import { firstRunYears, isFirstVisit, OLD_POWER_START, PLAY_PATHS, PlayPath } from './ui/onboard.ts'
+import { firstRunYears, isFirstVisit, OLD_POWER_START, NETWORK_START, THRONE_START, PLAY_PATHS, PlayPath } from './ui/onboard.ts'
 import { REALM_AUTO } from './ui/story/realmFollow.ts'
 import { setShortcutsEnabled } from './ui/shortcuts.ts'
 import { createHearthPicker } from './ui/hearthPicker.ts'
@@ -465,14 +465,12 @@ function landingPreset(): PresetName {
   if (presetOpts.preset === 'off' && params.get('preset') !== 'off') setPreset('realistic')
   return presetOpts.preset === 'dramatic' ? 'dramatic' : 'realistic'
 }
-/** The landing's throne link: a seat= link into a curated world (seed, seat). */
-const THRONE_LINK = { seed: 61343, seat: 'polity:0:700' } as const
-/** The landing's throne link for a preset: a curated seat link (EVALUATION.md §1c: seed 61343, its first realm from 700); onboarding's Rule a kingdom path goes here too. */
+/** The landing's throne link for a preset: a curated seat link (ui/onboardPolicy.ts THRONE_START); onboarding's Rule a kingdom path goes here too. */
 function throneHrefFor(p: PresetName): string {
   const u = new URL(window.location.href)
   u.search = ''
-  u.searchParams.set('seed', String(THRONE_LINK.seed))
-  u.searchParams.set('seat', THRONE_LINK.seat)
+  u.searchParams.set('seed', String(THRONE_START.seed))
+  u.searchParams.set('seat', THRONE_START.seat)
   if (p !== 'realistic') u.searchParams.set('preset', p)
   u.searchParams.set('lang', typologyOn ? '2' : '1') // (a new world: drift on, as Start writes it)
   u.searchParams.set('v', String(LINK_VERSION))
@@ -2031,6 +2029,13 @@ if (showLanding) {
         const u = new URL(throneHrefFor('dramatic'), window.location.href)
         u.searchParams.set('seed', String(OLD_POWER_START.seed))
         u.searchParams.set('seat', OLD_POWER_START.seat)
+        window.location.assign(u.pathname + u.search)
+        return true
+      }
+      if (path === PlayPath.Network) { // merge v6: the shadow network's curated start (Realistic, as it was tried)
+        const u = new URL(throneHrefFor('realistic'), window.location.href)
+        u.searchParams.set('seed', String(NETWORK_START.seed))
+        u.searchParams.set('seat', NETWORK_START.seat)
         window.location.assign(u.pathname + u.search)
         return true
       }
