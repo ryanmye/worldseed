@@ -6,7 +6,7 @@
 // bots read). On a phone the right column is the bottom sheet: the dashboard is compact there (seat.css).
 import type { History } from '../../../contract.ts'
 import { contextChanged, registerContext } from '../../contextPanel.ts'
-import { AMBITIONS, ambitionLine, goalNow } from './ambition.ts'
+import { AMBITIONS, aimLabel, ambitionLine, goalNow } from './ambition.ts'
 import { deedYear, rivalDeed, rivalNow, rivalShort, rivalWho, wantWords } from './rival.ts' // lane Y2
 import { callbacksAt, realmNews, rulerTitle, worksInProgress } from './callbacks.ts'
 import { heirsAt, heirPhrase, reignAt, crownedAs } from './heirs.ts'
@@ -110,7 +110,7 @@ export function createSeatDashboard(deps: SeatDashboardDeps): SeatDashboard {
     pick.setAttribute('aria-label', 'Choose the reign’s ambition (the reign is replayed from the start)')
     pick.title = 'The reign’s ambition. Changing it replays the reign from its first year with the same choices where they still apply.'
     pick.append(el('option', '', 'Change ambition…'))
-    for (const a of AMBITIONS) { const o = el('option', '', `${a.label}: ${a.goal}`); o.value = String(a.kind); if ((h.seat?.seat.ambitions?.[0] ?? deps.ambition()) === a.kind) o.selected = true; pick.append(o) }
+    for (const a of AMBITIONS) { const o = el('option', '', aimLabel(h, a.kind) || `${a.label}: ${a.goal}`); o.value = String(a.kind); if ((h.seat?.seat.ambitions?.[0] ?? deps.ambition()) === a.kind) o.selected = true; pick.append(o) }
     pick.addEventListener('change', () => { const v = Number(pick.value); if (Number.isFinite(v)) deps.setAmbition(v) })
     amb.append(pick)
     root.append(amb)

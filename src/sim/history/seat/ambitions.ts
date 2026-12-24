@@ -73,7 +73,7 @@ export function seatAmbitions(s: HistoryState, st: SeatState): void {
   const p = st.polity
   const cap = ps !== null && p >= 0 ? ps.pCapital[p] : -1
   // lane Y2 (link version 6): one plain count each, over what the ambition asks of this realm (goals.ts)
-  if (st.goals !== null) {
+  if (st.goals) { // (absent in a bare test state)
     if (ps === null || p < 0 || st.goals.length === 0) return
     wonThisYear(s, st, ps, p, st.ambSeen)
     st.ambSeen = s.events.length

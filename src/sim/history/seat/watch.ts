@@ -865,7 +865,7 @@ export function seatWatch(s: HistoryState, st: SeatState): void {
     if (c.kind === DecisionKind.Patronage && !masons(c) && st.newRows > 0) continue // (lane N3c: only in a year with no other matter)
     // merge r5: a story's card stands in for an ordinary one: a routine matter now due is left to the court, and its cooldown begins again
     if (st.stories !== null && st.stories.owed >= 1 && !urgent && yieldsToStory(c.kind, c.info ?? -1, st.opts.ambitions?.[0] ?? -1)) { st.stories.owed -= 1; st.lastKind[c.kind] = s.year; continue }
-    if (st.rival !== null && st.rival.owed > 0 && !urgent && yieldsToRival(st, c)) { st.rival.owed -= 1; st.lastKind[c.kind] = s.year; continue } // lane Y2: nor beside the rival's
+    if (st.rival !== null && st.rival.owed > 0 && (!urgent || warNoise(s, st, c)) && yieldsToRival(st, c)) { st.rival.owed -= 1; st.lastKind[c.kind] = s.year; continue } // lane Y2: nor beside the rival's
     seenKind.add(c.kind)
     if (c.story) c.info = storyShown(s, st, c.story, st.dYear.length, opts.map((o) => o.key)) // lane ts0
     if (c.kind === DecisionKind.Rival) rivalShown(s, st, st.dYear.length) // lane Y2
@@ -879,10 +879,16 @@ export function seatWatch(s: HistoryState, st: SeatState): void {
 
 /** lane Y2: ordinary cards of the same year the rival's own tells better: an opening, a match or spies' news of the same realm, a march on the same town. */
 const rivalReplaces = (c: Card, r: Card): boolean => c.subject === r.subject && (c.kind === DecisionKind.Opening || c.kind === DecisionKind.Match || c.kind === DecisionKind.Intelligence || c.kind === DecisionKind.FreeTown || c.kind === DecisionKind.ColdWar)
-/** lane Y2: the routine matters a rival's card stands in for: a story's (stories/params.ts), and a free town unless the reign's ambition is won by it. */
+/** lane Y2: the urgent cards of a war that ask for little: the chest of a war just declared while the treasury is full, and a battle won. The war itself, its unpaid soldiers and its lost battles always come. */
+function warNoise(s: HistoryState, st: SeatState, c: Card): boolean {
+  if (c.kind === DecisionKind.WarChest) { const f = s.fin, p = st.polity; return c.info === 1 && f !== null && p < f.pcap && f.treas[p] >= 2 * f.revOrd[p] }
+  const b = s.bat, i = c.subject
+  return c.kind === DecisionKind.Battle && b !== null && (b.bAtt[i] === st.polity ? 0 : 1) === b.bWinner[i]
+}
+/** lane Y2: the routine matters a rival's card stands in for (and, of a war, warNoise's): a story's (stories/params.ts), and a free town unless the reign's ambition is won by it. */
 function yieldsToRival(st: SeatState, c: Card): boolean {
   const a = st.opts.ambitions?.[0] ?? -1
-  return yieldsToStory(c.kind, c.info ?? -1, a) || (c.kind === DecisionKind.FreeTown && a !== AmbitionKind.Unify)
+  return yieldsToStory(c.kind, c.info ?? -1, a) || c.kind === DecisionKind.WarChest || c.kind === DecisionKind.Battle || (c.kind === DecisionKind.FreeTown && a !== AmbitionKind.Unify)
 }
 
 /**
