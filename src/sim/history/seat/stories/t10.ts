@@ -5,13 +5,15 @@
 // 0 The crown nobody wanted  the year of the accession, in place of the Crisis card: pay (or borrow) / share the purse / collect
 // 1 The cup tastes better    from MEND years on, when the troubles that can be mended mostly are: the magnate remembers who stepped aside
 // 2 The same cup             after LONG years, when they are not: the magnate offers to take the weight
-// 3 The coat left behind     LATER years on, if the magnate was given the credit or the weight: now the crown itself
+// 3 The coat left behind     LATER years on, if the magnate was given the credit or the weight, or was refused and nothing mended: now the
+//                            crown itself
 // Payoff    HOLD years after the magnate was answered; or the reign ends, the crown better or worse than it was; or the house falls.
 //
 // data: 0 the magnate is a woman, 1 the troubles at the start, 2 the years the ruler before reigned (-1 none), 3 the option taken at 0
 // (its key), 4 the troubles at the last card, 5 an heir's birth year (0) and 6 a woman, 7 this card's gift is a loan (1), 8 cards whose
 // answer was read, 9 the year the magnate was answered (0), 10 how (the key), 11 the reign's end was violent, 12 the troubles at the end,
-// 13 the crown was fought over: seized, or its succession disputed
+// 13 the crown was fought over: seized, or its succession disputed,
+// 14 the magnate was refused at 2
 import { AccessionHow, DecisionKind, EventType, OrderKind, ReignEnd, SeatOptionKey as K } from '../../../../contract.ts'
 import { End, type CardWords, type OptionWords, type StoryDef, type StoryOption, type StoryRun, type StoryWords } from './types.ts'
 import { MENDABLE, Trouble, before, canPay, cap1, count, lawHeir, listed, outsider, ownRuler, pay, payOrBorrow, troubles, years } from './realm.ts'
@@ -27,7 +29,7 @@ function answer(run: StoryRun): void {
   a[8] = n
   const c = run.cards[n - 1]
   if (c.stage === 0) { a[3] = c.key; return }
-  if (c.key === K.StoryWait || c.key === K.StoryEntrust || c.failed) return
+  if (c.key === K.StoryWait || c.key === K.StoryEntrust || c.key === K.StoryGuard || c.failed) return // (refused, the magnate waits to see whether the realm mends)
   a[9] = c.year; a[10] = c.key
 }
 
@@ -76,7 +78,7 @@ export const story: StoryDef = {
     if (count(m) < TROUBLES || (m & MENDABLE) === 0) return null
     const q = before(v), [orders, loan] = payOrBorrow(v)
     return {
-      data: [((r * 31 + year) >> 1) & 1, m, q >= 0 ? R.rEnd[q] - R.rAcc[q] : -1, 0, m, 0, 0, loan, 0, 0, 0, 0, 0, m & T.Disputed || R.rHow[r] === AccessionHow.Usurped ? 1 : 0],
+      data: [((r * 31 + year) >> 1) & 1, m, q >= 0 ? R.rEnd[q] - R.rAcc[q] : -1, 0, m, 0, 0, loan, 0, 0, 0, 0, 0, m & T.Disputed || R.rHow[r] === AccessionHow.Usurped ? 1 : 0, 0],
       card: { stage: 0, replaces: v.s.events.slice(v.from).some((x) => x.type === EventType.SuccessionCrisis && x.value === v.p) ? [DecisionKind.Crisis] : undefined, options: [
         { key: K.StoryBuy, orders },
         { key: K.StoryShare, orders: [], effects: [['defer', 0.8]] },
@@ -97,6 +99,7 @@ export const story: StoryDef = {
     if (a[9] > 0) return v.year < a[9] + HOLD ? null : { end: a[10] === K.StoryBreak ? OUT.Arrested : OUT.Kept }
     if (last.stage === 3) return { end: OUT.Lent }
     const now = troubles(v) & MENDABLE, h = lawHeir(v, 3)
+    a[14] = last.stage === 2 && last.key === K.StoryGuard ? 1 : 0
     const ask = (stage: number, options: (StoryOption | null)[]) => { a[4] = now; a[7] = 0; if (h) { a[5] = h[0]; a[6] = h[1] } return { card: { stage, options: options.filter((x) => x !== null) } } }
     const name: StoryOption | null = h ? { key: K.StoryNameHeir, orders: [[OrderKind.Designate, v.p, h[0]]], effects: [['ease', 0.8]] } : null
     if (last.stage === 0) {
@@ -112,6 +115,7 @@ export const story: StoryDef = {
       ])
     }
     if ((last.failed && last.key === K.StoryBreak) || v.year < last.year + LATER) return null // (the magnate struck first: the throne falls within the year)
+    if (last.key === K.StoryGuard && count(now) < count(a[4])) { a[9] = last.year; a[10] = last.key; return { end: OUT.Kept } } // (the squeeze worked)
     return ask(3, [{ key: K.StoryTake, orders: [], effects: [['reclaim']] }, name, { key: K.StoryWait, orders: [], effects: [['defer', 1.5]] }])
   },
 
@@ -163,14 +167,14 @@ export const story: StoryDef = {
         `Nobody blames whoever wore it before; ${me} is the one they can see. ${X} says that it need not be so. ${cap1(x.he)} would take the purse and the soldiers and the blame, and ${me} could be ill for a year or two. ${cap1(x.he)} has already spoken to the doctors.`,
       ])}`,
       options: {
-        [K.StoryGuard]: { label: 'Refuse, and squeeze the towns once more', likely: `The money may come in time, and so may the towns. At least the hand on the realm is still ${me}’s.`, came: () => `${X} was shown out by the garden door, and the collectors went out by the front` },
+        [K.StoryGuard]: { label: 'Refuse, and squeeze the towns once more', likely: `The money may come in time, and so may the towns. If things are no better in five years, the towns will be on ${X}’s side.`, came: () => `${X} was shown out by the garden door, and the collectors went out by the front` },
         [K.StoryBreak]: { label: `Ask ${X} where the money went, in a locked room`, likely: `${a[3] === K.StoryShare ? `${cap1(x.he)} has had the purse, so it is a fair question.` : `${cap1(x.he)} has done well out of these years, and nobody has asked how.`} If ${x.he} hears of it first, it will be ${me}’s room that is locked.`, came: (ok) => ok ? `${X} was asked, for three days, and the answer filled two chests` : `${X} had been told of the question before ${x.he} was asked it, and came with ${x.his} spears to answer` },
         [K.StoryEntrust]: { label: `Let ${X} take the weight`, likely: `Somebody else lies awake. ${X} never does anything halfway, giving back least of all.`, came: () => `${X} took the purse, the soldiers and the letters, and ${me} slept until noon for the first time since the crowning` },
       },
     }
     return {
       title: `${X} asks for it`,
-      situation: w.pick(4, [
+      situation: a[14] === 1 ? `The towns that were squeezed have sent a petition, with eleven seals on it. It thanks ${me} for keeping the crown of ${w.us} through the bad years, notes that they are still bad, and asks that ${X} now wear it. ${X} says that ${x.he} is as surprised as anybody. ${cap1(x.he)} has brought ${x.his} own cushion.` : w.pick(4, [
         `${X} asked for the crown of ${w.us} today. ${cap1(x.he)} did it pleasantly, after the soup, as one asks for a coat left at a friend’s house. ${cap1(x.he)} had only put it down, ${x.he} said. ${me} noticed that the guards at the door were looking at ${X} and not at the throne.`,
         `The petition has eleven seals on it. It thanks ${me} for keeping the crown of ${w.us} warm through the bad years, and proposes that ${X} now wear it on feast days, to begin with. ${X} says that ${x.he} is as surprised as anybody.`,
       ]),
@@ -214,7 +218,7 @@ export const story: StoryDef = {
   },
 
   primer: '**The crown nobody wanted.** A grown ruler takes the throne amid at least three troubles (debts, unpaid soldiers, a lost war, a predecessor who fell). A magnate who could have disputed the crown kneels instead, and waits. How you find the first money (pay or borrow, give the magnate the purse, tax the towns again) colours what follows. If the realm’s troubles are mended within a few years the magnate comes back for the credit; if they are not, to take over. Whoever is given the credit or the weight asks for the crown itself five years later. What mends the troubles is your ordinary play: coin in the treasury, soldiers paid, no war.',
-  persona: 'Cautious pays, or shares the purse and later names an heir. Aggressive taxes, then thanks the magnate and sends them home, or arrests. Always-defer gives away the purse, the credit and in the end the rule. Greedy for Endure pays first and keeps the magnate out: every step the magnate is given costs Authority.',
+  persona: 'Cautious pays, or shares the purse and later names an heir. Aggressive taxes, then thanks the magnate and sends them home, or arrests. Refusing the magnate in a realm still in trouble works only if the treasury and the wars are put right within five years. Always-defer gives away the purse, the credit and in the end the rule. Greedy for Endure pays first and keeps the magnate out: every step the magnate is given costs Authority.',
 }
 
 const lower = (t: string): string => t.charAt(0).toLowerCase() + t.slice(1)
