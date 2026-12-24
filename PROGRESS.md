@@ -24,5 +24,8 @@
 - Calibration: scripts/odds/, docs/odds-calibration.md; data /home/claude/runs/w2/data (24 runs), output calibration.txt/json.
 - Primer v17. Personas do not read the odds: no policy change, no version bump.
 
-## Gates (logs in /home/claude/runs/w2: replay.log, vitest.log, g0.log, build.log; seated samples seated.log)
-See the final report; rerun: `simq npx vitest run src/ui/seat src/sim/history/seat src/sim/history/rulers src/bots`, `simq node --experimental-strip-types scripts/g0.ts`, `simq npm run build`.
+- A house without an heir reads 0.4 (SUCCESSION.extinctContested) in the HUD row, not 0.
+
+## Gates (2026-12-24, at the commit before this note; logs in /home/claude/runs/w2)
+tsc, build, G0 (3 seeds x 2) and 84 tests (ui/seat, history/seat, rulers, bots) pass; three seated replays hash as on main but
+for the HUD row. realism:check not run (G0 unchanged). Not done: scoring the odds on seated bot runs (`PERSONA=... collect.ts`).
