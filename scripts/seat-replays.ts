@@ -1,5 +1,6 @@
-// Seated replays of kept links (docs/bots/seat-links.json: bot reigns of 300 years, v=3 and v=4), one hash a line, to show that a change
+// Seated replays of kept links (docs/bots/seat-links.json: bot reigns of 300 years, v=3, v=4 and v=5), one hash a line, to show that a change
 // leaves shared throne links alone: run it on this tree and on the tree before the change, and compare.
+// The lines of the last release are in docs/bots/seat-links.hashes.txt.
 //   node --import ./scripts/css-register.mjs --experimental-strip-types --no-warnings scripts/seat-replays.ts [--src <other tree>] [--v 4]
 import { readFileSync } from 'node:fs'
 
