@@ -55,7 +55,7 @@ export interface BindState {
   quiet: number
   /** The levies armed until; the lords' refusal of last time. */
   armed: number
-  /** The loan (coin), its day (-1 none), the last year one was refused; shares of the revenue given away, each until a year. */
+  /** The loan (years of revenue, as the paper says it), its day (-1 none), the last year one was refused; shares of the revenue given away, each until a year. */
   loan: number
   due: number
   refused: number
@@ -180,7 +180,7 @@ export function bindCheck(s: HistoryState, kd: number, a: number, t: number): nu
     case Pd.OpenChest: return c >= BIND.open ? R.None : R.Refused
     case Pd.ArmLevies: return c >= BIND.arm ? R.None : R.Refused
     case Pd.TakeLoan: return coin && B.due < 0 && s.year - B.refused >= BIND.loanAgain && s.year - s.fin!.lastDefault[a] >= BIND.loanAgain ? R.None : R.Refused
-    case Pd.PayLenders: return B.due >= 0 && s.fin !== null && s.fin.treas[a] >= B.loan ? R.None : R.Refused
+    case Pd.PayLenders: return B.due >= 0 && s.fin !== null && s.fin.treas[a] >= B.loan * finRevOrd(s, a) ? R.None : R.Refused
     case Pd.GiveCustoms: return B.due >= 0 ? R.None : R.Refused
   }
   return R.NoTarget
@@ -216,8 +216,8 @@ export function bindGive(s: HistoryState, ox: OrdersState, ps: PolityState, k: n
   switch (t) {
     case Pd.OpenChest: if (!spend(BIND.open)) return no(); shift(s, p, BIND.openGain, Y.Gift); B.quietUntil = s.year + BIND.openYears; B.quiet = BIND.openCover; break
     case Pd.ArmLevies: if (!spend(BIND.arm)) return no(); B.armed = s.year + BIND.armYears; break
-    case Pd.TakeLoan: get(BIND.loan * R0); B.loan = BIND.owed * R0; B.due = s.year + BIND.loanYears; break
-    case Pd.PayLenders: if (!finSpend(s, p, B.loan, 'other')) return no(); B.due = -1; B.loan = 0; break
+    case Pd.TakeLoan: get(BIND.loan * R0); B.loan = BIND.owed; B.due = s.year + BIND.loanYears; break
+    case Pd.PayLenders: if (!finSpend(s, p, B.loan * R0, 'other')) return no(); B.due = -1; B.loan = 0; break
     case Pd.GiveCustoms: B.given.push({ share: BIND.customs, until: s.year + BIND.customsYears }); B.due = -1; B.loan = 0; break
   }
   return OrderStatus.Fulfilled
@@ -345,10 +345,10 @@ export function bindShown(s: HistoryState, st: SeatState, d: number, kind: numbe
   const R = s.rul
   const promise: number[] = []
   if (kind === DecisionKind.Heir) for (let i = st.heirStart[d]; i < st.heirStart[d + 1]; i++) promise.push(promiseOf(B, p, st.heirBorn[i]))
-  const a = authorityNow(s, p), n = timesPaid(s, B), R0 = finRevOrd(s, p)
+  const a = authorityNow(s, p), n = timesPaid(s, B)
   B.rows.push({
     authority: a, moved: [...B.moved].map(([w, x]) => [w, Math.round(x)] as [Y, number]).filter(([, x]) => x !== 0), obey: obeyOf(a), face: ps !== null && p >= 0 ? faceOf(a, ps.pWars[p] > 0, unpaid(s, p)) : 0, kept: p >= 0 ? bindKept(s, p) : 0,
-    chest: chestOf(s, p), price: p >= 0 ? lordsPrice(s, p) : 0, paid: n, cover: coverOf(n), owed: B.due >= 0 && R0 > 0 ? B.loan / R0 : 0, due: B.due,
+    chest: chestOf(s, p), price: p >= 0 ? lordsPrice(s, p) : 0, paid: n, cover: coverOf(n), owed: B.due >= 0 ? B.loan : 0, due: B.due,
     work: kind === DecisionKind.Reckoning && B.work >= 0 ? B.work : -1, league: B.league, peril: B.league >= 0 && ps !== null && p >= 0 && R !== null ? perilOf(s, B, ps, p) * (1 - BIND.held - (BIND.heldAuth * a) / 100) : 0, promise,
   })
   B.rowYear.push(s.year); B.rowKind.push(kind)

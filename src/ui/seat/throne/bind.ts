@@ -86,7 +86,7 @@ export function reckonSituation(h: History, d: number): string | null {
   switch (infoOf(h, d)) {
     case Rw.Full: {
       const rival = rivalNow(h, y)
-      return `${say(`The treasurer has asked for a second room. There are ${yrs(x.chest)} of revenue in the first, and everyone at court knows the number.`, `A page was caught in the treasury, only looking. ${cap(yrs(x.chest))} of revenue lie there, and half the court has found a reason to walk past the door.`, `${cap(yrs(x.chest))} of revenue lie in the vault. The lords speak of roofs that leak, the captains of spears, the bishops and the masons of heaven.`)} ${rival ? `${cap(rivalWho(h, rival, y).short)} is said to know the number too. ` : ''}It will not stay as it is: the court eats a tenth of it every year, and the lords ask more of a crown that has more.`
+      return `${say(`The treasurer has asked for a second room. There are ${yrs(x.chest)} of revenue in the first, and everyone at court knows the number.`, `A page was caught in the treasury, only looking. ${cap(yrs(x.chest))} of revenue lie there, and half the court has found a reason to walk past the door.`, `${cap(yrs(x.chest))} of revenue lie in the vault. The lords speak of roofs that leak, the captains of spears, the bishops and the masons of heaven.`)} ${rival ? `${cap(rivalWho(h, rival, y).short)} is said to know the number too. ` : ''}It will not stay as it is: the court eats into it every year, and the lords ask more of a crown that has more.`
     }
     case Rw.Empty: return `${say('The paymaster turned the chest over and knocked on the bottom.', 'The treasurer has begun to answer letters by candle-end, to save the candles.', 'There is a mouse in the treasury, and nothing else.')} ${x.chest < 0 ? 'The soldiers’ pay is behind, and they have begun to say so. ' : `${x.chest < 0.1 ? 'Nothing' : `${pc(x.chest)} of a year’s revenue`} is left. `}${x.kept >= 0.05 ? `${pc(x.kept)} of what the towns pay never reaches us. ` : ''}Until it fills again there is no silver for the lords, for envoys or for a war.`
     case Rw.Due: return `${say('Three men in good plain coats are waiting in the hall. They have been offered wine, and would rather not.', 'The lenders have come in person, with the paper, and a second copy of the paper.')} We borrowed ${revenueWords(BIND.loan)}. They want ${revenueWords(x.owed)}, and the chest holds ${x.chest < 0.05 ? 'nothing' : yrs(x.chest)}.`
@@ -103,18 +103,18 @@ export function reckonSituation(h: History, d: number): string | null {
 export interface ReckonOption { label: string; win: string; price: string; risk: string; badge: string; tag: string; tint: OptionTint }
 
 /** The option that orders the lords home, on whatever card it stands. */
-export function faceOption(x: SeatBind, league: boolean): ReckonOption {
+export function faceOption(x: SeatBind, league: boolean, quarrel = true): ReckonOption {
   return {
     label: 'Order them home', tag: 'Command', tint: 'court', badge: `Authority ${Math.round(x.authority)}`,
-    win: `${cap(chanceWords(x.face))} that they obey${league ? ' and the league is over' : ', and the quarrel is over'}: Authority +${BIND.faced}. It costs no coin, and a coup is less likely for ${BIND.faceYears} years.`,
-    price: `If they do not, Authority −${BIND.defied}${league ? ', and they come the sooner' : ', and it drags on two years more'}.`,
+    win: `${cap(chanceWords(x.face))} that they obey${league ? ' and the league is over' : quarrel ? ', and the quarrel is over' : ' and wait at home to see what you are'}: Authority +${BIND.faced}. It costs no coin, and a coup is less likely for ${BIND.faceYears} years.`,
+    price: `If they do not, Authority −${BIND.defied}${league ? ', and they come the sooner' : quarrel ? ', and it drags on two years more' : ', and everyone has seen it'}.`,
     risk: x.face >= 0.75 ? 'low' : x.face >= 0.55 ? 'some' : 'high',
   }
 }
 
 export function reckonOption(h: History, d: number, option: number): ReckonOption | null {
   const D = h.seat!.decisions, o = D.optStart[d] + option, key = D.optKey[o], b = bindAt(h, d)
-  if (b && key === K.FaceDown) return faceOption(b, infoOf(h, d) === Rw.League && D.kind[d] === DecisionKind.Reckoning)
+  if (b && key === K.FaceDown) return faceOption(b, infoOf(h, d) === Rw.League && D.kind[d] === DecisionKind.Reckoning, D.kind[d] !== DecisionKind.Crisis || infoOf(h, d) < 1000)
   const x = reckon(h, d)
   if (!x) return null
   const info = infoOf(h, d), league = info === Rw.League
@@ -132,7 +132,7 @@ export function reckonOption(h: History, d: number, option: number): ReckonOptio
     case K.Purge: return { label: 'Arrest its leaders', win: 'The league is over, and no coup for twelve years.', price: `At least 1 chance in 7, more under a weak ruler, that they strike first; and that is the throne lost. The army is a tenth weaker, Authority −${BIND.purge}.`, risk: 'high', badge: 'Risk', tag: 'Court', tint: 'court' }
     case K.Endure: return { label: 'Wait', win: `Nothing is given away.${league ? ` If Authority is back at ${BIND.leagueEnd}, they may simply go home.` : ''}`, price: `${cap(chanceWords(x.peril))} a year that they take the throne.`, risk: x.peril >= 0.08 ? 'grave' : 'high', badge: 'Wait', tag: 'Court', tint: 'court' }
     case K.Retrench: return info === Rw.Full
-      ? { label: 'Keep it shut', win: 'Enough to carry a war, or to answer whatever comes next.', price: `A tenth of it is eaten every year${x.chest > BIND.hoard ? `, and a coup is ${pc(BIND.hoardCoup * (x.chest - BIND.hoard))} likelier while it is there to be taken` : ''}.`, risk: 'some', badge: 'Wait', tag: 'Coin', tint: 'coin' }
+      ? { label: 'Keep it shut', win: 'Enough to carry a war, or to answer whatever comes next.', price: `The court eats a tenth of what lies above ${BIND.eatFrom} years, every year${x.chest > BIND.hoard ? `, and a coup is ${pc(BIND.hoardCoup * (x.chest - BIND.hoard))} likelier while it is there to be taken` : ''}.`, risk: 'some', badge: 'Wait', tag: 'Coin', tint: 'coin' }
       : { label: 'Live on what comes in', win: 'No debt, no sale, no angry towns.', price: 'Whatever comes next must be met without silver.', risk: 'some', badge: 'Wait', tag: 'Coin', tint: 'coin' }
   }
   return null

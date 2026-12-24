@@ -6,6 +6,7 @@
 // - the most important first: how a story ended, wars, rulers, losses, then what came of a choice, then the rest; at most
 //   MAX_ITEMS, and no more lines than the card's situation leaves room for.
 import type { CardModel } from '../cardModel.ts'
+import { wordsOf } from './brief.ts' // lane Z2
 import type { NewsItem } from './callbacks.ts'
 
 /** The scene the player has just watched to its result (sceneView.ts): its war, its year, the ruler who fell in it (-1). */
@@ -15,8 +16,8 @@ export interface SinceItem { kind: 'war' | 'news' | 'callback'; /** A war report
 export interface Since { now: SinceItem[]; more: SinceItem[] }
 
 const MAX_ITEMS = 4
-/** lane Z2: an ordinary card (not a story, nor the reign's first) shows two, and a war's report by its headline; the rest is a tap away. */
-const SHORT_ITEMS = 2
+/** lane Z2: an ordinary card (not a story, nor the reign's first) shows what SHORT_WORDS hold, two things at most and one at least, and a war's report by its headline; the rest is a tap away. */
+const SHORT_ITEMS = 2, SHORT_WORDS = 26
 /** Characters a line holds on a phone, and the lines the screen has for the situation and this box together. */
 const COLS = 46, ROOM = 18, LEAST = 4, MOST = 10
 const lines = (t: string): number => Math.ceil(t.length / COLS)
@@ -60,7 +61,10 @@ export function sinceOf(m: CardModel, watched: Watched | null): Since {
   items.sort((a, b) => a.rank - b.rank || a.at - b.at)
   const out: Since = { now: [], more: [] }
   let room = Math.max(LEAST - Math.min(2, optionExtra(m)), Math.min(MOST, ROOM - lines(m.situation)) - optionExtra(m))
+  let words = 0
   for (const x of items) {
+    if (short && out.now.length > 0 && words + wordsOf(x.item.title ?? '') + wordsOf(x.item.text) > SHORT_WORDS) { out.more.push(x.folded && x.item.text === '' ? x.folded : x.item); continue }
+    words += wordsOf(x.item.title ?? '') + wordsOf(x.item.text)
     const folded = x.item.title !== undefined && x.item.text === ''
     if (out.now.length < most && (x.n <= room || (out.now.length === 0 && !x.folded))) {
       out.now.push(x.item); room -= x.n
