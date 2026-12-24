@@ -148,7 +148,8 @@ function eveLine(h: History, pd: PolitiesData, from: number, war: HistoryEvent):
  * still being simulated and holds no war yet: the lines it can already say, `to` its end (built again when more is in).
  */
 export function buildPrologue(h: History, pd: PolitiesData | null, partial = false): Prologue | null {
-  if (!pd || h.settlements.length === 0 || h.seat) return null
+  // (merge r6d: the first 500 years of a third of the worlds have no realm, and so no `pd`: their early lines need none)
+  if ((!pd && !partial) || h.settlements.length === 0 || h.seat) return null
   const w = firstWar(h)
   if (w < 0 && !partial) return null
   const war = w >= 0 ? h.events[w] : null
@@ -157,10 +158,10 @@ export function buildPrologue(h: History, pd: PolitiesData | null, partial = fal
   const realm = h.events.find((e) => (e.type as number) === T.PolityFounded && e.year < (war ? to - PROLOGUE.lastYears : to)) ?? null
   const lines = [firstLine(h, realm)]
   if (partial) lines.push(...earlyLines(h, realm ? realm.year : to))
-  const at = realm ? lines.length : -1
-  if (realm) lines.push(realmLine(h, pd, realm))
+  const at = realm && pd ? lines.length : -1
+  if (realm && pd) lines.push(realmLine(h, pd, realm))
   if (partial && !war) { const a = realm ? realm.year : lines[lines.length - 1].from; lines.push(...lateLines(h, Math.round(a + 0.5 * (to - a)), Math.round(a + 0.8 * (to - a)))) }
-  if (war) lines.push(eveLine(h, pd, to - PROLOGUE.lastYears, war))
+  if (war && pd) lines.push(eveLine(h, pd, to - PROLOGUE.lastYears, war))
   return { to, war: w, lines, partial, realm: at }
 }
 

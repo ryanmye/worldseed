@@ -153,6 +153,8 @@ Changelog:
     in Your throne, or `scenes=0` in the address turns them off. Until the turning point nothing on the screen tells the winner.
   - Watching the world from year 0 opens with a **prologue** (y4): the centuries before the first war in about 14 seconds and a few
     lines, then normal pace. **Next** skips a line, × ends it, **From year 0** (or `prologue=0`) plays every year.
+    On a phone, watching opens with the sheet lowered to its grip: tap a tab or pull it up for the panels. The prologue tells a few
+    more early lines while the years up to the first war are simulated. The tips come after the first war.
   - Following a realm, repeats of one kind are one running story: one is told and says how many there were.
   - Phone: tapping a realm in Factions opens its card at its name, **Take this throne** and **Follow this realm**. After
     **Show me** the other tabs work with the town still open.

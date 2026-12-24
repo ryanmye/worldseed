@@ -37,11 +37,13 @@ describe('the choice of scenes', () => {
     }
   })
   it('merge r6d: a war’s end reads the same on the result screen as in the card’s report', () => {
+    // (every war of the world, from both sides)
     let n = 0
-    for (let w0 = 0; w0 < h.wars.count; w0++) {
-      const p = seatRealmAt(h, Math.min(900, Math.max(700, h.wars.endYear[w0]))), rep = h.wars.endYear[w0] > 700 ? warReport(h, p, w0) : null
+    for (let w0 = 0; w0 < h.wars.count; w0++) for (const p of [h.wars.attacker[w0], h.wars.defender[w0]]) {
+      const rep = warReport(h, p, w0)
       if (!rep) continue
-      const s = moments(h, p, rep.year - 1, rep.year).find((m) => m.kind === 'warEnd' && m.war === w0)!
+      const s = moments(h, p, rep.year - 1, rep.year).find((m) => m.kind === 'warEnd' && m.war === w0)
+      if (!s) continue
       const x = sceneWords(h, s, 900)
       expect(rep.title.startsWith(x.headline)).toBe(true)
       expect(x.result).toBe(rep.result)

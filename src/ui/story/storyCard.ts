@@ -50,6 +50,8 @@ export interface Notice {
 export interface StoryCard {
   showCaption(c: Caption): void
   hideCaption(): void
+  /** lane Y4: new words for the caption shown, without its entrance again. */
+  retell(title: string, body: string): void
   /** The "Following paused — Resume" chip. */
   setPaused(paused: boolean): void
   /** Add a notice (coalesced with a visible one of the same key: "+n more"). */
@@ -341,6 +343,12 @@ export function createStoryCard(deps: StoryCardDeps): StoryCard {
       void card.offsetWidth
       card.classList.add('enter')
       placeChip()
+    },
+    retell(t, b) {
+      if (title.textContent !== t) title.textContent = t
+      if (full === b) return
+      full = b
+      setBody(true)
     },
     hideCaption() {
       caption = null

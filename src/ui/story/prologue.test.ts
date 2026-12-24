@@ -50,4 +50,15 @@ describe('the prologue', () => {
     expect(at.over).toBe(false)
     expect(at.year).toBeLessThan(560)
   })
+  it('merge r6d: early centuries without a realm have their lines too', () => {
+    const h = simulateHistory(generateWorld(7), { years: 150 })
+    const bare = { ...h, polities: undefined, events: h.events.filter((e) => e.type !== EventType.PolityFounded) } as unknown as History
+    const p = buildPrologue(bare, politiesOf(bare), true)!
+    expect(politiesOf(bare)).toBe(null)
+    expect(p.lines.length).toBeGreaterThan(0)
+    expect(p.realm).toBe(-1)
+    for (const l of p.lines) expect(`${l.title} ${l.body}`).not.toMatch(/undefined|NaN|null/)
+    for (let k = 0; k < p.lines.length; k++) for (let t = 0; t < 12; t++) expect(prologueYear(p, k, t).year).toBeLessThan(h.years)
+    expect(buildPrologue(bare, politiesOf(bare))).toBe(null)
+  }, 600_000)
 })
