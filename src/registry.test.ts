@@ -87,6 +87,7 @@ describe('reserved order and decision rows (R40)', () => {
     expect(K[83].reservedFor).toBe('religious-evolution: Council')
     expect(K[84].reservedFor).toBe('barriers: Brink')
     expect(K[85].key).toBe('nethouse') // (lane sn0: the shadow network)
+    expect([K[86].key, K[90].key]).toEqual(['netdoor', 'nethost']) // (lane z3)
     expect(K[112].key).toBe('nethand')
     expect(K[117].reservedFor).toBe('shadow-network')
     expect(K[118].reservedFor).toBe('throne arcs')

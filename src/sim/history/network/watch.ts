@@ -151,6 +151,7 @@ function asks(s: HistoryState, st: SeatState, nx: NetworkState): Ask[] {
         const all = open(nx, q), shut = all.filter((i) => doorShut(nx.people[i], s.year))
         if (o7 !== null) { // lane z3: a season at court: several asked at once
           const w = season(s, nx, q, all.filter((i) => !shut.includes(i)))
+          if (w.options.length < 2) break // (nothing to choose between yet: it waits)
           out.push({ ...m, asks: w.all, options: [...w.options.map((x): Opt => ({ key: x.key, orders: x.asks.map((a) => net(O.NetTie, a.who * 8 + x.mode)), at: nx.people[x.asks[0].who].role, who: x.asks[0].who, asks: x.asks })), { key: K.NoOne, orders: [] }],
             short: shut.map((i) => ({ ...approach(nx, i), why: 1, detail: nx.people[i].refused + NET.doorYears })) })
           break
@@ -195,7 +196,7 @@ function asks(s: HistoryState, st: SeatState, nx: NetworkState): Ask[] {
     house(false)
     if (q >= 0) {
       if (nx.ear[q] < 0) list.push({ key: K.PlaceInformer, orders: [net(O.NetInformer, q * 8)] })
-      if (housesIn(s, nx, q).length > 0 && (o7 === null || !nx.matters.some((m) => m.kind === D.NetPick && m.polity === q))) list.push(...lookOver(s, nx, q))
+      if (housesIn(s, nx, q).length > 0 && (o7 === null || (nx.ear[q] < 0 && !nx.matters.some((m) => m.kind === D.NetPick && m.polity === q)))) list.push(...lookOver(s, nx, q))
       if (o7 !== null && housesIn(s, nx, q).length > 0) { // lane z3: what coin is for
         if (evening(s, nx, q)) list.push({ key: K.GreatEvening, orders: [net(O.NetHost, q * 8)], at: nx.vTown[housesIn(s, nx, q)[0]] })
         if ((!evening(s, nx, q) || nx.exp[q] >= 15 || nx.ear[q] < 0) && o7.front[q] < s.year) list.push({ key: K.GoodName, orders: [net(O.NetHost, q * 8 + 1)], at: nx.vTown[housesIn(s, nx, q)[0]] })
@@ -279,6 +280,7 @@ function record(s: HistoryState, st: SeatState, nx: NetworkState, a: Ask, opts: 
   st.dCourt.push(pick)
   st.lastKind[a.kind] = year
   if (a.kind === D.NetSuccession) nx.wordAt[q] = year
+  if (a.kind === D.NetPick && nx.open !== null) nx.open.seasonAt[q] = year // lane z3
   if (a.kind === D.NetAftermath && a.info === NetDeed.HoldWon) st.lastKind[D.NetNudge] = year
   for (const o of opts) {
     st.optKey.push(o.key)

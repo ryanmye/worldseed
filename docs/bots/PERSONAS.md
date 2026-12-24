@@ -1,6 +1,6 @@
 # Fun-harness personas
 
-Version: 18 (src/bots/personas.ts PERSONA_VERSION). The scripted bots (headless and UI) run the policies in personas.ts.
+Version: 19 (src/bots/personas.ts PERSONA_VERSION). The scripted bots (headless and UI) run the policies in personas.ts.
 The LLM play-tester gets the prompt text below. Both read only what the seat UI shows (docs/PLAYER_PRIMER.md): the
 decision screen, the Authority meter, the chronicle and the map, plus their own memory of earlier cards.
 
@@ -221,3 +221,7 @@ Act like a sensible player before judging anything (in the browser: **after the 
   - **levers too weak:** it saw levers and no persona met the goal.
 - v18 (2026-12-24, lane/sn0, primer v21): stances on the network's approach (Get to know an official, Offer them what they want, Lean on their weakness; aggressive
   leans, greedy Unify offers what they want). Cautious reads a network card's own risk word where it is worse than the table's: waiting for a crown that knows is grave.
+- v19 (2026-12-24, lane/z3, primer v23): stances on the network's first act (link version 7): the answers at the door (Do them a kindness, Keep what we learned, Turn it into coin,
+  Make a bargain, Take them in, Act against them, Back the first in line, Back the other one), Give a great evening, Pay for something for the town, and what the house is (A merchant
+  house, A hidden order). Greedy Unify gives evenings and collects friends; Riches sells; Faith founds the order; aggressive keeps papers and makes enemies. The season's card uses the
+  approach's keys (Offer them a purse, Offer them what they want, Lean on their weakness), so the old stances hold.

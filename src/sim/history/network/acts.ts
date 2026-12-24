@@ -127,7 +127,7 @@ export function addTie(s: HistoryState, nx: NetworkState, q: number, office: num
   nx.tPol.push(q); nx.tOff.push(office); nx.tFrom.push(s.year); nx.tTo.push(-1); nx.tEnd.push(-1); nx.tWho.push(who)
   netLog(s, nx, NetLog.Tied, q, nx.tPol.length - 1, placed, d)
 }
-export function hireEar(s: HistoryState, nx: NetworkState, q: number, who: number): void { hire(s, nx, who); nx.ear[q] = s.year; nx.earWho[q] = who }
+export function hireEar(s: HistoryState, nx: NetworkState, q: number, who: number): void { hire(s, nx, who); nx.ear[q] = s.year; nx.earWho[q] = who; if (nx.open !== null && nx.open.seasonAt[q] < 0) nx.open.seasonAt[q] = s.year - OPEN.seasonYears + OPEN.seasonFirst }
 export function setStage(s: HistoryState, nx: NetworkState, q: number, stage: number): void {
   if (nx.stage[q] === stage) return
   netLog(s, nx, NetLog.Stage, q, stage, nx.stage[q])
@@ -206,7 +206,6 @@ export function netGive(s: HistoryState, ox: OrdersState, k: number): number {
       if (nx.open !== null) { // lane z3: the season's asks: each against what the card showed, whatever came of the one before
         const way = lo > 4 ? lo - 4 : lo, a = askOf(s, nx, x, lo)
         if (nx.open.asked[0] !== s.year || nx.open.asked[1] !== q) nx.open.asked = [s.year, q, officesIn(nx, q)]
-        nextName(s, nx, q, OPEN.seasonYears)
         if (draw.next() < a.odds) {
           x.loyal = Math.min(1, Math.max(0.1, x.loyal + (way === NetWay.Want ? NET.wantLoyal : way === NetWay.Lean ? NET.leanLoyal : 0)))
           if (way === NetWay.Want) x.pay = OPEN.wantYear[x.want]

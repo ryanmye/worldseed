@@ -1,6 +1,6 @@
 # worldseed player primer
 
-Version: 22 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
+Version: 23 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
 this file, and nothing else, to learn how to play. Each item was checked against the code named beside it. A lane that
 changes the UI controls, the cards, the orders or the seat options updates this file and bumps the version (see
 _LANE_BRIEF.md "Bots and primer"). `src/bots/coverage.test.ts` fails when a keyboard shortcut or a decision kind is missing here.
@@ -175,6 +175,9 @@ Changelog:
 - v22 (2026-12-24, lane/sn0, written as v20 and v21 in the lane; **link version 6** and later): **the shadow network**, a new seat: run an old merchant house's back
   rooms instead of a throne, with people, a hunt that closes in, exile and a way back (section 6b). Its officials are won one at a time (an
   approach); what you cannot afford is shown greyed with its price. It has no ambition card, no rival and no throne stories.
+- v23 (2026-12-24, lane/z3; **link version 7** and later; an older network link keeps its own cards and rules): **the network's first years** have a shape of their own:
+  what the house is for, someone at the door, a season at court that asks several officials at once, three ways that each suit other people, and a purse that is hard
+  to hide (section 6b, "The first years").
 
 ## 1. Starting a world
 
@@ -755,6 +758,20 @@ You are the unseen head of an old merchant house. Start it with **Run a secret n
 Factions, or with `seat=network:<town id>:<year>` in the address. It uses the throne's decision screen (section 6), one card a
 year at most; `Esc` or "Do nothing — let the elders of the house decide" takes the safest option and costs nothing.
 
+- **The first years** (`v=7` or later):
+  - **What is this house for?** is the first card. *A merchant house*: officials can be bought and are paid every year. *A hidden order* of the town's faith: nobody is paid, ever,
+    and nobody can be bought; only what they want most, or what you know, moves them, and a quarter of the takings goes to the poor.
+  - **Someone at the door**, every four years or so until you first rule a realm: a small story from what goes on in the world (a general before a campaign, a pilgrim's letter, two
+    heirs at one table, a debt, a singer, the house across the street, a clerk with a second book, a family from a town that fell, a clerk who watches you). Each answer leads somewhere:
+    someone who **owes you** (likelier to say yes, half the price), a **paper** on someone (much likelier when leaned on, a third of the price), an **enemy** who speaks against you
+    while in office (exposure every year), an informer, a new house, coin, an honest name. Some come back years later with a second card. Bide our time lets it be.
+  - **A season at the court** replaces "Whom shall we approach": it comes about three years after you place an informer (or the year after Look over the officials), and then about every seven years. One option asks two officials
+    at once (three after a great evening) in **one way**; "Only ..." asks one of them, 8 points likelier. Each option gives everyone's chance and price; the answers come at once.
+  - **Which way suits whom.** *A purse*: those who want coin, and gamblers. *What they want*: a grudge and a wish to rise or be safe, but rising needs two offices, the chancellor or
+    a friend on the throne, and safety needs a house abroad (the option says when you lack it); a share costs little today and double pay later. *Leaning*: gamblers with
+    a gaming house in the realm, talkers with a wine or music house, the nervous; never the proud. Those leaned on are cold: first to be afraid, first to want more; refused, they become enemies.
+  - **Coin is hard to hide.** Above about 110 marks (more in an empire, less in a chiefdom) the purse itself adds to exposure every year; the panel says "too much to hide". Spend it: **Give a great
+    evening** (eight years of good will: officials 10 points likelier, three a season), **Pay for something for the town** (your houses there draw two fifths less notice for 12 years), a house, silence.
 - **The panel** stands where the Authority meter would be: the purse and a year's gain or loss; **Exposure** in the realm the card is about
   (0 to 100, marks at 38, 56 and 74), how far the hunt has come, where exposure is heading and the chance of a raid; the five offices, who holds
   each for you and how they are; and the other realms you are in.
@@ -770,7 +787,7 @@ year at most; `Esc` or "Do nothing — let the elders of the house decide" takes
 - **People**: every official and informer has a name, something they want and a weakness (seen only with an informer at court). A gambler's debts are cheaper
   to buy once you have a gaming house there; someone who hates the throne says yes more easily; the nervous are the first to be afraid. They ask for more,
   are frightened, are taken. **Get them out**, look after their family, or cut them loose: the others remember, for good or ill.
-- **Winning an official**: "Look over the officials" brings a card next year with everyone in office who is not yours. You choose **one** to get to know; two years
+- **Winning an official** (links of `v=6`; later ones have the season at court, above): "Look over the officials" brings a card next year with everyone in office who is not yours. You choose **one** to get to know; two years
   later you ask them, once: with a purse; with what they want (dearer, likelier, and they are more yours); or by leaning on their weakness (cheap, but they are colder, and
   a refusal is louder). The last two need an informer at court. One who refuses is shut to you for 15 years, as long as they keep the office. The list comes
   back a year or two after a yes, and about three after a refusal; you can also look over the court again yourself.
@@ -786,9 +803,9 @@ year at most; `Esc` or "Do nothing — let the elders of the house decide" takes
   makes the next 10 points harder for 30 years. A card follows either way: cover your traces, fill the court, stand behind the new ruler.
 - **Exile**: shut out of one realm you live on in another. You cannot open houses there again until "The road home" comes.
 - **No act is capped.** What limits you is exposure, coin, and whom you have inside.
-- **Cards**: The back room; Whom shall we approach; An approach (the official's name); Word from the court; A ruler who hunts us; the hunt (Questions are asked, We are watched, The hunt closes in, The crown knows);
+- **Cards**: What is this house for?; Someone at the door (the card has the story's own title); A season at the court; The back room; Whom shall we approach; An approach (the official's name); Word from the court; A ruler who hunts us; the hunt (Questions are asked, We are watched, The hunt closes in, The crown knows);
   someone wants more, is afraid, or is missing; They came at dawn; what followed a great deed; Exile and The road home; The books do not balance; An empty chair; Behind the throne.
-- **Buttons** (the card names the town, the person or the ruler): Open a house; Open a house abroad; Place an informer at court; Offer them a purse; Offer them what they want; Lean on their weakness; Get to know an official; Have the ruler removed; Lie low; Bide our time; Buy silence; Close a house; Sell the word; Keep it to ourselves; Use it: look over the court; Put our own forward; Let the office go; Pay them; Let them go; Lead the realm to war; Have the realm make peace; Calm the towns; Raise a levy, and take our share; Stop an official’s stipend; Look over the officials; Turn to another realm; Empty its back rooms; Get them out; Cut them loose; Look after their family; Promise it; Refuse; Send them away for a while; Hold them to it; Give them a master; Leave the realm; Name the heir; Cover our traces; Fill the court while it grieves; Stand behind the new ruler; Keep away from the palace; Take our share of the spoils; Leave the spoils to the realm; Send for those who got away; Go home; Make a life here; None of them.
+- **Buttons** (the card names the town, the person or the ruler): Open a house; Open a house abroad; Place an informer at court; Offer them a purse; Offer them what they want; Lean on their weakness; Get to know an official; Have the ruler removed; Lie low; Bide our time; Buy silence; Close a house; Sell the word; Keep it to ourselves; Use it: look over the court; Put our own forward; Let the office go; Pay them; Let them go; Lead the realm to war; Have the realm make peace; Calm the towns; Raise a levy, and take our share; Stop an official’s stipend; Look over the officials; Turn to another realm; Empty its back rooms; Get them out; Cut them loose; Look after their family; Promise it; Refuse; Send them away for a while; Hold them to it; Give them a master; Leave the realm; Name the heir; Cover our traces; Fill the court while it grieves; Stand behind the new ruler; Keep away from the palace; Take our share of the spoils; Leave the spoils to the realm; Send for those who got away; Go home; Make a life here; None of them. At the door, on the first card and for coin (the card's own words name the matter): Do them a kindness; Keep what we learned; Turn it into coin; Make a bargain; Take them in; Act against them; Back the first in line; Back the other one; Give a great evening; Pay for something for the town; A merchant house; A hidden order.
 
 ## 7. Playing sensibly (for bots and play-testers)
 

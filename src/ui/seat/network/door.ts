@@ -240,7 +240,8 @@ export function seasonNote(h: History, key: number, o: Opt, c: NetCard): string 
     : key === K.OfferWant ? `More ours for it.${wants.includes(Want.Coin) ? ' A share is cheap today, and nearly double pay every year.' : ''}${wants.includes(Want.Grudge) ? ' A grudge costs little, and is talked of.' : ''}`
       : 'Cheap, and cold: they are the first to be afraid. Refused, they speak against us.'
   const y = o.yearly <= -0.5 ? `About ${marks(-o.yearly)} a year.` : o.yearly >= 0.5 ? `It brings about ${marks(o.yearly)} a year.` : ''
-  return [...each, how, x0 ? DOES[x0.role] : '', y, `${asks.length > 1 ? 'Both or all refuse' : 'Refused'}: exposure ${exp(o.traced)}${o.traced >= NET.steps[c.stage] && c.stage < 4 ? ', and the hunt steps closer' : ''}.`].filter(Boolean).join(' ').replace('Both or all refuse', asks.length === 2 ? 'Both refuse' : 'All refuse')
+  const flow = c.income - c.upkeep + o.yearly, thin = flow < -0.5 ? `The purse would then lose ${marks(-flow)} a year.` : ''
+  return [...each, how, x0 ? DOES[x0.role] : '', y, thin, `${asks.length > 1 ? 'Both or all refuse' : 'Refused'}: exposure ${exp(o.traced)}${o.traced >= NET.steps[c.stage] && c.stage < 4 ? ', and the hunt steps closer' : ''}.`].filter(Boolean).join(' ').replace('Both or all refuse', asks.length === 2 ? 'Both refuse' : 'All refuse')
 }
 const DOES = ['Raids would be half as likely.', 'We would draw a third less notice.', 'Coin from the crown’s purse every year.', 'Our people would keep their places longer.', 'A ruler would be easier to remove.']
 

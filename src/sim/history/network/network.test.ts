@@ -9,7 +9,7 @@ import { netCallbacks, netNews } from '../../../ui/seat/network/words.ts'
 import { hashAll, hashWithout } from '../seat/hashing.ts'
 import { LINK_VERSION, NETWORK_V, presetOptionsFromParams, seatRulesOf } from '../presets.ts'
 import { personName } from '../../../ui/seat/network/people.ts'
-import { NET, NET_RISK } from './params.ts'
+import { NET, NET_RISK, OPEN_V } from './params.ts'
 import { pickNetworkSeat } from '../../../bots/headless.ts'
 
 const SEED = 42, FROM = 700
@@ -164,6 +164,53 @@ describe('the shadow network', () => {
     expect(struck.length).toBeGreaterThan(0)
     for (const l of struck) if (l.b & 1) expect(h.rulers![l.a].end).toBe(10)
     expect([...netCallbacks(h, FROM, h.years).map((c) => c.text), ...netNews(h, FROM, h.years)].join(' ')).not.toMatch(/undefined|NaN/)
+  }, 900_000)
+  it('lane z3: from link version 7 the first act is played, replays from its orders, and every card says what is so', () => {
+    const o7: HistoryOptions = { ...opts, presetVersion: OPEN_V }, house = pickNetworkSeat(SEED, FROM, o7)
+    const run = createHistoryRun(world(), { ...o7, seat: house }), given: Order[] = [], until = FROM + 60
+    let checked = 0
+    while (run.year < until) {
+      run.playSeat(until)
+      const h = run.advanceTo(run.year), D = h.seat!.decisions, N = h.seat!.network!
+      if (h.seat!.lostYear >= 0) break
+      for (let d = 0; d < D.count; d++) if (D.year[d] === run.year) {
+        const c = N.cards[d], keys = Array.from(D.optKey.subarray(D.optStart[d], D.optStart[d + 1])), m = decisionCardModel(h, d, 1, 1)
+        if (d === 0) { expect(D.kind[d]).toBe(DecisionKind.NetOrigin); expect(keys).toContain(K.OriginHouse) }
+        expect(D.kind[d]).not.toBe(DecisionKind.NetApproach)
+        expect(keys.length).toBeLessThanOrEqual(6)
+        expect(JSON.stringify(m)).not.toMatch(/undefined|NaN/)
+        expect(new Set(m.options.map((x) => x.label)).size, m.title).toBe(m.options.length)
+        for (const x of m.options) expect(x.note.length, `${m.title}: ${x.label}`).toBeGreaterThan(8)
+        for (const x of c.options) {
+          expect(x.cost).toBeLessThanOrEqual(c.coin + 1e-9)
+          if (x.asks) { expect(x.asks.reduce((a, y) => a + y.cost, 0)).toBeCloseTo(x.cost, 6); expect(new Set(x.asks.map((y) => y.who)).size).toBe(x.asks.length); expect(new Set(x.asks.map((y) => y.way)).size).toBe(1) }
+        }
+        const answers = keys.length - 1, i = D.kind[d] === DecisionKind.NetOrigin ? 0 : D.kind[d] === DecisionKind.NetDoor ? d % answers : D.kind[d] === DecisionKind.NetPick ? 0 : [K.PlaceInformer, K.GreatEvening, K.OpenHouse, K.GoodName].map((k) => keys.indexOf(k)).find((x) => x >= 0) ?? answers
+        const x = decisionOrders(h, d, i)
+        given.push(...x); run.addOrders(x)
+        // (each of a season's asks was drawn at the price the card showed)
+        const asked = c.options[i].asks
+        if (asked && asked.length > 1) {
+          const at = (orders: Order[]) => simulateHistory(world(), { ...o7, seat: house, years: run.year + 1, orders }).seat!.network!
+          const after = at(given), plain = at(given.slice(0, given.length - x.length))
+          const lost = plain.coin - after.coin, said = asked.reduce((a, y) => a + (after.people[y.who].from >= 0 ? y.cost : y.cost / 2), 0)
+          expect(Math.abs(lost - said), `the season of ${run.year}`).toBeLessThan(3 + 0.05 * c.coin) // (the year's own costs; half the purse comes back from those who refuse)
+          checked++
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(0)
+    const h = simulateHistory(world(), { ...o7, seat: house, years: until, orders: decodeOrders(encodeOrders(given)) }), N = h.seat!.network!
+    const again = simulateHistory(world(), { ...o7, seat: house, years: until, orders: given })
+    expect(hashAll(again)).toBe(hashAll(h))
+    expect(N.tales!.length).toBeGreaterThan(4)
+    expect(new Set(N.tales!.map((t) => t.id)).size).toBe(N.tales!.length) // (nobody comes twice)
+    expect([...netCallbacks(h, FROM, until).map((c) => c.text), ...netNews(h, FROM, until)].join(' ')).not.toMatch(/undefined|NaN/)
+  }, 900_000)
+  it('lane z3: version 6 has none of it', () => {
+    const N = simulateHistory(world(), { ...opts, seat: theSeat(), years: FROM + 8 }).seat!.network!
+    expect(N.tales).toBeUndefined()
+    expect(N.cards.some((c) => c.asks !== undefined || c.hoard !== undefined)).toBe(false)
   }, 900_000)
   it('the elders’ risk table puts waiting under every act', () => {
     for (const k of [K.OpenHouse, K.RemoveRuler, K.PullWar]) expect(NET_RISK[k]).toBeGreaterThan(NET_RISK[K.Bide])

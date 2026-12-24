@@ -165,7 +165,14 @@ function yearOf(s: HistoryState, nx: NetworkState, people: number): void {
     return false
   })
   nx.matters = nx.matters.filter((m) => m.until >= year && livePolity(ps, m.polity))
-  if (nx.open !== null) doorYear(s, nx, people) // lane z3
+  if (nx.open !== null) { // lane z3
+    // the season comes round where we have an informer and houses, until every office is ours
+    for (let q = 0; q < nx.exp.length; q++) if (livePolity(ps, q) && nx.ear[q] >= 0 && nx.exile[q] < 0 && housesIn(s, nx, q).length > 0 && officesIn(nx, q) !== 0x1f && !nx.matters.some((m) => m.kind === DecisionKind.NetPick && m.polity === q)) {
+      const last = nx.open.seasonAt[q] ?? -1
+      if (last >= 0 && year - last >= OPEN.seasonYears) matter(s, nx, DecisionKind.NetPick, q, -1, 5)
+    }
+    doorYear(s, nx, people)
+  }
 }
 
 /**
