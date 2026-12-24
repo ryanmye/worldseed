@@ -8,6 +8,7 @@
 // never told (`known` false: it is counted only when a rule decides whether a card may be offered at all).
 import { BondKind } from '../../../contract.ts'
 import type { HistoryState } from '../state.ts'
+import { expD, logD } from '../../detMath.ts'
 import type { PolityState } from '../polity/state.ts'
 import { localOf, projAt } from '../polity/state.ts'
 import { atWar } from '../polity/formation.ts'
@@ -98,9 +99,9 @@ function front(ps: PolityState, p: number, q: number): number {
  * (runs/z1/cal.jsonl): told 2 / 8 / 19 / 27 / 49%, came 3 / 6 / 18 / 29 / 50% (AUC 0.79; by the believed strength alone 0.68).
  */
 export function warOdds(s: HistoryState, ps: PolityState, p: number, q: number): { cost: number; win: number } {
-  const L = (x: number, a: number, b: number) => Math.log(x < a ? a : x > b ? b : x)
+  const L = (x: number, a: number, b: number) => logD(x < a ? a : x > b ? b : x)
   const adv = L(front(ps, p, q), 0.45, 5), rev = L(front(ps, q, p), 0.2, 3), g = gateDanger(s, ps, q, p)
-  const f = (z: number) => 1 / (1 + Math.exp(-z))
+  const f = (z: number) => 1 / (1 + expD(-z))
   return { cost: f(-0.86 + 0.91 * rev - 0.88 * adv + 2.37 * g), win: f(-0.25 - 0.56 * rev + 1.01 * adv - 2.5 * g) }
 }
 

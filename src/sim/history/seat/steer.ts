@@ -17,6 +17,7 @@ import { CommanderFate, CommanderTrait, DecisionKind, EventType, OrderKind, Orde
 import type { SeatSteer } from '../../../contract.ts'
 import type { Rng } from '../../rng.ts'
 import type { HistoryState } from '../state.ts'
+import { expD, logD } from '../../detMath.ts'
 import { logEvent } from '../state.ts'
 import type { PolityState } from '../polity/state.ts'
 import { FAR, setPolity } from '../polity/state.ts'
@@ -158,7 +159,7 @@ function spend(s: HistoryState, p: number, x: number, to: number): boolean {
 
 /** Whose war it is: > 0 they stand better than we do. */
 function swayOf(ps: PolityState, p: number, q: number, ours: number, theirs: number, lost: number, won: number): number {
-  return STEER.swayOdds * Math.log((theirs + 0.1) / (ours + 0.1)) + STEER.swayWorn * (Math.min(1, ps.pExh[p]) - Math.min(1, ps.pExh[q])) + STEER.swayTown * clamp(lost - won, -3, 3)
+  return STEER.swayOdds * logD((theirs + 0.1) / (ours + 0.1)) + STEER.swayWorn * (Math.min(1, ps.pExh[p]) - Math.min(1, ps.pExh[q])) + STEER.swayTown * clamp(lost - won, -3, 3)
 }
 function termsOf(s: HistoryState, ps: PolityState, w: number, p: number, q: number, sway: number, captive: number): SeatSteer['terms'] {
   if (ps.wKind[w] === WarKind.CivilWar) return null
@@ -355,7 +356,7 @@ function rowOf(s: HistoryState, ps: PolityState, T: SteerState, w: number, p: nu
   const pw = win(ro), pl = win(rt)
   const field = clamp(weGo && theyCome ? (pw + 1 - pl) / 2 : weGo ? pw : theyCome ? 1 - pl : 0.5, 0.05, 0.95)
   const captain = captainOf(s, ps, w, p), tr = captain >= 0 ? bs!.cTrait[captain] : -1
-  const lg = Math.log(field / (1 - field)) + (tr === CommanderTrait.Bold ? STEER.bold : tr === CommanderTrait.Cautious ? STEER.cautious : tr === CommanderTrait.Beloved ? STEER.beloved : 0)
+  const lg = logD(field / (1 - field)) + (tr === CommanderTrait.Bold ? STEER.bold : tr === CommanderTrait.Cautious ? STEER.cautious : tr === CommanderTrait.Beloved ? STEER.beloved : 0)
   let captive = -1
   if (bs !== null) for (let b = bs.bYear.length - 1; b >= 0 && bs.bYear[b] >= ps.wStart[w]; b--) {
     if (bs.bWar[b] !== w) continue
@@ -379,7 +380,7 @@ function rowOf(s: HistoryState, ps: PolityState, T: SteerState, w: number, p: nu
   return {
     d: -1, war: w, year: s.year, us: p, foe: q, why: n.why as SeatSteer['why'], at: n.at, lost, won, dead,
     men: mu ? musterOf(ps, p, 1, true) : 0, foeMen: mu ? musterOf(ps, q, 1, true) * (believedMass(s, ps, p, q) / (ps.pMass[q] + 1e-9)) : 0,
-    worn: E(p), foeWorn: E(q), captain, belief: 1 / (1 + Math.exp(-lg)), field, peril: theyCome ? pl : 0, next: theyCome ? next : -1, gate: theyCome && next === ps.pCapital[p] ? pl : gateDanger(s, ps, q, p, true),
+    worn: E(p), foeWorn: E(q), captain, belief: 1 / (1 + expD(-lg)), field, peril: theyCome ? pl : 0, next: theyCome ? next : -1, gate: theyCome && next === ps.pCapital[p] ? pl : gateDanger(s, ps, q, p, true),
     terms: termsOf(s, ps, w, p, q, swayOf(ps, p, q, ro, rt, lost.length, won.length), theirs ? captive : -1),
     beyond, behind, quits: STEER.quit, hire: R > 0 && s.fin!.treas[p] >= 1.15 * STEER.hire * R && T.hired < s.year ? STEER.hire : 0,
     ransom: captive >= 0 && R > 0 && (theirs ? s.fin!.treas[q] >= 0.5 * STEER.ransom * R : s.fin!.treas[p] >= 1.1 * STEER.ransom * R) ? STEER.ransom : 0, captive, key: -1, pick: -1,
