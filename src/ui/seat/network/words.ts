@@ -90,7 +90,7 @@ export function informerWords(h: History, d: number): string {
   const odds = oddsOfRow(r)
   if (Number.isFinite(odds)) out.push(`the court puts the throne’s chance of 50 quiet years at ${pct(odds)}`)
   if (r[HUD.Wars] > 0) out.push(`it is at war, with a foe ${r[HUD.EnemyRatio] >= 1.15 ? 'stronger than itself' : r[HUD.EnemyRatio] <= 0.85 ? 'weaker than itself' : 'of its own strength'}`)
-  if (Number.isFinite(r[HUD.Treasury])) out.push(`its treasury holds ${r[HUD.Treasury].toFixed(1)} years of revenue`)
+  if (Number.isFinite(r[HUD.Treasury])) out.push(r[HUD.Treasury] < 0.05 ? 'its treasury is empty' : `its treasury holds ${r[HUD.Treasury].toFixed(1)} years of revenue`)
   if (r[HUD.Unrest] >= 0.7) out.push('its towns are close to rising')
   return out.length ? `Our informer says: ${list(out)}.` : ''
 }
@@ -306,12 +306,12 @@ export function netNews(h: History, since: number, year: number): string[] {
 /** The ending of the hand behind the throne, for a hold that reached NET.ruleYears after `since` and up to `year` (null: none). */
 export function netRuled(h: History, since: number, year: number): { title: string; text: string } | null {
   const N = networkOf(h)
-  const x = N?.held.find((y) => y.ruled > since && y.ruled <= year)
+  const x = N?.held.find((y) => y.ruled > since && y.ruled <= year && !N.held.some((z) => z !== y && z.polity === y.polity && z.ruled >= 0 && z.ruled < y.ruled)) // (once a realm)
   if (!N || !x) return null
   const q = realm(h, x.polity), strikes = N.log.filter((l) => l.kind === NetLog.Struck && l.b & 1).length
   return {
     title: `The hand behind the throne of ${q}`,
-    text: `For ${NET.ruleYears} years, since ${x.from}, no one has sat in judgement, struck a coin or raised an army in ${q} without a word from the back room of ${houseWords(h)}. ${x.ruled - h.seat!.seat.from} years after the first door opened, the network rules a country${strikes > 0 ? `; ${strikes === 1 ? 'one ruler' : `${strikes} rulers`} died suddenly on the way` : ', and no ruler died for it'}. The chronicles name only the king.`,
+    text: `For ${NET.ruleYears} years, since ${x.from}, no one has sat in judgement, struck a coin or raised an army in ${q} without a word from the back room of ${houseWords(h)}. ${x.ruled - h.seat!.seat.from} years after the first door opened, the network rules a country${strikes > 0 ? `; ${strikes === 1 ? 'one ruler' : `${strikes} rulers`} died suddenly on the way` : ', and no ruler died for it'}. The chronicles name only the ruler.`,
   }
 }
 /** The end of a broken network. */
