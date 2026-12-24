@@ -41,7 +41,7 @@ function play(until: number, want: readonly number[]): { h: History; orders: Ord
       run.addOrders(x)
     }
   }
-  return { h, orders }
+  return { h, orders: orders.filter((o) => o.year <= h.years) } // (a card of the last year is answered after h)
 }
 
 describe('the shadow network', () => {
