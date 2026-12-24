@@ -4,7 +4,7 @@ import { AccessionHow, BondKind, WarKind } from '../contract.ts'
 import type { History } from '../contract.ts'
 import { debtOf, judge, overlordAt, peopleOf, townsOf, type Goal, type Start } from './goals.ts'
 
-export const THEMES = ['child', 'debt', 'giant', 'last', 'yoke', 'lion'] as const
+export const THEMES = ['child', 'debt', 'giant', 'last', 'yoke', 'lion', 'strings'] as const
 export type Theme = (typeof THEMES)[number]
 export interface Found extends Start {
   theme: Theme
@@ -14,10 +14,26 @@ export interface Found extends Start {
   fate: string
 }
 
-export const SPAN: Record<Theme, number> = { child: 60, debt: 30, giant: 80, last: 100, yoke: 80, lion: 60 }
+export const SPAN: Record<Theme, number> = { child: 60, debt: 30, giant: 80, last: 100, yoke: 80, lion: 60, strings: 80 }
+
+/** strings: the realm whose capital town c is at y, -1. */
+export function capitalOfAt(h: History, c: number, y: number): number {
+  for (const P of h.polities ?? []) {
+    if (P.foundedYear > y || (P.endedYear >= 0 && P.endedYear <= y)) continue
+    let k = P.capitals.length - 1
+    while (k > 0 && P.capitalYears[k] > y) k--
+    if (P.capitals[k] === c) return P.id
+  }
+  return -1
+}
 
 /** Does the start still offer what its theme promises? The facts, or null. Reads nothing after `from`. */
 export function promise(h: History, theme: Theme, p: number, from: number): Record<string, number> | null {
+  if (theme === 'strings') {
+    // (the seat is a town: the capital of a realm worth ruling)
+    const q = capitalOfAt(h, p, from), towns = townsOf(h, q, from)
+    return q >= 0 && towns >= 10 ? { towns, people: Math.round(peopleOf(h, q, from)), foe: q } : null
+  }
   const P = h.polities?.[p]
   if (!P || P.foundedYear >= from || (P.endedYear >= 0 && P.endedYear <= from)) return null
   const towns = townsOf(h, p, from), people = peopleOf(h, p, from), lord = overlordAt(h, p, from)
@@ -69,6 +85,7 @@ export function goalOf(theme: Theme, f: Record<string, number>): Goal {
     case 'giant': return { kind: 'stand', need: Math.max(3, Math.ceil(f.towns / 2)) }
     case 'last': return { kind: 'regrow', need: 6 }
     case 'yoke': return { kind: 'free', need: 10 }
+    case 'strings': return { kind: 'strings', need: 4 }
     case 'lion': return { kind: 'regrow', need: f.towns + Math.max(5, Math.ceil(f.towns / 2)) }
   }
 }
@@ -81,6 +98,7 @@ export function findStarts(h: History, seed: number, lo = 500, hi = h.years - 11
     for (const P of h.polities ?? []) {
       if (P.foundedYear >= y || (P.endedYear >= 0 && P.endedYear <= y)) continue
       for (const theme of THEMES) {
+        if (theme === 'strings') continue // (any capital will do: chosen by hand, favourites.txt)
         // (all but the child's are read from snapshots)
         if (theme !== 'child' && theme !== 'lion' && y % 10 !== 0) continue
         const key = `${theme}:${P.id}`

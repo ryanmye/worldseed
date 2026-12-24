@@ -90,6 +90,7 @@ function endNote(rd: RulersData, o: number): string {
     case ReignEnd.Plague: return 'dead of plague'
     case ReignEnd.Overthrown: return 'overthrown and killed'
     case ReignEnd.Deposed: return 'deposed'
+    case ReignEnd.Murdered: return 'dead suddenly' // lane sn0
   }
   return ''
 }
@@ -127,6 +128,7 @@ function successionLine(rd: RulersData, x: SuccessionParts, forId = -1): string 
       case ReignEnd.Overthrown: return `${name}${at} is overthrown and killed`
       case ReignEnd.Deposed: return `${name}${at} is deposed`
       case ReignEnd.Plague: return `${name}${at} dies of plague`
+      case ReignEnd.Murdered: return `${name}${at} dies suddenly; some at court speak of a plot, and nothing is proven` // lane sn0
       case ReignEnd.RealmEnded: return `The reign of ${name} ends with the realm${here ? '' : ` of ${pname(rd, q)}`}`
       case ReignEnd.TermEnded: return `The term of ${name} as head${at} ends`
     }

@@ -63,7 +63,8 @@ describe('throne war levers and balance (lane R2)', () => {
         expect(m.options.some((o) => o.key === SeatOptionKey.Strike)).toBe(true)
         if (claimAdvOf(D.info![d]) >= 0) {
           claims++
-          expect(m.title).toMatch(/^A claim to press: /)
+          // (lane W1: at even strength or better the title warns of its friends or of the thin border instead, seatFormat.ts)
+          expect(m.title).toMatch(claimAdvOf(D.info![d]) < 0.985 ? /^A claim to press: / : /^A (claim to press|neighbour with strong friends|border left thin): /)
           expect(m.situation).toMatch(/border/)
           expect(m.situation).toMatch(/lost|not quickly/)
         }

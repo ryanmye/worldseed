@@ -1,0 +1,32 @@
+// network (lane sn0): the network's panel as DOM: on the decision screen in place of the Authority meter, and in the dashboard.
+import type { NetPanel } from './words.ts'
+
+function el(tag: string, cls: string, text?: string): HTMLElement {
+  const e = document.createElement(tag)
+  if (cls) e.className = cls
+  if (text !== undefined) e.textContent = text
+  return e
+}
+const STAGES = [38, 56, 74]
+/** The panel. On a phone it is four short lines (seat.css .seat-compact .net-panel): purse and houses, the hunt, the offices, elsewhere. */
+export function networkPanel(p: NetPanel): HTMLElement {
+  const box = el('div', 'net-panel')
+  const row = (cls: string, label: string, ...rest: (HTMLElement | string)[]): void => { const r = el('div', `net-row ${cls}`); const v = el('span', 'net-value'); v.append(...rest); r.append(el('span', 'net-label', label), v); box.append(r) }
+  row('net-purse', 'Purse', el('strong', '', p.coin), el('span', p.losing ? 'net-bad' : 'net-dim', ` ${p.flow}`), el('span', 'net-dim net-houses', ` · ${p.houses}`))
+  const bar = el('span', 'net-bar')
+  bar.setAttribute('role', 'meter')
+  bar.setAttribute('aria-valuemin', '0'); bar.setAttribute('aria-valuemax', '100'); bar.setAttribute('aria-valuenow', String(Math.round(p.exposure)))
+  bar.setAttribute('aria-label', `Exposure ${p.exposureText}`)
+  const fill = el('span', `net-fill net-stage-${p.stage}`)
+  fill.style.width = `${p.exposure.toFixed(0)}%`
+  bar.append(fill)
+  for (const m of STAGES) { const t = el('span', 'net-mark'); t.style.left = `${m}%`; bar.append(t) }
+  row('net-hunt', p.realm ? `Exposure in ${p.realm}` : 'Exposure', el('strong', p.stage > 0 ? 'net-bad' : '', p.stageText), bar, el('span', 'net-dim', `${p.exposureText}${p.low ? ` ${p.low}` : ''}`))
+  if (p.realm) {
+    const off = el('span', 'net-offices')
+    for (const o of p.offices) { const e = el('span', `net-office${o.ours ? ' ours' : ''}`, `${o.ours ? '●' : '○'} ${o.name}${o.who ? ` ${o.who}` : ''}`); if (o.mood) e.append(el('em', 'net-bad', ` ${o.mood}`)); off.append(e) }
+    row('net-off', `Offices, ${p.officesText}`, off)
+  }
+  if (p.others.length) row('net-else', 'Elsewhere', p.others.join('. '))
+  return box
+}

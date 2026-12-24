@@ -1,6 +1,6 @@
 # Fun-harness personas
 
-Version: 14 (src/bots/personas.ts PERSONA_VERSION). The scripted bots (headless and UI) run the policies in personas.ts.
+Version: 18 (src/bots/personas.ts PERSONA_VERSION). The scripted bots (headless and UI) run the policies in personas.ts.
 The LLM play-tester gets the prompt text below. Both read only what the seat UI shows (docs/PLAYER_PRIMER.md): the
 decision screen, the Authority meter, the chronicle and the map, plus their own memory of earlier cards.
 
@@ -82,6 +82,21 @@ Changelog:
 - v14 (2026-12-24, merge of the throne stories; primer v19, link version 5): every built story is in play; how each persona plays each is
   listed under "Throne stories" below, written from the stories' own files. Greedy Riches now gives a story's power away (Give the
   power whole 2): it costs no coin. Greedy weighs the Authority an option says it costs (twenty points are one step of a stance).
+- v15 (2026-12-24, lanes Y2 and Y3; primer v21, link version 6): the Ambition and Rival cards. **What will this reign be for?**: cautious takes A house that lasts, aggressive
+  Lord of the whole land, greedy its own ambition (any when it is not offered), random any. **Your rival**: aggressive burns, strikes and refuses, never pays or yields;
+  cautious takes the least risky (a marriage, else buys them off; walls, then levies, when an army gathers); greedy Endure pays, Unify and Riches never yield a town. A human-like player reports: whether
+  the rival's cause and deeds read true, whether each war on them was foreseen by a card, and what ended the quarrel.
+  Harness: with link version 6 pass no `amb=` list, so that the card is asked (`ambitionsMet` then judges only what was chosen). New metrics worth keeping: wars declared on the seat per century, rivalries by ending, seats lost within five years of a rival's war.
+  Choices (Y3): Offer a charter (a free town, the key Grant): aggressive 1, Riches 3. Gold that the card itself says buys no safety today ("No coup is
+  near, so it buys nothing there") is no lever for an ambition, and the cautious keep it. LLM personas read **Gain** and **Price**, not only the
+  risk word. Cautious: pay when a coup or a rising is named with a figure; otherwise keep the coin. Aggressive: a march before a
+  charter. Riches: a charter before a march, a dowry before a war.
+- v16 to v18 (2026-12-24, lane/sn0, written as v15 to v18 in the lane; primer v22): the shadow network (a Network seat): stances on SeatOptionKey 60-106 and its thirteen
+  cards. Aggressive saves for a ruler's removal once the purse gains 5 marks a year, holds frightened people to it, cuts loose those who are taken
+  and leads captured realms to war. `greedy:1` (Unify) plays for **control**: looks over a court when the purse can pay (5 marks a year or more), takes
+  the official likeliest to say yes, empties a watched house, gets its people out, stands behind new rulers, names heirs. `greedy:0` (Endure)
+  stays unseen; `greedy:3` (Riches) opens houses, sells word, raises levies and takes spoils. Cautious takes the safest step forward while nobody is
+  looking and exposure is under 30, else the least risk. Bots play it with `--seat network --opts '{"presetVersion":6}'`.
 
 <!-- stories:begin -->
 - **T2 (kingmaker).** Cautious pays or outbids. Aggressive arrests at the second card. Greedy for Union takes the
@@ -204,3 +219,5 @@ Act like a sensible player before judging anything (in the browser: **after the 
   - **game gives no lever:** the persona failed and saw 0 levers.
   - **bot weak:** it failed but another persona met the goal on the same seed.
   - **levers too weak:** it saw levers and no persona met the goal.
+- v18 (2026-12-24, lane/sn0, primer v21): stances on the network's approach (Get to know an official, Offer them what they want, Lean on their weakness; aggressive
+  leans, greedy Unify offers what they want). Cautious reads a network card's own risk word where it is worse than the table's: waiting for a crown that knows is grave.

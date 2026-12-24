@@ -55,6 +55,7 @@ import { c1WarDeclare, c6Peace } from '../compose.ts' // C1, C6 stacks
 import type { C1Factors } from '../compose.ts'
 import { govWarMul } from '../government/hooks.ts' // governments:
 import { ORDERS } from '../orders/params.ts' // orders:
+import { madeReady, rivalFoiled, rivalPair, rivalSpares, rivalStand, type Ready } from '../seat/rival.ts' // lane Y2
 import { grievConquered, grudge, grudgeWarEnded, recordGrievance, strongestGrievance } from './grievances.ts' // oaths:
 import { put } from './grudgeState.ts' // oaths:
 import { breakExcess, breakFactor, joinChance, linkAlly, oathBroken, oathTruce, swearTruce } from './oaths.ts' // oaths:
@@ -112,6 +113,7 @@ export function declarations(s: HistoryState, ps: PolityState): void {
     const rv = smoothstep(WAR.rLow, WAR.rHigh, wo !== 0 ? warRivalry(wo, ps.relR[r]) : ps.relR[r])
     if (rv <= 0 || ps.relEdges[r].length === 0) continue
     if (bound(ps, a, b)) continue // (v2: a vassal and its overlord never fight)
+    if (s.rival !== null && wo === 0 && rivalPair(s.rival, a, b)) continue // lane Y2 (seated runs of link version 6): the rival declares its own war on the seat, foreseen by a card
     const oath = og !== null && (inTruce || allied(ps, a, b)) // oaths: a truce or an alliance to break
     for (let dir = 0; dir < 2; dir++) {
       const p = dir === 0 ? a : b, q = dir === 0 ? b : a
@@ -219,6 +221,7 @@ export function closeWar(s: HistoryState, ps: PolityState, w: number, outcome: n
   const p = ps.wAtt[w], q = ps.wDef[w]
   ps.wEnd[w] = s.year
   ps.warEpoch++
+  if (terms && s.rival !== null && rivalFoiled(s, ps, s.rival, w)) { outcome = WarOutcome.DefenderGains; terms = false } // lane Y2 (seated runs of link version 6): no tribute to a rival that took nothing
   // v2: a civil war ends in reunification when one side is gone; an unfinished war of conquest may end in vassalage or tribute.
   if (ps.wKind[w] === WarKind.CivilWar && (ps.pEnded[p] >= 0 || ps.pEnded[q] >= 0)) outcome = WarOutcome.Reunified
   else if (terms && ps.wKind[w] === WarKind.Conquest && outcome !== WarOutcome.Conquest && outcome !== WarOutcome.DefenderGains && outcome !== WarOutcome.Vassalage)
@@ -301,6 +304,9 @@ function armyJourney(s: HistoryState, ps: PolityState, u: number, v: number, edg
   return path
 }
 
+/** lane Y2: strikeOn's question (null: the war as it is). */
+let strikeAs: Ready | null = null
+
 /** Odds of a strike by p from u on q's v at graph cost d: A and D. */
 let strikeA = 0, strikeD = 0
 function strike(s: HistoryState, ps: PolityState, p: number, q: number, u: number, v: number, d: number): number {
@@ -311,7 +317,23 @@ function strike(s: HistoryState, ps: PolityState, p: number, q: number, u: numbe
   // stronger attacker can take a peer's capital; the citadel and walls are in Local)
   strikeD = projAt(ps, q, ps.dist[v]) * (cap ? WAR.capitalField : 1) * ps.defense[s.cell[v]] * (WAR.fieldWall ? wallFactor(ps, v, cap) : 1) + localOf(s, ps, v)
   if (ps.og !== null && ps.og.arms) { strikeA *= 1 + ARMS.proj * armsAgainst(ps, ps.og, p, q); strikeD *= 1 + ARMS.proj * armsAgainst(ps, ps.og, q, p) } // arms: the pair's arms on its fronts
+  if (s.rival !== null) strikeD = strikeAs !== null ? madeReady(s, ps, q, v, strikeD, strikeAs) : rivalStand(s, ps, s.rival, p, q, v, strikeD) // lane Y2 (seated runs of link version 6): the town the rival wants, made ready for it
   return strikeA / (strikeD + 1e-9)
+}
+
+/** lane Y2: p's best odds of a strike on q's v from its towns beside it (A / D, before a siege's years), were v made ready as `as` says; 0 when none is. Pure reads. */
+export function strikeOn(s: HistoryState, ps: PolityState, p: number, q: number, v: number, as: Ready): number {
+  strikeAs = as
+  const nb = ps.gNb[v] ?? [], co = ps.gCost[v]
+  let best = 0
+  for (let k = 0; k < nb.length; k++) {
+    const u = nb[k]
+    if (ps.polity[u] !== p || s.abandoned[u] >= 0) continue
+    const r = strike(s, ps, p, q, u, v, ps.dist[u] + co[k])
+    if (r > best) best = r
+  }
+  strikeAs = null
+  return best
 }
 
 /**
@@ -325,6 +347,7 @@ function campaignFront(s: HistoryState, ps: PolityState, p: number, q: number, d
   const capValue = 1 + WAR.capitalValue * ps.pMembers[q]
   for (const v of defenders) {
     if (ps.polity[v] !== q) continue
+    if (s.rival !== null && rivalSpares(s, ps, s.rival, p, q, v)) continue // lane Y2 (seated runs of link version 6): the rival's war is for a border town, not for the capital
     const nb = ps.gNb[v], co = ps.gCost[v]
     if (!nb) continue
     const value = ps.pCapital[q] === v ? capValue : 1
@@ -397,12 +420,19 @@ function capitalFalls(s: HistoryState, ps: PolityState, w: number, p: number, q:
     }
   }
   const keep: number[] = []
+  // lane Y3 (seated runs of link version 6): in a war of the seat's realm the shock carries the country round the fallen capital, and no more
+  // people than the victor has himself: a realm of 4 towns and 2,900 people took 43 towns and 12,500 in a day (seed 2718, 1494). The rest keep their crown.
+  const seated = !civil && s.seatHeld >= 0 && (p === s.seatHeld || q === s.seatHeld)
+  let room = seated ? ps.pPop[p] - 2 * s.pop[fallen] : Infinity // (the capital, the victor's already, counts in both)
+  const far = new Map<number, number>()
+  if (seated) { for (const j of rest) far.set(j, base + (ps.dist[j] < FAR ? ps.dist[j] : FAR)); rest.sort((a, b) => far.get(a)! - far.get(b)! || a - b) }
   for (const j of rest) {
     let d = distTo(ps, p, j, s.abandoned)
-    const via = base + (ps.dist[j] < FAR ? ps.dist[j] : FAR)
+    const via = far.get(j) ?? base + (ps.dist[j] < FAR ? ps.dist[j] : FAR)
     if (via < d) d = via
-    if (d < FAR && inContactPeople(s, people, s.people[j]) && submits(s, ps, j, projAt(ps, p, d), people, civil ? CIVIL.alpha : WAR.shock)) {
+    if (s.pop[j] <= room && d < FAR && inContactPeople(s, people, s.people[j]) && submits(s, ps, j, projAt(ps, p, d), people, civil ? CIVIL.alpha : WAR.shock)) {
       setPolity(s, ps, j, p, d)
+      room -= s.pop[j]
       ps.conqueredAt[j] = s.year
       ps.wTaken[w]++
       logEvent(s, EventType.Conquered, j, -1, w)
@@ -421,7 +451,7 @@ function capitalFalls(s: HistoryState, ps: PolityState, w: number, p: number, q:
     successors(s, ps, keep, q, PolityOrigin.Fragment, fallen)
     return
   }
-  if (keep.length > 0 && pop >= POLITY.minState && pop >= WAR.rumpShare * pop0) {
+  if (keep.length > 0 && pop >= POLITY.minState && (seated || pop >= WAR.rumpShare * pop0)) {
     const c = chooseCapital(s, ps, keep, ps.pReach[q])
     moveCapital(s, ps, q, c)
     controlOne(s, ps, q, ps.heap)

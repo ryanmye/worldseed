@@ -1,6 +1,6 @@
 # worldseed player primer
 
-Version: 20 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
+Version: 22 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
 this file, and nothing else, to learn how to play. Each item was checked against the code named beside it. A lane that
 changes the UI controls, the cards, the orders or the seat options updates this file and bumps the version (see
 _LANE_BRIEF.md "Bots and primer"). `src/bots/coverage.test.ts` fails when a keyboard shortcut or a decision kind is missing here.
@@ -166,6 +166,15 @@ Changelog:
   - **Since the last card** is short: at most four things, the most important first, none that the card or the scene has told (a war
     watched to its end is its headline). The row with your ambition's progress ends in **More**: tap it for the rest and for what
     the ambition asks. A bot reads all of it.
+- v21 (2026-12-24, lanes Y2 and Y3; **link version 6** and later; an older link keeps its own cards and rules): **the first card of a
+  throne asks what the reign is for** (What will this reign be for?), its count stands under the title of every card and in a chip
+  over the map; **Your rival**: one neighbour with a name, a cause and a wish, who asks, raids, gathers armies and is remembered. A
+  card's war that cannot be declared is no longer offered, and one that fails all the same is told on the next card. Options say
+  what they can win and what they cost (**Gain**, **Price**), cards remember what you did before, and after a choice one line
+  tells what people see and say that day. The rules that changed are in section 6.
+- v22 (2026-12-24, lane/sn0, written as v20 and v21 in the lane; **link version 6** and later): **the shadow network**, a new seat: run an old merchant house's back
+  rooms instead of a throne, with people, a hunt that closes in, exile and a way back (section 6b). Its officials are won one at a time (an
+  approach); what you cannot afford is shown greyed with its price. It has no ambition card, no rival and no throne stories.
 
 ## 1. Starting a world
 
@@ -192,7 +201,7 @@ Changelog:
 - **Throne link:** the curated seat world is seed 61343, `seat=polity:0:700`, with the chosen preset: you rule a realm from
   year 700 and decisions come to you as cards. With the play paths shown, **Rule a kingdom** is the way to it (the separate
   "Or take a throne" link is hidden then).
-- **URL keys for presets:** new worlds write `v=5`; a `v=2`, `v=3` or `v=4` link keeps the rules and the history it was shared with. A link without `v` is an old
+- **URL keys for presets:** new worlds write `v=6`; a `v=2` to `v=5` link keeps the rules and the history it was shared with. A link without `v` is an old
   link and replays with every newer system off (preset `off`), so old share and seat links keep their history. With `v=2` or later,
   no `preset=` means realistic; `preset=dramatic` or `preset=off` pick the others. Each switch can be overridden over the
   preset with `<key>=1` or `<key>=0`: `oaths`, `balance`, `arms`, `families`, `finance`, `society`, `beliefs`, `barriers`,
@@ -577,6 +586,59 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
 - **Your orders in the inspector** read "By the throne's order: Kidezi, ordered to raise walls" (a Nudge reads "Nudge: …,
   urged to …").
 
+### Your ambition and your rival (link version 6 and later; seat/goals.ts, seat/rival.ts, ui/seat/throne/ambition.ts, rival.ts)
+
+- **What will this reign be for?** (Ambition) is decision 1 of the seat's first year, unless the link names one (`amb=`). It offers two
+  to four ambitions within this realm's reach, and says what each takes: **Lord of the whole land** (win and hold 3 to 8 towns, by war or by a
+  march: about two in five of the towns of your land that answer to someone else; a town lost again no longer counts), 
+  **Something that outlasts us** (one great work you commissioned or whose cause you ordered), **The richest crown of all** (the richest realm 25 years
+  running), **Keeper of the faith** (hold a faith's holy city and kneel to that faith), **Two crowns, one house** (the house on two thrones),
+  **A house that lasts** (one house on the throne for 100 years; a new house starts the count again). Left to the court: A house that
+  lasts. Your heirs carry it on. Once it is done, "What will your house do next?" offers the others.
+- **The count** ("3 of 6 towns", with ▲ or ▼ since the last card) is under the title of every card (on a phone beside the year, the ambition's name on the row with **More**), in Your throne, and in the **chip** over
+  the map between cards (tap it for Your throne). An option that moves it says so in a blue line ("If the town falls, that makes 4 of 6
+  towns.").
+- **Your rival** is named beside it in the first year (Rival): a neighbouring ruler ("King Oru of Vosk wants Tezu"), a free town's leader
+  where no realm at your border counts, or a lord of a restive town of your own. The cause is always true: a town you took, a province that broke
+  away, an old war, a broken oath, a refused match, another faith, a shared border. The row at the foot of
+  **Since the last card** says in a few words how it stands ("King Oru wants Tezu"); **More** on that row, and Your throne, say who they are,
+  what they want and the last thing they did.
+  - **They ask** (… wants X; … asks again): **Give up the town** ("Give up X": the quarrel ends, the town is gone, Authority −12) / **Buy them
+    off** ("Buy King Oru off": 1.25 years' revenue, more each time; quiet for some 13 years; over if they die content) / Offer a marriage (a dowry, paid even if
+    refused; the card gives the chance) / **Burn their town** (a raid; the card gives the captains' chance) / **Refuse him, and wall X** (half a
+    year's revenue: a ditch and a garrison now, stone in two years where the town is big enough) / Refuse (free today; they grow angrier).
+  - **They act** between cards, as news: raids on a border town, a town stirred up, an alliance with another of your ill-wishers.
+  - **… gathers an army** (or **calls on X to rise**) comes two years or more before they march, with the chance that they do and the chance that
+    X holds if they come: Wall X / Call up the levies (the towns grumble) / Seek an ally (the answer comes at once) / Buy them off / Strike first / March on the town /
+    Give up X / Stand and wait. Each of the first three says what it does to both chances. After one of them a second card, **… is still at the border**, leaves
+    time for one more (Trust to what is done waits). For a lord or a free town: Send a garrison to X.
+  - **Their war is for the town they want.** The war card tells the town's chance. It ends when they hold it, or any two towns of yours; **if X holds for two summers
+    they go home without it**: they pay for their captives if they can, your towns are quieter, your neighbours think better of you, Authority rises, and nobody tries again for
+    some twenty years or more. Their army passes your capital by. A war
+    *you* begin has no such limit.
+  - **When their ruler dies** the heir may let the quarrel drop, or take it up: **A new ruler in Vosk** offers a marriage, a crowning
+    gift at half price, a strike while the throne is new, or leaving it.
+  - It ends when they are beaten, bought until they die, married, outlived, given what they want, or gone; ten to twenty years later
+    there is another.
+- **Strike** is offered only when war can be declared that year (no truce, no bond, a border, not hopeless). A province that has just broken away can be
+  struck at once. If it still fails by the next year, the next card says why.
+
+### What an option says, and the rules new in version 6 (seat/choices6.ts, ui/seat/throne/bargain.ts, memory.ts, reaction.ts)
+
+- Every option of an ordinary card has two lines: **Gain** (what it can win) and **Price** (what it costs), with the court's own numbers: chances in tenths, coups in % a year, silver in years of the crown's revenue beside what the treasury holds. The risk word, the odds and the ambition's line stay below them.
+- After a choice the panel shows one line of what people see and say that day. It promises nothing; what came of it is on the next card ("Because you…").
+- Cards remember: when we took a town and how long we held it, our last war with a realm and its end, what they answered when we last asked, what a captain has won for us.
+- **Pay (Placate)** costs half a year's revenue. It is offered only when the treasury has it, and not again within its 15 years unless it calms towns or ends a crisis.
+- **A disputed throne or a regency**: Pay the lords; Arrest the loudest lords (no coup for 12 years, no coin; the army a tenth weaker, and at least 1 chance in 7 they strike first); Stand firm and wait (free; the quarrel runs its course).
+- **The succession**: naming an heir costs a quarter of a year's revenue in gifts. Another than the law's heir is offered only when it wins something: a grown ruler for a child, or your own child for a cousin.
+- **Provinces rise, a town breaks away**: keep the others with gold; strike or march; or **Let it go** (Authority −8; the quarrel with the new realm falls to a third). A hamlet's leaving is news, not a card.
+- **A free town**: March; **Offer a charter** (a year's revenue; about 3 to 6 chances in 10; half the silver lost if they refuse; no dead; it does not count as a town won for Lord of the whole land); or leave it alone.
+- **A full treasury**: a great work, or gifts to the great families, or keep it. Once in 80 years unless the ambition is a great work or a war was just won. The masons ask for more **once**, half way (1.5 years' revenue, or 40% of the treasury if more): pay, pay and tax the towns for it, or send them home.
+- **An alliance sought by a card is answered the same year**; the card tells the chance. **Tribute** for peace is accepted 7 times in 10 a year (a plea for peace alone: 3 in 10).
+- **Disaster**: sending nothing leaves the town nearer to rising. A flood far from the capital that kills few is news.
+- New crops and ideas come only to a throne set on riches (ideas also to one set on a great work), and cost a quarter of a year's revenue. A match costs a dowry of the same.
+- A war of your own word brings the war chest card only when the treasury holds less than 3 years of revenue; never for a war already over.
+
 ### Throne stories (link version 5 and later; sim/history/seat/stories)
 
 - A story begins when the realm's own history gives it cause, and comes back every few years until it ends. Its card has its
@@ -686,6 +748,47 @@ The stories in play (written by `scripts/story-primer.ts --write` from each stor
   after the death you must decide. Five years on, the towns still held are counted. If the child grows up first, the
   danger is past.
 <!-- stories:end -->
+
+## 6b. The shadow network (a seat of its own; worlds with `v=6` or later in the address)
+
+You are the unseen head of an old merchant house. Start it with **Run a secret network from its capital** on a realm's detail in
+Factions, or with `seat=network:<town id>:<year>` in the address. It uses the throne's decision screen (section 6), one card a
+year at most; `Esc` or "Do nothing — let the elders of the house decide" takes the safest option and costs nothing.
+
+- **The panel** stands where the Authority meter would be: the purse and a year's gain or loss; **Exposure** in the realm the card is about
+  (0 to 100, marks at 38, 56 and 74), how far the hunt has come, where exposure is heading and the chance of a raid; the five offices, who holds
+  each for you and how they are; and the other realms you are in.
+- **How to win**: hold **four of the five offices** of a realm. "Behind the throne" cards then let you lead it to war, make peace, name
+  its heir, calm its towns or raise a levy. Winning the fourth office has a card of its own. Held for 12 years (the panel counts them), the ending is told, and you may play on. An empty chair must be filled within three years, or the hold is lost.
+- **How to lose**: when your last house is shut. The loss screen says what undid you and offers **Try again** and **Go back ten years**.
+- **The hunt** moves one step a year: at 38 questions are asked; at 56 one of your houses is watched, earns less and may be raided any year;
+  at 74 people of yours are taken; at 100 the crown knows, and **the next year it shuts every house you have in that realm. Waiting does not stop it.**
+  What does: Leave the realm, Give the crown a master (coin, one of your own, and a house; the watch on your doors stays), Buy silence at three times the price, or the ruler's end.
+- **Exposure** grows with houses and officials (each official more in one realm counts for more), refusals, word sold, levies, and above all a traced
+  attempt on a ruler. It fades by itself, more slowly while a hunt is on. Lie low, Empty the back rooms, Cover our traces and Close a house lower it.
+  **Silence** takes off 30 at once, but more than half comes back within a few years, and each time costs more than the last.
+- **People**: every official and informer has a name, something they want and a weakness (seen only with an informer at court). A gambler's debts are cheaper
+  to buy once you have a gaming house there; someone who hates the throne says yes more easily; the nervous are the first to be afraid. They ask for more,
+  are frightened, are taken. **Get them out**, look after their family, or cut them loose: the others remember, for good or ill.
+- **Winning an official**: "Look over the officials" brings a card next year with everyone in office who is not yours. You choose **one** to get to know; two years
+  later you ask them, once: with a purse; with what they want (dearer, likelier, and they are more yours); or by leaning on their weakness (cheap, but they are colder, and
+  a refusal is louder). The last two need an informer at court. One who refuses is shut to you for 15 years, as long as they keep the office. The list comes
+  back a year or two after a yes, and about three after a refusal; you can also look over the court again yourself.
+- **Greyed options** (a dashed frame, no button) are what you cannot do now: too dear, with the price, or a door that is shut, with the year it opens.
+- **A framed headline** above the panel is news in its own right: a realm won or lost, the end of a ruler who mattered to you, what became of an heir you named.
+- **Risk** on a card is about this moment: waiting is "grave" when it would end the network. A watch moves to another house once the first is emptied or shut; the panel names the house.
+- **Choosing**: "Turn to" another realm makes the next quiet
+  season about it. What an office does: judge, raids half as likely and people easier to get out; spymaster, a third less notice; treasurer, coin every
+  year; chancellor, your people keep their places longer; marshal, a ruler is easier to remove.
+- **Rulers hunt by temper**: some break doors, some keep lists, the pious cannot be bought cheaply, and one you struck at never lets go. A ruler you stood behind, or an
+  heir you named, does not hunt you.
+- **Removing a ruler** needs an informer at that court and a lot of coin. The card gives all four outcomes (done or failed, seen or not). Each attempt
+  makes the next 10 points harder for 30 years. A card follows either way: cover your traces, fill the court, stand behind the new ruler.
+- **Exile**: shut out of one realm you live on in another. You cannot open houses there again until "The road home" comes.
+- **No act is capped.** What limits you is exposure, coin, and whom you have inside.
+- **Cards**: The back room; Whom shall we approach; An approach (the official's name); Word from the court; A ruler who hunts us; the hunt (Questions are asked, We are watched, The hunt closes in, The crown knows);
+  someone wants more, is afraid, or is missing; They came at dawn; what followed a great deed; Exile and The road home; The books do not balance; An empty chair; Behind the throne.
+- **Buttons** (the card names the town, the person or the ruler): Open a house; Open a house abroad; Place an informer at court; Offer them a purse; Offer them what they want; Lean on their weakness; Get to know an official; Have the ruler removed; Lie low; Bide our time; Buy silence; Close a house; Sell the word; Keep it to ourselves; Use it: look over the court; Put our own forward; Let the office go; Pay them; Let them go; Lead the realm to war; Have the realm make peace; Calm the towns; Raise a levy, and take our share; Stop an official’s stipend; Look over the officials; Turn to another realm; Empty its back rooms; Get them out; Cut them loose; Look after their family; Promise it; Refuse; Send them away for a while; Hold them to it; Give them a master; Leave the realm; Name the heir; Cover our traces; Fill the court while it grieves; Stand behind the new ruler; Keep away from the palace; Take our share of the spoils; Leave the spoils to the realm; Send for those who got away; Go home; Make a life here; None of them.
 
 ## 7. Playing sensibly (for bots and play-testers)
 

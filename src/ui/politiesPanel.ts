@@ -81,6 +81,9 @@ export interface PolitiesViewDeps {
   initialPolity: number | null
   /** seat mode: "Take this throne" on a living faction's detail (absent: no button). */
   onTakeSeat?(polity: number, year: number): void
+  /** lane sn0: found a shadow network in a town, the realm's capital (offered while networkOpen: a world of link version 6 or later). */
+  onFoundNetwork?(town: number, year: number): void
+  networkOpen?(): boolean
   /** lane N4d: "Follow this realm" on a faction's detail (absent: no button). */
   onFollowRealm?(polity: number): void
   /** lane R3: Esc leaves this faction's card selected (the followed realm's card: Esc then follows the whole world again). */
@@ -665,6 +668,18 @@ export function createPolitiesView(deps: PolitiesViewDeps): PolitiesView {
       const p = selected, y = Math.floor(year)
       take.addEventListener('click', (e) => { e.stopPropagation(); deps.onTakeSeat?.(p, y) })
       detail.append(take)
+    }
+    const seatTown = capitalAt(pd, selected, year)
+    if (deps.onFoundNetwork && deps.networkOpen?.() && exists && lives && seatTown >= 0) {
+      // lane sn0: play as an old merchant house with a door behind its shop, in this realm's capital
+      const net = document.createElement('button')
+      net.type = 'button'
+      net.className = 'seat-take'
+      net.textContent = 'Run a secret network from its capital'
+      net.title = 'An old merchant house with taverns, gaming houses and music halls: hear everything, buy the realm’s officials, and rule it from behind the throne'
+      const y = Math.floor(year)
+      net.addEventListener('click', (e) => { e.stopPropagation(); deps.onFoundNetwork?.(seatTown, y) })
+      detail.append(net)
     }
     if (deps.onFollowRealm && exists && lives) {
       // lane N4d: Follow the story locked on this realm (its smaller events too)

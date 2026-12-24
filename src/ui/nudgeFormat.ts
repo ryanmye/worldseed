@@ -3,6 +3,7 @@
 // inspector lines of the order events, their chronicle category and headlines. Pure functions of the History (and of the
 // place namer the Nudge panel registers for target cells, which needs the world's detected features).
 
+import { isNetOrderKind, netOrderStory } from './seat/network/words.ts' // lane sn0
 import { spokenNameAt } from '../sim/names/spoken.ts' // language: the name as said in the year
 import { OrderKind, OrderReason, OrderStatus, describeOrderKinds } from '../contract.ts'
 import { choiceStory, crisisPurgeAt, purgedCourt } from './seat/seatFormat.ts'
@@ -67,6 +68,8 @@ export function reasonWords(reason: number, kind: number): string {
       if (kind === OrderKind.Idea) return 'its faithful or its guilds would not have it'
       if (kind === OrderKind.Placate || kind === OrderKind.Borrow || kind === OrderKind.Levy) return 'the treasury could not pay for it'
       if (kind === OrderKind.March) return 'the town held' // lane W1
+      if (kind === OrderKind.Reprisal) return 'the riders were beaten off' // lane Y2
+      if (kind === OrderKind.BuyPeace || kind === OrderKind.Dowry) return 'the treasury could not pay for it'
       if (kind === OrderKind.Marry || kind === OrderKind.Ally || kind === OrderKind.Submit) return 'the other court said no'
       if (kind === OrderKind.Seat) return 'the ruler would not leave the old capital'
       if (kind === OrderKind.Faith) return 'the ruler would not turn from the old faith'
@@ -225,6 +228,10 @@ function doneWords(h: History, o: Order, r: OrderOutcome): string {
     case OrderKind.Defy: return 'stops the tribute'
     case OrderKind.Betray: return 'makes its own peace'
     case OrderKind.March: return 'takes the town' // lane W1
+    case OrderKind.BuyPeace: return 'pays the rival off' // lane Y2
+    case OrderKind.CedeTown: return 'gives the town away'
+    case OrderKind.Dowry: return 'pays the dowry'
+    case OrderKind.Reprisal: return 'burns the town'
     case OrderKind.ExileRises: return 'beats the exile' // lane tsB
     case OrderKind.ExileHome: return 'takes the exile into the family' // lane tsB
   }
@@ -254,6 +261,7 @@ export function orderStory(h: History, k: number): string {
   const o = h.orders?.[k]
   if (!o) return ''
   if (o.kind === OrderKind.Choice) return choiceStory(h, o.target ?? -1) // seat: a record of the player's choice
+  if (isNetOrderKind(o.kind)) return netOrderStory(h, k) // lane sn0
   const r = h.orderOutcomes?.[k]
   const ask = `${cap(actorWords(h, o))}, ${urged(h, k)} to ${urgePhrase(h, o)}`
   if (!r) return `${ask} in ${o.year}`
@@ -289,6 +297,7 @@ export function describeOrderEvent(h: History, e: HistoryEvent): string | null {
   const o = h.orders?.[e.value]
   if (!o) return 'An order'
   if (o.kind === OrderKind.Choice) return choiceStory(h, o.target ?? -1) // seat: the choice, phrased by its decision
+  if (isNetOrderKind(o.kind)) return netOrderStory(h, e.value) // lane sn0
   if (t === ORDER_GIVEN) return `${cap(actorWords(h, o))} ${plural(o) ? 'are' : 'is'} ${urged(h, e.value)} to ${urgePhrase(h, o)}`
   return orderStory(h, e.value)
 }

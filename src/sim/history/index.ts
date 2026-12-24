@@ -99,6 +99,7 @@
 // hubs get more from their land and import food).
 
 import { GOOD_COUNT, TECH_FIELD_COUNT, emptyCauseRecords } from '../../contract.ts'
+import { SeatKind } from '../../contract.ts' // lane sn0
 import type { GeoFeature, History, HistoryEvent, HistoryOptions, HistoryRun as HistoryRunContract, Journeys, Order, Settlement, SimulateHistory, World } from '../../contract.ts'
 import { createRng } from '../rng.ts'
 import { nameWorld } from '../names/featureNames.ts'
@@ -188,7 +189,8 @@ import { assembleRulers, emptyRulerHistory } from './rulers/assemble.ts'
 import { assembleBattles, emptyBattleHistory } from './battles/assemble.ts'
 import { nameBattles, nameCommanders } from './battles/names.ts'
 import { BATTLES_ON } from './battles/params.ts'
-import { expandPreset, presetParams, seatRulesOf } from './presets.ts'
+import { createNetwork } from './network/state.ts' // lane sn0
+import { NETWORK_V, RIVAL_V, expandPreset, presetParams, seatRulesOf } from './presets.ts'
 import { createBattles } from './battles/state.ts'
 import type { BattleDiag } from './battles/state.ts'
 // religion: faiths, conversion, state churches, schism, persecution, holy war (religion/).
@@ -262,6 +264,7 @@ import { assembleDeference, deferenceYear } from './rulers/deference.ts' // rule
 import { absenteeYear, createAbsentee } from './rulers/absentee.ts' // absentee: AI rulers who let the court decide
 import type { AbsenteeDiag } from './rulers/absentee.ts'
 import { seatWatch } from './seat/watch.ts'
+import { createRival, rivalYear } from './seat/rival.ts' // lane Y2
 import { assembleSeat } from './seat/assemble.ts'
 
 /** Grows a Float32 buffer, keeping its contents. */
@@ -610,8 +613,12 @@ export function createRunner(world: World, optionsIn?: HistoryOptions, probe?: (
   s.why = why
   if (pol) pol.why = why
   // seat: the player's seat, only with HistoryOptions.seat (none: the history is exactly the one without it).
-  const seat: SeatState | null = options?.seat ? createSeatState(options.seat, seatRulesOf(optionsIn)) : null
+  // lane sn0: a shadow network, only for a Network seat of link version 6 or later (its own stream)
+  const net = options?.seat?.kind === SeatKind.Network && seatRulesOf(optionsIn) >= NETWORK_V ? createNetwork(options!.seat!.id, createRng(seed, 'history-network')) : null
+  s.net = net
+  const seat: SeatState | null = options?.seat ? createSeatState(options.seat, seatRulesOf(optionsIn), net) : null
   s.seatRules = seatRulesOf(optionsIn) // lane W1
+  if (seat && pol && s.net === null && seat.opts.kind !== SeatKind.Network && s.seatRules >= RIVAL_V) s.rival = seat.rival = createRival(createRng(seed, 'history-rival'), seat.opts.from) // lane Y2
   if (seat && lm) seat.lm = lm // (lane N3: the Monument ambition reads the landmarks' finished works)
 
   // Land snapshots (Uint8 per cell), growing with the run: snapshot q at q * N.
@@ -762,7 +769,7 @@ export function createRunner(world: World, optionsIn?: HistoryOptions, probe?: (
     if (fx) familiesYear(s, fx, lm) // families: shares of the year's merchant capital, heads, shocks, branches, marriages, patronage (reads only while FAMILY.feedback is off)
     if (dx) disasterYearEnd(s, dx) // disasters: droughts, epochs, the climate series
     if (ox) ordersEnd(s, ox) // orders: the year's events matched against the orders in force; lapses
-    if (seat) { seatYear(s, seat); seatWatch(s, seat) } // seat: the polity the seat holds (SeatTaken, SeatPassed, SeatLost; ambitions; the choices' deference); the decisions offered (pure reads) the polity the seat holds (SeatTaken, SeatPassed, SeatLost; ambitions); the decisions offered (pure reads)
+    if (seat) { seatYear(s, seat); rivalYear(s, seat); seatWatch(s, seat) } // seat: the polity the seat holds (SeatTaken, SeatPassed, SeatLost; ambitions; the choices' deference); the decisions offered (pure reads) the polity the seat holds (SeatTaken, SeatPassed, SeatLost; ambitions); the decisions offered (pure reads)
     if (year % interval === 0) snapshot()
     if (year % landInterval === 0) landSnapshot()
     if (year % tradeInterval === 0) tradeSnapshot()

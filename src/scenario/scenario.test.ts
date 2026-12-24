@@ -3,9 +3,10 @@ import { describe, expect, it } from 'vitest'
 import { BondKind, EventType } from '../contract.ts'
 import type { History } from '../contract.ts'
 import { THEMES } from './finder.ts'
-import { dailyPick, dayKey, dayResults, isPlayable, keepDay, marks, nextDay, resultLine, shareText, streak } from './daily.ts'
+import { dailyPick, dayKey, dayResults, isPlayable, keepDay, marks, nextDay, resultLine, round, shareText, streak } from './daily.ts'
 import { judge, type Goal, type Start } from './goals.ts'
-import { POOL, SIX } from './picks.ts'
+import { EDITIONS, SIX } from './picks.ts'
+const POOL = EDITIONS.flatMap((e) => e.pool)
 import { against, attemptOf, difficulty, ending, goalWords, hook, pickLink, progress, TITLE } from './scenarios.ts'
 
 /** Realm 0 (house 1) and realm 1, three towns, years 0-100, a snapshot every 5. */
@@ -90,17 +91,21 @@ describe('the words', () => {
 
 describe('the daily', () => {
   it('is the date’s alone: the same twice, another theme the next day, every start used in turn', () => {
-    if (!POOL.length) return
+    const pool = (n: number, v: number) => Array.from({ length: n }, (_, i) => ({ theme: THEMES[i % 3], v, seed: i }) as unknown as (typeof SIX)[number])
+    const before = [{ from: '2026-12-20', pool: round(pool(8, 6)) }], after = [...before, { from: '2027-01-03', pool: round(pool(5, 7)) }]
+    let key = '2026-12-20'
     const seen = new Set<object>()
-    let key = '2026-12-24'
-    for (let i = 0; i < 400; i++) {
-      const p = dailyPick(key, POOL)
-      expect(dailyPick(key, POOL)).toBe(p)
-      expect(dailyPick(nextDay(key), POOL).theme).not.toBe(p.theme)
-      seen.add(p)
+    for (let i = 0; i < 60; i++) {
+      const p = dailyPick(key, after)
+      expect(dailyPick(key, after)).toBe(p)
+      // a release adds an edition: the days before it begins are the same with the old page and the new
+      if (key < '2027-01-03') { expect(dailyPick(key, before)).toBe(p); seen.add(p) } else expect(p.v).toBe(7)
       key = nextDay(key)
     }
-    expect(seen.size).toBe(POOL.length)
+    expect(seen.size).toBe(8)
+  })
+  it('never gives two days running the same kind, over each edition’s round', () => {
+    for (const e of EDITIONS) for (let i = 0, k = e.from; i < e.pool.length; i++, k = nextDay(k)) expect(dailyPick(nextDay(k), [e]).theme).not.toBe(dailyPick(k, [e]).theme)
   })
   it('takes the player’s own calendar day, and opens no day before its time', () => {
     expect(dayKey(new Date(2026, 11, 24, 0, 1))).toBe('2026-12-24')

@@ -9,7 +9,7 @@
 // two, not at war already and the realm not at WAR.maxWars. Otherwise it stays the nudge it was. The war is fought by the
 // war system's own rules (the defender's allies and protectors may join it: declare), so its risk is the war's.
 // A War order given by hand (the Nudge panel, no Choice before it) is unchanged, and a run with no orders never comes here.
-import { OrderKind } from '../../../contract.ts'
+import { OrderKind, OrderReason } from '../../../contract.ts'
 import type { HistoryState } from '../state.ts'
 import type { PolityState } from '../polity/state.ts'
 import { inCrisis, projAt } from '../polity/state.ts'
@@ -23,6 +23,7 @@ import { rulerWar } from '../rulers/system.ts'
 import { holyDrive, holyWarDeclared } from '../religion/system.ts'
 import { ORDERS } from './params.ts'
 import { SEAT } from '../seat/params.ts'
+import { RIVAL_V } from '../presets.ts' // lane Y2
 import type { OrdersState } from './state.ts'
 
 /** Order k was given by a seat card: a Choice order of the same year comes just before it (only its card's orders between). */
@@ -46,19 +47,57 @@ function bestFront(ps: PolityState, a: number, b: number, r: number): [number, n
   return [adv, front]
 }
 
+/**
+ * lane Y2: t broke away from a within the last 3 years, and the truce between them was never sworn (a secession sets one of its own: relOath -1).
+ * That truce was the Rowotoda bug: "Provinces rise" offers Strike at the realm that has just seceded, which could never be declared, and
+ * a relation a few months old has no border edges yet. A crown that marches on its own rebels at once breaks no oath.
+ */
+export function rebels(s: HistoryState, ps: PolityState, a: number, t: number, r: number): boolean {
+  return ps.pParent[t] === a && s.year - ps.pFounded[t] <= 3 && (ps.og === null || (ps.og.relOath[r] ?? -1) < 0)
+}
+/** As bestFront, over the towns as they stand now (a relation without edges yet). */
+function frontNow(s: HistoryState, ps: PolityState, a: number, b: number): number {
+  let best = 0
+  for (const u of s.living) {
+    if (u >= ps.polity.length || ps.polity[u] !== a) continue
+    const nb = ps.gNb[u] ?? [], co = ps.gCost[u]
+    for (let k = 0; k < nb.length; k++) if (ps.polity[nb[k]] === b) { const z = projAt(ps, a, ps.dist[u] + co[k]) / (projAt(ps, b, ps.dist[nb[k]]) + 1e-9); if (z > best) best = z }
+  }
+  return best
+}
+
+/**
+ * lane Y2: why a card's war of a on t could not be declared now (OrderReason.None: it could). The rules of seatStrike below. In links of
+ * version 6 and later no card offers a war this forbids, and one given all the same (a truce sworn, a border lost or an army broken in the
+ * year between the card and the order) fails at once with this reason, which the next card tells: until then it stayed "in force" as a
+ * nudge for 25 years (`slack`: an army a little less than the one the card was written for still marches),
+ * and a player who had read "War is declared at once" saw nothing happen (AI play-test #5, Rowotoda 1455).
+ */
+export function strikeBlocked(s: HistoryState, ps: PolityState, a: number, t: number, slack = 1): number {
+  const r = relIdx(ps, a, t), R = OrderReason
+  if (atWar(ps, a, t)) return R.AlreadyDone
+  if (r >= 0 && rebels(s, ps, a, t, r)) return ps.pWars[a] >= WAR.maxWars ? R.Busy : frontNow(s, ps, a, t) <= 0 ? R.NoBorder : frontNow(s, ps, a, t) < SEAT.strikeAdv * slack ? R.TooWeak : R.None
+  if (r < 0 || ps.relEdges[r].length === 0) return R.NoBorder
+  if (s.year < ps.relTruce[r] || bound(ps, a, t)) return R.Truce
+  if (ps.pWars[a] >= WAR.maxWars) return R.Busy
+  return bestFront(ps, a, t, r)[0] < SEAT.strikeAdv * slack || bestFront(ps, t, a, r)[0] * slack >= SEAT.openRevWeak ? R.TooWeak : R.None
+}
+
 /** At give (ordersBegin): a card's War order a -> t is declared now when it can be. Returns true when it was. */
 export function seatStrike(s: HistoryState, ox: OrdersState, ps: PolityState, k: number): boolean {
   if (ox.kind[k] !== OrderKind.War || !cardOrder(ox, k)) return false
   const a = ox.actor[k], t = ox.target[k]
   const r = relIdx(ps, a, t)
-  if (r < 0 || ps.relEdges[r].length === 0 || s.year < ps.relTruce[r] || bound(ps, a, t) || atWar(ps, a, t) || ps.pWars[a] >= WAR.maxWars) return false
+  const reb = s.seatRules >= RIVAL_V && r >= 0 && rebels(s, ps, a, t, r) // lane Y2
+  if (reb) ps.relTruce[r] = s.year
+  if (r < 0 || (ps.relEdges[r].length === 0 && !reb) || s.year < ps.relTruce[r] || bound(ps, a, t) || atWar(ps, a, t) || ps.pWars[a] >= WAR.maxWars) return false
   // (the coordinator's follow-up: seed 1's old power struck the realm its broken-away town went over to and was gone in 4 years:
   // an Opening is vetted at the border (seat/levers.ts), the other cards' war options are not, so a war is declared at once only
   // when the realm is not hopeless at the border: its best front at least SEAT.strikeAdv of theirs, theirs below SEAT.openRevWeak x
   // ours; otherwise the order stays the nudge it was)
   const [adv, front] = bestFront(ps, a, t, r)
   const [rev] = bestFront(ps, t, a, r)
-  if (adv < SEAT.strikeAdv || rev >= SEAT.openRevWeak) return false
+  if (s.seatRules < RIVAL_V && (adv < SEAT.strikeAdv || rev >= SEAT.openRevWeak)) return false // (lane Y2: later links are asked before, strikeBlocked)
   if (ps.why) {
     // (causes: the best front, as the declarations weigh it; the order's flag)
     const e = ps.pExh[a] > 1 ? 1 : ps.pExh[a]

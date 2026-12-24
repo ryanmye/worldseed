@@ -2,7 +2,7 @@
 // the page (ui/landing.ts) beside its own controls; every button here leaves for a link, so the page's world and form are not touched.
 import { createSaves, deviceStore, type SavedGame } from '../../save/saves.ts'
 import { dailyPick, dayKey, dayResults, dayWords, isPlayable, nextDay, streak } from '../../scenario/daily.ts'
-import { POOL, SIX } from '../../scenario/picks.ts'
+import { EDITIONS, SIX } from '../../scenario/picks.ts'
 import { difficulty, goalWords, hook, pickLink, TITLE, type Pick } from '../../scenario/scenarios.ts'
 import { realmArms } from '../seat/throne/heraldry.ts'
 import { art, button, el, shareOut } from './el.ts'
@@ -94,14 +94,14 @@ export function mountStart(hero: HTMLElement, form: HTMLElement, day: string | n
 
   // ---------- the day's challenge ----------
   const daily = el('section', 'play-daily')
-  if (POOL.length) {
+  if (EDITIONS.length) {
     const key = day && isPlayable(day, today) ? day : today
-    const p = dailyPick(key, POOL), done = dayResults(store), r = done[key], run = streak(done, today)
+    const p = dailyPick(key, EDITIONS), done = dayResults(store), r = done[key], run = streak(done, today)
     const going = saves.list().find((g) => g.scn?.startsWith(`${key}.`) && !g.over && !g.result)
     const head = el('div', 'play-daily-head')
     head.append(el('span', 'play-eyebrow', key === today ? `Today’s throne · ${dayWords(key)}` : `The throne of ${dayWords(key)}`), ...(run > 0 ? [el('span', 'play-streak', `${run} ${run === 1 ? 'day' : 'days in a row'}`)] : []))
     daily.append(head, el('strong', 'play-title', TITLE[p.theme]), el('p', 'play-hook', hook(p)), el('p', 'play-goal-words', goalWords(p.theme, p.span, p.goal)))
-    if (r) daily.append(el('p', 'play-marks', r.marks), el('p', 'play-dim', `${r.line}${key === today ? ` Tomorrow: ${TITLE[dailyPick(nextDay(today), POOL).theme]}.` : ''}`))
+    if (r) daily.append(el('p', 'play-marks', r.marks), el('p', 'play-dim', `${r.line}${key === today ? ` Tomorrow: ${TITLE[dailyPick(nextDay(today), EDITIONS).theme]}.` : ''}`))
     const d = difficulty(p.tests), foot = el('div', 'play-foot')
     foot.append(button(r ? 'play-small' : 'play-go', going ? 'Go on' : r ? 'Try it again' : 'Take the throne', () => go(going ? going.link : pickLink(p, key))), el('span', 'play-dim', `${d.word}: ${d.won} of ${d.of} test reigns won`))
     daily.append(foot)

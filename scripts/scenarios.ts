@@ -7,7 +7,6 @@
 //   check                                                every pick still offers what its words say
 // For a new link version: find, candidates, try, write, then npx vitest run src/scenario.
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
-import { SeatKind } from '../src/contract.ts'
 import { generateWorld, simulateHistory } from '../src/sim/index.ts'
 import { resolveRun } from '../src/bots/presets.ts'
 import { runBot } from '../src/bots/headless.ts'
@@ -15,7 +14,8 @@ import { personaOf } from '../src/bots/personas.ts'
 import { LINK_VERSION } from '../src/sim/history/presets.ts'
 import { findStarts, goalOf, promise, SPAN, THEMES, type Theme } from '../src/scenario/finder.ts'
 import { judge, type Start } from '../src/scenario/goals.ts'
-import type { Pick } from '../src/scenario/scenarios.ts'
+import { seatOf, type Pick } from '../src/scenario/scenarios.ts'
+import { dayKey, nextDay, round, type Edition } from '../src/scenario/daily.ts'
 import { polityWord } from '../src/ui/seat/seatFormat.ts'
 import { rulerTitle } from '../src/ui/seat/throne/callbacks.ts'
 import { reignAt } from '../src/ui/seat/throne/heirs.ts'
@@ -29,6 +29,7 @@ const opts = resolveRun('dramatic').historyOptions
 export const BOTS = ['cautious', 'aggressive', 'greedy:0', 'greedy:1', 'greedy:3', 'always-defer', 'random', 'random#2']
 
 function namesAt(h: History, p: number, y: number, f: Record<string, number>): Pick['names'] {
+  if (f.age === undefined) return { realm: polityWord(h, f.foe), ruler: '' } // (strings: the realm to rule)
   const r = reignAt(h, p, y)
   return { realm: polityWord(h, p), ruler: r ? rulerTitle(r) : 'The ruler', ...(f.foe !== undefined ? { foe: polityWord(h, f.foe) } : {}) }
 }
@@ -58,7 +59,7 @@ if (step === 'find') {
       if (done.has(`${spec}|${bot}`)) continue
       const [id, k] = bot.split('#'), { persona } = personaOf(id)
       const span = SPAN[theme as Theme]
-      const r = await runBot({ seed: +seed, seat: { kind: SeatKind.Polity, id: +polity, from: +from }, persona, span, historyOptions: opts, rngSeed: k ? +k * 7919 + +seed : undefined })
+      const r = await runBot({ seed: +seed, seat: seatOf(theme as Theme, +polity, +from), persona, span, historyOptions: opts, rngSeed: k ? +k * 7919 + +seed : undefined })
       const facts = promise(r.history, theme as Theme, +polity, +from)
       if (!facts) { console.log(spec, 'does not offer', theme); break }
       start ??= { seed: +seed, polity: +polity, from: +from, span, goal: goalOf(theme as Theme, facts) }
@@ -84,24 +85,31 @@ if (step === 'find') {
   // the picks: a start is fit when some test reigns win it and some lose it, and leaving everything to the court does not win it
   const by = new Map<string, Try[]>()
   for (const x of lines(arg('in', `${RUNS}/tries-v${LINK_VERSION}.jsonl`)) as unknown as Try[]) if (x.names) by.set(x.start, [...(by.get(x.start) ?? []), x])
-  const fit: { spec: string; p: Pick; off: number; full: boolean }[] = []
+  const fit: { spec: string; p: Pick; off: number;  }[] = []
   for (const [spec, ts] of by) {
     const [seed, polity, from, theme] = spec.split(':'), t = theme as Theme, won = ts.filter((x) => x.state === 'won').length, idle = ts.find((x) => x.bot === 'always-defer')
     const cards = ts.reduce((a, x) => a + x.cards, 0) / ts.length
     if (ts.length < 4 || won === 0 || won === ts.length || idle?.state === 'won' || cards < 4) continue
-    fit.push({ spec, full: ts.length >= BOTS.length, off: Math.abs(won / ts.length - 0.35), p: { theme: t, v: LINK_VERSION, seed: +seed, polity: +polity, from: +from, span: SPAN[t], goal: goalOf(t, ts[0].facts), facts: ts[0].facts, names: ts[0].names, tests: ts.map((x) => x.score) } })
+    fit.push({ spec, off: Math.abs(won / ts.length - 0.35), p: { theme: t, v: LINK_VERSION, seed: +seed, polity: +polity, from: +from, span: SPAN[t], goal: goalOf(t, ts[0].facts), facts: ts[0].facts, names: ts[0].names, tests: ts.map((x) => x.score) } })
   }
-  const six = THEMES.map((t) => { const c = fit.filter((x) => x.p.theme === t && x.full).sort((a, b) => a.off - b.off); return FAVOURITES.map((f) => c.find((x) => x.spec === f)).find(Boolean) ?? c[0] })
-  for (const [i, t] of THEMES.entries()) console.log(t, six[i] ? `${six[i]!.spec} ${six[i]!.p.tests.filter((x) => x >= 100).length} of ${six[i]!.p.tests.length}` : 'NONE FIT', `pool ${fit.filter((x) => x.p.theme === t && x !== six[i]).length}`)
-  const taken = new Set(six.map((x) => x?.spec))
-  // (at most eight of a theme, the best balanced: the daily's round should not be mostly one kind)
-  const pool = THEMES.flatMap((t) => fit.filter((x) => x.p.theme === t && !taken.has(x.spec)).sort((a, b) => a.off - b.off || (a.spec < b.spec ? -1 : 1)).slice(0, 8)).map((x) => x.p)
+  // (six on the page: the young lion's towns are what a version 6 throne offers anyway, so it is the daily's only)
+  const PAGE = THEMES.filter((t) => t !== 'lion')
+  const six = PAGE.map((t) => { const c = fit.filter((x) => x.p.theme === t ).sort((a, b) => a.off - b.off); return FAVOURITES.map((f) => c.find((x) => x.spec === f)).find(Boolean) ?? c[0] })
+  for (const [i, t] of PAGE.entries()) console.log(t, six[i] ? `${six[i]!.spec} ${six[i]!.p.tests.filter((x) => x >= 100).length} of ${six[i]!.p.tests.length}` : 'NONE FIT', `pool ${fit.filter((x) => x.p.theme === t && x !== six[i]).length}`)
+  // (at most four of a theme, the best balanced: the daily's round should not be mostly one kind)
+  const pool = THEMES.flatMap((t) => fit.filter((x) => x.p.theme === t).sort((a, b) => a.off - b.off || (a.spec < b.spec ? -1 : 1)).slice(0, 4)).map((x) => x.p)
+  // a new edition of the daily begins three days on, when phones have fetched the release; the editions before it stay as they are
+  // (--from <date>: another day; --replace: the last edition is rewritten, for one never released)
+  const old: Edition[] = existsSync(new URL('../src/scenario/picks.ts', import.meta.url)) ? [...((await import('../src/scenario/picks.ts')) as { EDITIONS?: readonly Edition[] }).EDITIONS ?? []] : []
+  if (argv.includes('--replace')) old.pop()
+  const today = dayKey(new Date()), from = arg('from', nextDay(today, 3))
+  if (old.length && (from <= today || from <= old.at(-1)!.from)) throw new Error(`an edition must begin after today and after the last one (${old.at(-1)!.from}): days already played keep their throne`)
   const row = (p: Pick) => `  ${JSON.stringify(p)},`
-  writeFileSync(new URL('../src/scenario/picks.ts', import.meta.url), `// Written by scripts/scenarios.ts write (link version ${LINK_VERSION}): do not edit. The six on the start page, and the daily's pool.\nimport type { Pick } from './scenarios.ts'\n\nexport const SIX: readonly Pick[] = [\n${six.filter((x) => !!x).map((x) => row(x!.p)).join('\n')}\n]\nexport const POOL: readonly Pick[] = [\n${pool.map(row).join('\n')}\n]\n`)
+  writeFileSync(new URL('../src/scenario/picks.ts', import.meta.url), `// Written by scripts/scenarios.ts write: do not edit. The starts on the start page, and the daily's editions (daily.ts Edition).\nimport type { Edition } from './daily.ts'\nimport type { Pick } from './scenarios.ts'\n\nexport const SIX: readonly Pick[] = [\n${six.filter((x) => !!x).map((x) => row(x!.p)).join('\n')}\n]\nexport const EDITIONS: readonly Edition[] = [\n${[...old, { from, pool: round(pool) }].map((e) => `{ from: '${e.from}', pool: [\n${e.pool.map(row).join('\n')}\n] },`).join('\n')}\n]\n`)
 } else if (step === 'check') {
-  const { SIX, POOL } = await import('../src/scenario/picks.ts'), { broken } = await import('../src/scenario/check.ts')
+  const { SIX, EDITIONS } = await import('../src/scenario/picks.ts'), { broken } = await import('../src/scenario/check.ts')
   let bad = 0
-  for (const p of [...SIX, ...POOL]) { const x = broken(p); if (x) bad++; console.log(x ? 'BROKEN' : 'ok    ', p.theme, `${p.seed}:${p.polity}:${p.from}`, x) }
+  for (const p of [...SIX, ...EDITIONS.flatMap((e) => e.pool)]) { const x = broken(p); if (x) bad++; console.log(x ? 'BROKEN' : 'ok    ', p.theme, `${p.seed}:${p.polity}:${p.from}`, x) }
   process.exit(bad ? 1 : 0)
 }
 process.exit(0)

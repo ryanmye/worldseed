@@ -35,7 +35,7 @@ describe('patronage (lane N3c)', () => {
     expect(card, 'no Patronage card in 200 years').toBeTruthy()
     const opt = card!.model.options.find((o) => o.key === SeatOptionKey.Commission)!
     expect(opt.label).toMatch(/^Commission (a victory monument|a great temple|a great library|a market hall) at /)
-    expect(opt.stakes.likely).toMatch(/war halts it/)
+    expect(opt.stakes.likely).toMatch(/A war can end it unfinished/)
     expect(opt.stakes.odds).toMatch(/^Odds the work is finished: \d+%/)
     expect(card!.model.situation).toMatch(/years of work/)
     const D = h.seat!.decisions
@@ -52,7 +52,7 @@ describe('patronage (lane N3c)', () => {
     expect(L.completedYear[r.product]).toBe(r.year)
     expect(monument(h)).toBe(true)
     // on the way the masons asked for more, and were paid (a second Commission, done the year it was given)
-    const ask = P.cards.find((c) => /masons at work on/.test(c.model.situation))
+    const ask = P.cards.find((c) => c.model.title.startsWith('The masons ask for more'))
     expect(ask?.model.options.map((x) => x.label)).toContain('Pay the masons')
     expect(cs.some((x) => x.k !== first!.k && x.r.status === OrderStatus.Fulfilled && x.r.year === x.o.year && x.r.product === r.product)).toBe(true)
     // the feed: begun, rising (at a year while it was building), and the "Because you…" line of its end

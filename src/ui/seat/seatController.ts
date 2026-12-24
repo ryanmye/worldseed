@@ -11,8 +11,10 @@ import { storyEndings } from './stories.ts' // merge r5
 import { lastWar } from './throne/warEnd.ts' // lane W3
 import type { Watched } from './throne/since.ts' // merge r6d
 import { sceneAt, type WarScene } from './throne/scenes.ts' // lane Y1
+import { reactionLine } from './throne/reaction.ts' // lane Y3
 import { reignSummary } from './throne/summary.ts' // lane N3: the reign's end told
 import { reignNode } from './throne/reignCard.ts' // lane Y4
+import { netEpilogue, netRuled } from './network/words.ts' // lane sn0
 import { SeatKind } from '../../contract.ts'
 
 export type SeatRequest =
@@ -83,15 +85,22 @@ export function replayStart(from: number, orders: readonly Order[], viewFrom?: n
   return { from, live: true, tellUntil: -1 }
 }
 
+/** lane Y3: the time a line after a choice stays, at least: a second, a little for every letter, never more than three and a half (ms). */
+const READ_MS = [1000, 3500, 18] as const
+
 export function createSeatController(deps: SeatControllerDeps): SeatController {
   const card = deps.card
   let seat: SeatOptions | null = null
+  /** lane sn0: the cradles the seat was started with (the loss screen's Try again). */
+  let seatCradles: number[] | undefined
   let lastPause = -1
   let prevPause = -1
   /** Merge r6d: the scene watched to its result since the last card. */
   let watched: Watched | null = null
   /** lane W6: a link's choices are being replayed: its first pause goes straight to the live card (see `replayStart`). */
   let replay: ReplayStart | null = null
+  /** lane Y3: what was said at the last choice stays up while the years play, and the next card waits until it could be read. */
+  let readBy = 0
   /** The seat realm's reigns that ended in (from, to] (lane N3). */
   function reignsEnded(h: History, from: number, to: number) {
     const S = h.seat
@@ -103,26 +112,30 @@ export function createSeatController(deps: SeatControllerDeps): SeatController {
   const clearWait = () => { if (wait !== null) clearInterval(wait); wait = null }
 
   /** Show cards[i...] of h; then send the orders chosen. */
-  function ask(h: History, cards: number[], i: number, chosen: Order[], past: (() => void) | null = null) {
+  function ask(h: History, cards: number[], i: number, chosen: Order[], past: (() => void) | null = null, said: string[] = []) {
     if (i >= cards.length) {
-      card.message('The court acts', 'Envoys ride and orders go out. The years go on…', null)
+      readBy = said.length ? Date.now() + Math.min(READ_MS[1], READ_MS[0] + said.join(' ').length * READ_MS[2]) : 0
+      if (h.seat?.network) card.message('Word is sent', 'A door closes softly. The years go on…', null) // lane sn0
+      else card.message(said.length ? `${h.years}` : 'The court acts', said.length ? said.join(' ') : 'Envoys ride and orders go out. The years go on…', null) // (lane Y3: what is seen and said the day of the choice)
       deps.setOrders([...deps.getOrders(), ...chosen])
       deps.post({ type: 'seatChoose', orders: chosen })
       return
     }
     const d = cards[i]
     const place = h.seat!.decisions.place[d]
-    card.show(h, d, i + 1, cards.length, (option) => ask(h, cards, i + 1, [...chosen, ...decisionOrders(h, d, option)], past), place >= 0 ? () => deps.flyTo(place) : null, past, i === 0 ? watched : null)
+    card.show(h, d, i + 1, cards.length, (option) => ask(h, cards, i + 1, [...chosen, ...decisionOrders(h, d, option)], past, h.seat!.network ? said : [...said, reactionLine(h, d, option)]), place >= 0 ? () => deps.flyTo(place) : null, past, i === 0 ? watched : null)
   }
 
   const api: SeatController = {
     get active() { return seat !== null },
     start(s, cradles, viewFrom) {
       seat = s
+      seatCradles = cradles
       replay = replayStart(s.from, deps.getOrders(), viewFrom)
       lastPause = replay.from
       deps.setUrlParam('seat', encodeSeat(s))
-      if (replay.live) card.message('Returning to your throne…', 'Your choices are played again up to the last one. The reigns already over are kept under Reigns in Your throne.', null)
+      if (s.kind === SeatKind.Network) card.message(replay.live ? 'Returning to the back room…' : 'Reaching the first door…', replay.live ? 'Your choices are played again up to the last one.' : `The years up to ${s.from} are told first. Then an old merchant house opens a door behind its shop.`, null) // lane sn0
+      else if (replay.live) card.message('Returning to your throne…', 'Your choices are played again up to the last one. The reigns already over are kept under Reigns in Your throne.', null)
       else card.message('Reaching your reign…', `The years up to ${s.from} are told first; the chroniclers sharpen their pens. ${s.kind === 2 ? 'The house' : 'The throne'} is yours from then on.`, null)
       deps.progress(`Reaching your reign (${s.from})…`)
       deps.post({ type: 'seat', seat: s, orders: deps.getOrders(), cradles })
@@ -131,7 +144,7 @@ export function createSeatController(deps: SeatControllerDeps): SeatController {
       if (!seat) return
       clearWait()
       deps.progress(null)
-      card.hide()
+      if (readBy === 0) card.hide()
       // lane W6 (play-test 4: 6+ summaries, about 4 minutes, before the card): a replayed link opens at its live card, and the
       // reigns that ended on the way are read in the dashboard, not queued
       const first = replay
@@ -143,20 +156,35 @@ export function createSeatController(deps: SeatControllerDeps): SeatController {
       deps.onUpdate?.(h)
       // lane Y1: the great moment of the realm's own war since the last card comes first, as its year does
       watched = null
-      let scene = deps.playScene && (cards.length > 0 || lost) ? sceneAt(h, h.years) : null
+      let scene = deps.playScene && !h.seat?.network && (cards.length > 0 || lost) ? sceneAt(h, h.years) : null
       // (wait for the timeline to reach the pause, then ask)
       const watch = () => {
-        if (scene && deps.year() >= scene.year - 0.5) {
+        const at = deps.year()
+        if (Date.now() < readBy && at !== Number.POSITIVE_INFINITY) return // (lane Y3: the line after the choice is read first, then the scene; a bot's clock is always there)
+        if (scene && at >= scene.year - 0.5) {
           const s = scene
           scene = null
           clearWait()
+          if (readBy > 0) { readBy = 0; card.hide() }
           if (deps.playScene!(h, s, (whole) => { if (whole) watched = { war: s.war, year: s.year, reign: s.reign }; if (seat) wait = setInterval(watch, 200) })) return
           wait = setInterval(watch, 200)
         }
         if (deps.year() < h.years - 1e-6) return
         clearWait()
+        if (readBy > 0) { readBy = 0; card.hide() }
         if (lost) {
           const end = h.events.filter((e) => e.type === 272).pop()
+          if (h.seat?.network) { // lane sn0
+            // (what undid it, told; and another go: from the first door, or from ten years before the end with the choices up to then)
+            const again = (orders: Order[]) => { const s = seat!; deps.setOrders(orders); deps.setUrlParam('year', null); api.start(s, seatCradles) }
+            const back = h.seat.lostYear - 10
+            card.message('The network is broken', netEpilogue(h), [
+              { label: 'Watch on', run: () => api.stop() },
+              ...(back > h.seat.seat.from + 3 ? [{ label: `Go back to ${back}`, run: () => again(deps.getOrders().filter((o) => o.year <= back)) }] : []),
+              { label: `Try again from ${h.seat.seat.from}`, run: () => again(deps.getOrders().filter((o) => o.year <= h.seat!.seat.from)) },
+            ])
+            return
+          }
           card.message('The seat is lost', `In ${h.seat?.lostYear ?? h.years} ${seatEndWords(h, end?.extra ?? 0)}: so ends the story of ${seatWords(h)}.${lastWar(h)}${storyEndings(h, prevPause, h.years).map((x) => ` ${x.text}`).join('')}`, [
             { label: 'Watch on', run: () => api.stop() },
           ])
@@ -165,8 +193,14 @@ export function createSeatController(deps: SeatControllerDeps): SeatController {
         // lane N3: the reigns that ended since the last pause, told first (no ruler changes silently)
         const go = () => { if (cards.length === 0) deps.post({ type: 'seatChoose', orders: [] }); else ask(h, cards, 0, [], first?.live && deps.pastReigns && reignsEnded(h, h.seat!.seat.from, h.years).length > 0 ? deps.pastReigns : null) }
         const ended = reignsEnded(h, prevPause, h.years).filter((r) => first === null || r.ended <= first.tellUntil)
+        // lane sn0: a realm held for years from behind the throne: the network's ending, told once; play on, or watch the world it made
+        const ruled = first?.live ? null : netRuled(h, prevPause, h.years)
         const tell = (i: number) => {
-          if (i >= ended.length) { go(); return }
+          if (i >= ended.length) {
+            if (ruled) card.message(ruled.title, ruled.text, [{ label: 'End here, and watch on', run: () => api.stop() }, { label: 'Keep the strings in hand', run: go }])
+            else go()
+            return
+          }
           const sum = reignSummary(h, ended[i], h.years)
           const link = deps.shareLink?.(sum.year)
           const dom = typeof document !== 'undefined' && typeof document.createElement === 'function'
@@ -184,6 +218,7 @@ export function createSeatController(deps: SeatControllerDeps): SeatController {
       deps.closeScene?.()
       card.hide()
       seat = null
+      readBy = 0
       deps.onUpdate?.(null)
       deps.post({ type: 'seatStop', years: deps.watchYears(lastPause) })
     },

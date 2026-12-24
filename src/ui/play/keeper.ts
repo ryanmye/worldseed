@@ -1,15 +1,16 @@
 // In play (lane sv): keeps the game after every answered card, checks that a reopened one came back to its card, and for a start with a goal
 // (scn=) shows how far it has come and how it ended. Hooks: seatController's onUpdate and setOrders, and the decision card (all in main.ts).
 import type { History } from '../../contract.ts'
-import { createSaves, deviceStore, newId, runLink, type SavedGame } from '../../save/saves.ts'
+import { continues, createSaves, deviceStore, newId, runLink, type SavedGame } from '../../save/saves.ts'
 import { dailyPick, dayKey, dayResults, dayWords, keepDay, marks, nextDay, resultLine, shareText, streak } from '../../scenario/daily.ts'
 import { judge, type Verdict } from '../../scenario/goals.ts'
-import { POOL, SIX } from '../../scenario/picks.ts'
+import { EDITIONS, SIX } from '../../scenario/picks.ts'
 import { against, attemptOf, ending, progress, TITLE } from '../../scenario/scenarios.ts'
 import type { DecisionCard } from '../seat/decisionCard.ts'
 import { decisionTitle, optionLabel, polityWord, seatEndWords } from '../seat/seatFormat.ts'
 import { realmNews, rulerTitle } from '../seat/throne/callbacks.ts'
 import { reignAt } from '../seat/throne/heirs.ts'
+import { houseWords, netBrokenWords, netCallbacks, netEpilogue, netNews } from '../seat/network/words.ts'
 import { realmArms } from '../seat/throne/heraldry.ts'
 import { art, button, el, shareOut } from './el.ts'
 import './play.css'
@@ -27,7 +28,12 @@ export interface Keeper {
 
 /** What happened last, in a line: the news of the realm since the last card, else the last choice. */
 export function lastLine(h: History, since: number): string {
-  const S = h.seat!, p = S.polityAt[S.polityAt.length - 1]
+  const S = h.seat!
+  if (S.network) {
+    if (S.lostYear >= 0) return `${S.lostYear}: ${netBrokenWords(h)}.`
+    return netCallbacks(h, since, h.years).at(-1)?.text ?? netNews(h, since, h.years).at(-1) ?? ''
+  }
+  const p = S.polityAt[S.polityAt.length - 1]
   if (S.lostYear >= 0) { const e = h.events.filter((x) => x.type === 272).pop(); return `${S.lostYear}: ${seatEndWords(h, e?.extra ?? 0)}.` }
   const news = realmNews(h, p, since, h.years)
   const weight: Record<string, number> = { loss: 4, war: 3, succession: 2, ambition: 5, milestone: 3, reign: 1 }
@@ -60,11 +66,13 @@ export function createKeeper(deps: { host: HTMLElement; card: DecisionCard; year
   function keep(h: History, done: boolean) {
     const S = h.seat, here = link()
     if (!S) return
-    const p = [...S.polityAt].reverse().find((x) => x >= 0) ?? S.seat.id, r = reignAt(h, p, Math.max(S.seat.from, S.lostYear >= 0 ? S.lostYear - 1 : h.years))
+    // (gone back some years, in the page itself: the game as it was stays, and this is another)
+    if (game && !continues(game.link, here)) { game = saves.match(here); told = game?.result !== undefined }
+    const p = S.network ? S.seat.id : [...S.polityAt].reverse().find((x) => x >= 0) ?? S.seat.id, r = reignAt(h, p, Math.max(S.seat.from, S.lostYear >= 0 ? S.lostYear - 1 : h.years))
     const g = game ?? { v: 1 as const, id: newId(), created: Date.now() }
     game = {
       ...g, v: 1, link: here, updated: Date.now(), year: S.lostYear >= 0 ? S.lostYear : h.years, seed: Number(new URLSearchParams(here).get('seed')) || 0, polity: p,
-      realm: polityWord(h, p), ruler: r ? rulerTitle(r) : '', line: lastLine(h, Math.max(S.seat.from, h.years - 25)), over: S.lostYear >= 0,
+      realm: S.network ? cap(houseWords(h)) : polityWord(h, p), ruler: r && !S.network ? rulerTitle(r) : '', line: lastLine(h, Math.max(S.seat.from, h.years - 25)), over: S.lostYear >= 0,
       ...(attempt ? { scn: new URLSearchParams(here).get('scn') ?? '' } : {}),
     } as SavedGame
     if (done) game.next = { year: h.years, cards: S.decisions.count }
@@ -99,7 +107,7 @@ export function createKeeper(deps: { host: HTMLElement; card: DecisionCard; year
   // ---------- how it ended ----------
   function finish(h: History, v: Verdict) {
     const a = attempt!, title = TITLE[a.theme], words = ending(a.theme, a, v)
-    const pick = (a.daily ? POOL : SIX).find((p) => p.seed === a.seed && p.polity === a.polity && p.from === a.from && p.theme === a.theme)
+    const pick = (a.daily ? EDITIONS.flatMap((e) => e.pool) : SIX).find((p) => p.seed === a.seed && p.polity === a.polity && p.from === a.from && p.theme === a.theme)
     const m = marks(h, a, v), res = { won: v.state === 'won', score: v.score, marks: m, line: resultLine(a, v) }
     if (game) { game.result = v.state === 'won' ? 'won' : 'lost'; write() }
     const today = dayKey(new Date()), kept = a.daily ? keepDay(store, a.id, res) : null, days = a.daily ? streak(dayResults(store), today) : 0
@@ -109,15 +117,15 @@ export function createKeeper(deps: { host: HTMLElement; card: DecisionCard; year
     box.setAttribute('aria-label', words.head)
     box.tabIndex = -1
     const S = h.seat!, p = S.polityAt[Math.max(0, Math.min(S.polityAt.length - 1, v.year - S.seat.from - (v.why === 'seat' ? 1 : 0)))] ?? a.polity
-    const how = v.state === 'lost' && v.why === 'seat' ? lastLine(h, v.year - 1) : realmNews(h, p, v.year - 1, v.year)[0]?.text ?? ''
+    const how = S.network ? (v.state === 'lost' && v.why === 'seat' ? netEpilogue(h) : '') : v.state === 'lost' && v.why === 'seat' ? lastLine(h, v.year - 1) : realmNews(h, p, v.year - 1, v.year)[0]?.text ?? ''
     const sheet = el('div', 'play-end-sheet')
     sheet.append(
-      art('play-arms', realmArms(a.seed, p, h.polities[p]?.name ?? '', 72)), el('div', 'play-eyebrow', a.daily ? `${dayWords(a.id)} · ${title}` : title), el('h2', 'play-end-head', words.head), el('p', 'play-end-text', words.text),
-      ...(how ? [el('p', 'play-end-how', how)] : []), el('p', 'play-marks', m), el('p', 'play-dim', MARK_WORDS),
+      art('play-arms', realmArms(a.seed, p, S.network ? cap(houseWords(h)) : h.polities[p]?.name ?? '', 72)), el('div', 'play-eyebrow', a.daily ? `${dayWords(a.id)} · ${title}` : title), el('h2', 'play-end-head', words.head), el('p', 'play-end-text', words.text),
+      ...(how ? [el('p', 'play-end-how', how)] : []), el('p', 'play-marks', m), el('p', 'play-dim', S.network ? '🟩 quiet 🟨 questions 🟥 a raid' : '🟩 peace 🟥 war 🟨 a rising'),
       el('p', 'play-end-against', pick ? against(v, pick.tests) : ''),
     )
     if (kept && kept.tries > 1) sheet.append(el('p', 'play-dim', `Try ${kept.tries}. The day’s result is the first: ${kept.line}`))
-    if (a.daily && POOL.length) sheet.append(el('p', 'play-tomorrow', `${days > 1 ? `${days} days in a row. ` : ''}Tomorrow: ${TITLE[dailyPick(nextDay(today), POOL).theme]}.`))
+    if (a.daily && EDITIONS.length) sheet.append(el('p', 'play-tomorrow', `${days > 1 ? `${days} days in a row. ` : ''}Tomorrow: ${TITLE[dailyPick(nextDay(today), EDITIONS).theme]}.`))
     const close = () => { window.removeEventListener('keydown', keys, true); box.remove() }
     const row = el('div', 'play-end-row'), first = kept ?? res
     const url = a.daily ? `${window.location.origin}${window.location.pathname}?daily=${a.id}` : (() => { const q = new URLSearchParams(link()); q.delete('o'); return `${window.location.origin}${window.location.pathname}?${q}` })()
@@ -137,8 +145,8 @@ export function createKeeper(deps: { host: HTMLElement; card: DecisionCard; year
   return {
     card: {
       get open() { return base.open },
-      show(h, d, n, total, pick, showMe, past) {
-        base.show(h, d, n, total, pick, showMe, past)
+      show(h, ...rest) {
+        base.show(h, ...rest)
         const t = line(h.years)
         if (t) deps.host.querySelector('.seat-screen .seat-banner')?.append(el('div', 'play-goal-line', t))
       },
@@ -178,4 +186,4 @@ export function createKeeper(deps: { host: HTMLElement; card: DecisionCard; year
     },
   }
 }
-const MARK_WORDS = '🟩 peace 🟥 war 🟨 a rising'
+const cap = (t: string) => t[0].toUpperCase() + t.slice(1)

@@ -28,7 +28,7 @@ describe('the throne\'s hidden drama (lane R1)', () => {
 
   it('Tidu 840-850 (play-test #3): the bow, the seizure, the provinces and the absorption each come as a card', () => {
     const seat = decodeSeat('polity:0:700:amb=5.0.1.2.3.4')!
-    const h: History = simulateHistory(generateWorld(61343, { subdivisions: 48 }), { ...resolveRun('dramatic').historyOptions, years: 852, seat, orders: decodeOrders(TIDU_O) })
+    const h: History = simulateHistory(generateWorld(61343, { subdivisions: 48 }), { ...resolveRun('dramatic', { presetVersion: 5 }).historyOptions, years: 852, seat, orders: decodeOrders(TIDU_O) })
     const S = h.seat!, D = S.decisions
     expect(S.lostYear).toBe(850) // (the play-test's end: Tidu submits to Rise in 850)
     const at = (y: number, k: number, info?: (i: number) => boolean) => { for (let d = 0; d < D.count; d++) if (D.year[d] === y && D.kind[d] === k && (!info || info(D.info![d]))) return d; return -1 }

@@ -1,7 +1,7 @@
 // The daily challenge: the date alone picks the start, out of the checked pool (picks.ts), so it is the same for everyone with this version of
 // the page. The day is the player's own calendar day. The first finished try is the day's result.
 import type { History } from '../contract.ts'
-import { EventType } from '../contract.ts'
+import { EventType, NetLog } from '../contract.ts'
 import { THEMES } from './finder.ts'
 import type { Start, Verdict } from './goals.ts'
 import type { Pick } from './scenarios.ts'
@@ -13,7 +13,7 @@ export const nextDay = (key: string, by = 1): string => new Date((dayNumber(key)
 /** A shared day's link opens that day, but no day before its time. */
 export const isPlayable = (key: string, today: string): boolean => dayNumber(key) <= dayNumber(today) && dayNumber(key) > dayNumber(today) - 400
 
-/** The pool in the order of the days: each theme's starts spread evenly over the round, so that two days running are never the same kind of throne. */
+/** A pool in the order of the days (done once, when the edition is written): each theme's starts spread evenly over the round, so that two days running are never the same kind of throne. */
 export function round(pool: readonly Pick[]): Pick[] {
   const left = THEMES.map((t) => pool.filter((p) => p.theme === t)), size = left.map((x) => x.length), out: Pick[] = []
   while (out.length < pool.length) {
@@ -28,10 +28,15 @@ export function round(pool: readonly Pick[]): Pick[] {
   if (at > 0) out.splice(at, 0, out.pop()!)
   return out
 }
-/** The start of a day: the round goes on day by day, and begins again when it is over. */
-export function dailyPick(key: string, pool: readonly Pick[]): Pick {
-  const d = dayNumber(key), n = pool.length
-  return round(pool)[((d % n) + n) % n]
+/**
+ * The daily's starts are published in editions, each from a day on. A day belongs to the last edition begun by then, for good: a release in the
+ * middle of a day adds an edition that begins some days later (scripts/scenarios.ts write), and the days before it keep their starts, whose links
+ * pin the rules they were picked under. So a page from before the release and one from after it give the same throne.
+ */
+export interface Edition { from: string; pool: readonly Pick[] }
+export function dailyPick(key: string, editions: readonly Edition[]): Pick {
+  const e = editions.filter((x) => x.from <= key).at(-1) ?? editions[0], n = e.pool.length, d = dayNumber(key) - dayNumber(e.from)
+  return e.pool[((d % n) + n) % n]
 }
 
 export interface DayResult { won: boolean; score: number; marks: string; line: string; tries: number }
@@ -66,6 +71,9 @@ export function marks(h: History, s: Start, v: Verdict): string {
     if (a >= v.year) { out += '⬛'; continue }
     if (b >= v.year) { out += v.state === 'won' ? '👑' : '💀'; continue }
     let war = false, rose = false
+    // (a shadow network has no wars of its own: a raid or someone taken, and questions asked)
+    const net = h.seat?.network?.log.filter((l) => l.year > a && l.year <= b)
+    if (net) { out += net.some((l) => l.kind === NetLog.Raid || l.kind === NetLog.Crackdown || l.kind === NetLog.Taken) ? '🟥' : net.some((l) => l.kind === NetLog.Stage && l.a > l.b) ? '🟨' : '🟩'; continue }
     for (let w = 0; w < h.wars.count; w++) { const p = at(Math.max(a, h.wars.startYear[w])); if ((h.wars.attacker[w] === p || h.wars.defender[w] === p) && h.wars.startYear[w] <= b && (h.wars.endYear[w] < 0 || h.wars.endYear[w] > a)) war = true }
     for (const e of h.events) if (e.type === EventType.Revolt && e.year > a && e.year <= b && e.settlement >= 0 && h.polity[Math.max(0, Math.ceil(e.year / h.snapshotInterval) - 1) * h.settlements.length + e.settlement] === at(e.year - 1)) rose = true
     out += war ? '🟥' : rose ? '🟨' : '🟩'

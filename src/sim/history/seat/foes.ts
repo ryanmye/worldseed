@@ -14,7 +14,8 @@ import { atWar } from '../polity/formation.ts'
 import { bound } from '../polity/policy.ts'
 import { advantageAt, overlordOf } from '../polity/bonds.ts'
 import { relIdx } from '../polity/relations.ts'
-import { WAR } from '../polity/params.ts'
+import { ARMS, POLITY, WAR } from '../polity/params.ts'
+import { armsAgainst } from '../polity/arms.ts'
 import { joinChance } from '../polity/oaths.ts'
 import { believedMass } from '../beliefs/system.ts'
 import { isSecret } from '../beliefs/deception.ts'
@@ -53,6 +54,30 @@ export function capitalStrike(s: HistoryState, ps: PolityState, x: number, p: nu
     if (r > best) best = r
   }
   return best
+}
+
+/** lane Y3: how much weaker our army is in the field once one more war is declared (polity/state.ts projAt: POLITY.multiWar): 1 at peace, 1.5 with a war on. */
+export const spread = (ps: PolityState, p: number): number => { const w = ps.pWars[p]; return w > 0 ? (1 + POLITY.multiWar * w) / (1 + POLITY.multiWar * (w - 1)) : 1 }
+
+/**
+ * lane Y3 (seated runs of link version 6): the chance a year that x takes our capital once this war is on, from its towns beside it: the
+ * counteroffensive of polity/war.ts campaigns, which goes for the capital first and is dared from odds of WAR.counter. Seed 2718's throne struck
+ * at a neighbour of 4 towns in 1493 for a village of 87 people; its walled capital stood next to our open one, half our army was held by a
+ * war of 13 years, and the capital fell the next year. The nearer army is in sight of our walls: the greater of what we believe and what is true.
+ */
+export function gateDanger(s: HistoryState, ps: PolityState, x: number, p: number): number {
+  const v = ps.pCapital[p], nb = ps.gNb[v], co = ps.gCost[v]
+  if (!nb) return 0
+  const og = ps.og !== null && ps.og.arms ? ps.og : null
+  const local = localOf(s, ps, v)
+  const def = ((projAt(ps, p, ps.dist[v]) / spread(ps, p)) * WAR.capitalField * ps.defense[s.cell[v]] + local) * (og ? 1 + ARMS.proj * armsAgainst(ps, og, p, x) : 1) + 1e-9
+  const size = Math.max(1, believedMass(s, ps, p, x) / (ps.pMass[x] + 1e-9)) / spread(ps, x) * (og ? 1 + ARMS.proj * armsAgainst(ps, og, x, p) : 1)
+  let r = 0
+  for (let k = 0; k < nb.length; k++) {
+    const u = nb[k]
+    if (ps.polity[u] === x && s.abandoned[u] < 0) r = Math.max(r, (projAt(ps, x, ps.dist[u] + co[k]) / (1 + 0.5 * ps.ravage[u])) * size / def)
+  }
+  return r >= SEAT.gateFrom * WAR.counter ? (r * r) / (r * r + 1) : 0
 }
 
 function row(s: HistoryState, ps: PolityState, p: number, x: number, role: number, join: number, known: boolean): Foe {

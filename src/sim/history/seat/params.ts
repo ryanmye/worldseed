@@ -36,6 +36,7 @@ cool[DecisionKind.ColdWar] = 30
 cool[DecisionKind.Houses] = 20
 cool[DecisionKind.Patronage] = 40 // lane N3c
 cool[DecisionKind.Recall] = 10 // lane R5
+cool[DecisionKind.Ambition] = 0; cool[DecisionKind.Rival] = 0 // lane Y2 (seat/goals.ts, seat/rival.ts keep their own time)
 cool[DecisionKind.FreeTown] = 40 // lane W1 (20 there: 12 to 19 of these cards in 300 years; raised at the round-4 merge)
 
 export const SEAT = {
@@ -184,6 +185,8 @@ export const SEAT = {
   // (doomCapital 0.8: about 4 chances in 10 each year that the capital falls; seed 1234's Slozios stood at 0.89)
   doomCapital: 0.8,
   doomShadow: 1.5,
+  // lane Y3: the danger to our capital is told from this share of the odds at which an enemy dares a counterstroke (it wears on us as the war goes on)
+  gateFrom: 0.85,
   // Opening: "weak" only when the target and those likely to come are together below openSide of our army
   openSide: 1,
   // an ally called to a war under way comes with chance callBase + callRival x its rivalry with the enemy + callFear x the threat
@@ -290,6 +293,7 @@ export const DIVISIVE: readonly number[] = (() => {
   t[DecisionKind.Commune] = 0.7; t[DecisionKind.ColdWar] = 0.5; t[DecisionKind.Houses] = 0.6
   t[DecisionKind.Patronage] = 0.2 // lane N3c
   t[DecisionKind.FreeTown] = 0.3 // lane W1
+  t[DecisionKind.Ambition] = 0; t[DecisionKind.Rival] = 0.5 // lane Y2
   t[DecisionKind.Recall] = 0.7 // lane R5: the army against the court
   return t
 })()
@@ -316,4 +320,7 @@ export const OPTION_RISK: Record<number, number> = {
   [SeatOptionKey.RecallVictor]: 0.3, [SeatOptionKey.LetHimFinish]: 0.6,
   // lane W1: a march on a free town (no realm behind it, but men die)
   [SeatOptionKey.MarchOn]: 0.65,
+  // lane Y2: the ambitions (left to the court: to endure), and the rival's
+  [SeatOptionKey.AimEndure]: 0.1, [SeatOptionKey.AimUnify]: 0.7, [SeatOptionKey.AimFaith]: 0.4, [SeatOptionKey.AimRiches]: 0.3, [SeatOptionKey.AimUnion]: 0.35, [SeatOptionKey.AimMonument]: 0.4,
+  [SeatOptionKey.PayRival]: 0.32, [SeatOptionKey.YieldTown]: 0.4, [SeatOptionKey.Reprisal]: 0.7,
 }

@@ -1,41 +1,5 @@
-// Written by scripts/scenarios.ts write (link version 5): do not edit. The six on the start page, and the daily's pool.
+import type { Edition } from './daily.ts'
 import type { Pick } from './scenarios.ts'
 
-export const SIX: readonly Pick[] = [
-  {"theme":"child","v":5,"seed":42,"polity":6,"from":985,"span":60,"goal":{"kind":"house","need":60},"facts":{"towns":17,"people":5337,"age":3},"names":{"realm":"Dulecho","ruler":"King Sonevo III"},"tests":[23,100,23,100,23,23,23,100]},
-  {"theme":"debt","v":5,"seed":11,"polity":0,"from":830,"span":30,"goal":{"kind":"debt","need":30},"facts":{"towns":46,"people":6680,"age":50,"debt":3.4},"names":{"realm":"Fulafan","ruler":"King Fupa"},"tests":[100,7,100,77,7,77,100,100]},
-  {"theme":"giant","v":5,"seed":7,"polity":12,"from":1100,"span":80,"goal":{"kind":"stand","need":8},"facts":{"towns":16,"people":2521,"age":16,"foe":4,"times":5.1},"names":{"realm":"Krewiloye","ruler":"Queen Leirkite","foe":"Relteyet"},"tests":[75,25,43,75,100,25,75,90]},
-  {"theme":"last","v":5,"seed":65,"polity":7,"from":900,"span":100,"goal":{"kind":"regrow","need":6},"facts":{"towns":2,"people":591,"age":33,"peak":15,"peakYear":770},"names":{"realm":"Kizo","ruler":"King Wilir II"},"tests":[33,100,33,33,100,67,33,100]},
-  {"theme":"yoke","v":5,"seed":42,"polity":4,"from":850,"span":80,"goal":{"kind":"free","need":10},"facts":{"towns":9,"people":1137,"age":48,"foe":3,"since":840,"times":4.9},"names":{"realm":"East Mekevalu","ruler":"King Enu II","foe":"Mekevalu"},"tests":[0,100,100,100,20,0,0,100]},
-  {"theme":"lion","v":5,"seed":63,"polity":4,"from":749,"span":60,"goal":{"kind":"regrow","need":36},"facts":{"towns":24,"people":4022,"age":25},"names":{"realm":"Bowedan","ruler":"King Biden"},"tests":[89,100,100,89,100,100,83,100]},
-]
-export const POOL: readonly Pick[] = [
-  {"theme":"child","v":5,"seed":401,"polity":1,"from":982,"span":60,"goal":{"kind":"house","need":60},"facts":{"towns":48,"people":8563,"age":9},"names":{"realm":"Layopon","ruler":"King Yorpat"},"tests":[100,92,80,12,100]},
-  {"theme":"child","v":5,"seed":65,"polity":2,"from":880,"span":60,"goal":{"kind":"house","need":60},"facts":{"towns":37,"people":4333,"age":3},"names":{"realm":"East Pirsu","ruler":"King Lekelro III"},"tests":[100,23,100,40,75]},
-  {"theme":"child","v":5,"seed":2024,"polity":0,"from":591,"span":60,"goal":{"kind":"house","need":60},"facts":{"towns":18,"people":5878,"age":7},"names":{"realm":"Eitebore","ruler":"King Wauwei VII"},"tests":[45,100,45,45,45]},
-  {"theme":"child","v":5,"seed":5,"polity":1,"from":566,"span":60,"goal":{"kind":"house","need":60},"facts":{"towns":18,"people":1908,"age":6},"names":{"realm":"Saumabu","ruler":"King Rale"},"tests":[12,100,12,12,12]},
-  {"theme":"child","v":5,"seed":13,"polity":0,"from":843,"span":60,"goal":{"kind":"house","need":60},"facts":{"towns":44,"people":6056,"age":8},"names":{"realm":"Rabetonat","ruler":"King Nalmal"},"tests":[100,100,100,48,48]},
-  {"theme":"child","v":5,"seed":314,"polity":1,"from":581,"span":60,"goal":{"kind":"house","need":60},"facts":{"towns":10,"people":5536,"age":6},"names":{"realm":"Lasetama","ruler":"King Meapesu II"},"tests":[100,72,100,72,100]},
-  {"theme":"child","v":5,"seed":1,"polity":4,"from":878,"span":60,"goal":{"kind":"house","need":60},"facts":{"towns":95,"people":14646,"age":3},"names":{"realm":"Kalasios","ruler":"King Wilio IV"},"tests":[100,100,100,100,100,67,100,53]},
-  {"theme":"debt","v":5,"seed":7,"polity":2,"from":920,"span":30,"goal":{"kind":"debt","need":30},"facts":{"towns":55,"people":8852,"age":48,"debt":2.5},"names":{"realm":"Tokotaubau","ruler":"King Tubo"},"tests":[100,27,100,43,40]},
-  {"theme":"giant","v":5,"seed":402,"polity":18,"from":1090,"span":80,"goal":{"kind":"stand","need":13},"facts":{"towns":25,"people":5029,"age":23,"foe":15,"times":3.8},"names":{"realm":"Nerpun","ruler":"King Prungon V","foe":"Puthani"},"tests":[4,100,4,4,100]},
-  {"theme":"giant","v":5,"seed":9,"polity":16,"from":1120,"span":80,"goal":{"kind":"stand","need":7},"facts":{"towns":14,"people":3288,"age":87,"foe":18,"times":3.5},"names":{"realm":"Eimolto","ruler":"King Voumoul","foe":"Shelokus"},"tests":[100,25,100,75,100]},
-  {"theme":"last","v":5,"seed":403,"polity":18,"from":900,"span":100,"goal":{"kind":"regrow","need":6},"facts":{"towns":2,"people":691,"age":36,"peak":14,"peakYear":885},"names":{"realm":"Orasnar","ruler":"King Kornor"},"tests":[33,100,33,33,100]},
-  {"theme":"last","v":5,"seed":65,"polity":7,"from":960,"span":100,"goal":{"kind":"regrow","need":6},"facts":{"towns":2,"people":691,"age":26,"peak":15,"peakYear":770},"names":{"realm":"Kizo","ruler":"King Ate III"},"tests":[33,100,33,33,100]},
-  {"theme":"last","v":5,"seed":14,"polity":2,"from":800,"span":100,"goal":{"kind":"regrow","need":6},"facts":{"towns":2,"people":1833,"age":18,"peak":27,"peakYear":780},"names":{"realm":"Slorasi","ruler":"King Solren III"},"tests":[33,100,33,33,33]},
-  {"theme":"last","v":5,"seed":14,"polity":2,"from":860,"span":100,"goal":{"kind":"regrow","need":6},"facts":{"towns":2,"people":2333,"age":45,"peak":27,"peakYear":780},"names":{"realm":"Slorasi","ruler":"King Slotun"},"tests":[33,100,33,33,33]},
-  {"theme":"last","v":5,"seed":63,"polity":8,"from":910,"span":100,"goal":{"kind":"regrow","need":6},"facts":{"towns":2,"people":592,"age":56,"peak":24,"peakYear":730},"names":{"realm":"East Bowedan","ruler":"King Skichel VI"},"tests":[50,100,33,50,50]},
-  {"theme":"last","v":5,"seed":8,"polity":0,"from":660,"span":100,"goal":{"kind":"regrow","need":6},"facts":{"towns":2,"people":902,"age":47,"peak":18,"peakYear":560},"names":{"realm":"Uton","ruler":"King Chima"},"tests":[33,100,33,33,33]},
-  {"theme":"yoke","v":5,"seed":100,"polity":2,"from":690,"span":80,"goal":{"kind":"free","need":10},"facts":{"towns":22,"people":3584,"age":35,"foe":0,"since":680,"times":2.6},"names":{"realm":"North Winasoir","ruler":"King Halmush III","foe":"Winasoir"},"tests":[0,100,0,0,100]},
-  {"theme":"yoke","v":5,"seed":2024,"polity":7,"from":750,"span":80,"goal":{"kind":"free","need":10},"facts":{"towns":15,"people":1683,"age":41,"foe":1,"since":740,"times":5.2},"names":{"realm":"Temashesko","ruler":"King Chalame II","foe":"Zerozom"},"tests":[60,100,60,60,100]},
-  {"theme":"yoke","v":5,"seed":7,"polity":1,"from":670,"span":80,"goal":{"kind":"free","need":10},"facts":{"towns":10,"people":1374,"age":44,"foe":0,"since":660,"times":5.4},"names":{"realm":"Thotakor","ruler":"King Kothoi","foe":"Fowinlan"},"tests":[60,100,60,0,100]},
-  {"theme":"yoke","v":5,"seed":100,"polity":2,"from":750,"span":80,"goal":{"kind":"free","need":10},"facts":{"towns":33,"people":5350,"age":24,"foe":0,"since":680,"times":2.3},"names":{"realm":"North Winasoir","ruler":"King Temban III","foe":"Winasoir"},"tests":[0,100,0,0,0]},
-  {"theme":"yoke","v":5,"seed":63,"polity":3,"from":550,"span":80,"goal":{"kind":"free","need":10},"facts":{"towns":9,"people":2145,"age":68,"foe":0,"since":540,"times":3.7},"names":{"realm":"Vosle","ruler":"King Sansosh","foe":"Thupoune"},"tests":[0,100,0,0,0]},
-  {"theme":"yoke","v":5,"seed":314,"polity":2,"from":500,"span":80,"goal":{"kind":"free","need":10},"facts":{"towns":17,"people":2285,"age":52,"foe":0,"since":494,"times":2.7},"names":{"realm":"East Yalawupor","ruler":"King Trita","foe":"Yalawupor"},"tests":[100,100,100,0,0]},
-  {"theme":"yoke","v":5,"seed":1234,"polity":4,"from":780,"span":80,"goal":{"kind":"free","need":10},"facts":{"towns":7,"people":1348,"age":24,"foe":1,"since":760,"times":5.2},"names":{"realm":"Shogelun","ruler":"King Gensheku","foe":"Refus"},"tests":[100,100,100,0,100]},
-  {"theme":"yoke","v":5,"seed":2024,"polity":3,"from":720,"span":80,"goal":{"kind":"free","need":10},"facts":{"towns":17,"people":2379,"age":21,"foe":1,"since":701,"times":3.6},"names":{"realm":"East Zerozom","ruler":"King Wakasket","foe":"Zerozom"},"tests":[100,100,100,0,100]},
-  {"theme":"lion","v":5,"seed":13,"polity":0,"from":639,"span":60,"goal":{"kind":"regrow","need":35},"facts":{"towns":23,"people":3387,"age":26},"names":{"realm":"Rabetonat","ruler":"King Voram III"},"tests":[83,100,83,83,100]},
-  {"theme":"lion","v":5,"seed":13,"polity":1,"from":604,"span":60,"goal":{"kind":"regrow","need":13},"facts":{"towns":8,"people":3061,"age":18},"names":{"realm":"Mirgetes","ruler":"King Steros"},"tests":[77,100,100,77,77]},
-  {"theme":"lion","v":5,"seed":17,"polity":1,"from":822,"span":60,"goal":{"kind":"regrow","need":26},"facts":{"towns":17,"people":2047,"age":25},"names":{"realm":"Pinutemi","ruler":"King Muresa IV"},"tests":[77,100,77,77,100]},
-  {"theme":"lion","v":5,"seed":201,"polity":2,"from":753,"span":60,"goal":{"kind":"regrow","need":30},"facts":{"towns":20,"people":2794,"age":26},"names":{"realm":"Auzayute","ruler":"King Easaze II"},"tests":[67,100,67,67,100]},
-]
+export const SIX: readonly Pick[] = []
+export const EDITIONS: readonly Edition[] = []

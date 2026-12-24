@@ -1,6 +1,6 @@
 // Scenarios: the goals, judged on a History alone (DOM-free: the app, the bots, the finder script and the tests use the same function).
 // A History up to a pause is the first years of any longer one, so a goal is judged on what the player has seen, never on the future.
-import { BondKind, EventType } from '../contract.ts'
+import { BondKind, EventType, NET_OFFICE_COUNT } from '../contract.ts'
 import type { History } from '../contract.ts'
 
 export type GoalKind =
@@ -9,6 +9,7 @@ export type GoalKind =
   | 'stand' // unbowed at the end year: alive, never another's vassal or tributary, with at least `need` towns
   | 'regrow' // `need` towns at once
   | 'free' // no overlord for `need` years running
+  | 'strings' // a shadow network holds `need` great offices of one realm at once
 
 export interface Goal {
   kind: GoalKind
@@ -16,7 +17,7 @@ export interface Goal {
 }
 export interface Start {
   seed: number
-  /** The realm (History.polities id) and the year the throne is taken. */
+  /** The seat: the realm (History.polities id; strings: the network's town), and the year it is taken. */
   polity: number
   from: number
   /** Years to reach the goal in. */
@@ -76,6 +77,13 @@ export function houseAt(h: History, p: number, y: number): number {
   return d
 }
 
+/** The most great offices of one realm the network holds at y. */
+function officesAt(h: History, y: number): number {
+  const by = new Map<number, Set<number>>()
+  for (const t of h.seat?.network?.ties ?? []) if (t.office < NET_OFFICE_COUNT && t.from >= 0 && t.from <= y && (t.to < 0 || t.to > y)) by.set(t.polity, (by.get(t.polity) ?? new Set()).add(t.office))
+  return Math.max(0, ...[...by.values()].map((x) => x.size))
+}
+
 /** The goal of start s as history h leaves it at year `at` (its last year by default). */
 export function judge(h: History, s: Start, at = h.years): Verdict {
   const end = s.from + s.span, Y = Math.min(at, end), g = s.goal, I = h.snapshotInterval
@@ -92,6 +100,12 @@ export function judge(h: History, s: Start, at = h.years): Verdict {
   let best = 0, run = 0
   for (let y = s.from + 1; y <= Y; y++) {
     const p = realmAt(h, s, y), held = y - s.from
+    if (g.kind === 'strings') {
+      if (h.seat && h.seat.lostYear >= 0 && y >= h.seat.lostYear) return out('lost', y, best, (100 * best) / need / 2, 'seat')
+      best = officesAt(h, y)
+      if (best >= need) return out('won', y, best, 100)
+      continue
+    }
     // (a realm that is gone: every goal but the house's needs one, and a house without a throne has lost too)
     if (p < 0) return out('lost', y, years ? held : best, years ? (100 * held) / s.span : (100 * best) / need / 2, 'seat')
     switch (g.kind) {

@@ -116,7 +116,7 @@ function buildSkill(s: HistoryState, id: number): number {
 }
 
 /** Raises a ring of walls at settlement id this year. */
-function buildWalls(s: HistoryState, ps: PolityState, id: number): void {
+export function buildWalls(s: HistoryState, ps: PolityState, id: number): void {
   const sid = s.structures.length
   s.structures.push({ id: sid, type: StructureType.Walls, cell: s.cell[id], settlement: id, builtYear: s.year, lostYear: -1 })
   logEvent(s, EventType.Built, id, sid, StructureType.Walls)

@@ -55,7 +55,7 @@ import { setShortcutsEnabled } from './ui/shortcuts.ts'
 import { createHearthPicker } from './ui/hearthPicker.ts'
 import { previewCradles } from './ui/cradlesData.ts'
 import { startPlatform } from './platform/index.ts'
-import { LINK_VERSION, presetOptionsFromParams } from './sim/history/presets.ts'
+import { LINK_VERSION, NETWORK_V, presetOptionsFromParams, seatRulesOf } from './sim/history/presets.ts'
 
 // ---------- URL parameters ----------
 // seed, view (terrain|elevation|...|population), spin=0, lon/lat/az (degrees), dist, clouds=0|1, rivers=0,
@@ -846,6 +846,8 @@ const historyView = lazyHistoryView(
     addLayerToggle: (t) => overlay.addLayerToggle(t),
     scenesOn: () => seatScenes?.() ?? false,
     onTakeSeat: (p, y) => seatCtl?.start({ kind: SeatKind.Polity, id: p, from: y }, currentCradles), // seat mode (ui/seat)
+    onFoundNetwork: (town, y) => seatCtl?.start({ kind: SeatKind.Network, id: town, from: y }, currentCradles), // lane sn0
+    networkOpen: () => seatRulesOf(historyOptionsNow()) >= NETWORK_V, // lane sn0
     onHistoryShown: () => {
       overlay.setLayersPending(false)
       phoneGuide.shown(firstVisit && !seatCtl?.active, () => historyView.opening)
@@ -866,7 +868,7 @@ const historyView = lazyHistoryView(
 
 // seat mode (ui/seat): decision cards over the timeline; the worker plays the seat's run from pause to pause.
 // (a later chunk, onboarding bundle split: a seat= link whose world came first starts its seat once it is in)
-appChunks.then(() => Promise.all([import('./ui/seat/seatController.ts'), import('./ui/seat/decisionCard.ts'), import('./ui/seat/throne/dashboard.ts'), import('./ui/story/dramaStrip.ts'), import('./ui/seat/throne/summary.ts'), import('./ui/seat/throne/sceneView.ts'), import('./ui/play/keeper.ts')])).then(([{ createSeatController }, { createDecisionCard }, { createSeatDashboard }, { setSeatMarks }, { shareLink: reignShareLink }, { createSceneView, scenesOn }, { createKeeper }]) => {
+appChunks.then(() => Promise.all([import('./ui/seat/seatController.ts'), import('./ui/seat/decisionCard.ts'), import('./ui/seat/throne/dashboard.ts'), import('./ui/story/dramaStrip.ts'), import('./ui/seat/throne/summary.ts'), import('./ui/seat/throne/sceneView.ts'), import('./ui/play/keeper.ts')])).then(([{ createSeatController }, { createDecisionCard }, { createSeatDashboard, createSeatChip }, { setSeatMarks }, { shareLink: reignShareLink }, { createSceneView, scenesOn }, { createKeeper }]) => {
 // lane N3: the seat dashboard (the context panel while seated) and the drama strip's seat marks
 const seatSeat = () => decodeSeat(new URL(window.location.href).searchParams.get('seat') ?? '')
 let dashShown = false
@@ -889,6 +891,7 @@ const dash = createSeatDashboard({
     window.location.assign(u.href)
   },
 })
+const seatChip = createSeatChip(app, () => overlay.showPanelTab('seat-dash'), () => historyView.year) // lane Y2: the ambition's count and the rival, between cards
 const seatCard = createDecisionCard(app) // (n4b: Show me's peek asks whether the card is still open)
 const kept = keeper = createKeeper({ host: app, card: seatCard, year: () => historyView.year }) // lane sv
 // lane Y1: the great moments of the seat's own wars, played before the next card (a reloaded page does not show the last one again)
@@ -915,6 +918,7 @@ seatCtl = createSeatController({
     lastSeatHistory = h
     dash.update(h)
     kept.update(h) // lane sv
+    seatChip.update(h)
     // lane N3b: on a phone, the throne's tab opens with the first decision of the reign (play-test: nobody found it)
     if (h?.seat && h.seat.decisions.count > 0 && !dashShown) { dashShown = true; overlay.showPanelTab('seat-dash') }
     const D = h?.seat?.decisions

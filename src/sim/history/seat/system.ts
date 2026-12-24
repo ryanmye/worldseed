@@ -11,10 +11,15 @@ import type { HistoryState } from '../state.ts'
 import type { PolityState } from '../polity/state.ts'
 import type { SeatState } from './state.ts'
 import { seatAmbitions } from './ambitions.ts'
+import { networkYear } from '../network/system.ts' // lane sn0
 import { AmbitionKind, DEFER_OPTIONS, OrderKind } from '../../../contract.ts'
 import { DeferenceCause, addDeference, deferBlame, deferenceTaken, reclaimPower } from '../rulers/deference.ts'
 import { deferCost } from './params.ts'
-import { storyChoice, storySeatLost } from './stories/choices.ts' // lane ts0
+import { failedNow, storyChoice, storySeatLost } from './stories/choices.ts' // lane ts0
+import { rivalChoice, rivalSwept } from './rival.ts' // lane Y2
+import { answered, goalChoice, goalsOf } from './goals.ts' // lane Y2
+import { choiceEffects } from './choices6.ts' // lane Y3
+import { CHOICES_V } from './bargainParams.ts' // lane Y3
 
 /**
  * The year's Choice records (given this year): a deferral feeds the decision polity's deference (less for a divisive matter,
@@ -40,6 +45,9 @@ export function seatChoices(s: HistoryState, st: SeatState): void {
     } else if (o === DEFER_OPTIONS.reclaim) reclaimPower(s, p)
     else deferenceTaken(s, p)
     storyChoice(s, st, d, o === DEFER_OPTIONS.defer ? st.dCourt[d] : o) // lane ts0: what a story's option does beside its orders
+    choiceEffects(s, st, d, answered(st, d, o), failedNow(s, d)) // lane Y3
+    goalChoice(s, st, d, answered(st, d, o)) // lane Y2
+    rivalChoice(s, st, d, answered(st, d, o), failedNow(s, d)) // lane Y2
   }
 }
 
@@ -100,6 +108,7 @@ function resolve(s: HistoryState, st: SeatState): { polity: number; passed: numb
 /** The year's seat: resolution, SeatTaken / SeatPassed / SeatLost, the year's polity and people, ambitions. */
 export function seatYear(s: HistoryState, st: SeatState): void {
   seatChoices(s, st)
+  if (st.opts.kind === SeatKind.Network) { networkYear(s, st); return } // lane sn0
   if (s.year < st.opts.from || st.lostYear >= 0) {
     if (st.lostYear >= 0) { st.polityAt.push(-1); st.peopleAt.push(-1) }
     return
@@ -116,7 +125,9 @@ export function seatYear(s: HistoryState, st: SeatState): void {
     st.taken = true
     st.lostYear = s.year
     storySeatLost(s, st) // lane ts0: no story is left open
+    rivalSwept(s, st) // lane Y2
     st.polity = -1; st.people = -1; st.house = -1
+    s.seatHeld = -1 // lane Y3
     st.polityAt.push(-1); st.peopleAt.push(-1)
     return
   }
@@ -127,10 +138,13 @@ export function seatYear(s: HistoryState, st: SeatState): void {
     st.taken = true
   } else if (r.passed >= 0 && p !== old) push(s, EventType.SeatPassed, cap, capOf(old), p, r.passed)
   st.polity = p
+  s.seatHeld = s.seatRules >= CHOICES_V ? p : -1 // lane Y3 (polity/war.ts capitalFalls)
   st.people = st.opts.kind === SeatKind.People ? st.opts.id : cap >= 0 ? s.people[cap] : -1
   const h = houseOf(s, p)
+  if (h >= 0 && h !== st.house && s.year > st.opts.from) st.houseSince = s.year // lane Y2 (Endure counts a house's years)
   if (h >= 0 || p < 0) st.house = h // (a throne empty for a year keeps the house it had)
   st.polityAt.push(p); st.peopleAt.push(st.people)
+  if (st.goals !== null && st.goals.length === 0 && ps !== null && p >= 0) st.goals = goalsOf(s, ps, p) // lane Y2
   seatAmbitions(s, st)
-  if (st.ambitionAt !== null) st.ambitionAt[s.year - st.opts.from] = st.opts.ambitions?.[0] === AmbitionKind.Unify ? st.townsTaken : st.opts.ambitions?.[0] === AmbitionKind.Riches ? st.ambitionRun[0] : 0 // merge r5
+  if (st.ambitionAt !== null && st.goals === null) st.ambitionAt[s.year - st.opts.from] = st.opts.ambitions?.[0] === AmbitionKind.Unify ? st.townsTaken : st.opts.ambitions?.[0] === AmbitionKind.Riches ? st.ambitionRun[0] : 0 // merge r5
 }

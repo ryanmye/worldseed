@@ -6,11 +6,14 @@
 // bots read). On a phone the right column is the bottom sheet: the dashboard is compact there (seat.css).
 import type { History } from '../../../contract.ts'
 import { contextChanged, registerContext } from '../../contextPanel.ts'
-import { AMBITIONS, ambitionLine } from './ambition.ts'
+import { AMBITIONS, aimLabel, ambitionLine, goalNow } from './ambition.ts'
+import { deedYear, rivalDeed, rivalNow, rivalShort, rivalWho, wantWords } from './rival.ts' // lane Y2
 import { callbacksAt, realmNews, rulerTitle, worksInProgress } from './callbacks.ts'
 import { heirsAt, heirPhrase, reignAt, crownedAs } from './heirs.ts'
 import { realmArms, portrait, realmColour } from './heraldry.ts'
 import { ageMilestone, hudModel, oddsSentence } from './hudModel.ts'
+import { networkPanel } from '../network/panel.ts' // lane sn0
+import { houseWords, netNews, netPanel } from '../network/words.ts' // lane sn0
 import { reignSummary, shareLink } from './summary.ts'
 import { scenesOn, setScenesOn } from './sceneView.ts' // lane Y1
 import { reignNode } from './reignCard.ts'
@@ -65,6 +68,18 @@ export function createSeatDashboard(deps: SeatDashboardDeps): SeatDashboard {
     document.body.classList.toggle('seat-active', active) // (the Factions panel's "Take this throne" hides while seated: seat.css)
     if (!h || !S || !active) { contextChanged(); return }
     root.replaceChildren(title)
+    // lane sn0: a Network seat has no throne: its panel, the news since the seat was taken
+    const secret = netPanel(h)
+    title.textContent = S.network ? 'Your network' : 'Your throne'
+    if (S.network) {
+      root.append(el('div', 'seat-dash-realm', houseWords(h)))
+      if (secret) root.append(networkPanel(secret))
+      const feed = el('div', 'seat-dash-feed')
+      for (const t of netNews(h, S.seat.from, h.years).slice(-12).reverse()) feed.append(el('p', 'seat-news', t))
+      root.append(feed)
+      contextChanged()
+      return
+    }
     const year = h.years
     const p = S.polityAt[Math.max(0, Math.min(S.polityAt.length - 1, year - S.seat.from))]
     const P = h.polities?.[p]
@@ -99,15 +114,30 @@ export function createSeatDashboard(deps: SeatDashboardDeps): SeatDashboard {
     }
     // ---- ambition (and the picker) ----
     const amb = el('div', 'seat-dash-ambition')
-    amb.append(el('span', '', ambitionLine(h, year) || 'No ambition declared.'))
+    const g = goalNow(h, year) // lane Y2: the count with its bar
+    if (g) {
+      const row = el('div', 'seat-dash-goal'), bar = el('span', 'seat-goal-bar'), fill = el('span', 'seat-goal-fill')
+      fill.style.width = `${Math.round((g.met >= 0 ? 1 : g.n / g.need) * 100)}%`
+      bar.append(fill)
+      row.append(el('strong', '', g.name), bar, el('span', 'seat-goal-count', g.met >= 0 ? `done in ${g.met}` : g.short))
+      amb.append(row)
+    } else amb.append(el('span', '', ambitionLine(h, year) || 'No ambition declared.'))
     const pick = el('select', 'seat-dash-ambition-pick')
     pick.setAttribute('aria-label', 'Choose the reign’s ambition (the reign is replayed from the start)')
     pick.title = 'The reign’s ambition. Changing it replays the reign from its first year with the same choices where they still apply.'
     pick.append(el('option', '', 'Change ambition…'))
-    for (const a of AMBITIONS) { const o = el('option', '', `${a.label}: ${a.goal}`); o.value = String(a.kind); if (deps.ambition() === a.kind) o.selected = true; pick.append(o) }
+    for (const a of AMBITIONS) { const o = el('option', '', aimLabel(h, a.kind) || `${a.label}: ${a.goal}`); o.value = String(a.kind); if ((h.seat?.seat.ambitions?.[0] ?? deps.ambition()) === a.kind) o.selected = true; pick.append(o) }
     pick.addEventListener('change', () => { const v = Number(pick.value); if (Number.isFinite(v)) deps.setAmbition(v) })
     amb.append(pick)
     root.append(amb)
+    // ---- lane Y2: the rival, and what has passed between us ----
+    const foe = rivalNow(h, year)
+    if (foe) {
+      const w = rivalWho(h, foe, year), box = el('div', 'seat-dash-rival')
+      box.append(el('strong', '', `Your rival: ${w.full}`), el('div', '', `${w.he.charAt(0).toUpperCase() + w.he.slice(1)} ${w.plural ? wantWords(h, foe, year).replace(/^wants/, 'want') : wantWords(h, foe, year)}.`))
+      for (const l of foe.log.slice(-4).reverse()) { const t = rivalDeed(h, foe, l, true); if (t) box.append(el('p', 'seat-dash-rival-deed', `${deedYear(l)}: ${t}.`)) }
+      root.append(box)
+    }
     // ---- the odds and the HUD ----
     const m = hudModel(h, -1, year)
     if (m) {
@@ -207,6 +237,36 @@ export function createSeatDashboard(deps: SeatDashboardDeps): SeatDashboard {
   }
 
   return { root, update }
+}
+
+/** lane Y2: the chip over the map between cards: the ambition's count and the rival ("3 of 8 towns · King Oru gathers an army"); a click opens Your throne. */
+export function createSeatChip(host: HTMLElement, open: () => void, yearShown: () => number): { update(h: History | null): void } {
+  const chip = el('button', 'seat-chip')
+  chip.type = 'button'
+  chip.hidden = true
+  chip.title = 'Your ambition and your rival. Click for Your throne.'
+  chip.addEventListener('click', open)
+  host.append(chip)
+  let now: History | null = null, was = '', timer: ReturnType<typeof setInterval> | null = null
+  // (told for the year on the timeline, which plays on to the pause: a war is no news before it comes)
+  const draw = () => {
+    const h = now, S = h?.seat, on = !!(h && S && S.lostYear < 0)
+    const y = on ? Math.min(h!.years, Math.max(S!.seat.from, Math.floor(yearShown()))) : 0
+    const g = on ? goalNow(h!, y) : null, foe = on ? rivalShort(h!, y) : ''
+    const key = `${g ? g.met >= 0 ? `${g.name}: done` : g.short : ''}|${foe}`
+    if (key === was) return
+    was = key
+    chip.replaceChildren(...(g ? [el('span', 'seat-chip-goal', key.split('|')[0])] : []), ...(foe ? [el('span', 'seat-chip-rival', foe)] : []))
+    chip.hidden = !g && !foe
+  }
+  return {
+    update(h) {
+      now = h
+      if (h && timer === null) timer = setInterval(draw, 400)
+      if (!h && timer !== null) { clearInterval(timer); timer = null }
+      draw()
+    },
+  }
 }
 
 /** "Lost: 12 towns since 801 (47 → 35)": a fall of a fifth or more of the realm's towns between snapshots. */

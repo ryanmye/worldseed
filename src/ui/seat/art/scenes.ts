@@ -22,6 +22,10 @@ export const SCENE_OF: Record<number, number> = {
   [D.Recall]: Scene.Court, // lane R5
   [D.StoryCourt]: Scene.Court, [D.StoryCaptain]: Scene.War, [D.StoryKin]: Scene.Court, [D.StoryClaim]: Scene.Unrest, [D.StoryCrown]: Scene.Court, [D.StoryRealm]: Scene.Bond, // lane ts0
   [D.FreeTown]: Scene.War, // lane W1
+  [D.Ambition]: Scene.Court, [D.Rival]: Scene.War, // lane Y2
+  [D.NetPick]: Scene.Court, [D.NetApproach]: Scene.Court, [D.NetTaken]: Scene.Unrest, [D.NetAftermath]: Scene.Court, [D.NetExile]: Scene.Frontier, // lane sn0
+  [D.NetVenue]: Scene.Treasury, [D.NetLedger]: Scene.Treasury, [D.NetSuccession]: Scene.Court, [D.NetTarget]: Scene.Court, [D.NetOffice]: Scene.Court, [D.NetNudge]: Scene.Court, // lane sn0
+  [D.NetCrackdown]: Scene.Unrest, [D.NetExposed]: Scene.Unrest, [D.NetInformer]: Scene.Bond, // lane sn0
 }
 
 /** A small deterministic generator (mulberry32) for the scene's variation. */

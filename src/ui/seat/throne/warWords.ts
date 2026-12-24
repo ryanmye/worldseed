@@ -3,12 +3,13 @@
 // could ask. AI play-test #4: "A neighbour is weak: East Gufal", whose unnamed ally took the realm two years after Strike; "A
 // neighbour is weak: Kiwuna", 6.3 times our strength. DOM-free; the rows are what the court knew at the decision
 // (History.seat.decisions foe*, sim/history/seat/foes.ts); a decision without them says what it said before.
-import { DecisionKind, OrderKind, SeatOptionKey } from '../../../contract.ts'
+import { DecisionKind, OrderKind, SeatOptionKey, StructureType } from '../../../contract.ts'
 import type { History } from '../../../contract.ts'
 import { FoeRole } from '../../../sim/history/seat/foes.ts'
-import { otherWord } from '../seatFormat.ts'
+import { otherWord, townWord } from '../seatFormat.ts'
+import { HUD, HUD_N } from '../../../sim/history/seat/hud.ts'
 
-export interface FoeRow { polity: number; role: number; strength: number; join: number; /** Its towns stand next to our capital. */ near: boolean }
+export interface FoeRow { polity: number; role: number; strength: number; join: number; /** Its towns stand next to our capital. */ near: boolean; /** lane Y3: the chance a year that it takes our capital in this war (seat/foes.ts gateDanger; 0 before link version 6). */ gate: number }
 const cap = (t: string) => (t ? t[0].toUpperCase() + t.slice(1) : t)
 
 /** The foes of decision d as recorded ([] none). */
@@ -16,7 +17,7 @@ export function foeRows(h: History, d: number): FoeRow[] {
   const D = h.seat?.decisions
   if (!D?.foeStart || !D.foePolity || !D.foeRole || !D.foeStrength || !D.foeJoin || d + 1 >= D.foeStart.length) return []
   const out: FoeRow[] = []
-  for (let i = D.foeStart[d]; i < D.foeStart[d + 1]; i++) out.push({ polity: D.foePolity[i], role: D.foeRole[i], strength: D.foeStrength[i], join: D.foeJoin[i], near: D.foeNear?.[i] === 1 })
+  for (let i = D.foeStart[d]; i < D.foeStart[d + 1]; i++) out.push({ polity: D.foePolity[i], role: D.foeRole[i], strength: D.foeStrength[i], join: D.foeJoin[i], near: (D.foeNear?.[i] ?? 0) > 0, gate: Math.max(0, (D.foeNear?.[i] ?? 0) - 1) / 100 })
   return out
 }
 
@@ -53,6 +54,19 @@ export function friendsWords(h: History, d: number): string {
     .map((f) => `${cap(otherWord(h, f.polity, us))}, its ${f.role === FoeRole.Overlord ? 'overlord' : 'ally'}, ${strengthWords(f.strength)}, ${comes(f.join)}.`).join(' ')
 }
 
+/** lane Y3: the greatest danger to our capital in the war of decision d, a year (0 none told). */
+export const gateOf = (rows: readonly FoeRow[]): number => rows.reduce((x, f) => Math.max(x, f.gate), 0)
+/** The danger to our capital in words (' ...' or ''): whose towns stand beside it, whether it has walls, and the chance. */
+export function gateWords(h: History, d: number): string {
+  const D = h.seat!.decisions, rows = foeRows(h, d), g = gateOf(rows), y = D.year[d], p = D.polity[d]
+  if (g <= 0) return ''
+  const f = rows.find((x) => x.gate === g)!, P = h.polities?.[p]
+  let c = -1
+  if (P) for (let i = 0; i < P.capitals.length && P.capitalYears[i] <= y; i++) c = P.capitals[i]
+  const walls = c >= 0 && (h.structures ?? []).some((x) => x.type === StructureType.Walls && x.settlement === c && x.builtYear <= y && (x.lostYear < 0 || x.lostYear > y))
+  return ` But ${otherWord(h, f.polity, p)} holds towns next to ${c >= 0 ? townWord(h, c, y) : 'our capital'}, our capital${walls ? '' : ', which has no walls'}: ${chanceWords(g)} each year of the war that they take it, and the country round it.`
+}
+
 /** The line of a war option: the target's strength, who may come, and what that adds up to ('' without rows). */
 export function warOptionWords(h: History, d: number): string {
   const rows = foeRows(h, d)
@@ -64,7 +78,10 @@ export function warOptionWords(h: History, d: number): string {
   const all = friends ? `${friends} Together they would be ${strengthWords(side)}.` : 'We know of no friend of theirs who could reach us.'
   const gate = atOurGates(rows)
   const end = gate ? ` The towns of ${otherWord(h, gate.polity, h.seat!.decisions.polity[d])} stand next to our capital: if it falls, it could be the end of the realm.` : g === 'grave' ? ' Such a war could be the end of the realm.' : g === 'hard' ? ' Such a war could be lost, and towns with it.' : ''
-  return `${name} is ${strengthWords(t.strength)}. ${all}${end}`
+  // (lane Y3: the rest of the army is elsewhere, and what stands across from our own gate: seed 2718, 1493)
+  const D = h.seat!.decisions, wars = D.hud && D.hud.length >= (d + 1) * HUD_N ? D.hud[d * HUD_N + HUD.Wars] : 0
+  const busy = h.seat!.goals !== undefined && wars > 0
+  return `${name} is ${strengthWords(t.strength)}${busy ? `, counting only the men we can spare from the war we are in` : ''}. ${all}${end}${gateWords(h, d)}`
 }
 
 /** The Opening's kind by the armies: a weak neighbour; one we overmatch at the border whose friends, or whose own army, are the stronger. */
