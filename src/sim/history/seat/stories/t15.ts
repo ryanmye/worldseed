@@ -1,6 +1,6 @@
 // T15, the captive ruler.
 //
-// Trigger   a child on the throne (CHILD years or younger) and a famed captain in service, who moves into the palace to keep the
+// Trigger   a child on the throne (TALKS to CHILD years old) and a captain of some name in service, who moves into the palace to keep the
 //           child safe. It takes T4's accessions when it can (the greater drama) and may also begin later in a childhood.
 // 0 The gate key             give the captain the seal too / pay the old guard to stay / thank the captain and leave it
 // 1 Bread                    from TWELVE: a kitchen maid offers to carry a letter out: write it / tell the captain, and ask for a day at
@@ -15,7 +15,7 @@ import { CommanderFate as Fate, DecisionKind, EventType, OrderKind, SeatOptionKe
 import { cap1, famed, fateOf, num, secondTown, toppled } from './court.ts'
 import { End, type CardWords, type StoryDef, type StoryOption, type StoryRun, type StoryView, type StoryWords } from './types.ts'
 
-const FAME = 0.7, LATELY = 20, CHILD = 12, TWELVE = 12, HOLD = 4, KEPT = 7
+const FAME = 0.3, LATELY = 25, TALKS = 3, CHILD = 13, TWELVE = 12, HOLD = 4, KEPT = 7
 const NOTE = { None: 0, Sent: 1, Told: 2, Silent: 3 } as const
 const WAY = { None: 0, Walked: 1, Arrested: 2, Bought: 3, Signed: 4, Unpaid: 5 } as const
 export const OUT = {
@@ -45,16 +45,17 @@ export const story: StoryDef = {
 
   begin(v) {
     const B = v.s.bat, age = v.year - v.R.rBorn[v.r]
-    if (B === null || v.house < 0 || age > CHILD) return null
+    if (B === null || v.house < 0 || age < TALKS || age > CHILD) return null
+    if (v.st.stories?.runs.some((x) => x.id === 4 && x.end < 0 && x.reign === v.r)) return null // (a regent already holds this seal)
     const c = famed(v, FAME, LATELY)
-    if (c < 0 || v.year - B.cBorn[c] > 54) return null
+    if (c < 0 || v.year - B.cBorn[c] > 57) return null
     let crowned = 0
     for (let e = v.from; e < v.s.events.length; e++) { const x = v.s.events[e]; if (x.type === EventType.Regency && x.value === v.r) crowned = 1 }
     return {
       data: [c, B.cFemale[c], v.R.rBorn[v.r] + 16, secondTown(v), 0, 0, NOTE.None, WAY.None, crowned, 0, c * 5 + 2, 0],
       card: { stage: 0, ...(crowned ? { replaces: [DecisionKind.Crisis] } : {}), options: [
         { key: K.StoryEntrust, orders: placate(v), effects: [['defer', 1.5]] },
-        { key: K.StoryGuard, orders: levy(v) },
+        { key: K.StoryGuard, orders: levy(v), effects: [['defer', 0.4]] },
         { key: K.StoryWait, orders: [], effects: [['defer', 0.8]] },
       ] },
     }
@@ -101,7 +102,7 @@ export const story: StoryDef = {
       ]) : `${x} has brought ${g.his} soldiers home from the border and into the palace of ${w.capital}, to keep ${w.ruler} safe. ${me} is ${num(w.age)}, and went down to the courtyard to count them. ${x} lifted ${w.him} up so that ${w.he} could see the back rows.`} That evening a new lock was put on the palace gate. The key turns from the outside. ${x} buried two brothers after a quarrel over a throne, and has told the council that there will not be another while ${g.he} is alive. ${me} wants to know whether ${w.he} can still go to the market on feast days.`,
       options: {
         [K.StoryEntrust]: { label: `Give ${x} the seal along with the key`, likely: `The lords are paid to agree. Nobody will fight over the throne while ${x} is standing in front of it, and in ${years > 5 ? `${num(years)} years` : 'a few years'} nobody will remember what is behind ${g.him}.`, came: (ok) => ok ? `${x} sealed the first letter with great care, blew on the wax, and let ${me} feel that it was warm` : `the presents promised to the lords never came, and ${x} wrote down the names of those who complained` },
-        [K.StoryGuard]: { label: `Pay the old palace guard to stay at ${me}’s door`, likely: `The towns pay for it. ${x} keeps the gate, but the last door will be opened from ${me}’s side.`, came: () => `there were two sorts of soldier in the corridor after that, and ${me} learned the names of both` },
+        [K.StoryGuard]: { label: `Pay the old palace guard to stay at ${me}’s door`, likely: `The towns pay for it, and two sets of orders will be given in one palace. ${x} keeps the gate, but the last door will be opened from ${me}’s side.`, came: () => `there were two sorts of soldier in the corridor after that, and ${me} learned the names of both` },
         [K.StoryWait]: { label: `Thank ${x}, and leave the soldiers where they are`, likely: `It is quiet, and it is safe. ${x} means every word of it.`, came: () => `the soldiers stayed, and by winter nobody thought of them as ${x}’s` },
       },
     }
@@ -149,7 +150,7 @@ export const story: StoryDef = {
       case OUT.Rose: return a[11] === Fate.Turned ? `${x} went over to the enemy with a town of ${w.us} for a present. The palace gate stood open for a day before anyone noticed that nobody was guarding it.` : `${x} has taken up arms, for the good of ${w.us}, as ${g.he} says and probably believes. The soldiers left the palace in the night to join ${g.him}, and the key was still in the gate, on the outside.`
       case OUT.DiedKept: return `${me} died in the palace, having been safe there almost all ${w.his} life. ${x} carried ${w.him} out through the front gate, and there were people in the market who had never seen ${w.him} before.`
       case OUT.Fetched: return `${me} had not had the key a year or two before ${w.us} had need of a captain. ${x} was let out to lead the army. ${cap1(g.he)} sent ${me} a note from the camp to say that the gate should be kept locked, and which way.`
-      case End.Swept: return `The house of ${me} has lost the throne of ${w.us}. ${x} had held the gate against everybody ${g.he} could think of.`
+      case End.Swept: return run.cards[run.cards.length - 1]?.failed && run.cards[run.cards.length - 1].key === K.StoryBreak ? `The soldiers in the corridor put ${me} off the throne of ${w.us}, and the house with ${w.him}. ${x} had only to nod. The paper lay on the table, unsigned, for some days.` : `The house of ${me} has lost the throne of ${w.us}. ${x} had held the gate against everybody ${g.he} could think of.`
     }
     return `${me} grew up, and ${x} grew old, and one day the gate of the palace was simply left open. Neither of them ever said when it had stopped being a prison.`
   },
@@ -161,6 +162,7 @@ export const story: StoryDef = {
       case OUT.Arrested: case OUT.Fetched: return `Kept in ${w.his} own palace as a child, ${w.he} locked up ${x}, who had kept ${w.him} there.`
       case OUT.Bought: return `Kept in ${w.his} own palace as a child, ${w.he} bought the key.`
       case OUT.Signed: case OUT.Unpaid: case OUT.DiedKept: return `${cap1(w.he)} was kept safe by ${x} all ${w.his} life.`
+      case OUT.KeysFound: return `Kept in ${w.his} own palace as a child, ${w.he} was handed the key when nobody else came for it.`
       case OUT.ChildDied: return `${cap1(w.he)} was a child in a locked palace, and died in it.`
       case OUT.Struck: return `${cap1(w.he)} tried to arrest ${x}, who kept ${w.him} safe, and was safe no longer.`
     }

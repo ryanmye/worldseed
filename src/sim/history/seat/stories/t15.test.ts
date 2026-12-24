@@ -23,7 +23,7 @@ describe('T15 the captive ruler', () => {
     expect(story.begin(at(800))!.card.replaces).toBe(undefined)
     expect(story.begin(at(800, { events: [{ year: 800, type: 84, settlement: 0, other: -1, value: 0, extra: 8 }] }))!.card.replaces).toEqual([DecisionKind.Crisis])
     expect(story.begin(at(800, { born: 780 }))).toBe(null)
-    expect(story.begin(at(800, { fame: 0.5 }))).toBe(null)
+    expect(story.begin(at(800, { fame: 0.1 }))).toBe(null)
   })
   it('the paper: walked, arrested, bought, signed', () => {
     const ends = [K.StoryTake, K.StoryBreak, K.StoryBuy, K.StoryWait].map((k) => { const r = toPaper(K.StoryGuard, K.StoryProbe); answerWith(r, 2, k, 808); expect(step(r, 809)).toBe(null); return (step(r, 815) as { end: number }).end })
