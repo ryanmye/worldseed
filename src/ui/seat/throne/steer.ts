@@ -67,20 +67,23 @@ const before = (h: History, x: SeatSteer): SeatSteer | null => { const S = h.sea
 export function steerSituation(h: History, d: number): string | null {
   const x = steerAt(h, d)
   if (!x) return null
-  const them = otherWord(h, x.foe, x.us), y0 = h.wars.startYear[x.war], n = x.year - y0, was = before(h, x)
+  const them = otherWord(h, x.foe, x.us), n = x.year - h.wars.startYear[x.war], was = before(h, x)
   const out: string[] = []
   const at = x.at >= 0 && (x.why === Y.TownLost || x.why === Y.TownWon) ? townWord(h, x.at, x.year) : ''
+  // (the same turn does not read twice alike)
+  const S = h.seat!.steers!, nth = S.slice(0, S.indexOf(x)).filter((y) => y.why === x.why).length
+  const say = (...xs: string[]) => out.push(xs[nth % xs.length])
   switch (x.why) {
-    case Y.TownLost: out.push(`The gates of ${at} were opened from inside, or broken; the stories differ. The men of ${them} hold it now.`); break
-    case Y.TownWon: out.push(`Our men are in ${at}, and the bells were rung here for it.`); break
+    case Y.TownLost: say(`The gates of ${at} were opened from inside, or broken; the stories differ. The men of ${them} hold it now.`, `${at} fell in three days. The men of ${them} are mending the wall they broke, and mean to stay.`, `A cart came in from ${at} with a bed on it, and then forty more carts. The town belongs to ${them}.`); break
+    case Y.TownWon: say(`Our men are in ${at}, and the bells were rung here for it.`, `${at} has opened its gates to us. The keys came by messenger, and nobody knows which door they fit.`, `Our flag is on the wall at ${at}. The people there have not looked up at it yet.`); break
     case Y.CaptainLost: { const w = who(h, x.at, x.year); out.push(`${cap(w.name)} was killed in the field at ${w.age}. ${w.fought > 1 ? `${cap(w.he)} had won ${w.won} of ${w.fought} fields for us.` : ''}`.trim()); break }
     case Y.CaptainTaken: { const w = who(h, x.at, x.year); out.push(`${cap(w.name)} was taken alive${w.fought > 1 ? `, after ${w.fought} fields` : ''}. ${cap(them)} feeds ${w.him} well, and waits to hear what ${w.he} is worth to us.`); break }
     case Y.TheirCaptain: { const w = who(h, x.at, x.year); out.push(x.captive === x.at ? `${cap(w.name)}, who led the men of ${them}, sits in our tower and has asked for writing paper.` : `${cap(w.name)}, who led the men of ${them}, was killed.`); break }
     case Y.Beaten: { const w = who(h, x.at, x.year); out.push(`${cap(w.name)} met the men of ${them} and lost the day${x.captain === x.at ? `. ${cap(w.he)} has written to say whose fault it was.` : x.captain < 0 ? `, and has been sent home for it.` : '.'}`); break }
-    case Y.ChestEmpty: out.push(`The paymaster has brought the chest to show that it is empty. The soldiers have not been told.`); break
+    case Y.ChestEmpty: say(`The paymaster has brought the chest to show that it is empty. The soldiers have not been told.`, `The soldiers were paid in promises this quarter. They have begun to ask who else pays better.`); break
     case Y.AllyGone: out.push(`${cap(otherWord(h, x.at, x.us))} has made its own peace with ${them}. What is left of the war is ours alone.`); break
-    case Y.Lull: out.push(`Nobody has taken a town or fought a field for some time. Both armies are being fed.`); break
-    case Y.Worn: out.push(`Every town has buried someone. ${x.worn >= 1 ? 'The realm cannot carry this another year.' : 'The levies come in late now, and fewer.'}`); break
+    case Y.Lull: say(`Nobody has taken a town for some time. Both armies are being fed.`, `The two camps have been looking at each other for so long that they trade in onions.`, `The war goes on in the accounts, where it costs the same every month, and hardly anywhere else.`); break
+    case Y.Worn: say(`Every town has buried someone. ${x.worn >= 1 ? 'The realm cannot carry this another year.' : 'The levies come in late now, and fewer.'}`, 'The last levy was boys and their grandfathers. The captains sent the grandfathers home.'); break
   }
   // (what the captain believes, and what came of the last thing he believed)
   if (x.captain >= 0) {
@@ -90,6 +93,7 @@ export function steerSituation(h: History, d: number): string | null {
     if (same) { const B = h.battles; for (let b = 0; b < B.count; b++) if (B.war[b] === x.war && B.year[b] > same.year && B.year[b] <= x.year && (B.cmdA[b] === x.captain || B.cmdD[b] === x.captain)) { since = `; ${w.he} said ${Math.round(same.belief * 10)} the last time, and ${(B.winner[b] === 0) === (B.cmdA[b] === x.captain) ? 'won' : 'lost'}`; break } }
     out.push(`${cap(w.name)}${t ? `, ${t.startsWith('beloved') ? t : `a ${t} captain`},` : ''} gives us ${chanceWords(x.belief)} next year${since}.`)
   } else if (n >= 1) out.push('The army has no captain.')
+  if (x.terms === null) out.push('This is a war for the realm itself: there is nobody to send envoys to.')
   if (x.next >= 0 && x.peril >= 0.15) out.push(`If they come again they come for ${townWord(h, x.next, x.year)}${x.next === capital(h, x.us, x.year) ? ', our capital' : ''}: ${chanceWords(x.peril)} that it falls.`)
   if (x.gate >= 0.1 && x.next !== capital(h, x.us, x.year)) out.push(`They hold towns next to our capital: ${chanceWords(x.gate)} a year that they take it.`)
   return out.join(' ')
@@ -133,7 +137,7 @@ export function steerOption(h: History, d: number, option: number): SteerOption 
     case K.PressOn: {
       const falls = x.next >= 0 && x.peril >= 0.15 ? `${cap(chanceWords(x.peril))} that ${townWord(h, x.next, y)} falls next year.` : 'Another year of dead.'
       const spent = x.worn >= 0.5 ? ` We are ${pc(x.worn)} worn; at 100% the war ends as it stands that day.` : ''
-      return { label: 'Press on', win: x.foeWorn >= 0.5 && x.foeWorn > x.worn ? `They are ${pc(x.foeWorn)} worn, more than we are: they may break first.` : `No terms, no silver. What we hold at the end is ours.`, price: falls + spent, risk: danger(Math.max(x.peril, x.gate * 2)), badge: 'Wait', tag: 'War', tint: 'war' }
+      return { label: 'Press on', win: x.foeWorn >= 0.5 && x.foeWorn > x.worn ? `They are ${pc(x.foeWorn)} worn, more than we are: they may break first.` : `${x.captain < 0 ? 'The lords will find the army a captain. ' : ''}No terms, no silver: what we hold at the end is ours.`, price: falls + spent, risk: danger(Math.max(x.peril, x.gate * 2)), badge: 'Wait', tag: 'War', tint: 'war' }
     }
     case K.SeekTerms: {
       const t = x.terms
@@ -174,14 +178,14 @@ export function steerCame(h: History, d: number, year: number): string {
   const x = steerAt(h, d)
   if (!x || x.key < 0) return ''
   const them = otherWord(h, x.foe, x.us), W = h.wars, end = W.endYear[x.war] >= 0 && W.endYear[x.war] <= year ? W.endYear[x.war] : -1
-  const y1 = end >= 0 ? end : year
+  const y1 = Math.min(end >= 0 ? end : year, x.key === K.HireMen ? x.year + STEER.hireYears : year)
   let lost = 0, won = 0
   const P = new Set([...x.lost])
   for (const e of h.events) if (e.type === EventType.Conquered && e.value === x.war && e.year > x.year + (x.key === K.HoldLine ? 1 : 0) && e.year <= y1) { if (P.has(e.settlement) || x.won.includes(e.settlement) === false && ownerBefore(h, e.settlement, e.year) === x.foe) won++; else lost++ }
   const towns = `${lost ? `${lost} more town${lost === 1 ? '' : 's'} fell` : ''}${lost && won ? ', and ' : ''}${won ? `${won} ${won === 1 ? 'was' : 'were'} taken from them` : ''}`
   switch (x.key) {
     case K.SeekTerms: return x.done ? `they signed (${x.year + 1})` : `${them} sent our envoys home (${x.year + 1})`
-    case K.PressOn: return towns || (end >= 0 ? '' : 'no town changed hands')
+    case K.PressOn: return towns || (end >= 0 ? '' : 'no town has changed hands since')
     case K.HoldLine: return lost ? `the line did not hold: ${towns}` : end >= 0 ? `the line held, and they went home (${end})` : 'the line has held so far'
     case K.HireMen: return x.done === false ? 'the chest could not pay them, and they did not come' : towns ? `the hired men came: ${towns}` : 'the hired men came, ate, and saw no town change hands'
     case K.ChangeCaptain: { if (x.pick < 0) return ''; const w = who(h, x.pick, y1), f = fields(h, x.pick, x.war, x.year, y1); return f[0] === 0 ? `${w.name} has the army, and has not fought yet` : `${w.name} has won ${f[1]} of ${f[0]} field${f[0] === 1 ? '' : 's'} since` }

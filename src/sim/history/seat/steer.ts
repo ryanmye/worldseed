@@ -38,8 +38,8 @@ import { gateDanger } from './foes.ts'
 import { contacted, type Card, type Option } from './watch.ts'
 
 export const STEER = {
-  /** Years into a war before its first card, between two cards of one war (hard: for a grave turn), and after which one comes whatever happened. */
-  first: 1, gap: 4, gapHard: 2, long: 8,
+  /** Years into a war before its first card, years between two cards of one war (hard: for a grave turn), and after which one comes whatever happened. */
+  first: 2, gap: 4, gapHard: 2, long: 8,
   /** A turn's weight that is worth a card, and that is grave. */
   floor: 2.5, grave: 5.5,
   /** Years with no battle and no town changing hands: a lull. The exhaustion called worn. The treasury (years of revenue) called empty. */
@@ -349,7 +349,8 @@ export function steerYear(s: HistoryState, st: SeatState): void {
     if (s.year - T.stir.get(w)! >= STEER.lull) note(w, Y.Lull, -1, 2.6)
     if (since >= STEER.long) note(w, ps.pExh[p] >= 0.5 ? Y.Worn : Y.Lull, -1, STEER.floor)
     const n = T.notes.get(w)
-    if (!n || long < STEER.first || n.weight < STEER.floor || since < (n.weight >= STEER.grave ? STEER.gapHard : STEER.gap)) continue
+    const early = T.last.get(w) === ps.wStart[w] // (no card of this war yet)
+    if (!n || n.weight < STEER.floor || since < (early ? STEER.first : n.weight >= STEER.grave ? STEER.gapHard : STEER.gap)) continue
     if (n.weight > best) { best = n.weight; ask = w }
   }
   if (ask >= 0) T.ask = rowOf(s, ps, T, ask, p, T.notes.get(ask)!)
