@@ -39,13 +39,16 @@ import { RULERS } from '../rulers/params.ts'
 import { finSpend, finRevOrd } from '../finance/hooks.ts'
 import { SEAT } from '../seat/params.ts'
 import type { OrdersState } from './state.ts'
+import { freeTown, marchFront, seatMarch } from './march.ts' // lane W1
+import { WAR_HONESTY_V } from '../presets.ts' // lane W1
+import { seatAllyCall } from './allyCall.ts' // lane W1
 import { commissionCheck, commissionGive } from './commission.ts'
 import { recallCandidate, recallGeneral } from '../battles/recall.ts' // lane R5
 
 const H = RULERS.heirs
 
 /** Kinds handled here (11-20, 22; lane N3c: 143 Commission). */
-export const isSeatKind = (k: number): boolean => (k >= OrderKind.Repudiate && k <= OrderKind.Levy) || k === OrderKind.Betray || k === OrderKind.Commission || k === OrderKind.Recall
+export const isSeatKind = (k: number): boolean => (k >= OrderKind.Repudiate && k <= OrderKind.Levy) || k === OrderKind.Betray || k === OrderKind.Commission || k === OrderKind.Recall || k === OrderKind.March
 /** Seat kinds whose target is a polity (the Repudiate of the crown's debts names the actor itself). */
 export const seatPolityTarget = (k: number): boolean => k === OrderKind.Repudiate || k === OrderKind.Defy || k === OrderKind.Submit || k === OrderKind.Ally || k === OrderKind.Marry || k === OrderKind.Betray
 /** Seat kinds that act while in force and are done when their time runs out having acted (Fulfilled, not Partly). */
@@ -136,6 +139,7 @@ export function seatCheck(s: HistoryState, ps: PolityState, kd: number, a: numbe
       if (og === null || !og.oaths) return R.SystemOff
       return allianceBond(ps, a, t) >= 0 && allyWar(ps, a, t) >= 0 ? R.None : R.NoBond
     }
+    case OrderKind.March: return s.seatRules < WAR_HONESTY_V ? R.SystemOff : !freeTown(s, ps, t) ? R.NoTarget : marchFront(s, ps, a, t)[1] < 0 ? R.NoBorder : R.None // lane W1
     case OrderKind.Commission: return commissionCheck(s, ps, a, t) // lane N3c
     case OrderKind.Recall: return s.bat === null || !s.bat.terms.recall ? R.SystemOff : R.None // lane R5 (the general is looked for at give)
   }
@@ -207,6 +211,21 @@ export function seatGive(s: HistoryState, ox: OrdersState, ps: PolityState, k: n
       ox.acted[k] = s.year
       if (first) { R.kill[a] = ReignEnd.Overthrown; ox.reason[k] = OrderReason.Refused; return OrderStatus.Failed } // (the general struck first: the ruler falls at the next rulers' year)
       return OrderStatus.Active
+    }
+    case OrderKind.March: { // lane W1: the levies march at once
+      ox.acted[k] = s.year
+      ox.product[k] = t
+      if (seatMarch(s, ox, ps, k)) return OrderStatus.Fulfilled
+      ox.reason[k] = OrderReason.Refused
+      return OrderStatus.Failed
+    }
+    case OrderKind.Ally: { // lane W1: an ally called to a war under way answers at once (allyCall.ts)
+      const c = seatAllyCall(s, ox, ps, k)
+      if (c < 0) return OrderStatus.Active
+      ox.acted[k] = s.year
+      if (c === 0) { ox.reason[k] = OrderReason.Refused; return OrderStatus.Failed }
+      ox.product[k] = allianceBond(ps, a, t)
+      return OrderStatus.Fulfilled
     }
     case OrderKind.Borrow: {
       const fin = s.fin!

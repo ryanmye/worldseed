@@ -12,6 +12,7 @@ import { buildStoryPlan } from '../ui/story/plan.ts'
 import { arcEntries, findArcs } from '../ui/story/arcs.ts'
 import type { BotRun } from './headless.ts'
 import { lossCoverage, type LossCoverage } from './losses.ts' // lane R1
+import { strikeStats, type StrikeStats } from './strikes.ts' // lane W1
 
 export const YEARS_PER_SECOND = 20 / 3
 export const CARD_SECONDS = 8
@@ -78,6 +79,8 @@ export interface RunMetrics {
   warCards: number; openings: number
   /** lane R1: the seat's big losses (vassalage, usurpation, breakaway, absorption) and how many a card told of before or when they happened (losses.ts). */
   bigLosses: number; bigLossesSeen: number; bigLossKinds: LossCoverage['byKind']; bigLossList: string[]
+  /** lane W1: the wars chosen on a card and what came of them (strikes.ts): won, lost, the seat lost within 5 years, and of those not warned of. */
+  strikes: StrikeStats
 }
 
 function seatPolities(h: History): Set<number> {
@@ -240,5 +243,6 @@ export async function measure(run: BotRun, preset: string): Promise<RunMetrics> 
     warCards: ds.filter((d) => { for (let o = D.optStart[d]; o < D.optStart[d + 1]; o++) if (WAR_OPTION_KEYS.has(D.optKey[o])) return true; return false }).length,
     openings: ds.filter((d) => D.kind[d] === DecisionKind.Opening).length,
     bigLosses: lc.losses, bigLossesSeen: lc.seen, bigLossKinds: lc.byKind, bigLossList: lc.list.map((x) => `${x.year} ${x.kind}${x.seen ? '' : ' UNSEEN'}`),
+    strikes: strikeStats(h, shown).stats, // lane W1
   }
 }

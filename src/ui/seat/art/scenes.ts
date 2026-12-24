@@ -20,6 +20,7 @@ export const SCENE_OF: Record<number, number> = {
   [D.Bluff]: Scene.Court, [D.Intelligence]: Scene.Court, [D.Disaster]: Scene.Plague, [D.Commune]: Scene.Unrest,
   [D.Patronage]: Scene.Treasury, // lane N3c
   [D.Recall]: Scene.Court, // lane R5
+  [D.FreeTown]: Scene.War, // lane W1
 }
 
 /** A small deterministic generator (mulberry32) for the scene's variation. */

@@ -63,12 +63,18 @@ Changelog:
   them as warlike (they begin with Defy / Strike). The harness reports the share of the seat's big losses (vassalage,
   usurpation, breakaway, absorption) a card told of before or when they happened (src/bots/losses.ts: bigLossesSeen / bigLosses).
 - v11 (2026-12-07, lane/r5 battle mechanics; written as v8 in the lane, renumbered at the merges after r4 v8, r3 v9, r1 v10; primer v16): the Recall card (A general too victorious): aggressive and Unify let him finish (Recall him -2/-3, Let him finish +3), Endure recalls him (+2/-2), Riches and Monument lean to the recall (+1: the war ends sooner); Faith and Union are indifferent.
-- v12 (2026-12-24, lane/w3 endings; primer v17): no stance changes and no new option keys. The cards now carry how each war
+- v12 (2026-12-24, round 4, lanes w1 and w3; primer v17). Endings (w3): no stance changes and no new option keys. The cards now carry how each war
   ended (CardModel.warEnds: won or lost, the towns by name, the choice behind it): the scripted personas do not weigh it, and
   a choice it names counts as a visible consequence (metrics.ts). LLM personas: aggressive and Unify report, for every war
   they struck, what the end report said was won or lost and whether it named their own choice, and count a Strike that ends
   with the seat lost as a trap; Endure checks that a lost war's towns match the map. "Seek an ally" reads "Seek an alliance
   with X" on **A common enemy** (the same option key).
+  War honesty (w1, after LLM play-test #4): a free town on our border (March on the town):
+    aggressive +3.5 (a lesser prize than a realm), Unify +4, Endure and Riches -1, Monument -2. Every greedy persona reads a
+    war option's risk word: a war the card calls **grave** ("could be the end of the realm") is no lever for its ambition, and
+    it declines unless every other road is worse. Aggressive still takes it (it measures the trap). Aggressive's no-lever count reads "March on" as
+    warlike. The harness reports what came of the wars chosen on cards (src/bots/strikes.ts): won / lost / drawn, the seat lost
+    within 5 years of a Strike, and of those the ones the card had not warned of.
 
 
 ## Shared setup (every persona, every driver)

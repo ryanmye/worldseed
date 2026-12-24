@@ -143,5 +143,17 @@ export function presetOptionsFromParams(params: URLSearchParams): Pick<HistoryOp
   return o
 }
 
+/**
+ * lane W1: the link version whose throne rules a run uses (HistoryState.seatRules): an older link's own (presetVersion), else the
+ * current one. A rule that changes which cards come or what an order does asks for its version here, so a throne link shared
+ * before it replays its cards and choices as they were (a Choice order names a card by its number). Preset 'off' keeps the
+ * oldest rules (a link without `v`).
+ */
+export function seatRulesOf(o: HistoryOptions | undefined): number {
+  return presetOf(o) === 'off' ? 1 : o?.presetVersion ?? LINK_VERSION
+}
+/** lane W1 (war honesty): the first link version with the vetted Openings and an ally that answers a call (levers.ts, orders/strike.ts). */
+export const WAR_HONESTY_V = 4
+
 /** The URL keys presetOptionsFromParams reads. */
 export const PRESET_URL_KEYS: readonly string[] = ['v', 'preset', ...PRESET_SWITCHES]

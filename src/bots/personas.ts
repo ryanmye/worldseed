@@ -7,6 +7,7 @@
 // and a change to the game never go in one commit (docs/bots/metrics-vN.json snapshots attribute metric moves).
 import { DecisionKind, DEFER_OPTIONS, SeatOptionKey, AmbitionKind } from '../contract.ts'
 import { OPTION_RISK } from '../sim/history/seat/params.ts'
+import { WAR_KEYS } from './strikes.ts'
 import type { CardModel } from '../ui/seat/cardModel.ts'
 
 export const PERSONA_VERSION = 12
@@ -63,6 +64,8 @@ export const AGGRESSIVE: Stance = stance({
   [K.Commission]: -2,
   // v11 (lane R5; v8 in the lane): the winning general finishes the war
   [K.RecallVictor]: -2, [K.LetHimFinish]: 3,
+  // v12 (lane W1): a free town is a prize too, a lesser one than a realm
+  [K.MarchOn]: 3.5,
 })
 
 /** Greedy's stance per ambition (AmbitionKind). */
@@ -75,6 +78,7 @@ export const AMBITION_STANCE: Record<number, Stance> = {
     [K.SendRelief]: 2, [K.RewardArmy]: 2, [K.OfferTerms]: 2, [K.RecallGeneral]: -1, [K.JoinWar]: -1, [K.Avenge]: -2, [K.CallBluff]: -2,
     [K.DefyWithAlly]: 2, [K.KeepPaying]: -3, // (v4)
     [K.Commission]: -1, // (v5: the treasury is the throne's safety)
+    [K.MarchOn]: -1, // (v12: men lost for no safety)
     [K.RecallVictor]: 2, [K.LetHimFinish]: -2, // (v11: a general too famous is the throne's danger)
     // v7 (n3d, LLM play-test #2): allies against a stronger neighbour are survival (Seek an ally 2, was 1); a war chest is paid by
     // taxes, not debt (Raise taxes 1, Borrow -1: a debt can end in a default)
@@ -86,6 +90,7 @@ export const AMBITION_STANCE: Record<number, Stance> = {
     [K.JoinWar]: 3, [K.Avenge]: 3, [K.CallBluff]: 4, [K.RewardArmy]: 1, [K.SendRelief]: 1, [K.OfferTerms]: -1,
     [K.DefyWithAlly]: 2, [K.KeepPaying]: -2, // (v4)
     [K.Commission]: -1, // (v5: coin for the wars)
+    [K.MarchOn]: 4, // (v12: towns taken for the ambition)
     [K.RecallVictor]: -3, [K.LetHimFinish]: 3, // (v11: the enemy's capital is within reach)
   }),
   [AmbitionKind.Faith]: stance({
@@ -102,6 +107,7 @@ export const AMBITION_STANCE: Record<number, Stance> = {
     [K.OfferTerms]: 2, [K.SendRelief]: 1, [K.JoinWar]: -1, [K.Avenge]: -1, [K.CallBluff]: -1, [K.RewardArmy]: -1,
     [K.KeepPaying]: -1, // (v4)
     [K.Commission]: -2, // (v5: two years of revenue sunk in stone)
+    [K.MarchOn]: -1, // (v12)
     [K.RecallVictor]: 1, // (v11: the war ends sooner)
   }),
   [AmbitionKind.Union]: stance({
@@ -116,6 +122,7 @@ export const AMBITION_STANCE: Record<number, Stance> = {
     [K.OfferTerms]: 2, [K.SendRelief]: 1, [K.JoinWar]: -2, [K.Avenge]: -2, [K.CallBluff]: -2,
     [K.KeepPaying]: -2, // (v4)
     [K.Commission]: 5, // (v5: the patronage order is the ambition's own lever)
+    [K.MarchOn]: -2, // (v12: a worn realm builds nothing)
     [K.RecallVictor]: 1, // (v11: peace for the masons)
   }),
 }
@@ -132,6 +139,8 @@ export const HANDLED_DECISION_KINDS: ReadonlySet<number> = new Set([
   DecisionKind.Patronage,
   // v11: lane R5's recall card
   DecisionKind.Recall,
+  // v12: lane W1's free town card
+  DecisionKind.FreeTown,
 ])
 
 /** Aggressive reports "no lever" when this many cards in a row offered nothing warlike (v2). */
@@ -186,7 +195,7 @@ export const PERSONAS: Record<PersonaId, (ambition?: number) => Persona> = {
       const lever = card.options.some((o) => AGGRESSIVE[o.key] > 0)
       // (v2, play-test #1: report a drought of levers: the cards since the last warlike one)
       let dry = 0
-      for (let i = mem.seen.length - 1; i >= 0 && !/^(Strike|Fight on|Defy|Garrison the town|Crush)/.test(mem.seen[i].label); i--) dry++
+      for (let i = mem.seen.length - 1; i >= 0 && !/^(Strike|March on|Fight on|Defy|Garrison the town|Crush)/.test(mem.seen[i].label); i--) dry++
       const note = !lever && dry >= NO_LEVER_AFTER ? ` (no lever for ${dry} cards)` : ''
       return { option: b.i, why: lever ? `bold: ${pick.label}` : `no warlike option; boldest: ${pick.label}${note}`, blind: noInfo(card) || !lever, lever }
     }),
@@ -204,9 +213,11 @@ export const PERSONAS: Record<PersonaId, (ambition?: number) => Persona> = {
     `Maximises one declared ambition (${['Endure', 'Unify', 'Faith', 'Riches', 'Union', 'Monument'][ambition] ?? ambition}) from what the cards show. Takes the option that moves it most (ties: lower risk). Defers a card only when no option moves the ambition, the matter is routine and authority stays above 70; never defers when authority is below 60.`,
     (card, mem) => {
       const st = AMBITION_STANCE[ambition] ?? AMBITION_STANCE[AmbitionKind.Unify]
-      const b = best(card, (o) => st[o.key] * 10 - risk(o.key) - (isWait(o) ? 0.5 : 0))
+      // (v12, lane W1: a war the card calls the realm's possible end is no lever for an ambition: the option's risk word, grave)
+      const want = (o: CardModel['options'][number]) => (st[o.key] > 0 && WAR_KEYS.has(o.key) && o.stakes.risk === 'grave' ? -1 : st[o.key])
+      const b = best(card, (o) => want(o) * 10 - risk(o.key) - (isWait(o) ? 0.5 : 0))
       const pick = card.options.find((o) => o.option === b.i)!
-      const lever = card.options.some((o) => st[o.key] > 0)
+      const lever = card.options.some((o) => want(o) > 0)
       // (v7, n3d, LLM play-test #2: greedy Unify reports a drought of levers as aggressive does: the cards since the last that moved it)
       let dry = 0
       for (let i = mem.seen.length - 1; i >= 0 && !mem.seen[i].lever; i--) dry++

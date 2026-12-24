@@ -3201,14 +3201,16 @@ export const OrderKind = {
   Recall: 136, // seat (battles): a polity's crown recalls its winning general (the Recall card); no target
   // lane N3c (patronage; 143, the registry's next free value; 84–142 stay reserved for barriers, shadow-network, throne arcs, battles-fiction)
   Commission: 143, // seat (landmarks): a polity's crown commissions a great work (victory monument, great temple, library or market hall) at one of its major towns (target: settlement id)
+  // lane W1 (its block 155–159)
+  March: 155, // seat: a polity's levies march on a free town at its border (target: settlement id, of no realm)
 } as const
 export type OrderKind = (typeof OrderKind)[keyof typeof OrderKind]
 /**
- * Rows in the order-kind table (describeOrderKinds), live and reserved: 0–20, 22 and 143 live (10–22 and 143 seat-mode's, given by
+ * Rows in the order-kind table (describeOrderKinds), live and reserved: 0–20, 22, 136, 143 and 155 (lane W1; 144–154 placeholders) live (10–22 and 143 seat-mode's, given by
  * decision cards only), 21 and 23–142 reserved placeholders that later plans replace in place (MASTER-PLAN §3.2, R40; 84–142 the
  * registry's later claims). The table is array-indexed by kind, so it stays contiguous.
  */
-export const ORDER_KIND_COUNT = 144
+export const ORDER_KIND_COUNT = 156
 
 /** One nudge. `year` >= 1 (earlier years act at year 1); `target` per kind (describeOrderKinds), absent or -1 when the kind takes none. */
 export interface Order {
@@ -3342,6 +3344,11 @@ const RESERVED_ORDER_KINDS_3: readonly (readonly [string, readonly string[]])[] 
   ['battles-fiction', Array.from({ length: 6 }, () => '')], // 137–142
 ]
 
+/** The reserved order-kind rows 144–154 (docs/REGISTRY.md: 144 free, the blocks of lanes R1 and R2, unused). */
+const RESERVED_ORDER_KINDS_4: readonly (readonly [string, readonly string[]])[] = [
+  ['throne lanes', Array.from({ length: 11 }, () => '')], // 144–154
+]
+
 function reservedRows<T>(first: number, groups: readonly (readonly [string, readonly string[]])[], row: (kind: number, reservedFor: string) => T): T[] {
   const out: T[] = []
   let k = first
@@ -3390,6 +3397,11 @@ const ORDER_KINDS: readonly OrderKindInfo[] = [
   })),
   // lane N3c: patronage (143)
   { kind: OrderKind.Commission, key: 'commission', label: 'Commission a great work', actor: OrderRole.Polity, target: OrderRole.Settlement, years: 100, effect: 'The treasury pays masons for a great work in the town: it rises over years, halts while the realm is at war, and is given up if the crown defaults, the town rises or falls.', seatOnly: true },
+  ...reservedRows(144, RESERVED_ORDER_KINDS_4, (kind, reservedFor): OrderKindInfo => ({
+    kind: kind as OrderKind, key: '', label: '', actor: OrderRole.None, target: OrderRole.None, years: 0, effect: '', reserved: true, reservedFor,
+  })),
+  // lane W1: the march on a free town (155)
+  { kind: OrderKind.March, key: 'march', label: 'March on a free town', actor: OrderRole.Polity, target: OrderRole.Settlement, years: 1, effect: 'The levies march on the town at once: it falls and joins the realm, or they come home beaten and the realm is worn.', seatOnly: true },
 ]
 
 /** The order kinds with their labels, the roles of actor and target, and how long each stays in force (a fresh copy; reserved rows included, flagged). */
@@ -3487,6 +3499,8 @@ export const DecisionKind = {
   Patronage: 113, // a full treasury at peace: the crown could commission a great work (OrderKind.Commission)
   // lane R5 (114, the registry's next free value at the time; battles-fiction's reserved 95 Recall stays a placeholder)
   Recall: 114, // a general of the realm is winning the war near the enemy's capital, and the court fears him (OrderKind.Recall)
+  // lane W1 (its block 125–129)
+  FreeTown: 125, // a free town (of no realm) on the realm's border that its levies could take (OrderKind.March)
 } as const
 export type DecisionKind = (typeof DecisionKind)[keyof typeof DecisionKind]
 
@@ -3527,6 +3541,9 @@ export const SeatOptionKey = {
   RecallVictor: 128,
   /** Recall: let him finish the war (no orders). */
   LetHimFinish: 129,
+  // lane W1 (its block 190–199)
+  /** FreeTown, and a town that broke away and governs itself (Revolt): the levies march on it (OrderKind.March). */
+  MarchOn: 190,
 } as const
 export type SeatOptionKey = (typeof SeatOptionKey)[keyof typeof SeatOptionKey]
 
@@ -3563,6 +3580,20 @@ export interface SeatDecisions {
   heirStart?: Uint32Array
   heirBorn?: Int32Array
   heirFlags?: Uint8Array
+  /**
+   * lane W1 (seat/foes.ts): on a card with a war option, the realms that war would be fought against, as our court knows them: the
+   * target, then its overlord and allies who could come, the strongest first; on War is declared on us, the attacker and the ally
+   * our envoys could ask. foeStart ragged; foeRole FoeRole (0 target, 1 its overlord, 2 its ally, 3 the ally we would ask,
+   * 4 a free town we would march on: foePolity -1, foeStrength its defence over our power there, foeJoin the chance it falls);
+   * foeStrength its army over ours as we believe it; foeJoin the chance it comes;
+   * foeNear 1 when its towns stand next to our capital.
+   */
+  foeStart?: Uint32Array
+  foePolity?: Int32Array
+  foeRole?: Uint8Array
+  foeStrength?: Float32Array
+  foeJoin?: Float32Array
+  foeNear?: Uint8Array
 }
 
 /** rulers: deference per polity at the end of the run (rulers/deference.ts). */
@@ -3680,8 +3711,13 @@ const RESERVED_DECISION_KINDS_2: readonly (readonly [string, readonly string[]])
   ['battles-fiction', ['Relief', 'Recall', 'Defector', 'Companies', 'Retreat', 'Stand', 'Gate', 'EmptyWalls']], // 94–101
 ]
 
-/** Rows in the decision-kind table: 0–114; 0–17 seat-mode's, 18–101 reserved until their owners fill them (R40), 102–112 the surfacing lane's, 113 lane N3c's, 114 lane R5's. */
-export const DECISION_KIND_COUNT = 115
+/** The reserved decision-kind rows 115–124 (docs/REGISTRY.md: the blocks of lanes R1 and R2, unused). */
+const RESERVED_DECISION_KINDS_3: readonly (readonly [string, readonly string[]])[] = [
+  ['throne lanes', Array.from({ length: 10 }, () => '')], // 115–124
+]
+
+/** Rows in the decision-kind table: 0–125; 0–17 seat-mode's, 18–101 reserved until their owners fill them (R40), 102–112 the surfacing lane's, 113 lane N3c's, 114 lane R5's, 115–124 placeholders, 125 lane W1's. */
+export const DECISION_KIND_COUNT = 126
 
 const DECISION_KINDS: readonly DecisionKindInfo[] = [
   // seat-mode (0–17, §3.5): live rows (the watcher offers those whose order kinds exist; see seat/watch.ts)
@@ -3723,6 +3759,9 @@ const DECISION_KINDS: readonly DecisionKindInfo[] = [
   { kind: DecisionKind.Patronage, key: 'patronage', label: 'A full treasury' },
   // lane R5
   { kind: DecisionKind.Recall, key: 'recall', label: 'A general too victorious' },
+  ...reservedRows(115, RESERVED_DECISION_KINDS_3, (kind, reservedFor): DecisionKindInfo => ({ kind, key: '', label: '', reserved: true, reservedFor })),
+  // lane W1
+  { kind: DecisionKind.FreeTown, key: 'freeTown', label: 'A free town on our border' },
 ]
 
 /** The seat-decision kinds (a fresh copy; reserved rows included, flagged). */
@@ -3845,7 +3884,7 @@ export function orderFeasible(h: History, order: Order, year: number): OrderReas
       if (order.kind === OrderKind.Submit || order.kind === OrderKind.Betray) return atWar(a, t) || order.kind === OrderKind.Betray ? OrderReason.None : OrderReason.NotAtWar
       return OrderReason.None
     }
-    case OrderKind.Commission: { // lane N3c: the town in the realm (the rest is checked on the simulation's state)
+    case OrderKind.Commission: case OrderKind.March: { // lane N3c: the town in the realm (the rest is checked on the simulation's state)
       if (h.polities.length === 0) return OrderReason.SystemOff
       if (!polAlive(a)) return OrderReason.NoActor
       if (!alive(t) || h.settlements[t].outpost) return OrderReason.NoTarget

@@ -23,7 +23,7 @@ import type { SeatState } from './state.ts'
 import { SEAT } from './params.ts'
 import { absorbThreat } from './looming.ts'
 import { DecisionKind } from '../../../contract.ts'
-import { allyAgainst, contacted, type Card, type O, type Option } from './watch.ts'
+import { allyAgainst, contacted, marchOption, type Card, type O, type Option } from './watch.ts'
 
 const K = SeatOptionKey, OK = OrderKind
 
@@ -109,7 +109,7 @@ export function risingCard(s: HistoryState, st: SeatState, ps: PolityState, p: n
   const now = seceded >= 0 ? seceded : ps.polity[big]
   cards.push({ kind: DecisionKind.Revolt, subject: subj, place: subj, info: RISE_INFO, options: [
     { key: K.Placate, orders: [[OK.Placate, p, -1]] },
-    ...(now >= 0 && now !== p && ps.pEnded[now] < 0 && contacted(s, ps, k, now) ? [{ key: K.Strike, orders: [[OK.War, p, now] as O] }] : []),
+    ...(now >= 0 && now !== p && ps.pEnded[now] < 0 && contacted(s, ps, k, now) ? [{ key: K.Strike, orders: [[OK.War, p, now] as O] }] : marchOption(s, ps, p, subj)), // (lane W1: or a march, when it governs itself)
     { key: K.Fortify, orders: [[OK.Fortify, cap, -1]] },
     { key: K.Ignore, orders: [] },
   ] })

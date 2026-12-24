@@ -188,7 +188,7 @@ import { assembleRulers, emptyRulerHistory } from './rulers/assemble.ts'
 import { assembleBattles, emptyBattleHistory } from './battles/assemble.ts'
 import { nameBattles, nameCommanders } from './battles/names.ts'
 import { BATTLES_ON } from './battles/params.ts'
-import { expandPreset, presetParams } from './presets.ts'
+import { expandPreset, presetParams, seatRulesOf } from './presets.ts'
 import { createBattles } from './battles/state.ts'
 import type { BattleDiag } from './battles/state.ts'
 // religion: faiths, conversion, state churches, schism, persecution, holy war (religion/).
@@ -611,6 +611,7 @@ export function createRunner(world: World, optionsIn?: HistoryOptions, probe?: (
   if (pol) pol.why = why
   // seat: the player's seat, only with HistoryOptions.seat (none: the history is exactly the one without it).
   const seat: SeatState | null = options?.seat ? createSeatState(options.seat) : null
+  s.seatRules = seatRulesOf(optionsIn) // lane W1
   if (seat && lm) seat.lm = lm // (lane N3: the Monument ambition reads the landmarks' finished works)
 
   // Land snapshots (Uint8 per cell), growing with the run: snapshot q at q * N.

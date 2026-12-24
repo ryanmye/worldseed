@@ -221,7 +221,7 @@ describe('lane R4: the reign summary', () => {
     expect(text).not.toMatch(/more\)/)
     expect((text.match(/The treasury/g) ?? []).length).toBe(7)
     expect(text).toMatch(/You chose to stay out \(Rise\) in 1110: our ally fought its war without us\./)
-    expect(text).toMatch(/You chose to seek an ally \(Rise\) in 1120: it was still in hand when the reign ended\./)
+    expect(text).toMatch(/You chose to seek an ally: Rise in 1120: it was still in hand when the reign ended\./)
   })
   it('no work epithet for a work not finished in the reign', () => {
     const r = { id: 0, polity: 0, name: 'Raisir', regnal: 4, female: false, born: 650, acceded: 690, ended: 711, end: ReignEnd.Natural, how: 1, dynasty: -1, predecessor: -1, parent: -1, traits: 0 }

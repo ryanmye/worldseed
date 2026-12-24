@@ -83,7 +83,13 @@ function outcomeLine(h: History, d: number, k: number, year: number): { year: nu
   const why = r.reason ? reasonWords(r.reason, o.kind) : ''
   switch (o.kind) {
     case OrderKind.Marry: return { year: y, text: ok ? `the match was made: our house and ${them}'s are joined (${y})` : `${them}'s court refused the match (${y}${why ? `: ${why}` : ''})` }
-    case OrderKind.Ally: return { year: y, text: ok ? `${them} stood with us as an ally (${y})` : `${them} would not ally with us (${y})` }
+    case OrderKind.Ally: { // (lane W1: called to a war under way, it took the field)
+      const W = h.wars, us = D.polity[d]
+      if (ok) for (let w = 0; w < W.count; w++) if (W.attacker[w] === o.target && W.startYear[w] === y) for (let v = 0; v < W.count; v++) {
+        if (W.startYear[v] <= y && (W.endYear[v] < 0 || W.endYear[v] >= y) && ((W.attacker[v] === us && W.defender[v] === W.defender[w]) || (W.defender[v] === us && W.attacker[v] === W.defender[w]))) return { year: y, text: `${them} came as our ally, and marched on ${polityWord(h, W.defender[w])} (${y})` }
+      }
+      return { year: y, text: ok ? `${them} stood with us as an ally (${y})` : `${them} would not ally with us (${y})` }
+    }
     case OrderKind.War: return { year: y, text: ok ? `the war with ${them} came (${y})` : `no war came with ${them}: ${why || 'the chance passed'} (${y})` }
     case OrderKind.Peace: return { year: y, text: ok ? `peace was made with ${them} (${y})` : `the war with ${them} went on (${y})` }
     case OrderKind.Submit: return { year: y, text: ok ? `${them} took the tribute and made peace (${y})` : `${them} would not take tribute (${y})` }
@@ -123,6 +129,7 @@ function outcomeLine(h: History, d: number, k: number, year: number): { year: nu
     case OrderKind.Explore: return { year: y, text: ok ? `the explorers reached the far lands (${y})` : `the explorers came back with little (${why || y})` }
     case OrderKind.Crop: return { year: y, text: ok ? `our fields took ${them} (${y})` : `${them} never took in our fields (${why || y})` }
     case OrderKind.Idea: return { year: y, text: ok ? `our scholars learned ${them} (${y})` : `${them} stayed out of reach (${why || y})` }
+    case OrderKind.March: return { year: y, text: ok ? `${townWord(h, o.target ?? -1, y)} fell to our levies, and is ours (${y})` : `the levies were beaten before ${townWord(h, o.target ?? -1, y)} and came home (${y})` } // lane W1
     case OrderKind.Commission: { // lane N3c: the great work finished, or given up and why
       const w = workName(h, r.product, o.target ?? -1, y)
       if (ok && r.year === o.year) return { year: y, text: `the masons were paid, and work on ${w} went on (${y})` }
