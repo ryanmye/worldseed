@@ -113,8 +113,8 @@ export function warOdds(s: HistoryState, ps: PolityState, p: number, q: number):
   for (const f of foesOf(s, ps, p, q, () => true)) { if (f.known && f.join >= SEAT.foeLikely) side += f.mass; if (f.known && f.role !== FoeRole.Target) friends += f.join }
   const S = cut(side, 0.1, 4), worn = Math.min(2, ps.pExh[p]), R = finRevOrd(s, p), chest = R > 0 ? Math.min(2, s.fin!.treas[p] / R) : 0
   return {
-    cost: chance(-0.61 - 0.85 * ours + 1.51 * theirs + 0.5 * S + 1.04 * friends + 1.18 * ps.pWars[p]),
-    win: chance(-1.05 + 0.77 * ours - 0.87 * theirs - 0.68 * S + 0.31 * chest - 0.96 * worn),
+    cost: chance(-0.63 - 0.83 * ours + 1.25 * theirs + 0.38 * S + 1.15 * friends + 1.12 * ps.pWars[p]),
+    win: chance(-0.74 + 1.01 * ours - 0.62 * theirs - 0.58 * S + 0.11 * chest - 0.83 * worn),
   }
 }
 /**
@@ -123,7 +123,7 @@ export function warOdds(s: HistoryState, ps: PolityState, p: number, q: number):
  */
 export function warOddsOnUs(s: HistoryState, ps: PolityState, p: number, q: number): { cost: number; win: number } {
   const ours = cut(nextFront(s, ps, -1, p, q)[0], 0.2, 5), theirs = cut(nextFront(s, ps, -1, q, p)[0], 0.1, 3)
-  return { cost: chance(-0.26 - 0.77 * ours + 1.46 * theirs), win: chance(-0.96 + 1.28 * ours - 0.94 * theirs) }
+  return { cost: chance(-0.36 - 0.96 * ours + 1.57 * theirs), win: chance(-1.18 + 1.52 * ours - 1.04 * theirs) }
 }
 
 function row(s: HistoryState, ps: PolityState, p: number, x: number, role: number, join: number, known: boolean): Foe {

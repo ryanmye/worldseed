@@ -24,7 +24,7 @@ export const STEER = {
   /** A captive: years of our revenue. */
   ransom: 0.5,
   /** Temperament in what a captain believes (on the logit of the plain reckoning): bold, cautious, beloved. */
-  bold: 0.8, cautious: -0.8, beloved: 0.35,
+  bold: 0.4, cautious: -0.4, beloved: 0.2,
   /** Share of a town's people that must stand behind a captain thrown out for his men to be angry. */
   stir: 0.12,
 } as const
@@ -47,5 +47,5 @@ export const CAPTAIN: readonly { strike: number; hold: number; walls: number; we
  * lane Z1b: the chance that the town they come for falls within the year, from the odds of the strike itself: there may be peace first, or they strike
  * elsewhere, or the day goes against the numbers. Of 93 such towns told 47 in 100, 36 fell; the fit (runs/z1b/tools/fit.py) is within 10 points.
  */
-export const told = (x: number): number => { const y = x < 0.02 ? 0.02 : x > 0.98 ? 0.98 : x; return 1 / (1 + expD(0.56 - 0.73 * logD(y / (1 - y)))) }
+export const told = (x: number): number => { const y = x < 0.02 ? 0.02 : x > 0.98 ? 0.98 : x; return 1 / (1 + expD(0.42 - 0.93 * logD(y / (1 - y)))) }
 
