@@ -33,7 +33,7 @@ export function realm(x: Realm): StoryView {
     rHow: [1, x.how ?? 1, x.how2 ?? 1], rCause: [x.cause0 ?? 4, x.cause1 ?? 1, 0], lost: [x.lost ?? -1000],
   }
   const fin = { pcap: 1, treas: [x.treas ?? 5], unpaid: [x.unpaid ?? 0], lastDefault: [-1000], revOrd: [1], debt: [0] }
-  return { s: { events: x.events ?? [], fin, year: x.year }, st: {}, ps: { pPeople: [0], pWars: [x.wars ?? 0], pCapital: [0] }, R, year: x.year, p: 0, k: 0, cap: 0, r: x.reign ?? 1, house: 0, from: 0 } as unknown as StoryView
+  return { s: { events: x.events ?? [], fin, year: x.year, pop: [9000, 4000, 2000], outpost: [0, 0, 0] }, st: {}, ps: { pPeople: [0], pWars: [x.wars ?? 0], pCapital: [0], polity: [0, 0, 0] }, R, year: x.year, p: 0, k: 0, cap: 0, r: x.reign ?? 1, house: 0, from: 0 } as unknown as StoryView
 }
 
 export const runOf = (id: number, data: number[], key: number, year = 798): StoryRun => ({ id, polity: 0, house: 0, reign: 1, start: year, end: -1, outcome: 0, data: data.slice(), cards: [{ d: 0, stage: 0, key, year, data: data.slice(), effects: [] }] })

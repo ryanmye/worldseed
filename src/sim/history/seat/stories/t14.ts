@@ -9,7 +9,8 @@
 // Payoff    the cord put away, or the ruler dead under it, or the house gone. What the small knot was is told only to a ruler who asks.
 //
 // data: 0 a woman, 1 cards whose answer was read, 2 the option taken at 0 (its key), 3 the one at 1 (0 none), 4 the one at 2 (0 none),
-// 5-7 the new ill: kind, year, town, 8 an heir's birth year (0), 9 a woman, 10 how many ills at the start, 11 on: kind, year, town of each
+// 5-7 the new ill: kind, year, town, 8 an heir's birth year (0), 9 a woman, 10 the year of the last ill,
+// 11 how many ills at the start, 12 on: kind, year, town of each
 import { DecisionKind, EventType, OrderKind, SeatOptionKey as K } from '../../../../contract.ts'
 import { End, type CardWords, type StoryDef, type StoryOption, type StoryRun, type StoryView, type StoryWords } from './types.ts'
 import { canPay, cap1, lawHeir, listed, num, outsider, pay, years } from './realm.ts'
@@ -101,7 +102,7 @@ export const story: StoryDef = {
     if (xs.length < KINDS - (xs.some((x) => x[0] <= Ill.Sickness) ? 1 : 0) || !xs.some((x) => natural(x[0])) || !xs.some((x) => !natural(x[0])) || xs[xs.length - 1][1] < year - 1) return null
     const kept = xs.length <= MOST ? xs : xs.slice(-MOST)
     return {
-      data: [((r * 17 + year) >> 1) & 1, 0, 0, 0, 0, 0, 0, -1, 0, 0, kept.length, ...kept.flat()],
+      data: [((r * 17 + year) >> 1) & 1, 0, 0, 0, 0, 0, 0, -1, 0, 0, kept[kept.length - 1][1], kept.length, ...kept.flat()],
       card: { stage: 0, options: [
         { key: K.StoryTake, orders: [], effects: [['reclaim']] },
         ...(canPay(v) ? [pay(v)] : []),
@@ -114,22 +115,29 @@ export const story: StoryDef = {
   step(v, run) {
     const a = run.data, last = run.cards[run.cards.length - 1], { year } = v
     answer(run)
-    if (v.r !== run.reign) return { end: ills(v, last.year).length > 0 && last.stage < 2 ? OUT.Under : OUT.Between }
+    // (soldiers unpaid from the start are one long knot, never a new one)
+    let owed = false
+    for (let i = 0; i < a[11]; i++) if (family(a[12 + i * 3]) === Ill.Unpaid) owed = true
+    const fresh = ills(v, last.year).filter((x) => x[0] !== Ill.Unpaid || !owed)
+    if (v.r !== run.reign) return { end: fresh.length > 0 && last.stage < 2 ? OUT.Under : OUT.Between }
     if (last.stage === 2) return year < last.year + HOLD ? null : { end: a[4] === K.StoryProbe ? OUT.Asked : a[4] === K.StoryRaise ? OUT.Keys : OUT.Drawer }
     if (year < last.year + NEXT) return null
     const h = lawHeir(v, 6), xs = ills(v, last.year)
     a[8] = h ? h[0] : 0; a[9] = h ? h[1] : 0
-    if (last.stage === 0 && xs.length > 0) {
-      const x = xs[xs.length - 1]
+    if (xs.length > 0) a[10] = Math.max(...xs.map((x) => x[1]))
+    if (last.stage === 0 && fresh.length > 0) {
+      const x = fresh[fresh.length - 1], promised = a[2] === K.StoryTake
       a[5] = x[0]; a[6] = x[1]; a[7] = x[2]
       return { card: { stage: 1, options: [
-        { key: K.StoryTake, orders: [], effects: [['reclaim']] },
+        // (who has said that he would answer cannot only come down again: the promise is called in)
+        ...(promised ? [] : [{ key: K.StoryTake, orders: [], effects: [['reclaim']] } as StoryOption]),
         ...(canPay(v) ? [pay(v)] : []),
+        ...(promised || !canPay(v) ? [{ key: K.StoryGuard, orders: [[OrderKind.Levy, v.p, -1]] } as StoryOption] : []),
         ...(h ? [{ key: K.StoryNameHeir, orders: [[OrderKind.Designate, v.p, h[0]]], effects: [['defer', 0.4]] } as StoryOption] : []),
-        { key: K.StoryWait, orders: [], effects: [['defer', 1]] },
+        { key: K.StoryWait, orders: [], effects: [['defer', promised ? 1.5 : 1]] },
       ] } }
     }
-    if (year < (xs.length > 0 ? Math.max(...xs.map((x) => x[1])) : last.year) + QUIET) return null
+    if (year < Math.max(a[10], last.year) + QUIET) return null
     return { card: { stage: 2, options: [
       { key: K.StoryProbe, orders: [], effects: [['reclaim']] },
       ...(canPay(v) ? [{ key: K.StoryRaise, orders: [[OrderKind.Placate, v.p, -1]], effects: [['defer', 0.4]] } as StoryOption] : []),
@@ -141,13 +149,14 @@ export const story: StoryDef = {
     const x = outsider(w, 14, a[0] === 1), X = x.name, me = w.name, home = homeOf(w, a), heir = a[8] > 0 ? w.kin(a[8], a[9] === 1) : ''
     if (stage === 0) {
       const ks: string[] = []
-      for (let i = 0; i < a[10]; i++) ks.push(knot(w, a[11 + i * 3], a[12 + i * 3], a[13 + i * 3]))
+      for (let i = 0; i < a[11]; i++) ks.push(knot(w, a[12 + i * 3], a[13 + i * 3], a[14 + i * 3]))
       const all = `${cap1(listed(ks))}.`
       return {
         title: `The cord: ${X} of ${home}`,
         situation: w.pick(1, [
-          `${X} used to weigh grain at ${home}. This spring ${x.he} walked to ${w.capital}, sat down on the palace steps, and took out a long cord with knots in it. ${cap1(x.he)} will tell anyone what they are. ${all} There is a small one after those, and when people ask about it ${x.he} shakes ${x.his} head. ${cap1(x.he)} says that ${x.he} is waiting for somebody to come down.`,
-          `The guards took ${X} of ${home} for a beggar, and dropped a coin in ${x.his} lap. ${cap1(x.he)} gave it back. ${cap1(x.he)} is not begging, ${x.he} is counting, on a cord, one knot at a time. ${all} That makes ${num(a[10])}, and one small knot at the end that ${x.he} will not explain. By evening forty people were sitting on the steps with ${x.him}.`,
+          `${X} used to weigh grain at ${home}. This spring ${x.he} ${home === w.capital ? 'walked across the city' : `walked to ${w.capital}`}, sat down on the palace steps, and took out a long cord with knots in it. ${cap1(x.he)} will tell anyone what they are. ${all} There is a small one after those, and when people ask about it ${x.he} shakes ${x.his} head. ${cap1(x.he)} says that ${x.he} is waiting for somebody to come down.`,
+          `${X} of ${home} counted sacks for the crown until there were no sacks. The palace guards took ${x.him} for a beggar, and dropped a coin in ${x.his} lap. ${cap1(x.he)} gave it back. ${cap1(x.he)} is not begging, ${x.he} is counting, on a cord, one knot at a time. ${all} That makes ${num(a[11])}, and one small knot at the end that ${x.he} will not explain. By evening forty people were sitting on the steps with ${x.him}.`,
+          `Somebody has been sitting on the palace steps for nine days. The guards know ${x.him} by now: ${X}, a corn-weigher from ${home}, with a knotted cord. They can say it by heart, and they do, at the table, when they think nobody is listening. ${all} And then a small one. ${X} says only that it is ${x.his} own, and that it can wait.`,
         ]),
         options: {
           [K.StoryTake]: { label: 'Go down, sit on the step, and answer for each knot', likely: `The council is against it. ${me} takes the blame in person, and with it the rule: afterwards nobody can say that somebody else decides. A ruler who has admitted fault is easier to push.`, came: () => `${me} sat on the step until dark and answered for every knot but the small one; “ask me that one in a good year,” ${X} said` },
@@ -158,7 +167,7 @@ export const story: StoryDef = {
       }
     }
     if (stage === 1) {
-      const then = a[2] === K.StoryTake ? `${X} tied the knot on the palace steps, and then sent the end of the cord up to ${me} by a guard. “${cap1(w.he)} said that ${w.he} would answer,” ${x.he} told him. There are some hundreds on the steps, and they are quiet, because last time somebody came.`
+      const then = a[2] === K.StoryTake ? `${X} tied the knot on the palace steps, and then sent the end of the cord up to ${me} by a guard. The message with it was that ${me} had said ${w.he} would answer. There are some hundreds on the steps, and they are quiet, because last time somebody came.`
         : a[2] === K.StoryBuy ? `${X} tied the knot and moved up a step to make room. The people who had bread from the crown’s granaries once are back to ask whether they may have it again, and they have brought their neighbours.`
           : a[2] === K.StoryExile ? `${X} has not been seen since ${x.he} was put out of the city, but this morning there was a knotted cord on every gate of ${w.capital}. They are all the same length. They all have the small knot at the end.`
             : `${X} tied the knot without looking down. The steps are full now, and so is the square. The side door has been found. Nobody shouts, and the captain of the guard has said that he would feel better if they did.`
@@ -166,21 +175,22 @@ export const story: StoryDef = {
         title: `Another knot: ${w.ruler}`,
         situation: `${news(w, a[5], a[7])}. ${then}`,
         options: {
-          [K.StoryTake]: { label: a[2] === K.StoryTake ? 'Go down again' : a[2] === K.StoryExile ? `Send for ${X}, and go to the gate to meet ${x.him}` : 'Go down to them', likely: `${me} rules in person, and is blamed in person. It is ${a[2] === K.StoryTake ? 'harder the second time, with less to promise' : 'later than it might have been, and everyone knows it'}.`, came: () => a[2] === K.StoryTake ? `${me} went down again with nothing new to say, and said so, and people moved along to let ${w.him} sit` : `${me} came out by the front, and the noise stopped, and ${X} held out the cord for ${w.him} to read with ${w.his} fingers` },
+          [K.StoryTake]: { label: a[2] === K.StoryExile ? `Send for ${X}, and go to the gate to meet ${x.him}` : 'Go down to them', likely: `${me} rules in person, and is blamed in person. It is later than it might have been, and everyone knows it.`, came: () => `${me} came out by the front, and the noise stopped, and ${X} held out the cord for ${w.him} to read with ${w.his} fingers` },
           [K.StoryBuy]: { label: 'Send carts before anyone asks for them', likely: 'Half a year’s revenue, on the roads by the end of the week. The next knot will cost the same.', came: (ok) => ok ? `the carts were on the road by the end of the week, and ${X} was seen to stop with the knot half tied` : 'the carts were ordered, and there was nothing to put in them' },
+          [K.StoryGuard]: { label: 'Make the towns that have send to the towns that have not', likely: 'It feeds people and it keeps a promise. The towns that have will call it a tax, because it is one.', came: () => `grain went from town to town under guard, and in ${w.capital} ${X} was asked by both sides whether this was a knot` },
           [K.StoryNameHeir]: { label: `Show them ${heir}, and name ${w.pronouns(a[9] === 1).him} heir`, likely: `They will have somebody to hope for. Some of them will begin hoping at once, and ${me} will be the one they are hoping past.`, came: () => `${heir} was brought out and named, and the square cheered for the first time in years, and ${me} stood beside it` },
-          [K.StoryWait]: { label: 'Say that these things happen to every realm', likely: 'It is true. It has never yet helped.', came: () => `the crown let it be known that such things happen everywhere, and people brought chairs` },
+          [K.StoryWait]: { label: 'Say that these things happen to every realm', likely: `It is true, and it has never yet helped.${a[2] === K.StoryTake ? ` ${me} sat on that step and said something else.` : ''}`, came: () => `the crown let it be known that such things happen everywhere, and people brought chairs` },
         },
       }
     }
     return {
       title: `No new knot: ${X}`,
       situation: `${w.pick(2, [
-        `${a[2] === K.StoryExile ? `${X} has come back, and nobody at the gate could remember the order.` : `There are only four or five people on the steps these days, and one of them is asleep.`} It is ${years(Math.max(QUIET, a[5] > 0 ? w.year - a[6] : w.year - a[12 + (a[10] - 1) * 3]))} since ${X} had anything to tie. This morning ${x.he} asked the guard whether ${me} would like to have the cord. ${cap1(x.he)} is thinking of going home to ${home}, to see whether the scales still work.`,
+        `${a[2] === K.StoryExile ? `${X} has come back, and nobody at the gate could remember the order.` : `There are only four or five people on the steps these days, and one of them is asleep.`} It is ${years(w.year - a[10])} since ${X} had anything to tie. This morning ${x.he} asked the guard whether ${me} would like to have the cord. ${cap1(x.he)} is thinking of going home${home === w.capital ? '' : ` to ${home}`}, to see whether the scales still work.`,
         `The cord has not grown. ${a[2] === K.StoryExile ? `${X} walked in through the gate ${x.he} was put out of, and was wished good morning.` : `${X} has taken to mending baskets, to have something to do with ${x.his} hands.`} Today ${x.he} sent the cord in to ${me}, coiled up in one of them. ${cap1(x.he)} would like the basket back.`,
       ])} The small knot is still there, at the end.`,
       options: {
-        [K.StoryProbe]: { label: 'Ask about the small knot, in front of everyone', likely: `Nobody saves a thing like that for ${num(QUIET)} years because it is pleasant to hear. Those at court who would rather not know will remember who asked.`, came: () => `${X} said that it was for the day ${x.he} had first walked to ${w.capital}, with word from ${home} while there was still time to help, and had been told at the door to come back on a market day` },
+        [K.StoryProbe]: { label: 'Ask about the small knot, in front of everyone', likely: `Nobody saves a thing like that for years because it is pleasant to hear. Those at court who would rather not know will remember who asked.`, came: () => `${X} said that it was for the day ${x.he} had first come to the palace, with word of ${home === w.capital ? 'the lower streets' : home} while there was still time to help, and had been told at the door to come back on a market day` },
         [K.StoryRaise]: { label: `Fill the granaries, and give ${X} the keys`, likely: `It costs half a year’s revenue. ${X} will count everything, and will say out loud what is missing.`, came: (ok) => ok ? `${X} hung the cord on the inside of the granary door, and sent back the first cart for being short` : `${X} was given the keys, opened the doors, and sent word that there was nothing to lock up` },
         [K.StoryWait]: { label: 'Thank them, and put the cord in a drawer', likely: 'It is over, and everyone may stop thinking about it. That is also what the drawer is for.', came: () => `the cord went into a drawer with some old treaties, and ${X} went home with the basket` },
       },
@@ -188,16 +198,16 @@ export const story: StoryDef = {
   },
 
   ending(w, out, run) {
-    const a = run.data, x = outsider(w, 14, a[0] === 1), X = x.name, me = w.name, home = homeOf(w, a), n = a[10] + (run.cards.some((c) => c.stage === 1) ? 1 : 0)
+    const a = run.data, x = outsider(w, 14, a[0] === 1), X = x.name, me = w.name
     const did = run.cards[0]?.key ?? 0
-    const small = 'Nobody had ever asked what the small knot was for.'
+    const small = did === K.StoryTake ? `The small knot had been left for a better day, and ${X} never did say what it was.` : 'Nobody had ever asked what the small knot was for.'
     switch (out) {
-      case OUT.Asked: return `${me} had the clerk who had kept the door found, and he turned out to have been following an order. It was the crown’s order, and an old one, and ${me} read it out and tore it up. ${X} went home to ${home} without the cord. There was no more to count, ${x.he} said, and somebody had come down.`
+      case OUT.Asked: return `${me} had the clerk who had kept the door found, and he turned out to have been following an order. It was the crown’s order, and an old one, and ${me} read it out and tore it up. ${X} went home without the cord. There was no more to count, ${x.he} said, and somebody had come down.`
       case OUT.Keys: return `${X} kept the granaries of ${w.us} for the rest of ${x.his} working life, and was hated by every miller in it. The cord stayed on the inside of the door. Once ${x.he} asked ${me} whether ${w.he} did not want to know about the small knot, and ${me} said that ${w.he} thought ${w.he} could guess.`
-      case OUT.Drawer: return `The bad years of ${w.us} went into the drawer with the cord, ${num(n)} knots and a small one. ${did === K.StoryTake ? `People remembered that ${me} had once sat on the step until dark.` : 'The steps were scrubbed.'} ${small}`
+      case OUT.Drawer: return `The bad years of ${w.us} went into the drawer with the cord, every knot of them. ${did === K.StoryTake ? `People remembered that ${me} had once sat on the step until dark.` : 'The steps were scrubbed.'} ${small}`
       case OUT.Under: return `${me} died with the cord still growing. ${did === K.StoryTake ? `They let the ruler’s bier go down by the front steps, and ${X} stood up for it.` : did === K.StoryExile ? `On the day of the burial there was a cord on every gate, with one knot more than the day before.` : `The burial had to go out by the side door, as there were people on the steps.`} The next ruler of ${w.us} was asked on the first morning whether ${X} should be moved.`
       case OUT.Between: return `${me} died in a year without a knot. ${did === K.StoryTake ? `${X} came to the burial and put the end of the cord in the grave, and cut it there.` : `${X} went on sitting on the steps for a week, and then went home, since the one ${x.he} had been waiting for would not be coming down.`} ${small}`
-      case End.Swept: return `The house of ${me} lost ${w.us} with ${num(n)} knots in the cord. ${did === K.StoryTake ? `${me} had answered for every one of them, and it had not been enough. ${X} said that it had not been nothing.` : did === K.StoryBuy ? 'Bread had been given out, and eaten. Nobody could remember being spoken to.' : did === K.StoryExile ? `${X} walked back in through an open gate, and sat down on the steps again to wait for the next one.` : `The people on the steps had not lifted a hand. They had only stopped getting up when the ruler went by.`}`
+      case End.Swept: return `The house of ${me} lost ${w.us} with the cord still lying on the palace steps. ${did === K.StoryTake ? `${me} had answered for every one of them, and it had not been enough. ${X} said that it had not been nothing.` : did === K.StoryBuy ? 'Bread had been given out, and eaten. Nobody could remember being spoken to.' : did === K.StoryExile ? `${X} walked back in through an open gate, and sat down on the steps again to wait for the next one.` : `The people on the steps had not lifted a hand. They had only stopped getting up when the ruler went by.`}`
     }
     return `Some years were good and some were bad, and ${X} grew too old to tell them apart by touch. ${cap1(x.he)} left the cord on the palace steps one evening, and in the morning somebody had used it to tie up a goat. ${small}`
   },
@@ -217,6 +227,6 @@ export const story: StoryDef = {
 
 /** Where the one with the cord comes from: the town of the first blow of nature. */
 function homeOf(w: StoryWords, a: readonly number[]): string {
-  for (let i = 0; i < a[10]; i++) if (natural(a[11 + i * 3]) && a[13 + i * 3] >= 0) return w.town(a[13 + i * 3])
+  for (let i = 0; i < a[11]; i++) if (natural(a[12 + i * 3]) && a[14 + i * 3] >= 0) return w.town(a[14 + i * 3])
   return w.capital
 }
