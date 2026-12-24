@@ -110,12 +110,14 @@ function before(h: History, x: SeatRival, w: Who, year: number): string {
 export function rivalDeed(h: History, x: SeatRival, l: SeatRival['log'][number], soft = false): string {
   const w = rivalWho(h, x, l.year), n = soft ? cap(w.he) : cap(w.full), at = l.town >= 0 ? townWord(h, l.town, l.year) : ''
   const his = soft ? cap(w.his) : `${cap(w.short)}’s`
+  // (the same deed a second time in other words)
+  const turn = (xs: readonly string[]): string => xs[(hash(x.start, x.town, 1) + x.log.filter((k) => k.act === l.act && k.year < l.year).length) % xs.length]
   switch (l.act) {
     case A.Demand: return at ? `${n} asked for ${at}` : `${n} asked for tribute`
     case A.PayAgain: return `${n} ${w.plural ? 'have' : 'has'} spent what we paid, and ${w.plural ? 'ask' : 'asks'} again`
-    case A.Raid: return `${his} riders ${pick(x, l.year, [`burned the barns of ${at} and drove off its herds`, `were through the gates of ${at} before the bell rang, and out again with the tax money`, `emptied the granaries of ${at} in a night, and burned what they could not carry`])}`
-    case A.RaidFailed: return `${his} riders ${pick(x, l.year, [`came for ${at} by night and were beaten off`, `rode for ${at}, lost their way in the dark and then lost the fight`, `rode at ${at} and found the gates shut and the townsmen awake`])}`
-    case A.Stir: return `${his} men ${pick(x, l.year, [`went from door to door in ${at}, asking what our crown had ever done for it`, `bought every drinker in ${at} a cup, and talked about our taxes until morning`, `paid a preacher in ${at} to pray for better rulers, loudly`])}`
+    case A.Raid: return `${his} riders ${turn([`burned the barns of ${at} and drove off its herds`, `were through the gates of ${at} before the bell rang, and out again with the tax money`, `emptied the granaries of ${at} in a night, and burned what they could not carry`])}`
+    case A.RaidFailed: return `${his} riders ${turn([`came for ${at} by night and were beaten off`, `rode for ${at}, lost their way in the dark and then lost the fight`, `rode at ${at} and found the gates shut and the townsmen awake`])}`
+    case A.Stir: return `${his} men ${turn([`went from door to door in ${at}, asking what our crown had ever done for it`, `bought every drinker in ${at} a cup, and talked about our taxes until morning`, `paid a preacher in ${at} to pray for better rulers, loudly`])}`
     case A.Ally: return `${n} made a friend of ${otherWord(h, l.n, x.us)}, which likes us no better`
     case A.Muster: return x.kind === Kd.Realm ? `${n} gathered an army` : `${n} called on ${at} to rise`
     case A.War: return `${n} came over the border with an army`
