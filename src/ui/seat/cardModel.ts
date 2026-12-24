@@ -10,11 +10,11 @@ import { decisionSituation, decisionTitle, optionExpects, optionLabel, optionMet
 import type { OptionTint } from './seatFormat.ts'
 // lane N3 (throne slice): stakes, callbacks, news and the HUD (src/ui/seat/throne/*; N1's new-system cards keep their own modules)
 import { stakesOf, wallsNoop, type Stakes } from './throne/stakes.ts'
-import { callbacksAt, realmNews } from './throne/callbacks.ts'
+import { callbacksAt, realmNews, type NewsItem } from './throne/callbacks.ts'
 import { warEnds } from './throne/warEnd.ts' // lane W3
 import { hudModel, type HudModel } from './throne/hudModel.ts'
 import { smallTownWords } from './throne/freeTown.ts' // merge r5
-import { ambitionLine } from './throne/ambition.ts'
+import { ambitionLine, ambitionParts } from './throne/ambition.ts'
 
 export interface CardOptionModel {
   /** The option index the card's button sends (pick(option)). */
@@ -53,12 +53,18 @@ export interface CardModel {
   callbacks: { d: number; text: string }[]
   /** lane N3: the realm's news since the previous card (successions, reigns ended, wars ended). */
   news: string[]
+  /** Merge r6d: the same in parts, for what the screen shows at once (throne/since.ts): the realm's news, and the wars told in a line. */
+  newsItems: NewsItem[]
+  newsRest: string[]
   /** lane W3: the realm's wars that ended since the previous card, told whole (throne/warEnd.ts); d: the player's decision behind it (-1). */
-  warEnds: { year: number; result: 'won' | 'lost' | 'drawn'; title: string; text: string; d: number }[]
+  warEnds: { year: number; result: 'won' | 'lost' | 'drawn'; title: string; text: string; d: number; /** Merge r6d: the war (History.wars). */ war: number }[]
   /** lane N3: the throne HUD at this decision (meters, hazards, 50-year odds). */
   hud: HudModel | null
   /** lane N3: the declared ambition and how it stands ('' none). */
   ambition: string
+  /** Merge r6d: its short line, and the rest of it, shown on a tap. */
+  ambitionShort: string
+  ambitionMore: string
 }
 
 /** The Authority meter of decision d (1 - deference / SEAT.deferFull, and the cost of a deferral, less for a divisive matter). */
@@ -125,11 +131,12 @@ export function decisionCardModel(h: History, d: number, n: number, total: numbe
   // (lane N3d: decision 2 of 2 does not tell the same news again: the first card of the year has it)
   const first = n <= 1
   const callbacks = first ? callbacksAt(h, D.year[d], since).map((c) => ({ d: c.d, text: c.text })) : []
-  const news = first && D.polity[d] >= 0 ? realmNews(h, D.polity[d], since, D.year[d], false).map((x) => x.text) : []
+  const newsItems = first && D.polity[d] >= 0 ? realmNews(h, D.polity[d], since, D.year[d], false) : []
+  const news = newsItems.map((x) => x.text)
   const ends = first && D.polity[d] >= 0 ? warEnds(h, D.polity[d], since, D.year[d]) : { full: [], rest: [] }
   news.push(...ends.rest)
   return {
-    callbacks, news, warEnds: ends.full.map((r) => ({ year: r.year, result: r.result, title: r.title, text: r.text, d: r.d })), hud: hudModel(h, d, D.year[d]), ambition: ambitionLine(h, D.year[d]),
+    callbacks, news, warEnds: ends.full.map((r) => ({ year: r.year, result: r.result, title: r.title, text: r.text, d: r.d, war: r.war })), hud: hudModel(h, d, D.year[d]), ambition: ambitionLine(h, D.year[d]), newsItems, newsRest: ends.rest, ambitionShort: ambitionParts(h, D.year[d]).line, ambitionMore: ambitionParts(h, D.year[d]).more,
     d,
     title: decisionTitle(h, d),
     sub: `${D.year[d]}${total > 1 ? ` · decision ${n} of ${total}` : ''}`,

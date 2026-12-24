@@ -78,6 +78,8 @@ export interface StoryViewDeps {
   play?(): void
   /** lane Y1: the throne's scenes are shown. */
   scenesOn?(): boolean
+  /** Merge r6d: the replay under way has told (or stopped hiding) its winner. */
+  unveiled?(): void
   /** n4c: quiet the map's moving layers (travellers, trade, expeditions) while a strip jump's caption shows (play-test 2: a busy map). */
   quiet?(on: boolean): void
   /** ui-additions 2: the right column, where the story's battle is the context panel while it is told (absent: none). */
@@ -99,6 +101,8 @@ export interface StoryView {
   /** A camera move the director did not make (a panel's fly-to, a pick): suspend following. */
   userMoved(): void
   tick(dt: number, year: number): void
+  /** Merge r6d: the year of the battle whose replay still hides its winner (Infinity none): the chronicle waits before it. */
+  readonly veiledYear: number
   /** lane Y1: a throne scene's flight to settlement `id` (into daylight), its place ringed and named until `stageEnd`; following waits. */
   stageFly(id: number, dist: number, seconds: number, year: number): void
   stagePulse(id: number): void
@@ -456,6 +460,7 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
     const unveil = () => {
       if (!veiled) return
       veiled = false
+      deps.unveiled?.()
       ctxBattle = -1
       setContextBattle(b)
       if (heldCap) { const [c, loose] = heldCap; heldCap = null; showCap(c, loose) } else if (veilShown) hideCap()
@@ -1082,6 +1087,7 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
     resumeAfter(stillOpen) {
       peekOpen = director.on ? stillOpen : null
     },
+    get veiledYear() { return veiled && history && ctxBattle >= 0 ? history.battles.year[ctxBattle] : Infinity },
     stageFly(id, dist, seconds, year) {
       const st = history?.settlements[id]
       if (!history || !st) return

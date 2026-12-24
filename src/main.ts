@@ -897,7 +897,7 @@ seatCtl = createSeatController({
     sceneView.play(h, s, (skipped) => {
       sessionStorage.setItem(SCENE_SEEN, seen)
       stageOf()?.end(skipped ? h.years : null)
-      done()
+      done(!skipped)
     })
     return true
   },
@@ -2285,16 +2285,20 @@ startPlatform()
 // worker of its own; hashBase and hashValue are shown in the top-left corner, to compare engines (iPhone Safari vs Node/Chrome).
 if (params.get('detcheck') === '1') {
   const box = document.createElement('div')
-  box.style.cssText = 'position:fixed;left:4px;top:4px;z-index:99999;padding:6px 8px;background:#000c;color:#fff;font:12px/1.4 ui-monospace,monospace;white-space:pre;pointer-events:none'
-  const opts = historyOptionsNow(2000) ?? {}
+  box.style.cssText = 'position:fixed;left:4px;top:4px;z-index:99999;padding:6px 8px;background:#000c;color:#fff;font:12px/1.4 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-width:calc(100vw - 24px);pointer-events:none'
+  // (merge r6d: with seat=, the seated game up to the link's last choice: its cards, choices and stories too)
+  const seatThen = decodeSeat(params.get('seat') ?? '')
+  const opts = { ...(historyOptionsNow(2000) ?? {}), ...(seatThen ? { seat: seatThen, orders: decodeOrders(params.get('o') ?? '') } : {}) }
+  const until = seatThen ? opts.orders!.reduce((y, o) => Math.max(y, o.year), seatThen.from + 1) : 2000
   const seed = currentSeed
-  box.textContent = `detcheck seed ${seed} ${JSON.stringify(opts)}\nsimulating 2000 years…`
+  const what = `detcheck seed ${seed} ${seatThen ? `seat ${params.get('seat')}, ${opts.orders!.length} orders, v ${opts.presetVersion ?? LINK_VERSION}${opts.preset ? ` ${opts.preset}` : ''}` : JSON.stringify(opts)}\n`
+  box.textContent = `${what}simulating ${until} years…`
   document.body.appendChild(box)
   const w = new Worker(new URL('./detcheck.ts', import.meta.url), { type: 'module' })
   w.onmessage = (ev: MessageEvent<import('./detcheck.ts').DetcheckResponse>) => {
     const r = ev.data
-    box.textContent = `detcheck seed ${seed} ${JSON.stringify(opts)}\n` + ('error' in r ? `error ${r.error}` : `hashBase  ${r.hashBase}\nhashValue ${r.hashValue}\n(${r.ms} ms)`)
+    box.textContent = what + ('error' in r ? `error ${r.error}` : `hashBase  ${r.hashBase}\nhashValue ${r.hashValue}\n${r.seat ? `seatHash  ${r.seat.hash}\nto ${until}: ${r.seat.cards} cards, stories ${r.seat.stories || 'none'}\n` : ''}(${r.ms} ms)`)
     w.terminate()
   }
-  w.postMessage({ seed, world: WORLD_OPTIONS, options: opts } satisfies import('./detcheck.ts').DetcheckRequest)
+  w.postMessage({ seed, world: WORLD_OPTIONS, options: opts, years: until } satisfies import('./detcheck.ts').DetcheckRequest)
 }

@@ -614,6 +614,7 @@ export function createHistoryView(deps: HistoryViewDeps, initial: InitialHistory
     openBattle: (b, o) => battleMap.open(b, o), // onboarding: the top battles' inline replays
     battleOpen: () => battleMap.isOpen(),
     scenesOn: () => deps.scenesOn?.() ?? false, // lane Y1
+    unveiled: () => { requestRender(); deps.wake() },
     initialPlay: initial.play, // lane W6: a play=0 link opens paused, following or not
     holding: () => holdingYear(),
     play: () => { timeline.play(); requestRender(); deps.wake() }, // n4c: wake the frame loop (it sleeps while paused)
@@ -1830,8 +1831,8 @@ export function createHistoryView(deps: HistoryViewDeps, initial: InitialHistory
         trade?.setYield(tNear, tFar)
         roads?.setYield(near, far)
       }
-      chronicle.update(year)
       story.tick(Math.min(dt, 0.1), year)
+      chronicle.update(Math.min(year, story.veiledYear - 0.01)) // (merge r6d: a battle whose replay still hides its winner is not listed yet)
       peoples.tick(year, pos.s0, pulseYears, deps.camera, drawSize, pixelRatio)
       // factions: effects step back at high playback speed (as the merchants do)
       const fx = !timeline.playing ? 1 : timeline.speed >= 16 ? 0.35 : timeline.speed >= 4 ? 0.75 : 1

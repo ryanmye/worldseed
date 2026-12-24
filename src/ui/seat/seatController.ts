@@ -9,6 +9,7 @@ import type { DecisionCard } from './decisionCard.ts'
 import { seatEndWords, seatWords } from './seatFormat.ts'
 import { storyEndings } from './stories.ts' // merge r5
 import { lastWar } from './throne/warEnd.ts' // lane W3
+import type { Watched } from './throne/since.ts' // merge r6d
 import { sceneAt, type WarScene } from './throne/scenes.ts' // lane Y1
 import { reignSummary } from './throne/summary.ts' // lane N3: the reign's end told
 import { SeatKind } from '../../contract.ts'
@@ -42,7 +43,7 @@ export interface SeatControllerDeps {
   pastReigns?(): void
   /** lane Y1: play a scene of the seat's own war (throne/sceneView.ts), then `done`; false: none is shown (scenes off, or this one
    * seen already). Absent: no scenes (the bots give a counter). */
-  playScene?(h: History, s: WarScene, done: () => void): boolean
+  playScene?(h: History, s: WarScene, /** `watched`: to its result (merge r6d: the card then folds that war's report). */ done: (watched?: boolean) => void): boolean
   /** lane Y1: a scene still open goes (the seat left). */
   closeScene?(): void
   /** lane N3: a reign's share link (the page's address with its year; absent: no link). */
@@ -86,6 +87,8 @@ export function createSeatController(deps: SeatControllerDeps): SeatController {
   let seat: SeatOptions | null = null
   let lastPause = -1
   let prevPause = -1
+  /** Merge r6d: the scene watched to its result since the last card. */
+  let watched: Watched | null = null
   /** lane W6: a link's choices are being replayed: its first pause goes straight to the live card (see `replayStart`). */
   let replay: ReplayStart | null = null
   /** The seat realm's reigns that ended in (from, to] (lane N3). */
@@ -108,7 +111,7 @@ export function createSeatController(deps: SeatControllerDeps): SeatController {
     }
     const d = cards[i]
     const place = h.seat!.decisions.place[d]
-    card.show(h, d, i + 1, cards.length, (option) => ask(h, cards, i + 1, [...chosen, ...decisionOrders(h, d, option)], past), place >= 0 ? () => deps.flyTo(place) : null, past)
+    card.show(h, d, i + 1, cards.length, (option) => ask(h, cards, i + 1, [...chosen, ...decisionOrders(h, d, option)], past), place >= 0 ? () => deps.flyTo(place) : null, past, i === 0 ? watched : null)
   }
 
   const api: SeatController = {
@@ -138,6 +141,7 @@ export function createSeatController(deps: SeatControllerDeps): SeatController {
       lastPause = h.years
       deps.onUpdate?.(h)
       // lane Y1: the great moment of the realm's own war since the last card comes first, as its year does
+      watched = null
       let scene = deps.playScene && (cards.length > 0 || lost) ? sceneAt(h, h.years) : null
       // (wait for the timeline to reach the pause, then ask)
       const watch = () => {
@@ -145,7 +149,7 @@ export function createSeatController(deps: SeatControllerDeps): SeatController {
           const s = scene
           scene = null
           clearWait()
-          if (deps.playScene!(h, s, () => { if (seat) wait = setInterval(watch, 200) })) return
+          if (deps.playScene!(h, s, (whole) => { if (whole) watched = { war: s.war, year: s.year, reign: s.reign }; if (seat) wait = setInterval(watch, 200) })) return
           wait = setInterval(watch, 200)
         }
         if (deps.year() < h.years - 1e-6) return

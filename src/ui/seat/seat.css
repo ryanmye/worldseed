@@ -206,6 +206,13 @@ html.compact .seat-dash-ambition-pick { font-size: 13px; }
 .seat-war-end-text { margin: 2px 0 0; color: #e9dcc4; }
 .seat-callback { color: #ffd98c; font-style: italic; }
 .seat-ambition { color: #b9d3ff; }
+/* merge r6d: the ambition's short line and More, one row to tap */
+.seat-since-more { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 2px 0; background: none; border: none; font: inherit; text-align: left; cursor: pointer; }
+.seat-compact .seat-since-more { min-height: 44px; margin: -4px 0; }
+.seat-since-word { flex: none; color: #ffd98c; }
+.seat-since-more:hover .seat-since-word { text-decoration: underline; }
+.seat-since-rest { margin: 0 0 4px; }
+.seat-since-rest[hidden] { display: none; }
 .seat-odds { color: #e9dcc4; }
 .trend-1 { color: #8fe08f; } .trend--1 { color: #ff8f80; }
 .seat-opt-risk { display: block; font-size: 11px; opacity: 0.85; margin-top: 3px; }

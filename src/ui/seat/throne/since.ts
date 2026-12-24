@@ -1,0 +1,58 @@
+// Merge r6d: what "Since the last card" shows at once, and what waits under More (the owner's phone: a whole war report, seven news lines and a
+// 60-word ambition stood before the first option). DOM-free. It only orders and leaves out: every line still comes from the card's model.
+//
+// - what the card's own text or the scene just watched has told is left out;
+// - a watched war's report folds to its headline; one not watched keeps its text;
+// - the most important first: how a story ended, wars, rulers, losses, then what came of a choice, then the rest; at most
+//   MAX_ITEMS, and no more lines than the card's situation leaves room for.
+import type { CardModel } from '../cardModel.ts'
+import type { NewsItem } from './callbacks.ts'
+
+/** The scene the player has just watched to its result (sceneView.ts): its war, its year, the ruler who fell in it (-1). */
+export interface Watched { war: number; year: number; reign: number }
+
+export interface SinceItem { kind: 'war' | 'news' | 'callback'; /** A war report's title. */ title?: string; result?: 'won' | 'lost' | 'drawn'; text: string }
+export interface Since { now: SinceItem[]; more: SinceItem[] }
+
+const MAX_ITEMS = 4
+/** Characters a line holds on a phone, and the lines the screen has for the situation and this box together. */
+const COLS = 50, ROOM = 19, LEAST = 4, MOST = 11
+const lines = (t: string): number => Math.ceil(t.length / COLS)
+const RANK: Record<NewsItem['kind'], number> = { reign: 3, succession: 3, loss: 4, war: 5, works: 8, milestone: 7, ambition: 7, callback: 6 }
+/** "King Mechil II" in a news line ('' none). */
+const rulerIn = (t: string): string => /(?:King|Queen) \S+?(?: [IVX]+)?(?=[ ,(])/.exec(t)?.[0] ?? ''
+
+export function sinceOf(m: CardModel, watched: Watched | null): Since {
+  const items: { rank: number; at: number; n: number; item: SinceItem; folded?: SinceItem }[] = []
+  const add = (rank: number, item: SinceItem, folded?: SinceItem) => items.push({ rank, at: items.length, n: lines(item.text) + (item.title ? 1 : 0), item, folded })
+  const told = `${m.title} ${m.situation}`
+  for (const w of m.warEnds) {
+    const whole: SinceItem = { kind: 'war', title: w.title, result: w.result, text: w.text }, head: SinceItem = { ...whole, text: '' }
+    if (watched && w.war === watched.war) add(1, head, whole)
+    else add(1, whole, head)
+  }
+  for (const x of m.newsItems) {
+    const r = x.kind === 'reign' || x.kind === 'succession' ? rulerIn(x.text) : ''
+    if (r && x.year === m.year && told.includes(r)) continue
+    if (x.kind === 'reign' && watched && watched.reign >= 0 && x.ruler === watched.reign) continue
+    if (x.kind === 'succession' && x.ruler !== undefined && m.callbacks.some((c) => c.text.includes(`took the throne in ${x.year}`))) continue
+    if (x.kind === 'war' && x.war !== undefined && (m.warEnds.some((w) => w.war === x.war) || (watched && watched.war === x.war) || (x.year === m.year && /declared war|declares war/i.test(told)))) continue
+    add(RANK[x.kind], { kind: 'news', text: x.text })
+  }
+  for (const t of m.newsRest) add(6, { kind: 'news', text: t })
+  // (a story's ending comes without a "Because": the payoff, before all else)
+  for (const c of m.callbacks) add(/^Because /.test(c.text) ? 6 : 0, { kind: 'callback', text: c.text })
+  if (m.hud?.oddsWhy) add(9, { kind: 'news', text: m.hud.oddsWhy })
+  items.sort((a, b) => a.rank - b.rank || a.at - b.at)
+  const out: Since = { now: [], more: [] }
+  let room = Math.max(LEAST, Math.min(MOST, ROOM - lines(m.situation)))
+  for (const x of items) {
+    const short = x.item.title !== undefined && x.item.text === ''
+    if (out.now.length < MAX_ITEMS && (x.n <= room || out.now.length === 0)) {
+      out.now.push(x.item); room -= x.n
+      if (short && x.folded) out.more.push(x.folded)
+    } else if (x.folded && !short && out.now.length < MAX_ITEMS && room >= 1) { out.now.push(x.folded); room -= 1; out.more.push(x.item) } // (no room for the report: its headline)
+    else out.more.push(x.item)
+  }
+  return out
+}
