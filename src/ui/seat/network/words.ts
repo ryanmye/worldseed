@@ -94,7 +94,7 @@ export function netTitle(h: History, d: number): string {
     case D.NetCrackdown: return info === NetStage.Known ? `The crown of ${q} knows` : info === NetStage.Missing ? `The hunt closes in: ${q}` : `${STAGE_TITLE[info] ?? 'The hunt in'} ${q}`
     case D.NetInformer: { const x = personOf(h, info); return x ? `${personName(h, x)} ${c && (c.options[0]?.who ?? -1) >= 0 && isAfraid(h, d) ? 'is afraid' : 'wants more'}` : 'One of ours' }
     case D.NetTaken: { const x = personOf(h, info); return `${x ? personName(h, x) : 'Someone'} is missing` }
-    case D.NetAftermath: return info >= NetDeed.War ? 'What the war brought' : info === NetDeed.HoldLost ? `${q} slips from our hands` : info === NetDeed.HoldWon ? `${q} is ours` : info & 1 ? `The throne of ${q} is empty no longer` : `${rulerOf(h, struckAt(h, d))} lived`
+    case D.NetAftermath: return info >= NetDeed.War ? 'What the war brought' : info === NetDeed.HoldLost ? `${q} slips from our hands` : info === NetDeed.HoldWon ? `${q} is ours` : info & 1 ? `The throne of ${q} is empty no longer` : `The attempt on ${rulerOf(h, struckAt(h, d))} failed`
     case D.NetExile: return info === 1 ? `The road home to ${q}` : `Exile from ${q}`
     case D.NetExposed: return `They came at dawn: ${q}`
     case D.NetLedger: return 'The books do not balance'
@@ -252,7 +252,7 @@ export function netSituation(h: History, d: number): string {
       const target = struckAt(h, d), r0 = h.rulers?.[target]
       const age = rulerAge(h, c.reign, y), r = c.reign >= 0 ? h.rulers?.[c.reign] : undefined, old = r0 ? rulerOf(h, target) : r && r.predecessor >= 0 ? rulerOf(h, r.predecessor) : 'The ruler'
       if (info & 1) return add(`${old} of ${q} died suddenly, and the bells rang for three days. ${rulerOf(h, c.reign)}, ${age}, ${age < 16 ? 'a child, was carried to the throne with a council behind it' : age < 25 ? 'too young for the robe, has taken the oath' : 'has taken the oath'}. ${info & 2 ? 'And they know. Somebody said our name at the graveside, quite calmly.' : 'Some at court speak of a plot. Nobody speaks of us.'}`)
-      return add(`It did not come off. ${target === c.reign || !r0 ? `${rulerOf(h, target)} is alive, and the guard at the palace of ${q} has been doubled.` : `${rulerOf(h, target)} lived through it, and lost the throne all the same: ${reignEndWords(h, target)}. ${rulerOf(h, c.reign)} reigns now, behind a doubled guard.`} ${info & 2 ? 'Worse, it was traced: they have a name, and it is ours.' : 'The palace does not know whose hand it was, and is asking itself.'}`)
+      return add(`It did not come off. ${target === c.reign || !r0 ? `${rulerOf(h, target)} is alive, and the guard at the palace of ${q} has been doubled.` : `${rulerOf(h, target)} came through it, and then ${reignEndWords(h, target)} within the year. ${rulerOf(h, c.reign)} reigns now, behind a doubled guard.`} ${info & 2 ? 'Worse, it was traced: they have a name, and it is ours.' : 'The palace does not know whose hand it was, and is asking itself.'}`)
     }
     case D.NetExile: return info === 1
       ? `${c.reign < 0 ? 'Nobody' : (h.rulers?.[c.reign]?.acceded ?? 0) > c.exile ? `${rulerOf(h, c.reign)} reigns in ${q} now, and nobody` : `${rulerOf(h, c.reign)} still reigns in ${q}, but it is ${y - c.exile} years ago, the clerks have changed, and nobody`} at court remembers why our doors there were nailed shut in ${c.exile}. The shop is still in the family’s name. The roof has gone.`
@@ -463,6 +463,8 @@ export function netRiskWord(h: History, d: number, option: number): string {
     if (c.stage >= NetStage.Known) up(3)
     else if (c.raid > 0) up(last ? 3 : c.stage >= NetStage.Missing ? 2 : 1)
     else if (c.stage >= NetStage.Missing) up(2)
+    if (c.exposure >= NET.steps[2] && c.stage < NetStage.Known) up(2)
+    else if (c.stage < NetStage.Known && c.exposure >= NET.steps[c.stage]) up(1)
     if (kind === D.NetTaken) up(c.exposure + NET.xTalk >= NET.known ? 3 : 2)
     if (kind === D.NetInformer) up(c.exposure + NET.xBetray >= NET.known ? 2 : 1)
     if (kind === D.NetTarget) up(1)
@@ -608,7 +610,7 @@ export function netBig(h: History, d: number, since: number, year: number): { ye
   if (!N) return []
   const own = S.kind[d] === D.NetAftermath ? S.info?.[d] ?? -1 : -1
   const crowned = (l: SeatNetwork['log'][number]): boolean => N.log.some((x) => x.kind === NetLog.Friend && x.b !== 3 && x.polity === l.polity && x.year === l.year)
-  return N.log.filter((l) => isBig(l) && l.year > since && l.year <= year && !(l.polity === S.subject[d] && ((l.kind === NetLog.Control && own === NetDeed.HoldWon) || (l.kind === NetLog.ControlLost && own === NetDeed.HoldLost)))).map((l) => {
+  return N.log.filter((l) => isBig(l) && l.year > since && l.year <= year && !(l.polity === S.subject[d] && ((l.kind === NetLog.Control && own === NetDeed.HoldWon) || (l.kind === NetLog.ControlLost && own === NetDeed.HoldLost) || (l.kind === NetLog.RulerDied && own >= 0 && own < NetDeed.HoldLost && l.a === struckAt(h, d))))).map((l) => {
     const q = realm(h, l.polity), base = { year: l.year, d: -1 }, now = h.rulers?.find((r) => r.predecessor === l.a && r.polity === l.polity), next = now && !crowned(l) ? ` ${rulerTitle(now)} follows.` : ''
     if (l.kind === NetLog.Control) return { ...base, result: 'won' as const, title: `${q} is ours`, text: `In ${l.year} the fourth of its great offices came to us. The crown is where it was; the decisions are not.` }
     if (l.kind === NetLog.ControlLost) return { ...base, result: 'lost' as const, title: `${q} is ours no longer`, text: `The empty chair stood too long, and in ${l.year} our hold on the realm was lost. ${lostLately(h, l.polity, l.year)}`.trim() }

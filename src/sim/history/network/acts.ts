@@ -216,6 +216,7 @@ export function netGive(s: HistoryState, ox: OrdersState, k: number): number {
       const traced = draw.next() < (done ? u.trace : u.missed)
       nx.strikes[t].push({ year: s.year, done, traced })
       if (done) { s.rul!.kill[t] = ReignEnd.Murdered; nx.cheap[t] = s.year + NET.cheapYears } // (the reign ends at this year's rulers' step)
+      else if (traced) nx.friend[t] = -1 // (no friend of ours any more)
       nx.exp[t] = traced ? u.traced : u.exposure
       netLog(s, nx, NetLog.Struck, t, reign, (done ? 1 : 0) + (traced ? 2 : 0), d)
       matter(s, nx, DecisionKind.NetAftermath, t, traced ? (done ? NetDeed.DoneTraced : NetDeed.FailedTraced) : done ? NetDeed.DoneUnseen : NetDeed.FailedUnseen, 1)
