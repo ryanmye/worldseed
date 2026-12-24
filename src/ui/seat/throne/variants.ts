@@ -108,8 +108,8 @@ export function patronageWords(h: History, d: number, o: { us: string; at: strin
   const work = `${o.work}${o.faith}`
   return `${lead}${memory} ${pick(v, [
     `The masons of ${o.at} could raise ${work}, if the crown pays: ${o.years} years of work, ${o.cost}.`,
-    `${cap(work)} could stand at ${o.at} in ${o.years} years, at a price: ${o.cost}.`,
-    `The master mason of ${o.at} has drawn plans for ${work}: ${o.years} years in the building, at a cost of ${o.cost}.`,
+    `${cap(work)} could stand at ${o.at} after ${o.years} years of work, at a price: ${o.cost}.`,
+    `The master mason of ${o.at} has drawn plans for ${work}: ${o.years} years of work, at a cost of ${o.cost}.`,
   ])}`
 }
 

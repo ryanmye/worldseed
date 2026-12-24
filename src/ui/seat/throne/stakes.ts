@@ -53,7 +53,7 @@ const LIKELY: Partial<Record<number, string>> = {
   [K.RewardArmy]: 'Gold for the victors: the army is content, and the throne safer from its generals.',
   [K.DefyWithAlly]: 'An ally is sought against the overlord and the tribute stops: free, with a friend, if they come to collect.',
   // lane N3c
-  [K.Commission]: 'Finished, it outlasts the ruler who paid for it; a long war may take the masons, and a civil war ends it unfinished.',
+  [K.Commission]: 'Finished, it outlasts the ruler who paid for it; a war halts it and may take the masons, and a civil war ends it unfinished.',
   // lane R5
   [K.RecallVictor]: 'The general is called home in his hour of victory: no coup from him, the war likely ends soon on the border it has reached, and his army mutters.',
 }

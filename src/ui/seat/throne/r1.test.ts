@@ -45,7 +45,7 @@ describe('the throne\'s hidden drama (lane R1)', () => {
     expect(b.options.map((o) => o.key)).toContain(SeatOptionKey.Defy)
     const s = card(seized)
     expect(s.title).toMatch(/^The throne is seized: King Tidar III$/)
-    expect(s.situation).toMatch(/King Tidar II died, aged 16, after 4 years, and King Tidar III, a kinsman of the same house, seized the throne/)
+    expect(s.situation).toMatch(/King Tidar II died, aged 16, after 4 years, and King Tidar III, his uncle, seized the throne/)
     const r = card(rise)
     expect(r.title).toMatch(/^Provinces rise: /)
     expect(r.situation).toMatch(/it is the realm of Iakura now/)
