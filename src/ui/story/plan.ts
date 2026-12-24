@@ -71,6 +71,8 @@ export interface StoryPlan {
   promUnit?: number
   /** lane W6: per beat, 1 when it is never passed over (the director shows it late rather than not at all). */
   beatMust?: Uint8Array
+  /** lane Z4: per beat, 1 when it is a chapter of a thread (threads.ts): as beatMust, but only at the speeds it is kept at. */
+  beatHold?: Uint8Array
   /** lane W6: per beat, 1 when it is there (or kept at a faster speed) only to fill a stretch. */
   beatFill?: Uint8Array
 }
@@ -94,6 +96,10 @@ export interface PlanOptions {
   /** lane W6 (watchPace.ts): per entry, 1 a beat at every speed whatever its neighbours; 1 small news, never a beat but to fill a stretch. */
   must?: Uint8Array
   minor?: Uint8Array
+  /** lane Z4 (threads.ts): the beats, already chosen (entries in order, each with its score): no search. */
+  chosen?: { beats: readonly number[]; nov: readonly number[] }
+  /** lane Z4: per entry, 1 for a chapter of a thread (StoryPlan.beatHold; an arc's payoff is one too). */
+  hold?: Uint8Array
   /** lane W6: the longest stretch without a beat at each speed (fastest first): a longer one gets the best entry within it. */
   gaps?: readonly GapRule[]
 }
@@ -156,7 +162,8 @@ export function buildStoryPlan(sd: StaticDrama, years: Float64Array, opts: PlanO
   let lo = 0
   let tb = -P.gMin - 1 // so the first window starts at year 0
   const last = E > 0 ? Math.min(until, years[E - 1]) : -1
-  while (tb + P.gMin < last) {
+  if (opts.chosen) for (let i = 0; i < opts.chosen.beats.length; i++) { const n = opts.chosen.beats[i]; beats.push(n); beatNov.push(opts.chosen.nov[i]); isBeat[n] = 1; if (arcs && arcs.arcOf[n] >= 0) arcBeat[arcs.arcOf[n]] = 1 }
+  while (!opts.chosen && tb + P.gMin < last) {
     const from = tb + P.gMin, to = tb + P.gMin + P.window
     while (lo < E && years[lo] <= from) lo++
     let best = -1, bestS = 0, bestNov = 0
@@ -207,7 +214,7 @@ export function buildStoryPlan(sd: StaticDrama, years: Float64Array, opts: PlanO
   }
   // debuts (surfacing lane): a merged system with stories above θ but no beat swaps its best one for the nearest beat
   // within 1.5 gMin whose kind is told at least twice, when its debut score beats that beat's (the spacing stays about gMin)
-  if (sd.type && P.debut > 0) {
+  if (sd.type && P.debut > 0 && !opts.chosen) {
     const kindBeats = new Map<number, number>()
     for (const b of beats) kindBeats.set(sd.type[b], (kindBeats.get(sd.type[b]) ?? 0) + 1)
     const bestOf = new Map<number, number>()
@@ -303,6 +310,7 @@ export function buildStoryPlan(sd: StaticDrama, years: Float64Array, opts: PlanO
     beatScore: Float32Array.from(beats, (_, i) => beatNov[i]),
     beatProminence: Float32Array.from(beatProm),
     ...(opts.must ? { beatMust: Uint8Array.from(beats, (n) => opts.must![n]) } : {}),
+    ...(opts.hold ? { beatHold: Uint8Array.from(beats, (n) => (opts.hold![n] || payoffBeats.has(n) ? 1 : 0)) } : {}),
     ...(opts.gaps ? { beatFill: Uint8Array.from(beats, (n) => (filled.has(n) ? 1 : 0)) } : {}),
     beatCell: Int32Array.from(beats, (n) => sd.cell[n]),
     beatScale: Uint8Array.from(beats, (n) => sd.scale[n]),
@@ -392,6 +400,8 @@ function fillGaps(sd: StaticDrama, years: Float64Array, last: number, opts: Plan
   }
 }
 
+/** lane Z4: whether beat b must not be passed over at `speed`: shown late rather than not at all. */
+export const beatHeld = (plan: StoryPlan, b: number, speed: number) => !!plan.beatMust?.[b] || (!!plan.beatHold?.[b] && beatKept(plan, b, speed))
 /** Whether beat b is kept at playback speed `speed` (lane W6: ¼× keeps the smaller ones that fill its longer waits). */
 export const beatKept = (plan: StoryPlan, b: number, speed: number) => plan.beatProminence[b] >= promUnitOf(plan) * speed
 /** The prominence a beat needs per unit of speed (lane N4d: a realm's plan has its own). */

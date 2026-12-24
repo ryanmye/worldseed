@@ -39,9 +39,12 @@ export interface Play {
 /** A caption up for less than this many seconds cannot be read: it does not end a gap, or tell its event. */
 export const READ_SECONDS = 2
 
+/** lane Z4 (watchTold.ts): called every frame after the director; true stops the play. */
+export type PlayFrame = (t: number, dt: number, year: number, state: DirectorState) => boolean | void
+
 /** Play `plan` from year `from` to `to` at `speed` (the timeline's eased slow factor, storyView.ts's caption-lag rule); at `to`
  * a realm's story passes on, after its last caption. */
-export function playAt(plan: StoryPlan, from: number, to: number, speed: number, tune?: PacingTune, fps = 60): Play {
+export function playAt(plan: StoryPlan, from: number, to: number, speed: number, tune?: PacingTune, fps = 60, frame?: PlayFrame): Play {
   const YPS = DIRECTOR.yps1x
   const tl = {
     year: from, playing: true, speed, intro: false, slow: 1, target: 1, rate: 0,
@@ -83,6 +86,7 @@ export function playAt(plan: StoryPlan, from: number, to: number, speed: number,
     d.tick(dt)
     t += dt
     if (up && tl.year - shown[shown.length - 1].beatYear > (DIRECTOR.captionLagYears ?? 5)) d.next()
+    if (frame?.(t, dt, tl.year, d.state)) break
   }
   down()
   if (t > freeT) gaps.push({ s: t - freeT, years: tl.year - freeY, from: Math.round(freeY) })
