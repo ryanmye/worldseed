@@ -705,6 +705,8 @@ export function sidesDistinct(a: [number, number, number], b: [number, number, n
   return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) >= SIDE_MIN_DELTA_E
 }
 const SIDE_MIN_DL = 20, SIDE_MIN_HUE = 60
+/** Lane W5: the least ΔE between the sides over normal sight and the dichromacies (worstDeltaE). */
+const SIDE_MIN_CVD = 25
 function parseCss(c: string): [number, number, number] | null {
   const m = /^#([0-9a-f]{6})$/i.exec(c.trim())
   if (m) { const n = parseInt(m[1], 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255] }
@@ -762,8 +764,9 @@ export function reliefColour(own: string | undefined, a: string, d: string): str
 export function sideColours(a: string | undefined, d: string | undefined): [string, string] {
   const ca = a ?? SIDE_FALLBACK[0], cd = d ?? SIDE_FALLBACK[1]
   const pa = parseCss(ca), pd = parseCss(cd)
-  if (!pa || !pd || sidesDistinct(pa, pd)) return [ca, cd]
-  for (const f of SIDE_FALLBACK) if (sidesDistinct(pa, parseCss(f)!)) return [ca, f] // (the first distinct one, in a fixed order: the same pair reads the same)
+  const apart = (q: [number, number, number]) => sidesDistinct(pa!, q) && worstDeltaE(pa!, q) >= SIDE_MIN_CVD // (lane W5: red and green are one colour to many)
+  if (!pa || !pd || apart(pd)) return [ca, cd]
+  for (const f of SIDE_FALLBACK) if (apart(parseCss(f)!)) return [ca, f] // (the first distinct one, in a fixed order: the same pair reads the same)
   const best = SIDE_FALLBACK[3]
   return [ca, best]
 }

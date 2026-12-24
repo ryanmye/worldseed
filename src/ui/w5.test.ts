@@ -37,6 +37,8 @@ describe('lane W5: pure pieces', () => {
       const j = reliefColour('rgb(30, 60, 140)', a, d)
       expect(Math.min(worstDeltaE(rgb(j), rgb(a)), worstDeltaE(rgb(j), rgb(d))), `${a} ${d} -> ${j}`).toBeGreaterThanOrEqual(RELIEF_MIN_DELTA_E)
     }
+    const [r, g] = sideColours('rgb(214, 70, 70)', 'rgb(70, 214, 70)'), k = sideColours('rgb(150, 110, 40)', 'rgb(90, 130, 40)')
+    for (const [x, y] of [[r, g], k]) expect(worstDeltaE(rgb(x), rgb(y))).toBeGreaterThanOrEqual(25)
     expect(reliefColour('#ffd21f', '#4a7fd6', '#1f1f1f')).toBe('#ffd21f')
   })
   it('musters: set by no preset; without it the display clamps, with it a share of the people and no 5,000', () => {

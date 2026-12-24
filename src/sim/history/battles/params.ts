@@ -251,4 +251,6 @@ export const BATTLE = {
   /** musters: the least a realm fields, as a share of its people (a tired realm of hamlets: 5% of a mass that is a tenth of its people), and the most men on a side. */
   musterFloor: 0.015,
   musterMax: 60000,
+  /** musters: a defender records at most this many times its own muster (the townsmen beside the levies). */
+  musterOwn: 1.5,
 } as const

@@ -605,7 +605,9 @@ export function battleFought(s: HistoryState, bs: BattleState, ps: PolityState, 
     recD = recA * ratioD
     if (kind === BattleKind.Siege) recD /= wallFactor(ps, v, isCapital(ps, v))
     const lo = WAR.armyMin * BATTLE.menDLo
-    recD = recD < lo ? lo : recD > BATTLE.musterMax ? BATTLE.musterMax : recD
+    const own = BATTLE.musterOwn * musterOf(ps, q, 1, true) // (the odds of a great realm against a village are not an army of 60,000)
+    recD = recD > own ? own : recD
+    if (recD < lo) recD = lo
     if (turn === 1) recJ = musterOf(ps, third, BATTLE.joinShare, true)
     else if (turn === 2) recJ = delta * (tSide === 0 ? recA : recD)
   }
