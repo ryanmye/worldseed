@@ -46,10 +46,13 @@ export function seatChoices(s: HistoryState, st: SeatState): void {
     } else if (o === DEFER_OPTIONS.reclaim) reclaimPower(s, p)
     else deferenceTaken(s, p)
     storyChoice(s, st, d, o === DEFER_OPTIONS.defer ? st.dCourt[d] : o) // lane ts0: what a story's option does beside its orders
-    choiceEffects(s, st, d, answered(st, d, o), failedNow(s, d)) // lane Y3
-    goalChoice(s, st, d, answered(st, d, o)) // lane Y2
-    rivalChoice(s, st, d, answered(st, d, o), failedNow(s, d)) // lane Y2
-    steerChoice(s, st, d, answered(st, d, o)) // lane Z1
+    if (s.seatRules >= CHOICES_V) { // (link version 6: older links have no such rules, and nothing of them is asked)
+      const failed = failedNow(s, d)
+      choiceEffects(s, st, d, answered(st, d, o), failed) // lane Y3
+      goalChoice(s, st, d, answered(st, d, o)) // lane Y2
+      rivalChoice(s, st, d, answered(st, d, o), failed) // lane Y2
+      steerChoice(s, st, d, answered(st, d, o)) // lane Z1
+    }
   }
 }
 

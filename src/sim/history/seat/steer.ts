@@ -303,7 +303,7 @@ export function steerYear(s: HistoryState, st: SeatState): void {
     if (x.type === EventType.Conquered && live.has(x.value)) {
       const v = x.settlement, ours = ps.polity[v] === p
       T.stir.set(x.value, s.year)
-      if (s.pop[v] >= 60 || ps.pMembers[p] < 6) note(x.value, ours ? Y.TownWon : Y.TownLost, v, (ours ? 2.2 : 3) + 8 * Math.min(0.5, s.pop[v] / pop))
+      if (s.pop[v] >= 60 || ps.pMembers[p] < 6) note(x.value, ours ? Y.TownWon : Y.TownLost, v, (ours ? 2.45 : 3) + 8 * Math.min(0.5, s.pop[v] / pop))
     } else if (x.type === EventType.PeaceMade && x.value >= 0 && x.value < ps.wAtt.length && foeIn(ps, x.value, p) < 0) {
       // (a friend who fought our enemy, and has made his own peace)
       for (const w of mine) { const q = foeIn(ps, w, p), y = foeIn(ps, x.value, q); if (y >= 0 && y !== p && ps.pEnded[y] < 0 && allied(ps, p, y)) note(w, Y.AllyGone, y, 4.5) }
