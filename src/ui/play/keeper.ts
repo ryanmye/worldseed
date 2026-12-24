@@ -109,7 +109,7 @@ export function createKeeper(deps: { host: HTMLElement; card: DecisionCard; year
   // ---------- how it ended ----------
   function finish(h: History, v: Verdict) {
     const a = attempt!, title = TITLE[a.theme], words = ending(a.theme, a, v)
-    const pick = (a.daily ? EDITIONS.flatMap((e) => e.pool) : [...SIX, ...BEFORE].filter((p) => String(p.v) === new URLSearchParams(link()).get('v'))).find((p) => p.seed === a.seed && p.polity === a.polity && p.from === a.from && p.theme === a.theme)
+    const pick = (a.daily ? EDITIONS.flatMap((e) => e.pool) : [...SIX, ...BEFORE]).filter((p) => String(p.v) === new URLSearchParams(link()).get('v')).find((p) => p.seed === a.seed && p.polity === a.polity && p.from === a.from && p.theme === a.theme)
     const m = marks(h, a, v), res = { won: v.state === 'won', score: v.score, marks: m, line: resultLine(a, v) }
     if (game) { game.result = v.state === 'won' ? 'won' : 'lost'; write() }
     const today = dayKey(new Date()), kept = a.daily ? keepDay(store, a.id, res) : null, days = a.daily ? streak(dayResults(store), today) : 0
