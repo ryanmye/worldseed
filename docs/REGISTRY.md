@@ -41,7 +41,7 @@ resolved below.
 ## Shared enums (code / reserved / next free)
 | enum | in code (main + lanes) | reserved | next |
 |---|---|---|---|
-| OrderKind | 0–20, 22, **136 Recall (lane/r5, battles-fiction's own row)**, **143 Commission (lane/n3c)**, **155 March (lane/w1)** (`ORDER_KIND_COUNT` 156; 21 Charter reserved; 84–135, 137–142 and 144–154 placeholder rows) | 23–83 §3.2; 84 Brink; 85–117 and 126–134 shadow; **118–125 throne arcs**; 135, 137–142 battles-fiction | 156 |
+| OrderKind | 0–20, 22, **136 Recall (lane/r5, battles-fiction's own row)**, **143 Commission (lane/n3c)**, **155 March (lane/w1)**, **120 ExileRises, 121 ExileHome (lane/tsB)** (`ORDER_KIND_COUNT` 156; 21 Charter reserved; 84–119, 122–135, 137–142 and 144–154 placeholder rows) | 23–83 §3.2; 84 Brink; 85–117 and 126–134 shadow; **118–125 throne arcs**; 135, 137–142 battles-fiction | 156 |
 | DecisionKind | 0–17, 102–112 (n1 surfacing: the merged systems' cards), **113 Patronage (lane/n3c)**, **114 Recall (lane/r5; the next free value, per the coordinator; battles-fiction's 95 stays a placeholder)**, **125 FreeTown (lane/w1)** (`DECISION_KIND_COUNT` 126; 18–101 and 115–124 placeholder rows) | 18–54 §3.2; 55 Brink; 56–79 and 86–93 shadow; **80–85 throne arcs**; 94–101 battles-fiction | 126 |
 | SeatOptionKey | 0–39, 160–166 (n1 surfacing), 167 DefyWithAlly and 168 KeepPaying (n3b), **169 Commission (n3c)**, **128 RecallVictor, 129 LetHimFinish (lane/r5, from battles-fiction's 128–159)**, **190 MarchOn (lane/w1)** | **40–59 throne arcs** (were unassigned); 60–127 shadow; 130–159 battles-fiction | 170 |
 | Seat decision `info` (lane/r1; no new enum ids) | Overlord 1 looming (n3b), **2 bowed as vassal, 3 bowed as tributary, 4 vassal (overlord near), 5 vassal (far), 6 tributary, 7 absorption looms (chiefdom test)**; Crisis 1000+cause (n3d), **2000+cause a seizure after a death**; Revolt 0–1, 2 breakaway (n3d), **3 provinces rise**; AllyCalls **the war id** (`sim/history/seat/hiddenDrama.ts`) | R1's block if new ids are needed: DecisionKind 115–119, SeatOptionKey 170–179, OrderKind 145–149 (114 / 136 taken by R5); **none used** | — |
@@ -78,7 +78,7 @@ Live from link version 5 (`STORIES_V`, presets.ts: version 4 plus the stories). 
 |---|---|---|
 | DecisionKind 80–85 | all six, by family: 80 StoryCourt, 81 StoryCaptain (lane tsA); 82 StoryKin, 83 StoryClaim (tsB); 84 StoryCrown, 85 StoryRealm (tsC). `info` = the run's index in `History.seat.stories` x 8 + the card's stage | — |
 | SeatOptionKey 40–59 | 40–53: what a course of action means in any story (StoryEntrust … StoryMarch) | 54–55 tsA, 56–57 tsB, 58–59 tsC |
-| OrderKind 118–125 | none (T4 uses Placate, Purge, Levy, Designate) | 118–119 tsA, 120–122 tsB, 123–125 tsC |
+| OrderKind 118–125 | 120 ExileRises, 121 ExileHome (tsB: T5, T11; target a row of the claimants, rulers/claimants.ts; draws from `history-claimants`); the other stories use Placate, Purge, Levy, Designate | 118–119 tsA, 122 tsB, 123–125 tsC |
 | AmbitionKind 30–33 | none | not assigned |
 
 ## HistoryOptions (§3.3 additions)

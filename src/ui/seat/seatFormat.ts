@@ -887,6 +887,8 @@ const OPTION_KIND: Record<number, readonly [string, OptionTint, string]> = {
   [OrderKind.Commission]: ['Works', 'works', `−${SEAT.commissionDown} yrs revenue`], // lane N3c
   [OrderKind.Recall]: ['Court', 'court', 'Peace likely'], // lane R5
   [OrderKind.March]: ['War', 'war', 'March'], // lane W1
+  [OrderKind.ExileRises]: ['War', 'war', 'Risk'], // lane tsB
+  [OrderKind.ExileHome]: ['Court', 'court', 'Heir'], // lane tsB
 }
 
 /** The option's card face: type tag, tint, badge text (the court's own course: "Court"). */

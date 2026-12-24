@@ -3197,6 +3197,9 @@ export const OrderKind = {
   Levy: 20, // seat: a polity's crown raises an extraordinary levy (with finance: taxes pushed to their highest); no target
   // 21 Charter: reserved until city-states lands
   Betray: 22, // seat (oaths): a polity makes a separate peace in an alliance war, deserting its ally (target)
+  // lane tsB (throne arcs' 120 and 121: throne stories T5 and T11)
+  ExileRises: 120, // seat: the heir of a house driven from the polity's throne is met in arms (target: a row of the claimants, rulers/claimants.ts); no target settlement
+  ExileHome: 121, // seat: that heir is taken into the ruling house (target: the row)
   // lane R5 (battles-fiction's reserved row 136, its §4.2 Recall)
   Recall: 136, // seat (battles): a polity's crown recalls its winning general (the Recall card); no target
   // lane N3c (patronage; 143, the registry's next free value; 84–142 stay reserved for barriers, shadow-network, throne arcs, battles-fiction)
@@ -3331,11 +3334,15 @@ const RESERVED_ORDER_KINDS: readonly (readonly [string, readonly string[]])[] = 
   ['world-builder-divine', ['Portent', 'Heal', 'Feed', 'Bounty', 'Storm', 'Flood', 'Pestilence', 'Strike', 'Inspire', 'Prophet', 'Bless', 'Curse']], // 71–82
   ['religious-evolution', ['Council']], // 83
 ]
-/** The reserved order-kind rows 84–142 (docs/REGISTRY.md): Brink, shadow-network, throne arcs, shadow-network A16, battles-fiction. */
+/** The reserved order-kind rows 84–119 (docs/REGISTRY.md): Brink, shadow-network, throne arcs. */
 const RESERVED_ORDER_KINDS_2: readonly (readonly [string, readonly string[]])[] = [
   ['barriers', ['Brink']], // 84
   ['shadow-network', Array.from({ length: 33 }, () => '')], // 85–117
-  ['throne arcs', Array.from({ length: 8 }, () => '')], // 118–125
+  ['throne arcs', Array.from({ length: 2 }, () => '')], // 118–119 (120–121 are live: lane tsB)
+]
+/** The reserved order-kind rows 122–135 (throne arcs, shadow-network A16, battles-fiction). */
+const RESERVED_ORDER_KINDS_2B: readonly (readonly [string, readonly string[]])[] = [
+  ['throne arcs', Array.from({ length: 4 }, () => '')], // 122–125
   ['shadow-network', ['NetConfide', 'NetDisinherit', 'NetPlaceMarriage', 'NetCrown', 'NetSanction', 'NetUsurpOffice', 'NetRising', 'NetRestore', 'NetGoOpen']], // 126–134
   ['battles-fiction', ['']], // 135 (136 Recall is live: lane R5)
 ]
@@ -3389,6 +3396,12 @@ const ORDER_KINDS: readonly OrderKindInfo[] = [
   })),
   // (84–142: reserved placeholders, docs/REGISTRY.md; lane R5: 136 Recall live)
   ...reservedRows(84, RESERVED_ORDER_KINDS_2, (kind, reservedFor): OrderKindInfo => ({
+    kind: kind as OrderKind, key: '', label: '', actor: OrderRole.None, target: OrderRole.None, years: 0, effect: '', reserved: true, reservedFor,
+  })),
+  // lane tsB: the exile (throne stories T5, T11)
+  { kind: OrderKind.ExileRises, key: 'exilerises', label: 'Meet the exile in arms', actor: OrderRole.Polity, target: OrderRole.Heir, years: 1, effect: 'The heir of the house that was driven out comes with an army: beaten, the claim is over; if not, the old house has the throne again within the year.', seatOnly: true },
+  { kind: OrderKind.ExileHome, key: 'exilehome', label: 'Bring the exile home', actor: OrderRole.Polity, target: OrderRole.Heir, years: 1, effect: 'The heir of the house that was driven out joins the ruling house, and may one day inherit.', seatOnly: true },
+  ...reservedRows(122, RESERVED_ORDER_KINDS_2B, (kind, reservedFor): OrderKindInfo => ({
     kind: kind as OrderKind, key: '', label: '', actor: OrderRole.None, target: OrderRole.None, years: 0, effect: '', reserved: true, reservedFor,
   })),
   { kind: OrderKind.Recall, key: 'recall', label: 'Recall the victorious general', actor: OrderRole.Polity, target: OrderRole.None, years: 1, effect: 'The general who is winning the war is called home: no coup from him, the war will likely end soon on the border it has reached, and his army mutters.', seatOnly: true },
@@ -3935,7 +3948,7 @@ export function orderFeasible(h: History, order: Order, year: number): OrderReas
     }
     // seat-mode's court kinds (given by decision cards, which check them on the simulation's state: orders/system.ts orderCheck)
     case OrderKind.Repudiate: case OrderKind.Defy: case OrderKind.Submit: case OrderKind.Ally: case OrderKind.Marry: case OrderKind.Betray:
-    case OrderKind.Designate: case OrderKind.Placate: case OrderKind.Purge: case OrderKind.Borrow: case OrderKind.Levy: case OrderKind.Recall: {
+    case OrderKind.Designate: case OrderKind.Placate: case OrderKind.Purge: case OrderKind.Borrow: case OrderKind.Levy: case OrderKind.Recall: case OrderKind.ExileRises: case OrderKind.ExileHome: {
       if (h.polities.length === 0) return OrderReason.SystemOff
       if (!polAlive(a)) return OrderReason.NoActor
       if (info.target !== OrderRole.Polity || (order.kind === OrderKind.Repudiate && t === a)) return OrderReason.None

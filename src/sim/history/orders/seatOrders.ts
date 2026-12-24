@@ -22,6 +22,9 @@
 //   Betray p -> q      (oaths) in force: betrayalStep defects the ordered ally when it can (offer or tired). Fulfilled on Betrayal.
 //   Recall p           (battles, lane R5) at give: p's victorious general is recalled (battles/recall.ts recallGeneral; no draw):
 //                      GeneralRecalled. Fulfilled at once; Failed (NoGeneral) when none is recallable that year.
+//   ExileRises p -> x  (lane tsB, rulers/claimants.ts) at give: the exile (a row of the claimants) is met in arms; one draw of their own
+//                      stream: beaten (Fulfilled), or the throne is theirs this year (Failed, as a Purge that is struck first).
+//   ExileHome p -> x   (lane tsB) at give: the exile joins the ruling house's heirs. Fulfilled at once.
 //   Commission p -> v  (landmarks; lane N3c, orders/commission.ts) at give: the kind and the down payment; the landmarks raise the
 //                      work at v (halted by war; given up on a default, a rising, a sack); each year the instalment. Fulfilled when built.
 
@@ -44,11 +47,12 @@ import { WAR_HONESTY_V } from '../presets.ts' // lane W1
 import { seatAllyCall } from './allyCall.ts' // lane W1
 import { commissionCheck, commissionGive } from './commission.ts'
 import { recallCandidate, recallGeneral } from '../battles/recall.ts' // lane R5
+import { claimOpen, exileHome, exileRises } from '../rulers/claimants.ts' // lane tsB
 
 const H = RULERS.heirs
 
 /** Kinds handled here (11-20, 22; lane N3c: 143 Commission). */
-export const isSeatKind = (k: number): boolean => (k >= OrderKind.Repudiate && k <= OrderKind.Levy) || k === OrderKind.Betray || k === OrderKind.Commission || k === OrderKind.Recall || k === OrderKind.March
+export const isSeatKind = (k: number): boolean => (k >= OrderKind.Repudiate && k <= OrderKind.Levy) || k === OrderKind.Betray || k === OrderKind.Commission || k === OrderKind.Recall || k === OrderKind.March || k === OrderKind.ExileRises || k === OrderKind.ExileHome
 /** Seat kinds whose target is a polity (the Repudiate of the crown's debts names the actor itself). */
 export const seatPolityTarget = (k: number): boolean => k === OrderKind.Repudiate || k === OrderKind.Defy || k === OrderKind.Submit || k === OrderKind.Ally || k === OrderKind.Marry || k === OrderKind.Betray
 /** Seat kinds that act while in force and are done when their time runs out having acted (Fulfilled, not Partly). */
@@ -92,7 +96,7 @@ export function allyWar(ps: PolityState, p: number, q: number): number {
 /** True when the system a seat kind needs is off (finance: Borrow, Repudiate of the debts; rulers: Marry, Designate, Purge; oaths: Betray). */
 export function seatSystemOff(s: HistoryState, kd: number, a: number, t: number): boolean {
   if (kd === OrderKind.Borrow || (kd === OrderKind.Repudiate && t === a)) return s.fin === null
-  if (kd === OrderKind.Marry || kd === OrderKind.Designate || kd === OrderKind.Purge) return s.rul === null
+  if (kd === OrderKind.Marry || kd === OrderKind.Designate || kd === OrderKind.Purge || kd === OrderKind.ExileRises || kd === OrderKind.ExileHome) return s.rul === null
   if (kd === OrderKind.Betray) return s.pol === null || s.pol.og === null || !s.pol.og.oaths
   if (kd === OrderKind.Commission) return s.lm === null // (lane N3c: the landmarks raise the work)
   if (kd === OrderKind.Recall) return s.bat === null || !s.bat.terms.recall // (lane R5: battles with the recall switch)
@@ -131,6 +135,7 @@ export function seatCheck(s: HistoryState, ps: PolityState, kd: number, a: numbe
       if (rul === null) return R.SystemOff
       return heirSlot(s, a, t) >= 0 ? R.None : R.NoHeir
     case OrderKind.Placate: return R.None
+    case OrderKind.ExileRises: case OrderKind.ExileHome: return claimOpen(rul!, a, t) ? R.None : R.NoTarget // lane tsB
     case OrderKind.Purge: return rul === null ? R.SystemOff : a < rul.pcap && rul.cur[a] >= 0 && rul.rDyn[rul.cur[a]] >= 0 ? R.None : R.NoActor
     case OrderKind.Borrow: return s.fin === null ? R.SystemOff : R.None
     case OrderKind.Levy: return R.None
@@ -249,6 +254,18 @@ export function seatGive(s: HistoryState, ox: OrdersState, ps: PolityState, k: n
       ox.acted[k] = s.year
       return OrderStatus.Fulfilled
     }
+    case OrderKind.ExileRises: { // lane tsB: one draw of the claimants' own stream; Failed: the exile won, and takes the throne at the succession pass
+      ox.acted[k] = s.year
+      ox.product[k] = t
+      if (!exileRises(s, ps, s.rul!, a, t)) return OrderStatus.Fulfilled
+      ox.reason[k] = OrderReason.Refused
+      return OrderStatus.Failed
+    }
+    case OrderKind.ExileHome: // lane tsB
+      exileHome(s, s.rul!, a, t)
+      ox.acted[k] = s.year
+      ox.product[k] = t
+      return OrderStatus.Fulfilled
     case OrderKind.Commission: return commissionGive(s, ox, ps, k) // lane N3c
     case OrderKind.Recall: { // lane R5: the general who was winning last year, if he still serves
       const bs = s.bat!
