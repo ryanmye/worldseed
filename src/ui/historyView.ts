@@ -342,6 +342,10 @@ export function createHistoryView(deps: HistoryViewDeps, initial: InitialHistory
    * first): the initial state still to apply when the longer one is swapped in (see applyInitial).
    */
   let interim: { year: number | null; play: boolean; select: number | null; shownYear: number } | null = null
+  /** lane W6: a link's year= past the first history is still being reached (and the user has not moved the timeline since):
+   * the address keeps its year and play, and following waits. */
+  const holdingYear = () => interim !== null && interim.year !== null && !timeline.playing && Math.abs(timeline.year - interim.shownYear) < 1e-6
+  let linkOpening = false
   /** Simulation milliseconds per simulated year (for the prefetch lead), from the last run. */
   let simMsPerYear = 0.6
   let lastSwap: SwapStats | null = null
@@ -352,7 +356,7 @@ export function createHistoryView(deps: HistoryViewDeps, initial: InitialHistory
       // a reading) found the frame loop asleep and nothing woke it: the timeline read "playing" and never moved. A settled
       // playback state always wakes the loop.
       deps.wake()
-      if (!index) return
+      if (!index || linkOpening || holdingYear()) return
       deps.setUrlParam('year', playing ? null : String(Math.floor(year + 1e-6)))
       deps.setUrlParam('play', playing ? null : '0')
     },
@@ -604,6 +608,8 @@ export function createHistoryView(deps: HistoryViewDeps, initial: InitialHistory
     initialOn: followByDefault(new URLSearchParams(window.location.search), isFirstVisit()), // onboarding: a first visit follows
     openBattle: (b, o) => battleMap.open(b, o), // onboarding: the top battles' inline replays
     battleOpen: () => battleMap.isOpen(),
+    initialPlay: initial.play, // lane W6: a play=0 link opens paused, following or not
+    holding: () => holdingYear(),
     play: () => { timeline.play(); requestRender(); deps.wake() }, // n4c: wake the frame loop (it sleeps while paused)
     contextHost: deps.right, // ui-additions 2: the story's battle as the context panel
     // lane N4d: following one realm: the chronicle lists its entries, the Factions card (the context panel's realm) shows it
@@ -1203,7 +1209,9 @@ export function createHistoryView(deps: HistoryViewDeps, initial: InitialHistory
     pending = null
     const later = target > h.years
     const holdYear = later && init !== null && init.year !== null && init.year > h.years
+    linkOpening = holdYear // (lane W6: setYear settles at the end of the first history: not written over the link's year)
     if (init && init.year !== null) timeline.setYear(Math.min(init.year, h.years))
+    linkOpening = false
     // the initial animation stops at the end of the initial history (from there Play goes on)
     if (!holdYear && (!init || init.play)) {
       timeline.setSoftStop(later ? target : h.years)
@@ -1219,9 +1227,12 @@ export function createHistoryView(deps: HistoryViewDeps, initial: InitialHistory
     interim = { year: holdYear ? init!.year : null, play: init?.play ?? true, select: selNow ? null : sel, shownYear: timeline.year }
     requested = target
     timeline.setMore(More.Pending)
-    timeline.setProgress(`Extending to year ${target}…`, null)
+    timeline.setProgress(extendLabel(target), null)
     deps.requestYears(target, true)
   }
+
+  /** The progress strip's words while a longer run is simulated: lane W6, a link's own year when that is what it is for. */
+  const extendLabel = (target: number) => (holdingYear() ? `Simulating on to the link’s year ${interim!.year}…` : `Extending to year ${target}…`)
 
   /** orders: a run with other orders is in (replaceHistory): back to the year, the selection and the faction, and play on. */
   function applyKept(h: History, keep: { year: number; polity: number }) {
@@ -1238,6 +1249,7 @@ export function createHistoryView(deps: HistoryViewDeps, initial: InitialHistory
   function finishInterim(h: History) {
     const it = interim!
     interim = null
+    // (interim is cleared above, so holdingYear() no longer keeps the address: setYear writes the year reached)
     if (it.year !== null && !timeline.playing && Math.abs(timeline.year - it.shownYear) < 1e-6) {
       timeline.setYear(it.year)
       if (it.play) {
@@ -1484,7 +1496,7 @@ export function createHistoryView(deps: HistoryViewDeps, initial: InitialHistory
     setSimProgress(years: number, target: number, label?: string | null) {
       if (label === null) return timeline.setProgress(null, null)
       const frac = target > 0 ? Math.min(1, years / target) : null
-      timeline.setProgress(label ?? (index ? `Extending to year ${target}…` : `Simulating ${formatInt(target)} years…`), frac)
+      timeline.setProgress(label ?? (index ? extendLabel(target) : `Simulating ${formatInt(target)} years…`), frac)
     },
     replaceHistory(h: History, ms: number, keepYear = -1) {
       if (!world) return
@@ -1503,8 +1515,10 @@ export function createHistoryView(deps: HistoryViewDeps, initial: InitialHistory
     },
     extendFailed(message: string) {
       requested = 0
+      const held = holdingYear()
       interim = null
       failed = true
+      if (held) timeline.setYear(timeline.year) // (lane W6: the link's year cannot be reached: the address says where it stopped)
       const end = index ? index.history.years : 0
       console.error('history extension failed (keeping the current history):', message)
       timeline.setMore(More.No, `Could not simulate past year ${end}; the history ends there`, true)

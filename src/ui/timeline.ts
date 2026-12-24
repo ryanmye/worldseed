@@ -23,6 +23,10 @@ export const SPEEDS = [0.25, 1, 4, 16] as const
 const DEFAULT_SPEED = 1
 /** While playing this close to the end of the history (years), more is requested. */
 export const PREFETCH_YEARS = 150
+/** lane W6: and never more than this far ahead. On a slow machine the lead for 4× or 16× (years a second by the time a longer run
+ * takes) was longer than the history itself, so each extension asked for the next at once, up to year 6000: the worker never
+ * rested and every swap rebuilt the page. (With its captions a followed story covers about 10 years a second at 4×, 30 at 16×.) */
+export const PREFETCH_MAX_YEARS = 600
 /** Length of the default history: marked on the slider once the range runs past it. */
 const BASE_YEARS = 2000
 
@@ -103,7 +107,7 @@ export interface Timeline {
   setSlow(k: number, easeSeconds: number): void
   /**
    * The story director's beats as thin ticks under the slider, or null for none: beat i at `years[i]` shows at the
-   * current speed when `prominence[i] >= perSpeed · max(1, speed)` (ui/story/plan.ts beatKept).
+   * current speed when `prominence[i] >= perSpeed · speed` (ui/story/plan.ts beatKept).
    */
   setBeats(years: Float64Array | null, prominence: Float32Array | null, perSpeed?: number): void
   /** Put a control (the director's Follow button) in the bar's row, before the speed buttons. */
@@ -423,7 +427,7 @@ export function createTimeline(container: HTMLElement, callbacks: TimelineCallba
     beatSpeed = speed
     beatBox.textContent = ''
     if (!beats || years <= 0) return
-    const min = beats.perSpeed * Math.max(1, speed)
+    const min = beats.perSpeed * speed
     for (let i = 0; i < beats.years.length; i++) {
       const y = beats.years[i]
       if (y > years || !(beats.prominence[i] >= min)) continue
@@ -695,7 +699,7 @@ export function createTimeline(container: HTMLElement, callbacks: TimelineCallba
           return year
         }
         setYear(next)
-        if (more === More.Yes && years - year < Math.max(PREFETCH_YEARS, leadSeconds * speed * YEARS_PER_SECOND)) callbacks.onWantMore()
+        if (more === More.Yes && years - year < Math.max(PREFETCH_YEARS, Math.min(PREFETCH_MAX_YEARS, leadSeconds * speed * YEARS_PER_SECOND))) callbacks.onWantMore()
         if (year >= years) {
           if (more !== More.No) {
             waiting = true
@@ -716,7 +720,7 @@ export function createTimeline(container: HTMLElement, callbacks: TimelineCallba
       buildTicks()
     },
     setSlow(k: number, easeSeconds: number) {
-      slowTarget = Math.max(0.01, k)
+      slowTarget = Math.max(0.001, k) // (lane W6: 16× needs less than a hundredth to hold a caption's year)
       slowRate = easeSeconds > 0 ? Math.abs(slowTarget - slow) / easeSeconds : 0
       if (slowRate === 0) slow = slowTarget
     },

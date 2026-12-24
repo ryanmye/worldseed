@@ -35,6 +35,8 @@ export interface SeatControllerDeps {
   progress(label: string | null): void
   /** lane N3: each pause's History (the seat dashboard), null when the seat ends. */
   onUpdate?(h: History | null): void
+  /** lane W6: bring the past reigns (the dashboard's list) into view. */
+  pastReigns?(): void
   /** lane N3: a reign's share link (the page's address with its year; absent: no link). */
   shareLink?(year: number): string
 }
@@ -50,11 +52,34 @@ export interface SeatController {
   stop(): void
 }
 
+/** lane W6: how a seat link opens. `live`: at its live card, no summaries; else the view starts at `from`, and only the reigns
+ * ended by `tellUntil` are told (a reign's share link: that reign). */
+export interface ReplayStart {
+  from: number
+  live: boolean
+  tellUntil: number
+}
+/**
+ * A fresh seat (no choices yet) plays on from its first year. A link with choices goes straight to the live card, unless it is
+ * a reign's share link: a year= with no choice made after the year following it (summary.ts shareLink cuts them), which opens
+ * there and tells the reign that ended in it.
+ */
+export function replayStart(from: number, orders: readonly Order[], viewFrom?: number): ReplayStart {
+  const view = viewFrom !== undefined && Number.isFinite(viewFrom) && viewFrom > from ? Math.floor(viewFrom) : -1
+  let last = -1
+  for (const o of orders) if (o.year > from) last = Math.max(last, o.year)
+  if (last < 0) return { from: view > 0 ? view - 1 : from, live: false, tellUntil: Infinity }
+  if (view > 0 && last <= view + 1) return { from: view - 1, live: false, tellUntil: view }
+  return { from, live: true, tellUntil: -1 }
+}
+
 export function createSeatController(deps: SeatControllerDeps): SeatController {
   const card = deps.card
   let seat: SeatOptions | null = null
   let lastPause = -1
   let prevPause = -1
+  /** lane W6: a link's choices are being replayed: its first pause goes straight to the live card (see `replayStart`). */
+  let replay: ReplayStart | null = null
   /** The seat realm's reigns that ended in (from, to] (lane N3). */
   function reignsEnded(h: History, from: number, to: number) {
     const S = h.seat
@@ -66,7 +91,7 @@ export function createSeatController(deps: SeatControllerDeps): SeatController {
   const clearWait = () => { if (wait !== null) clearInterval(wait); wait = null }
 
   /** Show cards[i...] of h; then send the orders chosen. */
-  function ask(h: History, cards: number[], i: number, chosen: Order[]) {
+  function ask(h: History, cards: number[], i: number, chosen: Order[], past: (() => void) | null = null) {
     if (i >= cards.length) {
       card.message('The court acts', 'Envoys ride and orders go out. The years go on…', null)
       deps.setOrders([...deps.getOrders(), ...chosen])
@@ -75,16 +100,18 @@ export function createSeatController(deps: SeatControllerDeps): SeatController {
     }
     const d = cards[i]
     const place = h.seat!.decisions.place[d]
-    card.show(h, d, i + 1, cards.length, (option) => ask(h, cards, i + 1, [...chosen, ...decisionOrders(h, d, option)]), place >= 0 ? () => deps.flyTo(place) : null)
+    card.show(h, d, i + 1, cards.length, (option) => ask(h, cards, i + 1, [...chosen, ...decisionOrders(h, d, option)], past), place >= 0 ? () => deps.flyTo(place) : null, past)
   }
 
   const api: SeatController = {
     get active() { return seat !== null },
     start(s, cradles, viewFrom) {
       seat = s
-      lastPause = viewFrom !== undefined && Number.isFinite(viewFrom) && viewFrom > s.from ? Math.floor(viewFrom) - 1 : s.from
+      replay = replayStart(s.from, deps.getOrders(), viewFrom)
+      lastPause = replay.from
       deps.setUrlParam('seat', encodeSeat(s))
-      card.message('Reaching your reign…', `The years up to ${s.from} are told first; the chroniclers sharpen their pens. ${s.kind === 2 ? 'The house' : 'The throne'} is yours from then on.`, null)
+      if (replay.live) card.message('Returning to your throne…', 'Your choices are played again up to the last one. The reigns already over are kept under Reigns in Your throne.', null)
+      else card.message('Reaching your reign…', `The years up to ${s.from} are told first; the chroniclers sharpen their pens. ${s.kind === 2 ? 'The house' : 'The throne'} is yours from then on.`, null)
       deps.progress(`Reaching your reign (${s.from})…`)
       deps.post({ type: 'seat', seat: s, orders: deps.getOrders(), cradles })
     },
@@ -93,6 +120,11 @@ export function createSeatController(deps: SeatControllerDeps): SeatController {
       clearWait()
       deps.progress(null)
       card.hide()
+      // lane W6 (play-test 4: 6+ summaries, about 4 minutes, before the card): a replayed link opens at its live card, and the
+      // reigns that ended on the way are read in the dashboard, not queued
+      const first = replay
+      replay = null
+      if (first?.live) lastPause = h.years
       deps.replaceHistory(h, ms, Math.min(lastPause, h.years))
       prevPause = lastPause
       lastPause = h.years
@@ -109,8 +141,8 @@ export function createSeatController(deps: SeatControllerDeps): SeatController {
           return
         }
         // lane N3: the reigns that ended since the last pause, told first (no ruler changes silently)
-        const go = () => { if (cards.length === 0) deps.post({ type: 'seatChoose', orders: [] }); else ask(h, cards, 0, []) }
-        const ended = reignsEnded(h, prevPause, h.years)
+        const go = () => { if (cards.length === 0) deps.post({ type: 'seatChoose', orders: [] }); else ask(h, cards, 0, [], first?.live && deps.pastReigns && reignsEnded(h, h.seat!.seat.from, h.years).length > 0 ? deps.pastReigns : null) }
+        const ended = reignsEnded(h, prevPause, h.years).filter((r) => first === null || r.ended <= first.tellUntil)
         const tell = (i: number) => {
           if (i >= ended.length) { go(); return }
           const sum = reignSummary(h, ended[i], h.years)

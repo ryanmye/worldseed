@@ -94,11 +94,18 @@ Changelog:
   in proportion to the armies (5,000 against 650 shows about 8 blocks to 1). "Decided by: fortune" when the victors had
   less than 15 chances in 100 before the day's luck. Commanders may have a temperament (bold, cautious, cunning, beloved),
   shown beside their name in the battle summary.
-- v17 (2026-12-24, lane/w5 battle polish, no new control): the replay closes in on the armies as they advance, and stops on
-  **the turning point** (told in a line across the field, played slowly, marked by a small arrow over the scrubber); a bar on
-  top shows the men standing; terrain and weather are drawn on the field itself. A relief has a colour apart from both
-  sides and a hatch, is counted, and is called by its realm everywhere ("the relief from Turelu"). Captains' temperaments
-  stand in the summary, the chronicle, the side legend and Why. A defection names the two realms and who lost the day.
+- v17 (2026-12-24, round 4, lanes w4, w5, w6 together; no new control):
+  - Battles (w5): the replay closes in on the armies as they advance, and stops on **the turning point** (told in a line
+    across the field, played slowly, marked by a small arrow over the scrubber); a bar on top shows the men standing; terrain
+    and weather are drawn on the field itself. A relief has a colour apart from both sides and a hatch, is counted, and is
+    called by its realm everywhere ("the relief from Turelu"). Captains' temperaments stand in the summary, the chronicle,
+    the side legend and Why. A defection names the two realms and who lost the day.
+  - Watching (w6): captions stay up at 4× and 16× (they went after a third of a second), a followed story leaves no long
+    stretch unsaid, a realm's great events and its end are always told; a link with `year=` past 2000 opens at that year, and
+    `play=0` opens paused while following too; a reloaded throne link opens at its live card, the past reigns under
+    **Reigns** in Your throne.
+  - Card text (w4): the masons' card gives the sum its badge names; the war-chest card says whose word began the war (yours,
+    or the court's after you left it to them); a calamity left to others says whom the survivors will thank.
 
 ## 1. Starting a world
 
@@ -116,6 +123,8 @@ Changelog:
 - **Direct links:** `?seed=42` opens seed 42; `years=` sets the history's length (default 2000); `year=N` starts the
   timeline at year N; `play=0` starts paused; `lang=1` turns on language drift. New worlds started from the page write
   `lang=1`, so a link without it gets the older names.
+  A `year=` past the history's end (lane W6): the first 2000 years show, the strip says "Simulating on to the link's year N…",
+  and the view goes to year N once it is there; `play=0` opens it paused, `follow=` starts then.
 - **Presets** (src/sim/history/presets.ts): the start page has a **History** toggle, **Realistic** (the default: battles,
   disasters, debts and grudges, tuned against real history) or **Dramatic** (everything on: merchant houses, cold wars,
   absentee rulers and city-states too). The preset is part of the world, like the seed: the same seed under another preset
@@ -166,6 +175,11 @@ Changelog:
   Follow on, story notices show too; without it, "Story notices" in the layers toggles them. A long wait for the next
   beat (30 years or more, and at least 2 seconds at the speed chosen) says so with a ⏩ notice ("Quiet years: nothing
   great until 1971"; click it to skip ahead); it goes when that beat comes. A caption goes once the year shown runs 5 years past its own (not while you read it).
+  **How often** (lane W6, ui/story/watchPace.ts): playback slows on the way in to a beat and holds its year for 6 seconds
+  (4 at 16×). At each speed the wait for the next caption has a limit, filled with the best smaller event there is: for a
+  realm about 20 years at ¼×, 60 at 1×, 100 at 4× and 240 at 16×; for the world 25, 80, 160 and 400. Early centuries with
+  nothing on record can still run longer. Small news (a flood that took 1%, a renowned cloth, a skirmish) is told only when
+  a stretch has nothing else.
 - **Captions** also have **Share** (a link with `year=` and `follow=1`) and, on battle beats, **Watch the battle** (the 2D
   replay). On a phone, swipe a caption sideways: left is Next, right closes it.
 - **Inline battle replays:** while following, the top three battles replay inline; the timeline pauses and resumes after.
@@ -202,7 +216,8 @@ Changelog:
   a **Meanwhile** caption, without a flight. The camera stays on the realm (its capital, or the event's town, in daylight);
   quiet stretches fast-forward more gently (2.5×). The timeline shows a **realm chip** with the realm's name: its **×**,
   or `Esc` once nothing else is open (Esc first closes a popup, the Why panel, a replay or a selected town; the realm's
-  own card in Factions stays), follows the whole world again. When the realm ends, the story passes to its successor (the conqueror, the
+  own card in Factions stays), follows the whole world again. A throne seized, a default, a civil war, a
+  partition, a bow to an overlord, the capital lost and the realm's end are told at every speed. When the realm ends, that is told first, then the story passes to its successor (the conqueror, the
   state that kept the capital, or its largest heir) and the chip says so ("The story passes to X"); with none, Follow goes
   back to the world. While following a realm the chronicle lists only its entries (**Only <realm>** above the list; untick
   it for the whole world: your choice stands until another realm is followed), Factions shows the realm's card (the panel
@@ -269,7 +284,9 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
   seat, drops `o=` and `year=`).
 - **The loop:** "Reaching your reign…" plays the years up to `from`. The timeline then plays on and pauses at each year
   with decisions, and the decision screen shows. Your choices go into the address as `o=`, so reloading the link replays the
-  same reign to its last pause. "The seat is lost" ends the reign; "Watch on" continues as a spectator.
+  same reign to its last pause and opens there, at the live card (lane W6: the reigns that ended on the way are not told one by
+  one; **Past reigns** on that first card shows them, under **Reigns** in Your throne, the older ones under **Earlier
+  reigns**; **Back to the decision** returns). "The seat is lost" ends the reign; "Watch on" continues as a spectator.
   - **Orders are dated the year after their card** (`o=702:choice:…` for a card of 701): the watcher reads the year's events
     after that year has run, so what you choose acts from the next year (seat/watch.ts; contract decisionOrders). This is
     by design; old links decode as before.

@@ -54,6 +54,9 @@ import { battleShortLine } from './battleFormat.ts' // battles:
 import type { LayerToggle } from './overlay.ts'
 import './polities.css'
 
+/** lane W6: the faction card of the realm shown is rebuilt at most this often (ms) as the years go by. */
+const DETAIL_MS = 250
+
 /** What one history's factions need on screen (built off the critical path, see historyView.ts). */
 export interface PolitiesBuilt {
   data: PolitiesData
@@ -597,6 +600,9 @@ export function createPolitiesView(deps: PolitiesViewDeps): PolitiesView {
     return c
   }
 
+  /** lane W6: the last rebuild of the detail, and the timer of one put off. */
+  let detailTs = -Infinity
+  let detailTimer = 0
   /** The detail section of the selected faction (rebuilt when what it lists changes). */
   function updateDetail() {
     if (!data || selected < 0 || collapsed) {
@@ -616,6 +622,14 @@ export function createPolitiesView(deps: PolitiesViewDeps): PolitiesView {
     if (B) for (const k of pd.bondsOf[selected]) bondN += (B.startYear[k] <= year ? 1 : 0) + (B.endYear[k] >= 0 && B.endYear[k] <= year ? 1000 : 0)
     const key = `${selected}:${s0}:${evN}:${kids}:${bondN}:${Math.floor(year)}`
     if (key === shownDetailKey) return
+    // lane W6: following a realm keeps its card open, and at 4x and 16x a new year comes with every frame: rebuilding it each
+    // time was the main thread's largest cost while following. The same realm's card changes at most a few times a second.
+    const now = performance.now()
+    if (shownDetailKey.startsWith(`${selected}:`) && now - detailTs < DETAIL_MS) {
+      if (!detailTimer) detailTimer = window.setTimeout(() => { detailTimer = 0; requestRender() }, DETAIL_MS - (now - detailTs) + 5) // (the last change shows, paused too)
+      return
+    }
+    detailTs = now
     // the whole-year part only matters for wars starting or ending within a snapshot: keep the key coarse otherwise
     shownDetailKey = key
     detail.classList.remove('hidden')

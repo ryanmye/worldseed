@@ -4,8 +4,9 @@
 // caption and the reduced-motion setting come in through DirectorDeps, so director.test.ts runs it on a fake clock.
 //
 //   Idle      → Lead      the next beat kept at this speed is LEAD_SECONDS of playback away: fly there (unless in view)
-//   Lead      → Dwell     its year is reached: slow to DWELL_SLOW, show the caption
-//   Dwell     → Release   DWELL_SECONDS passed (or Next): ease back to normal speed
+//   Lead      → Dwell     its year is reached (lane W6: playback slows on the way in): slow to DWELL_SLOW, show the caption
+//   Dwell     → Release   DWELL_SECONDS passed (or Next): ease back to normal speed; lane W6: or straight on to the next beat's
+//                         Lead when easing back would run past it, or when a must beat (plan.beatMust) went by meanwhile
 //   Release   → Idle
 // Pacing (onboarding lane, EVALUATION §4 Lane 4; on when the view asks, setPacing): while Idle with no beat within
 // FF_YEARS ahead, playback eases up to FF_FACTOR (a quiet stretch goes by fast; capped at FF_MAX_YPS years per second)
@@ -28,9 +29,20 @@ export const DIRECTOR = {
   slowOut: 0.8,
   /** Seconds a caption shows. */
   dwellSeconds: 6,
+  /** lane W6: the same at 16×. */
+  dwellSecondsFast: 4,
   /** n4c: the most years playback moves on while a caption shows (play-test 2: "WAR · 1890" read at 1900): the dwell
-   * slows further at higher speeds (dwellSlowAt). */
-  dwellYears: 4,
+   * slows further at higher speeds (dwellSlowAt). lane W6: 3, so that with the way in it stays within captionLagYears. */
+  dwellYears: 3,
+  /** A caption goes once the year shown is this far from its own (storyView.ts; n4c, lane R3). */
+  captionLagYears: 5,
+  /** lane W6: the way in to a beat: from here the years left are covered over about this many seconds, no slower than
+   * arriveYps years a second. (Before, playback slowed only once the beat's year came: at 4x and faster the year ran past
+   * captionLagYears within the ease, and the caption went after a third of a second.) */
+  arriveTau: 0.35,
+  arriveYps: 7,
+  /** lane W6: a must beat that went by is still told if no more than this many years ago. */
+  overdueYears: 4,
   /** Seconds without input before a suspended director follows again. */
   suspendSeconds: 12,
   /** A jump of more than this many years forward (or any backward) resets the director to the new year. */
@@ -48,10 +60,13 @@ export const DIRECTOR = {
   yps1x: 20 / 3,
 }
 
+/** lane W6: seconds a caption shows at `speed`: shorter at 16×, chosen to get through the ages. */
+export const dwellSecondsAt = (speed: number) => (speed >= 16 ? DIRECTOR.dwellSecondsFast : DIRECTOR.dwellSeconds)
+
 /** n4c: the playback factor while a caption shows at `speed`: dwellSlow, or less so the dwell covers at most dwellYears. */
 export function dwellSlowAt(speed: number): number {
-  const yrs = DIRECTOR.dwellSeconds * Math.max(1e-6, speed) * DIRECTOR.yps1x
-  return Math.max(0.01, Math.min(DIRECTOR.dwellSlow, DIRECTOR.dwellYears / yrs))
+  const yrs = dwellSecondsAt(speed) * Math.max(1e-6, speed) * DIRECTOR.yps1x
+  return Math.max(0.002, Math.min(DIRECTOR.dwellSlow, DIRECTOR.dwellYears / yrs))
 }
 
 export const DirectorState = { Off: 0, Idle: 1, Lead: 2, Dwell: 3, Release: 4, Suspended: 5 } as const
@@ -124,6 +139,8 @@ export function createDirector(deps: DirectorDeps): Director {
   let pacing = false
   let ff = false
   let ffK = 1
+  /** lane W6: playback is slowed for a beat (on the way in, or its caption). */
+  let slowed = false
   let tune: PacingTune = { ffYears: DIRECTOR.ffYears, ffFactor: DIRECTOR.ffFactor }
   const T = deps.timeline
   /** Ease out of a fast-forward (a beat is near, input, a jump, Follow off). */
@@ -161,10 +178,47 @@ export function createDirector(deps: DirectorDeps): Director {
   const toIdle = () => {
     ffOff(0.3)
     if (state === DirectorState.Dwell) deps.hideCaption()
-    if (state === DirectorState.Dwell || state === DirectorState.Release) T.setSlow(1, DIRECTOR.slowOut)
+    if (slowed || state === DirectorState.Release) T.setSlow(1, DIRECTOR.slowOut)
+    slowed = false
     beat = -1
     timer = 0
     set(DirectorState.Idle)
+  }
+  /** Start the way to beat `b`: its place framed, playback slowing to it (tick, Lead). */
+  const lead = (b: number) => {
+    ffOff(0.3)
+    beat = b
+    const cell = plan!.beatCell[b]
+    if (cell >= 0) {
+      if (deps.inView(cell)) deps.pulse(cell)
+      else if (!deps.reducedMotion()) deps.flyTo(cell, DIRECTOR.dist[plan!.beatScale[b]] ?? DIRECTOR.dist[DramaScale.Region], DIRECTOR.leadSeconds)
+    }
+    timer = 0
+    set(DirectorState.Lead)
+  }
+  /** lane W6: the next must beat after beat `b` (-1 none). */
+  const nextMust = (b: number) => {
+    const M = plan?.beatMust
+    if (M) for (let i = b + 1; i < M.length; i++) if (M[i]) return i
+    return -1
+  }
+  /** lane W6: the beat to go straight on to when a caption ends: a must beat gone by meanwhile, or a beat so near that
+   * easing back to full speed would run past it (-1: none, ease back). */
+  const chained = (year: number) => {
+    if (!plan) return -1
+    const Y = plan.beatYear
+    const near = year + T.speed * DIRECTOR.yps1x * (DIRECTOR.slowOut / 2 + 2 * DIRECTOR.arriveTau)
+    for (let i = beat + 1; i < Y.length && Y[i] <= near; i++) {
+      if (!beatKept(plan, i, T.speed)) continue
+      if (Y[i] >= year || (plan.beatMust?.[i] && year - Y[i] <= DIRECTOR.overdueYears)) return i
+    }
+    return -1
+  }
+  /** lane W6: a must beat not told yet (from the cursor on) whose year has just gone by (-1 none). */
+  const overdue = (year: number) => {
+    const M = plan?.beatMust
+    if (M) for (let i = done; i < M.length && plan!.beatYear[i] < year; i++) if (M[i] && year - plan!.beatYear[i] <= DIRECTOR.overdueYears) return i
+    return -1
   }
   /** The plan's first beat at or after `year` (the cursor after a jump). */
   const seek = (year: number) => {
@@ -176,6 +230,21 @@ export function createDirector(deps: DirectorDeps): Director {
       else b = m
     }
     done = a
+  }
+
+  /** The caption's time is up: on to the next beat if it is upon us, else ease back to the chosen speed. */
+  const leave = (year: number) => {
+    deps.hideCaption()
+    const b = chained(year)
+    if (b >= 0) {
+      done = Math.max(done, b)
+      lead(b)
+      return
+    }
+    T.setSlow(1, DIRECTOR.slowOut)
+    slowed = false
+    timer = 0
+    set(DirectorState.Release)
   }
 
   const api: Director = {
@@ -216,9 +285,12 @@ export function createDirector(deps: DirectorDeps): Director {
       }
       if (state === DirectorState.Dwell) deps.hideCaption()
       ff = false
+      slowed = false
       T.setSlow(1, 0)
       beat = -1
       seek(T.year)
+      // lane W6: another story takes over (a realm's end, its successor's first year): what it must tell of these very years too
+      if (!old && T.playing && plan?.beatMust) while (done > 0 && plan.beatMust[done - 1] && T.year - plan.beatYear[done - 1] <= DIRECTOR.overdueYears) done--
       set(state === DirectorState.Suspended ? DirectorState.Suspended : DirectorState.Idle)
     },
     setOn(on) {
@@ -232,6 +304,7 @@ export function createDirector(deps: DirectorDeps): Director {
       } else {
         if (state === DirectorState.Dwell) deps.hideCaption()
         ff = false
+        slowed = false
         T.setSlow(1, 0)
         beat = -1
         set(DirectorState.Off)
@@ -240,7 +313,8 @@ export function createDirector(deps: DirectorDeps): Director {
     suspend() {
       if (state === DirectorState.Off) return
       if (state === DirectorState.Dwell) deps.hideCaption()
-      if (state === DirectorState.Dwell || state === DirectorState.Release) T.setSlow(1, 0.3)
+      if (slowed || state === DirectorState.Release) T.setSlow(1, 0.3)
+      slowed = false
       ffOff(0.3)
       // a beat led to is given up (it will have passed when following resumes)
       if (beat >= 0) done = Math.max(done, beat + 1)
@@ -254,11 +328,7 @@ export function createDirector(deps: DirectorDeps): Director {
       toIdle()
     },
     next() {
-      if (state !== DirectorState.Dwell) return
-      deps.hideCaption()
-      T.setSlow(1, DIRECTOR.slowOut)
-      timer = 0
-      set(DirectorState.Release)
+      if (state === DirectorState.Dwell) leave(T.year)
     },
     tick(dt) {
       if (state === DirectorState.Off) return
@@ -283,27 +353,33 @@ export function createDirector(deps: DirectorDeps): Director {
       switch (state) {
         case DirectorState.Idle: {
           if (!T.playing) return
-          const b = nextBeat(plan, year, T.speed, done)
+          const late = overdue(year)
+          const b = late >= 0 ? late : nextBeat(plan, year, T.speed, done)
           pace(b, year)
           if (b < 0) return
           // (with pacing the lead is measured at normal speed: a fast-forward, or its ease down, does not start it early)
           const yps = pacing ? T.speed * DIRECTOR.yps1x : T.yearsPerSecond
           if (plan.beatYear[b] - year > DIRECTOR.leadSeconds * yps) return
-          ffOff(0.3)
-          beat = b
-          const cell = plan.beatCell[b]
-          if (cell >= 0) {
-            if (deps.inView(cell)) deps.pulse(cell)
-            else if (!deps.reducedMotion()) deps.flyTo(cell, DIRECTOR.dist[plan.beatScale[b]] ?? DIRECTOR.dist[DramaScale.Region], DIRECTOR.leadSeconds)
-          }
-          timer = 0
-          set(DirectorState.Lead)
+          lead(b)
           return
         }
         case DirectorState.Lead: {
-          if (year + 1e-6 < plan.beatYear[beat]) return
+          const base = Math.max(1e-6, T.speed * DIRECTOR.yps1x)
+          const left = plan.beatYear[beat] - year
+          if (left > 1e-6) {
+            // lane W6: slow on the way in, so the beat's year is met and not run past
+            const k = Math.max(DIRECTOR.arriveYps, left / DIRECTOR.arriveTau) / base
+            if (k < 1) T.setSlow(k, 0)
+            else if (slowed) T.setSlow(1, 0.3)
+            slowed = k < 1
+            return
+          }
           // (a speed change since the lead may have dropped it: shown anyway, it was already flown to)
-          T.setSlow(dwellSlowAt(T.speed), DIRECTOR.slowIn)
+          // lane W6: no faster than lets a must beat close behind come before its year is long gone
+          const m = nextMust(beat)
+          const room = Math.min(m >= 0 ? Math.max(0.5, plan.beatYear[m] - year) : Infinity, Math.max(0.5, DIRECTOR.captionLagYears - 1 + left))
+          T.setSlow(Math.min(dwellSlowAt(T.speed), room / (dwellSecondsAt(T.speed) * base)), base > DIRECTOR.arriveYps ? 0 : DIRECTOR.slowIn)
+          slowed = true
           deps.showCaption(beat)
           timer = 0
           set(DirectorState.Dwell)
@@ -311,11 +387,8 @@ export function createDirector(deps: DirectorDeps): Director {
         }
         case DirectorState.Dwell: {
           if (T.playing) timer += dt
-          if (timer < DIRECTOR.dwellSeconds) return
-          deps.hideCaption()
-          T.setSlow(1, DIRECTOR.slowOut)
-          timer = 0
-          set(DirectorState.Release)
+          if (timer < dwellSecondsAt(T.speed)) return
+          leave(year)
           return
         }
         case DirectorState.Release: {
@@ -323,7 +396,7 @@ export function createDirector(deps: DirectorDeps): Director {
           if (timer < DIRECTOR.slowOut) return
           done = Math.max(done, beat + 1)
           // beats that went by while the caption showed are passed, not shown late
-          while (done < plan.beatYear.length && plan.beatYear[done] < T.year) done++
+          while (done < plan.beatYear.length && plan.beatYear[done] < T.year && !(plan.beatMust?.[done] && T.year - plan.beatYear[done] <= DIRECTOR.overdueYears)) done++
           beat = -1
           timer = 0
           set(DirectorState.Idle)

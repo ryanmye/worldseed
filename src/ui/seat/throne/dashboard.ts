@@ -28,6 +28,9 @@ export interface SeatDashboardDeps {
   ambition(): number | undefined
 }
 
+/** The latest reigns listed at once; the earlier ones open under "Earlier reigns". */
+const REIGNS_SHOWN = 4
+
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text?: string): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag)
   if (cls) e.className = cls
@@ -154,11 +157,12 @@ export function createSeatDashboard(deps: SeatDashboardDeps): SeatDashboard {
     feed.append(list)
     root.append(feed)
     // ---- the reigns told (with share links) ----
-    const past = (h.rulers ?? []).filter((r) => r.polity === p && r.ended >= 0 && r.ended > S.seat.from && r.ended <= year).slice(-4).reverse()
+    const past = (h.rulers ?? []).filter((r) => r.polity === p && r.ended >= 0 && r.ended > S.seat.from && r.ended <= year).reverse() // (lane W6: all of them: a replayed link no longer tells them on the way)
     if (past.length) {
       const rs = el('div', 'seat-dash-reigns')
       rs.append(el('div', 'seat-dash-sub', 'Reigns'))
-      for (const r of past) {
+      let into: HTMLElement = rs
+      const fill = (r: (typeof past)[number]) => {
         const sum = reignSummary(h, r, year)
         const d = el('details', 'seat-dash-reign')
         const s = el('summary', '')
@@ -169,7 +173,20 @@ export function createSeatDashboard(deps: SeatDashboardDeps): SeatDashboard {
         a.href = shareLink(window.location.href, sum.year)
         a.title = 'A link that replays this reign (the same seat and choices)'
         d.append(a)
-        rs.append(d)
+        into.append(d)
+      }
+      for (const r of past.slice(0, REIGNS_SHOWN)) fill(r)
+      const older = past.slice(REIGNS_SHOWN)
+      if (older.length) {
+        // (the rest are worded when first opened: a long seat has dozens)
+        const more = el('details', 'seat-dash-older')
+        more.append(el('summary', '', `Earlier reigns (${older.length})`))
+        more.addEventListener('toggle', () => {
+          if (!more.open || more.childElementCount > 1) return
+          into = more
+          for (const r of older) fill(r)
+        })
+        rs.append(more)
       }
       root.append(rs)
     }

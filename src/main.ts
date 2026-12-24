@@ -874,6 +874,10 @@ seatCtl = createSeatController({
     setSeatMarks(h && h.seat && D ? { from: h.seat.seat.from, cards: Array.from(D.year) } : null)
   },
   shareLink: (y) => reignShareLink(window.location.href, y), // (lane N3b: the reign's own choices only, see summary.ts)
+  pastReigns: () => { // lane W6
+    overlay.showPanelTab('seat-dash')
+    dash.root.querySelector('.seat-dash-reigns')?.scrollIntoView({ block: 'center' })
+  },
   card: seatCard, // (bots: the card is made here, the controller takes it; both in the seat chunk)
   post: (req) => {
     extending = 0
