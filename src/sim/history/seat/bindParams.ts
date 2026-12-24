@@ -51,7 +51,7 @@ export const BIND = {
   known: 12, promise: 0.24, slow: -0.35, able: 0.35,
   // ---- the lords' league ----
   /** The chance a year that one is sworn: below leagueFrom, more with an unpaid army, a quarrel, a default lately, a poor ruler; not again within leagueRest years of the last. */
-  leagueFrom: 55, league: 0.05, leagueUnpaid: 0.04, leagueCrisis: 0.02, leagueDefault: 0.015, leagueRest: 15, leagueTowns: 3,
+  leagueFrom: 60, league: 0.06, leagueUnpaid: 0.04, leagueCrisis: 0.02, leagueDefault: 0.015, leagueRest: 15, leagueTowns: 3,
   /** The chance a year, from the second on, that they come for the throne; how often they are held at the gate; and that they simply go home once Authority is back at leagueEnd. */
   come: 0.06, comeWeak: 0.14, comeUnpaid: 0.1, comeWar: 0.03, defiedCome: 0.08, held: 0.25, heldAuth: 0.45, leagueEnd: 65, fade: 0.3,
   /** Its card comes again while it stands. The lords paid to leave it: the price times, and the chance; their charter: this share of the revenue for good (rightsYears), and at most so many. */
