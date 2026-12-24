@@ -37,6 +37,7 @@ export function tidingTitle(h: History, d: number): string | null {
     case W.Restless: return `${t} is restless`
     case W.Sickness: return `A sickness at ${t}`
     case W.Walls: return `${t} has no walls`
+    case W.Land: return x.other >= 0 ? 'Land that nobody holds' : 'The edge of the map'
   }
   return null
 }
@@ -78,10 +79,14 @@ export function tidingSituation(h: History, d: number): string | null {
     case W.Outgrown: { const c = capitalOf(h, us, y); return `${t} has some ${num(x.n)} people now, and ${c >= 0 ? `${townWord(h, c, y)}, where the court sits, ${num(people(h, c, y))}` : 'the capital fewer'}. ${say('The merchants there ask, politely, why they must ride so far to be ruled.', 'The best tailors have already moved.')}` }
     case W.Restless: return `${t} is ${x.n >= 1 ? 'past the point at which towns rise' : `${Math.round(x.n * 100)}% of the way to a rising`}. ${say('The governor writes that all is well, and has sent his family to the country.', 'The bells there were rung at night, twice, and nobody will say by whom.', 'The tax clerk came home early, and without his hat.')}`
     case W.Sickness: { const e = h.epidemics?.[x.other], s = e ? h.diseases?.[e.disease] : undefined; return `${s ? cap(`the ${s.name}`) : 'A sickness'} is at ${t}${x.n < y ? ` since ${x.n}` : ''}. It has not reached a city of ours. ${say('It travels as we do, by ship and by cart, and does not pay the toll.', 'The physicians agree that it is serious, and on nothing else.')}` }
+    case W.Land: return x.other >= 0 ? `There is good land ${landWords(x.n)} ${t}, with no town near it and no flag on it. ${say('Shepherds have seen it, and say that it is empty; they said it quietly, and in turn.', 'A younger son has drawn a street plan.', 'The surveyors came back late, and sunburnt, and want to go again.')}`
+      : `Our maps stop not far from ${t}. ${say('The mapmaker has filled the space with a whale, and is not proud of it.', 'What lies beyond is known to three sailors, who do not agree.')}`
     case W.Walls: return `${t}, some ${num(x.n)} people, lies on our border with ${q} and has no wall. ${army} ${say('The town keeps geese, which are said to be nearly as good.', 'The children there play at being besieged, and lose.', 'A pedlar walked in last week by night, and out again, to win a bet.')}`
   }
   return null
 }
+/** "a day's ride from", by hops of the grid. */
+const landWords = (n: number): string => (n <= 5 ? 'not far from' : n <= 12 ? 'some days’ ride from' : 'weeks away from')
 function capitalOf(h: History, p: number, y: number): number {
   const P = h.polities?.[p]
   let c = -1
@@ -100,7 +105,9 @@ export function tidingLabel(h: History, d: number, key: number, target: number):
     case K.Crush: return `Wall ${t}`
     case K.Placate: return 'Gifts for the lords and the towns'
     case K.MoveCourt: return `Move the court to ${t}`
-    case K.Stay: return 'The court stays where it is'
+    case K.Settle: return 'Send settlers'
+    case K.ExploreOn: return 'Send explorers past the edge'
+    case K.Stay: return x.why === W.Land ? 'Every hand stays at home' : 'The court stays where it is'
     case K.StayOut: return x.why === W.Truce ? 'Let it run out' : x.why === W.HeirGrown ? 'There is no hurry' : x.why === W.OwnReign ? 'Listen, and promise nothing' : x.why === W.Walls ? 'Leave it as it is' : x.why === W.NewCrown ? 'Send a polite letter' : 'Stay out of it'
     case K.Ignore: return x.why === W.Restless ? 'Leave it to the governor' : 'Keep the harbours open'
   }
@@ -117,6 +124,7 @@ export function tidingLeft(h: History, d: number): string {
     case W.HeirGrown: return `No kinsman on any border, and the offers are best now.`
     case W.OwnReign: return `The lords go home as they came, and compare notes.`
     case W.Outgrown: return `${t} goes on growing, and is ruled from a smaller town.`
+    case W.Land: return x.other >= 0 ? 'Someone else will find it.' : 'The whale stays on the map.'
     case W.Restless: return `What ${t} is angry about is still there.`
     case W.Sickness: return `It comes where the ships come.`
     case W.Walls: return `If ${q} ever comes, ${t} is taken in a morning.`

@@ -91,7 +91,7 @@ export const DETAILS: Record<number, readonly ((c: Cast) => string)[]> = {
   ],
   [T.Heirs]: [
     () => 'Each has brought two friends, and the friends have already found something to argue about.',
-    () => 'The cook wishes to know whether to hide the good knives.',
+    () => 'The cook wishes to know whether to hide the good plates.',
     () => 'Somebody at the bar is taking bets, quietly, and in small coin.',
     () => 'They have the same way of holding a spoon, and would hate to be told.',
   ],

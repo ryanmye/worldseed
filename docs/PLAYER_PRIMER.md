@@ -728,10 +728,10 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
 - When about eight years have passed without a card, the court brings what concerns the realm most just then (Tidings; the title is the matter). Each has a last answer that leaves it be, and costs little to leave:
   **The truce with X ends in 801** (from that year either may march), **X and Y at war** (one of them your neighbour, and glad of a friend), **A new ruler in X**, **X is 19** (a child of the house of an age to
   marry: two courts, each with its army and the chance that it agrees), **X's first council** (your own new ruler), **X has outgrown the capital**, **X is restless** (how near it is to a rising, in per cent),
-  **A sickness at X** (abroad, not yet with you), **X has no walls** (the border town a neighbour would come for).
+  **A sickness at X** (abroad, not yet with you), **X has no walls** (the border town a neighbour would come for), **Land that nobody holds** (send settlers) or **The edge of the map** (send explorers).
 - The answers are orders you know: **Offer X a marriage** (Offer a match; a quarter of a year's revenue, whether or not they agree), **Offer X an alliance** (Seek an ally), **Wall X** (Garrison the town), **Gifts for the
   lords and the towns** (Placate them), **Raise taxes**, **Move the court to X**, **Quarantine the ports**. Every chance shown is the one the order acts by.
-- The same matter does not come twice in 45 years, and a kind that came lately gives way to another. A routine card due soon after one of these is left to the court instead.
+- The same matter does not come twice in 45 years (25 when there is nothing else), and a kind that came lately gives way to another. A routine card due soon after one of these is left to the court instead.
 
 ### Throne stories (link version 5 and later; sim/history/seat/stories)
 

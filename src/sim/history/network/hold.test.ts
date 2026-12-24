@@ -1,16 +1,19 @@
 // lane v8a (link version 8): a realm held from behind the throne asks other things as its state changes; and the door's stories are worded by the world.
 import { describe, expect, it } from 'vitest'
-import { DecisionKind, HoldMatter, OrderKind, SeatOptionKey as K, decisionOrders, decodeSeat, type History, type Order } from '../../../contract.ts'
+import { DecisionKind, HoldMatter, OrderKind, SeatOptionKey as K, decisionOrders, decodeOrders, decodeSeat, type History, type Order } from '../../../contract.ts'
 import { decisionCardModel } from '../../../ui/seat/cardModel.ts'
 import { doorWords } from '../../../ui/seat/network/door.ts'
 import { createHistoryRun, generateWorld, simulateHistory } from '../../index.ts'
 import { hashAll } from '../seat/hashing.ts'
 
+/** The first years of a session that won Moledros in 1027 (runs/v8a, the player of runs/z3/open.ts). */
+const WON = '1002:choice:1:0;1002:nethost:0:7;1003:choice:1:11;1003:netdoor:0:3;1004:choice:1:17;1004:netear:0:80;1006:choice:1:26;1006:netdoor:0:10;1009:choice:1:34;1009:netdoor:0:18;1010:choice:1:40;1010:nethouse:0:161;1011:choice:1:48;1011:netdoor:0:4;1012:choice:1:57;1012:nettie:0:18;1012:nettie:0:74;1013:choice:1:67;1014:choice:1:73;1014:netdoor:0:25;1016:choice:1:80;1016:netbribe:0:10;1019:choice:1:90;1019:nettie:0:5;1020:choice:1:96;1020:netmove:0:80;1021:choice:1:106;1021:netdoor:0:34;1022:choice:1:112;1022:netwant:0:56;1023:choice:1:120;1023:netbribe:0:10;1026:choice:1:128;1026:netmove:0:80;1027:choice:1:136;1027:nettie:0:90;1027:nettie:0:98;1028:choice:1:146;1028:levy:10;1028:nethand:0:83;1029:choice:1:153;1029:netbribe:0:10'
 /** What a careful head of the house does, in this order; else the last option. */
 const WISH = [K.OriginHouse, K.EmptyRooms, K.SaveThem, K.PutForward, K.PayInformer, K.BuySilence, K.PlaceInformer, K.OfferWant, K.BuyOfficial, K.LookOver, K.OpenHouse, K.UseWord]
 function play(seed: number, years: number, v: number): { h: History; orders: Order[] } {
-  const o = { preset: 'realistic' as const, presetVersion: v }, run = createHistoryRun(generateWorld(seed, { subdivisions: 48 }), { ...o, seat: decodeSeat('network:8:1000')! }), orders: Order[] = []
-  let h = run.advanceTo(1000)
+  const o = { preset: 'realistic' as const, presetVersion: v }, run = createHistoryRun(generateWorld(seed, { subdivisions: 48 }), { ...o, seat: decodeSeat('network:8:1000')! }), orders: Order[] = decodeOrders(WON)
+  run.addOrders!(orders.slice())
+  let h = run.advanceTo(1029)
   while (run.year < 1000 + years) {
     run.playSeat!(1000 + years)
     h = run.advanceTo(run.year)

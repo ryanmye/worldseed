@@ -19,27 +19,29 @@ import { tied } from '../rulers/marriage.ts'
 import { believedMass } from '../beliefs/system.ts'
 import { ORDERS } from '../orders/params.ts'
 import { orderCheck } from '../orders/system.ts'
-import { polityOrder } from '../orders/hooks.ts'
+import { chordCells, polityOrder } from '../orders/hooks.ts'
 import { affords } from './choices6.ts'
 import { BARGAIN } from './bargainParams.ts'
 import { SEAT } from './params.ts'
 import { borderTown, matchChance } from './rival.ts'
 import type { SeatState } from './state.ts'
-import { contacted, type Card, type Option } from './watch.ts'
+import { contacted, frontierBeyond, type Card, type Option } from './watch.ts'
 
 export const QUIET = {
   /** Years without a card after which a fresh matter is brought, and after which any is. */
   fresh: 8, any: 8,
+  /** Years a routine card keeps from the last one (SEAT.minGap before link version 8). */
+  gap: 6,
   /** After this many, no routine matter is left to the court to make room for another (watch.ts, `owed`). */
   room: 7,
-  /** Years before the same matter comes again, and in which a kind already brought gives way (by `turn` each time). */
-  again: 45, lately: 70, turn: 3,
+  /** Years before the same matter comes again (`late`: once a year has found nothing else), and in which a kind already brought gives way (by `turn` each time). */
+  again: 45, late: 25, lately: 70, turn: 3,
   /** A truce told this many years before its end; a neighbours' war, a new crown, our own new reign, a sickness this many years old at most. */
   truce: 3, war: 5, crown: 4, reign: 5, sick: 3,
   /** The heir's age. */
   heir: [16, 24] as readonly number[],
-  /** A town this much larger than the capital; unrest at this share of the line where towns rise. */
-  outgrown: 1.15, restless: 0.45,
+  /** A town this much larger than the capital; unrest at this share of the line where towns rise (`stirring`: once a year has found nothing else). */
+  outgrown: 1.15, restless: 0.45, stirring: 0.25,
 } as const
 
 /** `owed`: a matter of quiet years stands in for the next two routine ones, if they come soon after (watch.ts). */
@@ -54,6 +56,7 @@ export function quietCard(s: HistoryState, st: SeatState, ps: PolityState, p: nu
   const Q = st.quiet, since = s.year - (st.dYear.length > 0 ? st.dYear[st.dYear.length - 1] : st.opts.from)
   if (Q === null || since < QUIET.fresh || ps.pEnded[p] >= 0) return null
   Q.ask = null
+  const late = since > QUIET.any, again = late ? QUIET.late : QUIET.again
   const k = st.people, cap = ps.pCapital[p], R = s.rul, y = s.year
   const found: Found[] = []
   const ok = (o: Option): boolean => o.orders.every(([kd, a, t]) => orderCheck(s, kd, a, t) === OrderReason.None)
@@ -63,7 +66,7 @@ export function quietCard(s: HistoryState, st: SeatState, ps: PolityState, p: nu
     if (why === W.HeirGrown && x.other >= 0) x.match2 = matchChance(s, ps, p, x.other, 1)
     if (why === W.OwnReign && near.length > 0) x.match = matchChance(s, ps, p, near[0].q, 1)
     // (the same matter in living memory; a kind brought lately gives way to one that was not)
-    if (Q.runs.some((r) => r.why === why && y - r.year < QUIET.again && (why === W.Restless || why === W.Walls || why === W.Outgrown || why === W.Sickness ? r.town === x.town : why === W.OwnReign || why === W.HeirGrown ? r.born === x.born : r.foe === x.foe))) return
+    if (Q.runs.some((r) => r.why === why && y - r.year < again && (why === W.Land ? r.other === x.other : why === W.Restless || why === W.Walls || why === W.Outgrown || why === W.Sickness ? r.town === x.town : why === W.OwnReign || why === W.HeirGrown ? r.born === x.born : r.foe === x.foe))) return
     const opts = options.filter((o): o is Option => o !== false && ok(o)).slice(0, 3)
     if (opts.length === 0) return
     const lately = Q.runs.filter((r) => r.why === why && y - r.year < QUIET.lately).length
@@ -128,7 +131,7 @@ export function quietCard(s: HistoryState, st: SeatState, ps: PolityState, p: nu
     if (s.pop[v] >= SEAT_TOWN && (hot < 0 || ps.unrest[v] > ps.unrest[hot])) hot = v
   }
   if (cap >= 0 && big >= 0 && s.pop[big] >= QUIET.outgrown * s.pop[cap]) add(W.Outgrown, 6, false, { town: big, n: s.pop[big] }, [{ key: K.MoveCourt, orders: [[OrderKind.Seat, p, big]] }, wall(cap)], K.Stay)
-  if (hot >= 0 && ps.unrest[hot] >= QUIET.restless * UNREST.revolt) add(W.Restless, 5.5, false, { town: hot, n: ps.unrest[hot] / UNREST.revolt }, [gold, wall(hot)], K.Ignore)
+  if (hot >= 0 && ps.unrest[hot] >= (late ? QUIET.stirring : QUIET.restless) * UNREST.revolt) add(W.Restless, 5, false, { town: hot, n: ps.unrest[hot] / UNREST.revolt }, [gold, wall(hot)], K.Ignore)
   // a sickness in the lands we know, not yet in ours
   for (let e = s.events.length - 1; e >= 0 && y - s.events[e].year <= QUIET.sick; e--) {
     const x = s.events[e], v = x.settlement
@@ -142,12 +145,30 @@ export function quietCard(s: HistoryState, st: SeatState, ps: PolityState, p: nu
     const v = bound(ps, p, q) ? -1 : borderTown(s, ps, p, q)
     if (v >= 0 && wall(v) !== false) { add(W.Walls, 4 + Math.min(1, m), false, { foe: q, town: v, n: s.pop[v], strength: m }, [wall(v), wed(q), ask(q)]); break }
   }
+  // free land that our people know, and the edge of what they know
+  if (s.know.P > k && cap >= 0) {
+    const site = freeLand(s, k, cap), far = late ? frontierBeyond(s, k, s.cell[cap]) : -1
+    if (site >= 0 || far >= 0) add(W.Land, 4.6, false, { town: cap, other: site, n: site >= 0 ? Math.round(chordCells(s, s.cell[cap], site) / (1.12 / s.terrain.n)) : 0 }, [site >= 0 && { key: K.Settle, orders: [[OrderKind.Settle, k, site]] }, far >= 0 && { key: K.ExploreOn, orders: [[OrderKind.Explore, k, far]] }], K.Stay)
+  }
   let best: Found | null = null
   for (const f of found) if ((f.fresh || since >= QUIET.any) && (best === null || f.score > best.score)) best = f
   if (best === null) return null
   Q.ask = best.x
   return { kind: DecisionKind.Tidings, subject: best.x.foe >= 0 ? best.x.foe : best.x.town, place: best.x.town >= 0 ? best.x.town : cap, info: Q.runs.length, options: best.options }
 }
+/** The best free land our people know, the nearer the better: no town within SEAT.frontierClear hops of it (-1). */
+function freeLand(s: HistoryState, k: number, cap: number): number {
+  const N = s.terrain.cellCount, hop = 1.12 / s.terrain.n, near = SEAT.frontierClear * hop
+  let best = -1, bw = 0
+  for (let c = 0; c < N; c++) {
+    if (s.know.known[k * N + c] < 0 || s.terrain.sea[c] || !(s.terrain.capacity[c] > 0)) continue
+    const w = s.terrain.capacity[c] / (1 + chordCells(s, s.cell[cap], c) / (LAND_HOPS * hop))
+    if (w <= bw || s.living.some((id) => chordCells(s, s.cell[id], c) <= near)) continue
+    best = c; bw = w
+  }
+  return best
+}
+const LAND_HOPS = 6
 /** A town worth the throne's word (people). */
 const SEAT_TOWN = 200
 

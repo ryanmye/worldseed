@@ -3889,12 +3889,12 @@ export interface SeatHistory {
 }
 
 /** lane v8a: what a Tidings card is about (SeatTiding.why; seat/quiet.ts). */
-export const TidingWhy = { Truce: 0, TheirWar: 1, NewCrown: 2, HeirGrown: 3, OwnReign: 4, Outgrown: 5, Restless: 6, Sickness: 7, Walls: 8 } as const
+export const TidingWhy = { Truce: 0, TheirWar: 1, NewCrown: 2, HeirGrown: 3, OwnReign: 4, Outgrown: 5, Restless: 6, Sickness: 7, Walls: 8, Land: 9 } as const
 export type TidingWhy = (typeof TidingWhy)[keyof typeof TidingWhy]
 /** lane v8a: a matter of quiet years, as the court knew it when the card was dealt. */
 export interface SeatTiding {
   d: number; year: number; why: TidingWhy
-  /** The realm it is about (-1), and another: the other side of their war, the second suitor; NewCrown, OwnReign: the reign (History.rulers); Sickness: the epidemic. */
+  /** The realm it is about (-1), and another: the other side of their war, the second suitor; NewCrown, OwnReign: the reign (History.rulers); Sickness: the epidemic; Land: the cell of the free land (-1), and `n` how many days' cells away. */
   foe: number; other: number
   /** The town; Truce: the year it ends; TheirWar, NewCrown, OwnReign, Sickness: the year it began; Outgrown, Walls: the town's people; Restless: how near it is to rising (0..1 and over). */
   town: number; n: number

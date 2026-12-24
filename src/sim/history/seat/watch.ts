@@ -814,7 +814,7 @@ function frontierSite(s: HistoryState, k: number): number {
 }
 
 /** Frontier: the unknown land cell nearest to cell `c` (where to explore further), -1. */
-function frontierBeyond(s: HistoryState, k: number, c: number): number {
+export function frontierBeyond(s: HistoryState, k: number, c: number): number {
   const N = s.terrain.cellCount
   const known = s.know.known
   let best = -1, bd = Infinity
@@ -902,7 +902,7 @@ function watchYear(s: HistoryState, st: SeatState): void {
     if (!masons(c) && s.year - st.lastKind[c.kind] < coolOf(st, c.kind, c.info)) continue
     if (!masons(c) && !c.story && !mine && repeats(st, s.year, c)) continue // (lane N3: the same matter again within SEAT.repeatYears; the masons' second ask is a new one)
     const urgent = mine || c.story !== undefined || URGENT.indexOf(c.kind) >= 0 || (c.kind === DecisionKind.WarChest && c.info === 1) || masons(c) || hiddenUrgent(c.kind, c.info ?? -1) // (lane R1) // (lane N3d: a war of our own declaring; lane N3c: the masons' ask)
-    if (!urgent && s.year - st.lastCard < SEAT.minGap) continue
+    if (!urgent && s.year - st.lastCard < (st.quiet !== null && !(c.kind === DecisionKind.Opening && (st.opts.ambitions?.[0] ?? -1) === AmbitionKind.Unify) ? QUIET.gap : SEAT.minGap)) continue // (lane v8a: routine matters stand further apart, as quiet years are filled)
     if (!urgent && s.defer !== null && figureheadOf(s, st.polity)) continue // (rulers: deference: the deciding body rules; only urgent matters reach the throne)
     let opts = feasible(s, c.options)
     // (lane W1: the first year's cards of a seat never offers a war that would likely be the realm's end: seed 1234's Gufal, 701)

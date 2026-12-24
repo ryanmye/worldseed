@@ -192,6 +192,8 @@ export function bargain(h: History, d: number, option: number): Bargain | null {
       if (key === K.Levy) return levy('')
       if (key === K.Crush) return { win: `Walls and a garrison at ${town}: harder to take, for a neighbour or for rebels.`, price: 'Its people carry the stones, for years, and say what they think of it.' }
       if (key === K.Fortify) return { win: 'Walls at the capital: harder to take, whoever comes.', price: 'Years of labour, and nothing for the towns outside them.' }
+      if (key === K.Settle) return { win: 'A town of our own people on land no one holds.', price: 'The families who go are families our own fields lose, and nobody guards them there.' }
+      if (key === K.ExploreOn) return { win: 'The map grows: new peoples to trade with, and new coasts.', price: 'Ships and men, some of whom will not be back.' }
       if (key === K.MoveCourt) return { win: `The realm is ruled from its largest town, if the ruler can be brought to go.`, price: 'The old capital is a capital no more, and some of the borders are further away.' }
       if (key === K.Quarantine) return { win: 'Fewer ships bring it in, and our ports may never see it.', price: 'The harbours stand still, and the merchants with them.' }
       return null
