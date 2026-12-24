@@ -7,7 +7,7 @@
 import type { History } from '../../../contract.ts'
 import { contextChanged, registerContext } from '../../contextPanel.ts'
 import { AMBITIONS, ambitionLine, goalNow } from './ambition.ts'
-import { rivalDeed, rivalNow, rivalShort, rivalWho, wantWords } from './rival.ts' // lane Y2
+import { deedYear, rivalDeed, rivalNow, rivalShort, rivalWho, wantWords } from './rival.ts' // lane Y2
 import { callbacksAt, realmNews, rulerTitle, worksInProgress } from './callbacks.ts'
 import { heirsAt, heirPhrase, reignAt, crownedAs } from './heirs.ts'
 import { realmArms, portrait, realmColour } from './heraldry.ts'
@@ -119,7 +119,7 @@ export function createSeatDashboard(deps: SeatDashboardDeps): SeatDashboard {
     if (foe) {
       const w = rivalWho(h, foe, year), box = el('div', 'seat-dash-rival')
       box.append(el('strong', '', `Your rival: ${w.full}`), el('div', '', `${w.he.charAt(0).toUpperCase() + w.he.slice(1)} ${w.plural ? wantWords(h, foe, year).replace(/^wants/, 'want') : wantWords(h, foe, year)}.`))
-      for (const l of foe.log.slice(-4).reverse()) { const t = rivalDeed(h, foe, l, true); if (t) box.append(el('p', 'seat-dash-rival-deed', `${l.year}: ${t}.`)) }
+      for (const l of foe.log.slice(-4).reverse()) { const t = rivalDeed(h, foe, l, true); if (t) box.append(el('p', 'seat-dash-rival-deed', `${deedYear(l)}: ${t}.`)) }
       root.append(box)
     }
     // ---- the odds and the HUD ----

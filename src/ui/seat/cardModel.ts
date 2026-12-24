@@ -140,7 +140,7 @@ export function decisionCardModel(h: History, d: number, n: number, total: numbe
   return {
     callbacks, news, warEnds: ends.full.map((r) => ({ year: r.year, result: r.result, title: r.title, text: r.text, d: r.d })), hud: hudModel(h, d, D.year[d]), ambition: g === null && D.kind[d] === DecisionKind.Ambition ? '' : ambitionLine(h, D.year[d]),
     goal: g ? { name: g.name, short: g.met >= 0 ? `done in ${g.met}` : g.short, share: Math.min(1, g.n / g.need), moved: g0 && g0.kind === g.kind ? g.n - g0.n : 0 } : null,
-    rival: D.kind[d] === DecisionKind.Rival ? '' : rivalLine(h, D.year[d]),
+    rival: D.kind[d] === DecisionKind.Rival || D.kind[d] === DecisionKind.Ambition ? '' : rivalLine(h, D.year[d]),
     d,
     title: decisionTitle(h, d),
     sub: `${D.year[d]}${total > 1 ? ` · decision ${n} of ${total}` : ''}`,

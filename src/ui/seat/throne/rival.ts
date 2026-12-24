@@ -7,7 +7,7 @@ import { RIVAL } from '../../../sim/history/seat/rival.ts'
 import { SEAT } from '../../../sim/history/seat/params.ts'
 import { otherWord, townWord } from '../seatFormat.ts'
 import { strangerName } from '../stories.ts'
-import { chanceWords, foeRows, marchRisk, strengthWords, warGravity, warOptionWords, marchWords } from './warWords.ts'
+import { chanceWords, foeRows, marchRisk, warGravity, warOptionWords, marchWords } from './warWords.ts'
 import { FoeRole } from '../../../sim/history/seat/foes.ts'
 
 const cap = (t: string) => (t ? t[0].toUpperCase() + t.slice(1) : t)
@@ -76,6 +76,10 @@ function whyWords(h: History, x: SeatRival, w: Who, year: number): string {
   }
   return want ? `${want} stands where our border and ${w.his} meet, and both of us call it ours.` : `Our border and ${w.his} meet, and neither of us likes where.`
 }
+
+const OURS: ReadonlySet<number> = new Set([A.Paid, A.Refused, A.Reprisal, A.ReprisalFailed, A.MatchSought])
+/** The year a deed is told by: our own answers by the year of their card (they are carried out the year after). */
+export const deedYear = (l: SeatRival['log'][number]): number => (OURS.has(l.act) ? l.year - 1 : l.year)
 
 /** One thing that happened, as the news of its year tells it ('' nothing worth a line of its own). `soft`: without the names already said on the card. */
 export function rivalDeed(h: History, x: SeatRival, l: SeatRival['log'][number], soft = false): string {
@@ -149,9 +153,9 @@ function lastWord(h: History, x: SeatRival, year: number): string {
   const l = x.log.filter((y) => y.year <= year && y.act !== A.Demand).pop()
   if (!l) return ''
   if (l.act === A.Muster) return `${x.kind === Kd.Realm ? 'gathering an army' : 'calling the town to rise'} since ${l.year}`
-  if (l.act === A.Paid) return `paid in ${l.year}, and quiet`
+  if (l.act === A.Paid) return `paid in ${deedYear(l)}, and quiet`
   if (l.act === A.War || l.act === A.OurWar) return `at war with us since ${l.year}`
-  return `${rivalDeed(h, x, l, true).replace(/^./, (c) => c.toLowerCase())} in ${l.year}`
+  return `${rivalDeed(h, x, l, true).replace(/^./, (c) => c.toLowerCase())} in ${deedYear(l)}`
 }
 /** "Your rival: King Oru of Vosk, who wants Tezu. His riders burned Rilko in 748." ('' none): on every card, the dashboard and the chip. */
 export function rivalLine(h: History, year: number): string {
@@ -170,15 +174,23 @@ export function rivalShort(h: History, year: number): string {
   return `${w.short} ${w.plural ? wantWords(h, x, year).replace(/^wants/, 'want') : wantWords(h, x, year)}`
 }
 
+/** War is declared on us by the rival: what it came for, what we last answered, and where its war ends (seat/rival.ts RIVAL.towns, rivalSpares) ('' another's war). */
+export function rivalWarWords(h: History, q: number, year: number): string {
+  const x = rivalNow(h, year)
+  if (!x || x.kind !== Kd.Realm || x.polity !== q || !x.log.some((l) => l.act === A.War && l.year === year)) return ''
+  const w = rivalWho(h, x, year), no = x.log.filter((l) => l.act === A.Refused && l.year < year).pop(), want = x.want >= 0 ? townWord(h, x.want, year) : ''
+  return want ? `${cap(w.short)} has come for ${want}${no ? `, which you would not give ${w.him} in ${deedYear(no)}` : ''}. If ${w.he} ${w.plural ? 'take' : 'takes'} it, or any two towns of ours, ${w.he} will call it a victory and go home; our capital is not what ${w.he} came for.` : `${cap(w.short)} has come for tribute, and will go home when we pay it.`
+}
+
 // --- The card ----------------------------------------------------------------------------------------------------------------
 
-/** "a year of the crown’s revenue", "one and a half years of the crown’s revenue". */
+const NUM = ['', 'a', 'two', 'three', 'four', 'five', 'six']
+/** "a year’s revenue", "a year and a quarter’s revenue", "two and a half years’ revenue": to the quarter, as the badge says it. */
 export function revenue(y: number): string {
-  if (y < 0.4) return 'a quarter of a year’s revenue'
-  if (y < 0.7) return 'half a year’s revenue'
-  if (y < 0.9) return 'three quarters of a year’s revenue'
-  if (y < 1.2) return 'a year’s revenue'
-  return `${y % 1 >= 0.25 && y % 1 < 0.75 ? `${Math.floor(y) === 1 ? 'one' : Math.floor(y) === 2 ? 'two' : Math.floor(y)} and a half` : Math.round(y) === 2 ? 'two' : Math.round(y)} years’ revenue`
+  const q = Math.max(1, Math.round(y * 4)), n = q >> 2, part = ['', 'a quarter', 'a half', 'three quarters'][q & 3]
+  if (n === 0) return `${part === 'a half' ? 'half a' : `${part} of a`} year’s revenue`
+  if (n === 1) return part ? `a year and ${part}’s revenue` : 'a year’s revenue'
+  return `${NUM[n] ?? n}${part ? ` and ${part}` : ''} years’ revenue`
 }
 
 export function rivalTitle(h: History, d: number): string | null {
@@ -201,7 +213,7 @@ function memory(h: History, x: SeatRival, year: number, n: number): string {
   return told.map((l) => {
     const then = leaderAt(h, x, l.year), same = then.heirs === now.heirs && then.kind === now.kind
     const t = same ? rivalDeed(h, x, l, true).replace(/^(He|She|His|Her|They|Their) /, (m) => m.toLowerCase()) : rivalDeed(h, x, l).replaceAll(rivalWho(h, x, l.year).full, rivalWho(h, x, l.year).short)
-    return `In ${l.year} ${t}.`
+    return `In ${deedYear(l)} ${t}.`
   }).join(' ')
 }
 
@@ -211,7 +223,7 @@ export function rivalSituation(h: History, d: number): string | null {
   const { x, c } = at, y = c.year, w = whoOf(h, { ...x, town: c.town }, c, y), want = c.want >= 0 ? townWord(h, c.want, y) : ''
   const age = y - c.born
   if (c.stage === St.Demand) {
-    const who = c.kind === Kd.Realm ? `${cap(w.full)}${w.plural ? '' : `, ${age},`} ${w.plural ? 'rule' : 'rules'} the land next to ours: an army ${strengthWords(x.strength)}.` : c.kind === Kd.Town ? `${cap(w.full)}, ${age}, speaks for a free town on our border. Its walls and people are ${strengthOf(x.strength)}.` : `${cap(w.full)}, ${age}, holds the town for us, and would rather hold it for no one.`
+    const who = c.kind === Kd.Realm ? `${cap(w.full)}${w.plural ? '' : `, ${age},`} ${w.plural ? 'rule' : 'rules'} the land next to ours, with an army ${armyWords(x.strength)}.` : c.kind === Kd.Town ? `${cap(w.full)}, ${age}, speaks for a free town on our border. Its walls and people are ${strengthOf(x.strength)}.` : `${cap(w.full)}, ${age}, holds the town for us, and would rather hold it for no one.`
     const ask = c.kind === Kd.Realm ? (want ? `Now ${w.his} envoys have come, politely, to ask for ${want}.` : `Now ${w.his} envoys have come to ask what we will pay to be left alone.`) : c.kind === Kd.Town ? `Now ${w.he} ${w.plural ? 'ask' : 'asks'} us to let ${want} go and join its neighbours.` : `Now ${w.he} ${w.plural ? 'ask' : 'asks'} us to take our officers out of ${want}.`
     return `${who} ${whyWords(h, x, w, y)} ${ask} Whatever you answer, you will hear from ${w.him} again.`
   }
@@ -225,6 +237,8 @@ export function rivalSituation(h: History, d: number): string | null {
   const paid = x.log.some((l) => l.act === A.Paid && l.year < y)
   return `${cap(w.short)}’s envoys are back, with less courtesy${paid ? ` and a longer bill` : ''}. ${past} ${want ? `${cap(w.he)} still ${w.plural ? 'want' : 'wants'} ${want}` : `${cap(w.he)} still ${w.plural ? 'want' : 'wants'} our coin`}${x.log.some((l) => l.year < y && l.act === A.Refused) ? `, and our no has only made ${w.him} angrier` : ''}.`.replace(/\s+/g, ' ')
 }
+/** Its army beside ours. */
+const armyWords = (r: number): string => (r < 0.15 ? 'a fraction of ours' : r < 0.42 ? 'a third the size of ours' : r < 0.6 ? 'half the size of ours' : r < 0.85 ? 'smaller than ours' : r < 1.2 ? 'as strong as ours' : `${r.toFixed(1)} times the strength of ours`)
 const strengthOf = (r: number): string => (r >= 5 ? 'far more than our levies could carry' : r >= 1.4 ? 'more than our levies could carry' : r >= 0.8 ? 'about a match for our levies' : 'less than our levies could carry')
 
 export interface RivalOption { label: string; note: string; risk: string; badge: string; tag: string; tint: 'war' | 'diplomacy' | 'court' | 'coin' | 'works' }

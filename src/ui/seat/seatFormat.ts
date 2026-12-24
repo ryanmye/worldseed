@@ -16,7 +16,7 @@ import { allyCallWords, cardsBefore, matchWords, claimWords, defaultWords, disas
 import { reignAt } from './throne/heirs.ts'
 import { hiddenLabel, hiddenSituation, hiddenTitle, oldCourt } from './throne/hiddenText.ts' // lane R1
 import { freeTownWords } from './throne/freeTown.ts' // merge r5
-import { rivalDeed, rivalOption, rivalSituation, rivalTitle, rivalWho } from './throne/rival.ts' // lane Y2
+import { rivalDeed, rivalOption, rivalSituation, rivalTitle, rivalWarWords, rivalWho } from './throne/rival.ts' // lane Y2
 import { aimOption } from './throne/ambition.ts' // lane Y2
 import { isStoryKind, storyAt, storyDeed, storyOption, storySituation, storyTitle } from './stories.ts' // lane ts0
 import { friendsWords, weakWords, matchedClaimWords, openingTitle, openingWords, seekAllyLabel, warOnUsWords, warOptionWords, marchWords } from './throne/warWords.ts' // lane W1
@@ -360,7 +360,7 @@ export function decisionSituation(h: History, d: number): string {
       : `${us} pays ${name} as its overlord. The tribute is heavy; the overlord is far.`
     case DecisionKind.Credit: return `The treasury of ${us} is short: ${creditWhy(h, d)}.`
     case DecisionKind.Betrayal: return `${us} fights beside ${name} in its war, and our levies are worn out. The enemy would take our own peace.`
-    case DecisionKind.WarOnUs: return `In ${y} ${name} declared war on ${us}. Its armies gather at the border. ${warOnUsWords(h, d)}`.trimEnd() // (lane W1: how strong they are, and who could be asked)
+    case DecisionKind.WarOnUs: return `In ${y} ${name} declared war on ${us}. ${rivalWarWords(h, subj, y) || 'Its armies gather at the border.'} ${warOnUsWords(h, d)}`.trimEnd() // (lane W1: how strong they are, and who could be asked)
     case DecisionKind.Opening: if (claimAdvOf(D.info?.[d] ?? -1) >= 0) return matchedClaimWords(h, d, claimAdvOf(D.info![d])) ?? `${claimWords(name, us, claimAdvOf(D.info![d]))} ${friendsWords(h, d)}`.trimEnd() // lane R2; lane W1: its friends named
       return openingWords(h, d, D.info?.[d] !== 1) ?? (D.info?.[d] === 1 ? weakWords(h, d, name) : `${name} is in turmoil: its court is divided and its levies uncertain. Our forces at the border are the stronger.`)
     case DecisionKind.Plague: return `${capFirst(name)} has reached ${at}. The sick fill the streets; the ships still come in.`
@@ -946,7 +946,7 @@ export function optionMeta(h: History, d: number, option: number): { tag: string
   const key = D.optKey[o]
   const mine = rivalOption(h, d, option) // lane Y2
   if (mine !== null) return { tag: mine.tag, tint: mine.tint, badge: mine.badge, key, court: D.orderStart[o] === D.orderStart[o + 1] }
-  if (D.kind[d] === DecisionKind.Ambition) return { tag: 'Ambition', tint: AIM_TINT[key] ?? 'court', badge: 'Ambition', key, court: false }
+  if (D.kind[d] === DecisionKind.Ambition) return { tag: 'Ambition', tint: AIM_TINT[key] ?? 'court', badge: aimOption(h, d, option)?.badge ?? '', key, court: false }
   if (storyDeed(h, d, option)) return { tag: 'Court', tint: 'court', badge: 'Risk', key, court: false } // lane ts0
   if (D.orderStart[o] === D.orderStart[o + 1]) return { tag: 'Court', tint: 'court', badge: 'Wait', key, court: true }
   const kind = D.orderKind[D.orderStart[o]]

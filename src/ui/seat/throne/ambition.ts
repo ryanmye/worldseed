@@ -81,12 +81,16 @@ export function goalNow(h: History, year: number): { kind: number; name: string;
   return { kind: a, name: G.name, n, need: g.need, count: G.count(n, g.need), short: G.short(n, g.need), met: met >= 0 && met <= year ? met : -1 }
 }
 
+const BADGE: Record<number, (need: number) => string> = {
+  [AmbitionKind.Endure]: (n) => `${n} years`, [AmbitionKind.Unify]: (n) => `${n} towns`, [AmbitionKind.Riches]: (n) => `${n} years`,
+  [AmbitionKind.Faith]: () => 'A holy city', [AmbitionKind.Union]: () => '2 thrones', [AmbitionKind.Monument]: () => '1 great work',
+}
 /** The option of the Ambition card that takes ambition `kind`: its button and what it takes. */
-export function aimOption(h: History, d: number, option: number): { label: string; note: string; kind: number } | null {
+export function aimOption(h: History, d: number, option: number): { label: string; note: string; kind: number; badge: string } | null {
   const S = h.seat!, D = S.decisions
   const kind = AIM_KEYS.indexOf(D.optKey[D.optStart[d] + option])
   const g = S.goals?.[kind]
-  return D.kind[d] === DecisionKind.Ambition && g ? { label: GOALS[kind].name, note: GOALS[kind].takes(h, g, D.year[d], D.polity[d]), kind } : null
+  return D.kind[d] === DecisionKind.Ambition && g ? { label: GOALS[kind].name, note: GOALS[kind].takes(h, g, D.year[d], D.polity[d]), kind, badge: BADGE[kind](g.need) } : null
 }
 
 const WARS: ReadonlySet<number> = new Set([K.Strike, K.JoinWar, K.Avenge, K.CallBluff])
