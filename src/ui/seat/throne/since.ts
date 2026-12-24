@@ -6,7 +6,7 @@
 // - the most important first: how a story ended, what came of a gamble just taken (merge v7), wars, rulers, losses, then what came of a choice, then the rest; at most
 //   MAX_ITEMS, and no more lines than the card's situation leaves room for.
 import type { CardModel } from '../cardModel.ts'
-import { wordsOf } from './brief.ts' // lane Z2
+import { cut, wordsOf } from './brief.ts' // lane Z2
 import type { NewsItem } from './callbacks.ts'
 
 /** The scene the player has just watched to its result (sceneView.ts): its war, its year, the ruler who fell in it (-1). */
@@ -18,6 +18,8 @@ export interface Since { now: SinceItem[]; more: SinceItem[] }
 const MAX_ITEMS = 4
 /** lane Z2: an ordinary card (not a story, nor the reign's first) shows what SHORT_WORDS hold, two things at most and one at least, and a war's report by its headline; the rest is a tap away. */
 const SHORT_ITEMS = 2, SHORT_WORDS = 18
+/** lane v8c: a card told whole (a story, a reign's first, a network's) has the most words of its own: what stands beside them is as short, and an ending longer than LONG_TOLD words shows its first TOLD. */
+const STORY_WORDS = 26, LONG_TOLD = 50, TOLD = 32
 /** Characters a line holds on a phone, and the lines the screen has for the situation and this box together. */
 const COLS = 46, ROOM = 18, LEAST = 4, MOST = 10
 const lines = (t: string): number => Math.ceil(t.length / COLS)
@@ -38,14 +40,14 @@ const RANK: Record<NewsItem['kind'], number> = { reign: 3, succession: 3, loss: 
 const rulerIn = (t: string): string => /(?:King|Queen) \S+?(?: [IVX]+)?(?=[ ,(])/.exec(t)?.[0] ?? ''
 
 export function sinceOf(m: CardModel, watched: Watched | null): Since {
-  const short = m.brief !== undefined && m.brief !== null && !m.brief.whole, most = short ? SHORT_ITEMS : MAX_ITEMS
+  const short = m.brief !== undefined && m.brief !== null && !m.brief.whole, told0 = m.brief?.whole === true, tight = short || told0, most = tight ? SHORT_ITEMS : MAX_ITEMS
   const items: { rank: number; at: number; n: number; item: SinceItem; folded?: SinceItem; names?: string[] }[] = []
   const add = (rank: number, item: SinceItem, folded?: SinceItem, names?: string[]) => items.push({ rank, at: items.length, n: lines(item.text) + (item.title ? 1 : 0), item, folded, names })
   const told = `${m.title} ${m.situation}`
   for (const w of m.warEnds) {
     const whole: SinceItem = { kind: 'war', title: w.title, result: w.result, text: w.text }, head: SinceItem = { ...whole, text: '' }
     if (watched && w.war === watched.war) add(1, head, whole)
-    else if (short) add(1, head, whole)
+    else if (tight) add(1, head, whole)
     else add(1, whole, head)
   }
   for (const x of m.newsItems) {
@@ -59,7 +61,10 @@ export function sinceOf(m: CardModel, watched: Watched | null): Since {
   }
   for (const t of m.newsRest) add(6, { kind: 'news', text: t })
   // (a story's ending comes without a "Because": the payoff, before all else)
-  for (const c of m.callbacks) add(!/^Because /.test(c.text) ? 0 : c.gamble ? 0.5 : 6, { kind: 'callback', text: c.text })
+  for (const c of m.callbacks) {
+    const x: SinceItem = { kind: 'callback', text: c.text }, long = tight && wordsOf(c.text) > LONG_TOLD // lane v8c
+    add(!/^Because /.test(c.text) ? 0 : c.gamble ? 0.5 : 6, long ? { kind: 'callback', text: cut(c.text, TOLD).now } : x, long ? x : undefined)
+  }
   if (m.hud?.oddsWhy && (!m.hud.oddsNote || m.hud.oddsWhy.includes(' in spite of '))) add(9, { kind: 'news', text: m.hud.oddsWhy })
   items.sort((a, b) => a.rank - b.rank || a.at - b.at)
   const out: Since = { now: [], more: [] }
@@ -67,9 +72,9 @@ export function sinceOf(m: CardModel, watched: Watched | null): Since {
   let words = 0
   for (const x of items) {
     if (x.names?.length && x.names.every((t) => out.now.some((y) => `${y.title ?? ''} ${y.text}`.includes(t)))) { out.more.push(x.item); continue } // lane v8b: (the town of the goal is named above)
-    if (short && out.now.length > 0 && !x.names && words + wordsOf(x.item.title ?? '') + wordsOf(x.item.text) > SHORT_WORDS) { out.more.push(x.folded && x.item.text === '' ? x.folded : x.item); continue }
+    if (tight && out.now.length > 0 && !x.names && words + wordsOf(x.item.title ?? '') + wordsOf(x.item.text) > (short ? SHORT_WORDS : STORY_WORDS)) { out.more.push(x.folded && (x.item.text === '' || x.item.kind === 'callback') ? x.folded : x.item); continue }
     words += wordsOf(x.item.title ?? '') + wordsOf(x.item.text)
-    const folded = x.item.title !== undefined && x.item.text === ''
+    const folded = x.folded !== undefined && (x.item.text === '' || x.item.kind === 'callback')
     if (out.now.length < most && (x.n <= room || x.names !== undefined || (out.now.length === 0 && !x.folded))) {
       out.now.push(x.item); room -= x.n
       if (folded && x.folded) out.more.push(x.folded)

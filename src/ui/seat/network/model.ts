@@ -6,6 +6,7 @@ import { DecisionKind, NetDeed, NetStage } from '../../../contract.ts'
 import { rulerTitle } from '../throne/callbacks.ts'
 import { personName, personOf } from './people.ts'
 import { taleAt } from './door.ts' // lane z3
+import { netBrief } from './brief.ts' // lane v8c
 import type { CardFace, CardModel, CardOptionModel } from '../cardModel.ts'
 import type { OptionTint } from '../seatFormat.ts'
 import { SeatOptionKey as K } from '../../../contract.ts'
@@ -64,8 +65,8 @@ export function networkCardModel(h: History, d: number, n: number, total: number
     d, title: netTitle(h, d), sub: `${D.year[d]}${total > 1 ? ` · decision ${n} of ${total}` : ''}`, year: D.year[d], situation: netSituation(h, d),
     authority: { value: 1, cost: 0, body: 'the elders of the house', why: '' },
     network: netPanel(h, d)!, options, ...(who ? { face: who } : {}),
-    defer: { option: DEFER_OPTIONS.defer, words: 'Do nothing — let the elders of the house decide', pickLabel, hint, note: `They would choose: ${pickLabel}. ${hint}` },
+    defer: { option: DEFER_OPTIONS.defer, words: 'Do nothing — let the elders of the house decide', pickLabel, hint, note: `They would choose: ${pickLabel}.${grave ? ` ${hint}` : ''}` },
     place: D.place[d], callbacks: netCallbacks(h, prev, D.year[d]), news, warEnds: netBig(h, d, prev, D.year[d]).map((x) => ({ ...x, war: -1 })), short, hud: null, ambition: '',
-    newsItems: [], newsRest: news, ambitionShort: '', ambitionMore: '', goal: null, rival: '', rivalShort: '', war: null, brief: null, chest: null, // (merge v6: no ambition and no rival of a throne)
+    newsItems: [], newsRest: news, ambitionShort: '', ambitionMore: '', goal: null, rival: '', rivalShort: '', war: null, brief: netBrief(h, d, options.map((o) => o.note)), chest: null, // (merge v6: no ambition and no rival of a throne)
   }
 }

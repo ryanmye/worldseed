@@ -3,6 +3,7 @@
 // rewritten, so a card's words must put the deciding thing (the chance, the sum) in their first sentence.
 import { DecisionKind } from '../../../contract.ts'
 import { isStoryKind } from '../stories.ts'
+import { afterBadge, saidByBadge, shortly, storyShortly } from './short.ts' // lane v8c
 
 /** The sentences of a text ("St. " and initials do not occur in ours; a closing quote goes with its sentence). */
 export function sentences(t: string): string[] { return (t.match(/[^.!?]+(?:[.!?](?!\s|$|”|’\s)[^.!?]*)*[.!?]*[”’]?\s*/g) ?? []).map((x) => x.trim()).filter(Boolean) }
@@ -33,10 +34,30 @@ export function cut(t: string, most: number, alone = false): Cut {
 /** Words shown at once: the situation; an option's gain and price each; an option told in one text. A story is told whole, and so is the first card of a reign. */
 const SITUATION = 24, SIDE = 10, NOTE = 22
 export interface Brief { situation: Cut; options: { win: Cut; price: Cut; note: Cut }[]; /** Something is held back; the card is told whole. */ more: boolean; whole: boolean }
-export function briefOf(kind: number, situation: string, options: readonly { win: string; price: string; note: string }[]): Brief {
-  const whole = (t: string): Cut => ({ now: t, more: '', all: t })
-  const told = isStoryKind(kind) || kind === DecisionKind.Ambition
-  const S = told ? whole(situation) : cut(situation, SITUATION)
-  const O = options.map((o) => ({ win: cut(o.win, SIDE), price: cut(o.price, SIDE), note: told ? whole(o.note) : cut(o.note, NOTE, true) }))
+/** lane v8c: the text said shorter (throne/short.ts), then cut; the whole of it under Details. */
+function brief(t: string, said: string, most: number, alone = false): Cut {
+  const c = cut(said, most, alone)
+  return said === t ? c : { now: c.now, more: c.more || t, all: t }
+}
+/** lane v8c: a rival's chance to march stands on the answer that waits for it: once is enough. */
+const MARCH = /\d+ chances? in \d+ that [^,.;]+ (?:march|marches|rises)/
+export function briefOf(kind: number, situation: string, options: readonly { win: string; price: string; note: string; badge?: string; court?: boolean }[]): Brief {
+  const whole = (t: string, said = t): Cut => ({ now: said, more: said === t ? '' : t, all: t })
+  const story = isStoryKind(kind), told = story || kind === DecisionKind.Ambition
+  let S = story ? whole(situation) : told ? whole(situation, shortly(situation)) : brief(situation, shortly(situation), SITUATION)
+  if (kind === DecisionKind.Rival && options.some((o) => o.court && MARCH.test(o.note))) { const xs = sentences(S.now), kept = xs.filter((x, i) => i === 0 || !MARCH.test(x)); if (kept.length < xs.length) S = { now: kept.join(' '), more: situation, all: situation } }
+  const O = options.map((o) => {
+    const badge = o.badge ?? ''
+    return {
+      win: brief(o.win, shortly(o.win), SIDE), price: saidByBadge(o.price, badge) ? { now: '', more: o.price, all: o.price } : pay(brief(o.price, shortly(o.price), SIDE), badge),
+      note: story ? whole(o.note, storyShortly(o.note)) : told ? whole(o.note, shortly(o.note)) : brief(o.note, afterBadge(shortly(o.note), badge), NOTE, true),
+    }
+  })
   return { situation: S, options: O, whole: told, more: S.more !== '' || O.some((o) => o.win.more !== '' || o.price.more !== '' || o.note.more !== '') }
+}
+/** lane v8c: a price of several sentences whose first is the badge's own sum: what is left of it. */
+function pay(c: Cut, badge: string): Cut {
+  const xs = sentences(c.now)
+  if (!xs.length || !saidByBadge(xs[0], badge)) return c
+  return { now: xs.slice(1).filter((x) => !/^The (?:treasury|chest) holds /.test(x)).join(' '), more: c.more || c.all, all: c.all }
 }
