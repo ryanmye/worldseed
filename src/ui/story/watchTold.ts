@@ -6,6 +6,7 @@
 // --old: the plan and the quiet notice as before this lane. One line per seed: quiet notices, great events covered by one,
 // threads (a war, a realm, a house told of twice or more) opened and ended, captions that touch something already told and that
 // say so, the longest gap.
+import '../seat/seatFormat.ts' // (first: the modules below reach each other in a ring that must be entered here)
 import { EventType, type History } from '../../contract.ts'
 import { buildHistoryIndex } from '../historyIndex.ts'
 import { politiesOf } from '../politiesData.ts'
@@ -19,7 +20,7 @@ import { beatKept, buildStoryPlan } from './plan.ts'
 import { buildPrologue, firstWarBeats, PROLOGUE } from './prologue.ts'
 import { isTrivia, WORLD_GAPS } from './watchPace.ts'
 import { playAt, READ_SECONDS } from './watchStats.ts'
-import { castOf, threadLine, warOf, worldStoryPlan, realmsOf, type Told } from './threads.ts'
+import { castOf, moreOfWar, threadLine, warOf, worldStoryPlan, realmsOf, type Told } from './threads.ts'
 import { freeSeconds, GLANCE, glanceFor, type GlanceKind } from './glance.ts'
 
 const argv = ((globalThis as { process?: { argv: string[] } }).process?.argv ?? []).slice(2)
@@ -82,12 +83,15 @@ async function main() {
       }
     })
     const read = play.shown.filter((c) => c.up >= READ_SECONDS)
-    const seen: Told[] = pro && pro.realm >= 0 ? [{ event: h.events.findIndex((e) => (e.type as number) === EventType.PolityFounded), year: pro.lines[pro.realm].from, text: pro.lines[pro.realm].body }] : []
+    const seen: Told[] = (pro?.lines ?? []).filter((l) => l.event !== undefined).map((l) => ({ event: l.event!, year: l.from, text: l.body }))
     const cast = castOf(h, pd, sd, NY)
     let says = 0, longest = 0
+    const wordEnd = new Set<number>(), wordFall = new Set<number>()
     for (const c of read) {
-      const i = sd.rep[c.entry], th = old ? null : threadLine(h, pd, seen, i, line(c.entry), cast)
+      const i = sd.rep[c.entry], th = old ? null : threadLine(h, pd, seen, i, line(c.entry), { cast, moreOf: (w) => moreOfWar(h, sd, plan, plan.beatEntry.indexOf(c.entry), 1, w) })
       if (th?.again) says++
+      if (th && /has taken all of/.test(th.text)) wordFall.add(h.wars.defender[warOf(h, h.events[i])])
+      if (th && / (ends that same year|ends in |lasts until|over within)/.test(th.text)) wordEnd.add(warOf(h, h.events[i]))
       longest = Math.max(longest, th?.text.length ?? 0)
       seen.push({ event: i, year: h.events[i].year, text: `${line(c.entry)} ${th?.text ?? ''}` })
       out.push({ t: c.t + t0, y: c.beatYear, k: 'CAPTION', s: `[${sd.score[c.entry].toFixed(0)}] ${line(c.entry)}${th ? `\n                      > ${th.text}` : ''}` })
@@ -107,9 +111,10 @@ async function main() {
     for (const c of told) { if (c.pols.some((p) => seenP.has(p)) || (c.war >= 0 && seenW.has(c.war))) touch++; c.pols.forEach((p) => seenP.add(p)); if (c.war >= 0) seenW.add(c.war) }
     const last = told.at(-1)?.y ?? 0
     const wars = [...seenW].filter((w) => h.wars.endYear[w] >= 0 && h.wars.endYear[w] <= last)
-    const ended = (w: number) => told.some((c) => c.war === w && ((c.e.type as number) === T.PeaceMade || (c.e.type as number) === T.WarBankrupt) || ((c.e.type as number) === T.PolityEnded && c.e.year === h.wars.endYear[w] && (c.e.value === h.wars.attacker[w] || c.e.value === h.wars.defender[w])))
+    const ended = (w: number) => wordEnd.has(w) || told.some((c) => c.war === w && ((c.e.type as number) === T.PeaceMade || (c.e.type as number) === T.WarBankrupt) || ((c.e.type as number) === T.PolityEnded && c.e.year === h.wars.endYear[w] && (c.e.value === h.wars.attacker[w] || c.e.value === h.wars.defender[w])))
     const realms = [...seenP].filter((p) => told.filter((c) => c.pols.includes(p)).length >= 2 && pd.list[p].endedYear >= 0 && pd.list[p].endedYear <= last)
-    const fell = (p: number) => told.some((c) => (c.e.type as number) === T.PolityEnded && c.e.value === p)
+    const fell = (p: number) => wordFall.has(p) || told.some((c) => (c.e.type as number) === T.PolityEnded && c.e.value === p)
+    if (has('list')) for (const p of realms.filter((p) => !fell(p))) console.log(`   (fall not told: ${pd.names[p]} ${pd.list[p].endedYear}, ${told.filter((c) => c.pols.includes(p)).map((c) => Math.floor(c.y)).join(' ')}; beat ${Array.from(plan.beatEntry).some((n) => { const e = h.events[sd.rep[n]]; return e && (e.type as number) === T.PolityEnded && e.value === p })}; entry ${sd.rep.findIndex((i) => i >= 0 && (h.events[i].type as number) === T.PolityEnded && h.events[i].value === p)})`)
     const row = {
       seed: +seed, tag: flag('tag') ?? (old ? 'old' : 'new'), captions: read.length, toYear: Math.round(last), notices: noted.length, quiet: quiets.length, quietOverEvents: coveredBy, eventsCovered: covered,
       wars: wars.length, warsEnded: wars.filter(ended).length, realmsFallen: realms.length, realmsFallTold: realms.filter(fell).length, realmsMet: seenP.size, metOnce: [...seenP].filter((p) => told.filter((c) => c.pols.includes(p)).length === 1).length,

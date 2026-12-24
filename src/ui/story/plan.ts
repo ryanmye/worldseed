@@ -292,6 +292,8 @@ export function buildStoryPlan(sd: StaticDrama, years: Float64Array, opts: PlanO
     for (let j = i + 1; j < B; j++) if (higher(j, i)) { d = Math.min(d, years[beats[j]] - years[beats[i]]); break }
     prom[i] = d
   }
+  // (lane Z4: beats chosen as threads are all told at 1x)
+  if (opts.chosen) for (let i = 0; i < B; i++) prom[i] = Math.max(prom[i], Math.min(STORY.gMin, STORY.promPerSpeed))
   // (a payoff is kept at every speed its arc's opening is: computed after prominence, so 16x ⊂ 4x ⊂ 1x still holds)
   if (payoffBeats.size > 0) for (let i = 0; i < B; i++) {
     const open = payoffBeats.get(beats[i])

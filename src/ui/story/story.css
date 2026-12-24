@@ -448,3 +448,31 @@ html.compact .tl-follow .tl-follow-label {
     animation: none;
   }
 }
+
+/* lane Z4: how a caption goes on from what was told before; on a phone's strip it stands in the body's place */
+.story-thread {
+  margin: 0 0 4px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #e6d3a8;
+}
+.story-thread[hidden] {
+  display: none;
+}
+.story-actions {
+  flex-wrap: wrap;
+}
+.story-root.compact .story-card:not(.expanded) .story-thread {
+  margin: 2px 0 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.story-root.compact .story-card:not(.expanded) .story-thread[hidden],
+.story-root.compact .story-card.threaded:not(.expanded) .story-body {
+  display: none;
+}
+.story-root.compact .story-card.expanded .story-thread {
+  font-size: 15px;
+}

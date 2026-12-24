@@ -25,7 +25,7 @@ import { OMEN_T } from '../sagas/omens.ts'
 import { addShortcut } from '../shortcuts.ts'
 import { loadFlag, saveFlag } from '../panels.ts'
 import { buildStaticDrama, createDramaCtx, DRAMA_CAT_NAMES, type StaticDrama } from './drama.ts'
-import { beatKept, buildStoryPlan, type StoryPlan } from './plan.ts'
+import { beatKept, type StoryPlan } from './plan.ts'
 import { createDirector, DIRECTOR, DirectorState, dwellSecondsAt, dwellSlowAt, type Director } from './director.ts'
 import { SUN_DIRECTION, SunMode, sunState } from '../../render/sun.ts'
 import { flat } from '../../render/mapProjection.ts'
@@ -34,7 +34,6 @@ import type { BattleOpenOptions } from '../battleMap.ts'
 import { battleSummary, battleTitle, decidingShort, describeBattle } from '../battleFormat.ts'
 import { contextChanged, registerContext } from '../contextPanel.ts'
 import { createDramaStrip } from './dramaStrip.ts'
-import { arcEntries, findArcs } from './arcs.ts'
 import { createStoryCard, type Caption, type CaptionMore, type StoryCard } from './storyCard.ts'
 import { buildRealmStory, defaultRealm, EntryKindR, REALM_AUTO, REALM_PACE, type RealmStory } from './realmFollow.ts' // lane N4d: follow one realm
 import { handoverLine, thenLine, turnCaption } from './realmTurns.ts' // lane W3
@@ -43,9 +42,10 @@ import { createRealmChip } from './realmChip.ts'
 import { describeEvent } from '../format.ts'
 import { withEventNames } from '../renamingData.ts'
 import { promUnitOf } from './plan.ts'
-import { isTrivia, WORLD_GAPS } from './watchPace.ts' // lane W6
+import { castOf, moreOfWar, realmsOf, threadLine, worldStoryPlan, type Told } from './threads.ts' // lane Z4
+import { freeSeconds, GLANCE, glanceFor, type Glance, type GlanceKind } from './glance.ts' // lane Z4
 import { capitalAt, politiesOf } from '../politiesData.ts'
-import { buildPrologue, firstWar, firstWarBeats, PROLOGUE, prologueYear, type Prologue } from './prologue.ts' // lane Y4
+import { buildPrologue, firstWar, PROLOGUE, prologueYear, type Prologue } from './prologue.ts' // lane Y4
 
 export interface StoryViewDeps {
   /** The overlay root (the card and notices go in it). */
@@ -157,15 +157,17 @@ const HEART_HEARTH_YEARS = 250
 const CAPTION_LAG_YEARS = DIRECTOR.captionLagYears
 /** lane W6: the most real seconds one frame takes off a caption (a long stall, or a wake from sleep, does not eat it whole). */
 const WALL_DT_MAX = 1.5
-/** lane R3: the quiet-stretch notice's id (plan notes are 0..), and the shortest stretch it is shown for (years). */
-const QUIET_NOTICE = -7
-const QUIET_NOTICE_YEARS = 30
-const QUIET_NOTICE_SECONDS = 2
+/** lane Z4: the notice of a look in a quiet stretch (glance.ts; plan notes are 0..), and the one after a story followed for a while. */
+const LOOK_NOTICE = -7
+const BACK_NOTICE = -8
+/** lane Z4: "Follow <realm>" on a caption keeps to it this many years; a notice is gone to when this many seconds are free. */
+const FOLLOW_YEARS = 150
+const NOTE_LOOK_SECONDS = 3
 /** The top battles of a run that play their replay inline while following. */
 const TOP_BATTLES = 3
 
 /** A caption as the story shows it: its year and its pin. */
-type ShownCaption = Caption & { year: number; pinCell: number; pinLabel: string }
+type ShownCaption = Caption & { year: number; pinCell: number; pinLabel: string; event?: number }
 
 /** lane Y1: the rows of a battle's summary that may show before its turning point. */
 const UNVEILED: ReadonlySet<string> = new Set(['Battle', 'Attackers', 'Defenders', 'Ground'])
@@ -353,6 +355,54 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
     const next = n < r.turnKind.length ? { kind: r.turnKind[n], e: h.events[r.drama.rep[n]] } : null
     return pd ? thenLine(h, pd, r.polity, next, h.events[r.drama.rep[entry]].year) : ''
   }
+  // ---------- lane Z4: what this viewer was told, and how a caption goes on from it ----------
+  let told: Told[] = []
+  let cast: Uint8Array | undefined
+  /** The sentence that ties entry `entry` (its words `text`) to what was told before. */
+  function threadOf(entry: number, text: string): string {
+    const h = history!, pd = politiesOf(h), rep = drama!.rep[entry]
+    if (!pd || rep < 0) return ''
+    const own = realm && realm.kind[entry] !== EntryKindR.Meanwhile ? realm.polity : -1
+    const b = plan ? plan.beatEntry.indexOf(entry) : -1
+    try {
+      return threadLine(h, pd, told, rep, text, { cast: realm ? undefined : cast, focus: own, ...(b >= 0 ? { moreOf: (w) => moreOfWar(h, drama!, plan!, b, deps.timeline.speed, w) } : {}) })?.text ?? ''
+    } catch (err) {
+      console.warn('story: thread failed', err)
+      return ''
+    }
+  }
+  /** "Follow <realm>": the realm of entry `entry` whose story goes on longest, kept to for a while (null: none, seated, or one is followed). */
+  function followOf(entry: number, year: number): Caption['follow'] {
+    const h = history!, pd = politiesOf(h), rep = drama!.rep[entry]
+    if (!pd || realm || h.seat || rep < 0) return null
+    let best = -1, bestS = 0
+    for (const p of realmsOf(h, pd, h.events[rep])) {
+      const left = (pd.list[p].endedYear < 0 ? h.years : pd.list[p].endedYear) - year
+      const s = left < 25 ? 0 : Math.min(left, FOLLOW_YEARS) * (cast?.[p] ? 2 : 1)
+      if (s > bestS) { bestS = s; best = p }
+    }
+    if (best < 0) return null
+    return { label: `Follow ${pd.names[best]}`, title: `Keep to ${pd.names[best]} for some ${FOLLOW_YEARS} years: its smaller events too. Then the whole world again`, run: () => followAWhile(best) }
+  }
+  /** The year a story followed from a caption gives way to the whole world again (Infinity: not such a one). */
+  let followUntil = Infinity
+  function followAWhile(p: number) {
+    const year = deps.timeline.year
+    setRealm(p, true)
+    followUntil = realm ? year + FOLLOW_YEARS : Infinity
+    if (!director.on) setFollow(true)
+    else if (director.state === DirectorState.Suspended) director.resume()
+    if (!deps.timeline.playing) deps.play?.()
+    window.setTimeout(() => deps.lowerPanels?.(), 0) // (a phone: the realm's card waits in the sheet)
+  }
+  function backToWorld() {
+    const p = realm!.polity, name = politiesOf(history!)!.names[p]
+    setRealm(-1, false)
+    realmExplicit = false
+    card.addNotice({ id: BACK_NOTICE, icon: '◉', text: `The whole world again. Go: on with ${name}`, key: BACK_NOTICE, go: () => { card.pruneNotices((id) => id !== BACK_NOTICE); followAWhile(p) } })
+    window.setTimeout(() => card.pruneNotices((id) => id !== BACK_NOTICE), 9000)
+  }
+
   /** The caption of entry `entry` told at `year`. */
   function captionOf(entry: number, year: number, cell: number, scale: number) {
     const h = history!
@@ -391,9 +441,13 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
     const pd = realm && rep >= 0 && realm.kind[entry] !== EntryKindR.Meanwhile ? politiesOf(h) : null
     const run = pd ? runTold(h, pd, realm!.polity, h.events[rep]) : null
     const text = turn?.body ?? (scene ? scene.text : '')
+    const title = run?.title ?? turn?.title ?? scene?.title ?? line?.text ?? ''
     return {
+      event: rep,
+      thread: turn || run ? '' : threadOf(entry, title),
+      follow: followOf(entry, Math.floor(year)),
       eyebrow: realm && realm.kind[entry] === EntryKindR.Meanwhile ? `Meanwhile · ${yearText}` : `${DRAMA_CAT_NAMES[drama!.cat[entry]] ?? 'Story'} · ${yearText}`,
-      title: run?.title ?? turn?.title ?? scene?.title ?? line?.text ?? '',
+      title,
       body: run ? (run.whole ? run.body + (turn ? thenOf(realm!, entry) : '') : run.body + text) : text,
       more: () => moreOf(subject, year, scene && line && scene.title !== line.text ? line.text : ''),
       pinCell,
@@ -517,7 +571,7 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
     const name = (p: number) => pd?.names[p] ?? 'the enemy', t = battleTitle(h, b)
     const st = h.settlements[B.target[b]]
     veilShown = true
-    showCap({ ...heldCap[0], eyebrow: `Battle · ${B.year[b]}`, title: t.charAt(0).toUpperCase() + t.slice(1), body: `The men of ${name(B.attacker[b])} meet the men of ${name(B.defender[b])}. The day is still in the balance.`, more: () => null, why: null, battle: null, pinCell: st?.cell ?? -1, pinLabel: st ? townAt(h, B.target[b], B.year[b]) : '' }, heldCap[1])
+    showCap({ ...heldCap[0], eyebrow: `Battle · ${B.year[b]}`, title: t.charAt(0).toUpperCase() + t.slice(1), body: `The men of ${name(B.attacker[b])} meet the men of ${name(B.defender[b])}. The day is still in the balance.`, more: () => null, why: null, battle: null, thread: '', follow: null, event: -1, pinCell: st?.cell ?? -1, pinLabel: st ? townAt(h, B.target[b], B.year[b]) : '' }, heldCap[1])
   }
   // the battle being told (a replay, or a caption about a battle) as the right column's context panel
   let ctxBattle = -1
@@ -712,6 +766,11 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
       return
     }
     shownCap = [c, loose]
+    if (c.event !== undefined && c.event >= 0) { // lane Z4
+      told = told.filter((t) => t.event !== c.event)
+      told.push({ event: c.event, year: history!.events[c.event].year, text: `${c.title} ${c.thread ?? ''} ${c.body}` })
+    }
+    endLook()
     card.showCaption(c)
     capYear = c.year
     deps.quiet?.(loose) // n4c: a jump's caption: the moving layers step back while it shows
@@ -882,7 +941,7 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
     if (shownNotes.size > 0) {
       const p = plan
       card.pruneNotices((id) => {
-        if (id === QUIET_NOTICE) return quietBeat !== -2
+        if (id < 0) return true
         const keep = year - p.noteYear[id] <= NOTICE_EXPIRE_YEARS && p.noteYear[id] <= year + 1
         if (!keep) shownNotes.delete(id)
         return keep
@@ -917,37 +976,64 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
           flyTo(cell, [1.8, 2.3, 2.8][scale] ?? 2.3, reducedMotion() ? 0 : 0.9)
         },
       })
+      // lane Z4: nothing else to look at: the camera goes there of itself
+      if (director.on && director.state === DirectorState.Idle && validCell(cell) && freeNow(year) >= NOTE_LOOK_SECONDS) lookAt(cell, drama.rep[entry] >= 0 ? history!.events[drama.rep[entry]].settlement : -1, year)
       break
     }
   }
 
-  /** lane R3 (play-test 3: following the world at 4×, ~50-year stretches with no caption): a long wait for the next beat
-   * says so, once, as a notice ("Quiet years: nothing great until 1971"); it goes when that beat comes (or the plan, the
-   * year or following changes); clicking it skips ahead. Long: QUIET_NOTICE_YEARS or more, and QUIET_NOTICE_SECONDS of
-   * playback at the speed chosen (at 16× a short gap goes by before it could be read). */
-  let quietBeat = -2
-  function syncQuiet(year: number) {
-    const idle = director.on && !!plan && deps.timeline.playing && director.state === DirectorState.Idle
-    const b = idle ? nextBeatAfter(year) : -2
-    if (b === quietBeat) return
-    if (quietBeat !== -2) card.pruneNotices((id) => id !== QUIET_NOTICE)
-    quietBeat = -2
-    // (no beat left: the history extends on before long, or the story ends; nothing to promise)
-    if (!idle || !plan || b < 0) return
-    const until = plan.beatYear[b]
-    const gap = until - year
-    if (!(gap >= QUIET_NOTICE_YEARS && gap >= QUIET_NOTICE_SECONDS * deps.timeline.speed * DIRECTOR.yps1x)) return
-    quietBeat = b
-    const y = Math.floor(until)
-    card.addNotice({
-      id: QUIET_NOTICE,
-      icon: '⏩',
-      text: `Quiet years: nothing great until ${y}`,
-      key: QUIET_NOTICE,
-      go() {
-        if (plan) deps.timeline.setYear(Math.max(deps.timeline.year, plan.beatYear[b] - 3))
-      },
-    })
+  // ---------- lane Z4: the looks of a quiet stretch (glance.ts) ----------
+  // (they take the place of "Quiet years: nothing great until 1971": eight in five minutes, once over a kingdom's fall)
+  let look: Glance | null = null
+  let looking = false
+  /** The beat before which a look was sought (-2 none yet), real seconds idle, and since the last look. */
+  let lookBeat = -2, idleFor = 0, lookClock: number = GLANCE.every
+  const lookKinds: GlanceKind[] = []
+  const lookPlaces = new Set<number>()
+  /** Real seconds of playback before the next caption's flight. */
+  const freeNow = (year: number) => {
+    const b = nextBeatAfter(year)
+    return freeSeconds(year, b >= 0 ? plan!.beatYear[b] : deps.timeline.years, Math.max(1e-6, deps.timeline.speed * DIRECTOR.yps1x), DIRECTOR.leadSeconds)
+  }
+  /** The camera to `cell`, ringed, and named when settlement `place` is there. */
+  function lookAt(cell: number, place: number, year: number) {
+    lookClock = 0
+    looking = true
+    if (!inView(cell)) { if (!reducedMotion()) flyTo(cell, DIRECTOR.dist[1], 1.5) }
+    pinCell = cell
+    pinLabel = place >= 0 && history!.settlements[place].cell === cell ? townAt(history!, place, Math.floor(year)) : ''
+    syncPin()
+  }
+  function endLook() {
+    look = null
+    lookBeat = -2
+    idleFor = 0
+    if (!looking) return
+    looking = false
+    card.pruneNotices((id) => id !== LOOK_NOTICE)
+    if (!shownCap) { pinCell = -1; card.hidePin() }
+  }
+  function syncLook(dt: number, year: number) {
+    if (!director.on || !plan || !history || director.state !== DirectorState.Idle || replaying) { if (look || looking || idleFor > 0) endLook(); return }
+    if (!deps.timeline.playing) return
+    idleFor += dt
+    lookClock += dt
+    const b = nextBeatAfter(year)
+    if (!look && lookBeat !== b && idleFor >= GLANCE.delay && lookClock >= GLANCE.every && freeNow(year) >= GLANCE.least - GLANCE.delay) {
+      lookBeat = b
+      const until = (b >= 0 ? plan.beatYear[b] : deps.timeline.years) - (DIRECTOR.leadSeconds + GLANCE.lead) * deps.timeline.speed * DIRECTOR.yps1x
+      const pd = politiesOf(history), met = new Set<number>(realm ? [realm.polity] : pd ? told.flatMap((t) => realmsOf(history!, pd, history!.events[t.event])) : [])
+      try { look = glanceFor(history, pd, index?.trade ?? null, year, until, met, lookKinds, lookPlaces, realm ? realm.polity : -1) } catch (err) { console.warn('story: look failed', err) }
+    }
+    if (!look || year < look.year) return
+    const g = look, cell = history.settlements[g.place].cell
+    look = null
+    lookBeat = -2
+    lookKinds.push(g.kind)
+    lookPlaces.add(g.place)
+    card.pruneNotices((id) => id !== LOOK_NOTICE)
+    card.addNotice({ id: LOOK_NOTICE, icon: g.icon, text: g.text, key: LOOK_NOTICE, go() { director.suspend(); flyTo(cell, DIRECTOR.dist[0], reducedMotion() ? 0 : 0.9) } })
+    lookAt(cell, g.place, year)
   }
 
   // ---------- lane Y4: the prologue (prologue.ts) ----------
@@ -975,7 +1061,7 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
     const h = history!
     showCap({
       eyebrow: 'Prologue', title: l.title, body: l.body, more: null, pinCell: cell, pinLabel: l.place >= 0 ? townAt(h, l.place, Math.floor(l.from)) : '',
-      show: null, year: NaN,
+      show: null, year: NaN, event: l.event ?? -1,
       alt: { label: 'From year 0', title: 'Watch every year from the start instead', run: () => { endPrologue(); deps.timeline.setYear(0); director.resume(); deps.play?.() } }, prologue: true,
     }, false)
     if (!pro!.still && cell >= 0 && !inView(cell)) flyTo(cell, DIRECTOR.dist[1], reducedMotion() ? 0 : 1.8)
@@ -1047,11 +1133,10 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
     if (!index || !drama || !history) {
       plan = null
     } else {
-      // lane N3: story arcs keep their chapters together (arcs.ts; plan.ts continuity and the payoff guarantee)
-      // lane W6: small news only fills a stretch, and no stretch is long
-      const h = history
-      const minor = Uint8Array.from(drama.rep, (i) => (i >= 0 && isTrivia(h, h.events[i]) ? 1 : 0))
-      plan = buildStoryPlan(drama, index.notableYear, { focus, until: history.years, arcs: arcEntries(findArcs(history), drama.rep), minor, gaps: WORLD_GAPS, must: firstWarBeats(index, drama) })
+      // lane Z4: a few threads told whole, not a list (threads.ts; arcs, small news and long stretches as lanes N3 and W6 had them)
+      const pd = politiesOf(history)
+      plan = worldStoryPlan(index, drama, pd, focus)
+      cast = pd ? castOf(history, pd, drama, index.notableYear) : undefined
     }
     // lane N4d: following a realm, its own story (the world's drama and plan give its meanwhile notes)
     worldDrama = drama
@@ -1103,6 +1188,7 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
   let escAdded = false
   /** Follow realm `p` (-1: the whole world); `explicit`: the player's choice (the seat's default no longer applies). */
   function setRealm(p: number, explicit: boolean) {
+    if (explicit) followUntil = Infinity // (lane Z4: followAWhile sets it after)
     if (explicit) realmExplicit = true
     const pd = history ? politiesOf(history) : null
     if (p === REALM_AUTO && !history) {
@@ -1152,6 +1238,12 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
   }
   /** The realm's end: the story passes to its successor (the seat's next realm while seated), else to the whole world. */
   function realmEnded(year: number) {
+    // lane Z4: followed for a while from a caption: the world again, between two captions
+    if (realm && year >= followUntil && director.state === DirectorState.Idle) {
+      followUntil = Infinity
+      backToWorld()
+      return
+    }
     if (!realm || !history || year < realm.endYear) return
     // lane W6 (play-test 4: a realm's end had no caption): its last captions are told before the story passes on
     if (deps.timeline.playing && (director.state === DirectorState.Lead || director.state === DirectorState.Dwell)) return
@@ -1191,6 +1283,10 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
         replayed.clear()
         hideCap()
         card.clearNotices()
+        told = []
+        lookKinds.length = 0
+        lookPlaces.clear()
+        followUntil = Infinity
       }
       rebuildPlan()
       if (pro && extend) regrowPrologue()
@@ -1262,13 +1358,13 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
         return
       }
       director.tick(Math.max(dt, director.state === DirectorState.Dwell ? wall : 0))
+      syncLook(dt, year)
       if (director.on) {
         heartClock += dt
-        // a quiet stretch begins: back to where the people are
-        if (director.fastForward && !wasFf) heartShot(year, false)
+        // a quiet stretch begins: back to where the people are (lane Z4: unless there is something to look at)
+        if (director.fastForward && !wasFf && !look && !looking) heartShot(year, false)
         if (deps.timeline.playing && director.state !== DirectorState.Suspended && year > prevYear && year - prevYear < 50) battlesDue(prevYear, year)
       }
-      syncQuiet(year)
       syncProgress(dt, year)
       realmChip.tick(dt)
       if (realm && director.on) realmEnded(year)

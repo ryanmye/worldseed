@@ -6,6 +6,7 @@
 // One JSON line per (seed, preset, years, tag, story, speed). The histories are cached in --cache (v8.serialize), so a rerun
 // after a change to the scheduler takes seconds. --list <speed> prints every caption of the realm's story at that speed.
 
+import '../seat/seatFormat.ts' // (first: the modules below reach each other in a ring that must be entered here)
 import { EventType, type History, type PresetName } from '../../contract.ts'
 import { generateWorld, simulateHistory } from '../../sim/index.ts'
 import { buildHistoryIndex } from '../historyIndex.ts'

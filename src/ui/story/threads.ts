@@ -14,7 +14,7 @@ import { capitalAt, polityAtYear, snapAfter, statIndex, tierAt, tierWord, type P
 import { rulersOf, type RulersData } from '../rulersData.ts'
 import { arcEntries, findArcs } from './arcs.ts'
 import type { NotableIndex, StaticDrama } from './drama.ts'
-import { buildStoryPlan, type StoryPlan } from './plan.ts'
+import { beatKept, buildStoryPlan, type StoryPlan } from './plan.ts'
 import { firstWarBeats } from './prologue.ts'
 import { isTrivia, WORLD_GAPS } from './watchPace.ts'
 
@@ -84,6 +84,8 @@ export interface Chosen {
   /** Wars as arcs, for plan.ts (an opening told has its end told too), the other arcs (arcs.ts) after them. */
   arcs: { arcOf: Int32Array; phase: Uint8Array; payoffOf: Int32Array }
   cast: Uint8Array
+  /** The entries' scores by the cast (what fills a stretch, and the notices, are of its realms too). */
+  weighed: Float32Array
 }
 
 interface Episode { beats: number[]; from: number; to: number; s: number; war: number }
@@ -212,7 +214,7 @@ export function chooseThreads(ix: NotableIndex, pd: PolitiesData, sd: StaticDram
     phase[w.end] = 3
     payoff.push(isBeat[w.open] ? w.end : -1)
   }
-  return { beats, nov, hold, cast, arcs: { arcOf, phase, payoffOf: Int32Array.from(payoff) } }
+  return { beats, nov, hold, cast, weighed: sd.score.map((x, n) => (x > 0 ? x * factor(n) : 0)), arcs: { arcOf, phase, payoffOf: Int32Array.from(payoff) } }
 }
 
 /** The world's story of `ix` (storyView.ts, watchStats.ts, watchTold.ts). */
@@ -222,7 +224,37 @@ export function worldStoryPlan(ix: NotableIndex, sd: StaticDrama, pd: PolitiesDa
   const must = firstWarBeats(ix, sd)
   if (!pd) return buildStoryPlan(sd, ix.notableYear, { focus, until: h.years, arcs: arcEntries(findArcs(h), sd.rep), minor, gaps: WORLD_GAPS, must })
   const c = chooseThreads(ix, pd, sd, minor, focus, must)
-  return buildStoryPlan(sd, ix.notableYear, { focus, until: h.years, arcs: c.arcs, minor, gaps: WORLD_GAPS, must, chosen: c, hold: c.hold })
+  return fewerNotes(h, sd, c.cast, buildStoryPlan({ ...sd, score: c.weighed }, ix.notableYear, { focus, until: h.years, arcs: c.arcs, minor, gaps: WORLD_GAPS, must, chosen: c, hold: c.hold }), focus)
+}
+
+/** The notices left of a plan: of the cast (or of the greatest), none that a caption tells, and no more than one per NOTE_YEARS
+ * years (119 in 5 minutes before: each another realm's headline). */
+const NOTE_YEARS = 30, NOTE_ANY = 30
+function fewerNotes(h: History, sd: StaticDrama, cast: Uint8Array, plan: StoryPlan, focus?: ReadonlySet<number>): StoryPlan {
+  const same = (n: number, b: number) => {
+    const x = h.events[sd.rep[n]], z = h.events[sd.rep[b]]
+    if (!x || !z || Math.abs(x.year - z.year) > 1) return false
+    return sd.rep[n] === sd.rep[b] || (x.settlement >= 0 && x.settlement === z.settlement) || (sd.cat[n] === sd.cat[b] && (sd.polA[n] === sd.polA[b] || sd.polA[n] === sd.polB[b])) || (warOf(h, x) >= 0 && warOf(h, x) === warOf(h, z))
+  }
+  const ok = Array.from(plan.noteEntry, (_, k) => k).filter((k) => {
+    const n = plan.noteEntry[k], a = sd.polA[n], b = sd.polB[n]
+    if (!((a >= 0 && (cast[a] || focus?.has(a))) || (b >= 0 && (cast[b] || focus?.has(b))) || sd.score[n] >= NOTE_ANY)) return false
+    return !plan.beatEntry.some((m) => same(n, m))
+  })
+  const kept: number[] = []
+  for (const k of ok.slice().sort((a, b) => plan.noteScore[b] - plan.noteScore[a] || a - b)) if (kept.every((q) => Math.abs(plan.noteYear[q] - plan.noteYear[k]) >= NOTE_YEARS)) kept.push(k)
+  kept.sort((a, b) => a - b)
+  return { ...plan, noteEntry: Int32Array.from(kept, (k) => plan.noteEntry[k]), noteYear: Float64Array.from(kept, (k) => plan.noteYear[k]), noteScore: Float32Array.from(kept, (k) => plan.noteScore[k]) }
+}
+
+/** Whether a beat of `plan` after beat b, kept at `speed`, tells more of war w. */
+export function moreOfWar(h: History, sd: StaticDrama, plan: StoryPlan, b: number, speed: number, w: number): boolean {
+  for (let i = b + 1; i < plan.beatEntry.length && plan.beatYear[i] <= h.wars.endYear[w] + 1; i++) {
+    const e = h.events[sd.rep[plan.beatEntry[i]]]
+    if (!e || !beatKept(plan, i, speed)) continue
+    if (warOf(h, e) === w || ((e.type as number) === T.PolityEnded && e.year === h.wars.endYear[w] && (e.value === h.wars.attacker[w] || e.value === h.wars.defender[w]))) return true
+  }
+  return false
 }
 
 // ---------- the words ----------
@@ -252,7 +284,8 @@ export function realmsOf(h: History, pd: PolitiesData, e: HistoryEvent): number[
   const w = warOf(h, e)
   switch (e.type as number) {
     case T.PolityFounded: case T.PolityEnded: case T.Partitioned: case T.Seceded: add(e.value); break
-    case T.RulerAcceded: case T.ReignEnded: add(h.rulers?.[e.value]?.polity ?? -1); break
+    case T.RulerAcceded: case T.ReignEnded: add(h.rulers?.[e.value]?.polity ?? -1); return out
+    case T.DynastyFounded: case T.DynastyEnded: add(h.rulers?.[e.extra ?? -1]?.polity ?? -1); return out // (its throne's, not its town's owner before)
   }
   if (w >= 0) { add(h.wars.attacker[w]); add(h.wars.defender[w]) }
   const y = Math.max(0, e.year - 1)
@@ -301,8 +334,8 @@ export function deed(h: History, pd: PolitiesData, p: number, e: HistoryEvent): 
     case T.ReignEnded: return h.rulers?.[e.value]?.polity === p && (e.extra === ReignEnd.Overthrown || e.extra === ReignEnd.Deposed) ? `saw its ruler overthrown in ${y}` : null
     case T.RulerAcceded: return h.rulers?.[e.value]?.polity === p && e.extra === AccessionHow.Usurped ? `had its throne seized in ${y}` : null
     case T.GeneralSeized: return at(e.settlement) === p ? `had its throne seized by a general in ${y}` : null
-    case T.DynastyFounded: return at(e.settlement) === p || capitalAt(pd, p, y) === e.settlement ? `came under House ${h.dynasties?.[e.value]?.name ?? ''} in ${y}` : null
-    case T.DynastyEnded: return at(e.settlement) === p ? `lost its ruling house in ${y}` : null
+    case T.DynastyFounded: return h.rulers?.[e.extra ?? -1]?.polity === p ? `came under House ${h.dynasties?.[e.value]?.name ?? ''} in ${y}` : null
+    case T.DynastyEnded: return h.rulers?.[e.extra ?? -1]?.polity === p ? `lost its ruling house in ${y}` : null
     case T.CrownDefault: case T.Repudiation: return e.value === p || at(e.settlement) === p ? `failed its lenders in ${y}` : null
     case T.Partitioned: return e.value === p ? `was divided among heirs in ${y}` : null
     case T.Sacked: return at(e.settlement) === p ? `saw ${town} sacked in ${y}` : null
@@ -330,11 +363,11 @@ function kinOf(rd: RulersData, p: number, year: number, told: readonly Told[], t
   if (named(r) && !word(text, us)) return null
   if (named(r)) return x.acceded < year - 1 ? `${us} has now ruled ${plural(Math.round(year - x.acceded), 'year')}` : null
   let q = x.parent, k = 1
-  for (const seen = new Set<number>(); q >= 0 && q < rd.R && k <= 6 && !seen.has(q); q = rd.rulers[q].parent, k++) {
+  for (const seen = new Set<number>(); q >= 0 && q < rd.R && k <= 3 && !seen.has(q); q = rd.rulers[q].parent, k++) {
     seen.add(q)
     if (!named(q)) continue
     const f = x.female
-    const kin = k === 1 ? (f ? 'daughter' : 'son') : k === 2 ? (f ? 'granddaughter' : 'grandson') : k === 3 ? (f ? 'great-granddaughter' : 'great-grandson') : 'descendant'
+    const kin = k === 1 ? (f ? 'daughter' : 'son') : k === 2 ? (f ? 'granddaughter' : 'grandson') : (f ? 'great-granddaughter' : 'great-grandson')
     return `${us}, on the throne of ${rd.pd.names[p]}, is ${rd.title[q]}’s ${kin}`
   }
   return null
@@ -345,8 +378,8 @@ function outcome(h: History, pd: PolitiesData, w: number): string {
   const W = h.wars, a = pd.names[W.attacker[w]], d = pd.names[W.defender[w]]
   const n = W.taken[w], towns = n > 0 ? `, ${plural(n, 'town')} changing hands` : ''
   switch (W.outcome[w]) {
-    case WarOutcome.AttackerGains: return `${a} wins${towns}`
-    case WarOutcome.DefenderGains: return `${d} wins${towns}`
+    case WarOutcome.AttackerGains: return `${a} comes out ahead${towns}`
+    case WarOutcome.DefenderGains: return `${d} comes out ahead${towns}`
     case WarOutcome.Conquest: return `${a} has taken all of ${d}`
     case WarOutcome.Tribute: return `${d} pays tribute to ${a}`
     case WarOutcome.Vassalage: return `${d} bows to ${a}`
@@ -355,53 +388,110 @@ function outcome(h: History, pd: PolitiesData, w: number): string {
   }
 }
 
-/** The sentences event `i` adds for a viewer told `told` (in the order shown); `text`: the caption's own words; `focus`: the
- * realm followed (every caption is about it: that is not said). null: nothing to add. */
-export function threadLine(h: History, pd: PolitiesData, told: readonly Told[], i: number, text: string, cast?: Uint8Array, focus = -1): ThreadLine | null {
-  const e = h.events[i], y = e.year, W = h.wars
+/** Realm p's own trouble that event e is, for "the third time": 0 none, 1 a ruler thrown down, 2 a default, 3 a civil war. */
+function trouble(h: History, pd: PolitiesData, p: number, e: HistoryEvent): number {
+  switch (e.type as number) {
+    case T.ReignEnded: return h.rulers?.[e.value]?.polity === p && (e.extra === ReignEnd.Overthrown || e.extra === ReignEnd.Deposed) ? 1 : 0
+    case T.CrownDefault: return e.value === p || (e.settlement >= 0 && capitalAt(pd, p, e.year) === e.settlement) ? 2 : 0
+    case T.CivilWar: return e.value >= 0 && e.value < h.wars.count && h.wars.defender[e.value] === p ? 3 : 0
+  }
+  return 0
+}
+const TROUBLE = ['', 'a ruler of $ is thrown down', '$ fails its lenders', 'civil war breaks out in $']
+const KIN = /’s (great-)?(grand)?(son|daughter)/
+
+export interface LineOptions {
+  /** The realms that carry the story (castOf): introduced at their first caption. */
+  cast?: Uint8Array
+  /** The realm followed (every caption is about it: that is not said). */
+  focus?: number
+  /** Whether a later caption tells more of war w (else the last word on it is said here). */
+  moreOf?(war: number): boolean
+}
+
+/** The sentences event `i` adds for a viewer told `told` (in the order shown); `text`: the caption's own words. null: nothing to add. */
+export function threadLine(h: History, pd: PolitiesData, told: readonly Told[], i: number, text: string, opts: LineOptions = {}): ThreadLine | null {
+  const e = h.events[i], y = e.year, W = h.wars, focus = opts.focus ?? -1, type = e.type as number
   const before = told.filter((t) => t.event !== i && t.event >= 0 && t.year <= y)
   const evs = before.map((t) => h.events[t.event])
   const w = warOf(h, e), rd = rulersOf(h)
   const out: string[] = []
   let again = false
-  const say = (s: string, ref: boolean) => { if (out.length < 2 && out.join(' ').length + s.length < 190) { out.push(`${cap(s)}.`); again ||= ref; return true } return false }
+  const say = (s: string, ref: boolean) => { if (out.length < 3 && out.join(' ').length + s.length < 160) { out.push(`${cap(s)}.`); again ||= ref; return true } return false }
   const pols = realmsOf(h, pd, e).filter((p) => p !== focus)
   const met = (p: number) => evs.some((x) => realmsOf(h, pd, x).includes(p))
-  // the end of a realm: its life, in what was told of it
-  const fallen = (e.type as number) === T.PolityEnded ? e.value : -1
-  const deeds = (p: number, max: number, notWar: number) => {
+  /** What was told of p, latest first, one per kind of deed. */
+  const deeds = (p: number, but = w) => {
     const xs: string[] = []
-    for (let k = evs.length - 1; k >= 0 && xs.length < 8; k--) { if (notWar >= 0 && warOf(h, evs[k]) === notWar) continue; const d = deed(h, pd, p, evs[k]); if (d && !xs.includes(d) && !xs.some((x) => x.split(' in ')[0] === d.split(' in ')[0])) xs.push(d) }
-    // (the latest, and before it the first told: how it began)
-    const pick = xs.length > max ? [xs[0], ...xs.slice(-(max - 1))].slice(0, max) : xs
-    return pick.reverse()
+    for (let k = evs.length - 1; k >= 0; k--) { if (but >= 0 && warOf(h, evs[k]) === but) continue; const d = deed(h, pd, p, evs[k]); if (d && !xs.some((x) => x.split(' in ')[0] === d.split(' in ')[0])) xs.push(d) }
+    return xs
   }
   const join = (xs: string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`)
-  // 1 the war: its turn or its end, when its start was told
   const openTold = w >= 0 && evs.some((x) => warOf(h, x) === w)
-  const ends = w >= 0 && ((e.type as number) === T.PeaceMade || (e.type as number) === T.WarBankrupt)
-  if (w >= 0 && ends) {
+  const ends = w >= 0 && (type === T.PeaceMade || type === T.WarBankrupt)
+  const fallen = type === T.PolityEnded ? e.value : -1
+
+  // 1 the war: its turn or its end; which of the two realms' wars it is
+  if (ends) {
     const len = y - W.startYear[w]
     say(`${openTold ? 'So ends' : 'It ends'} the war of ${W.startYear[w]}${len > 0 ? `, after ${plural(len, 'year')}` : ''}: ${outcome(h, pd, w)}`, openTold)
-  } else if (openTold && y > W.startYear[w]) say(`The war of ${W.startYear[w]} is in its ${nth(y - W.startYear[w] + 1)} year`, true)
+  } else if (w >= 0) {
+    const lastWord = W.endYear[w] >= y && !!opts.moreOf && !opts.moreOf(w)
+    if (lastWord) say(`The war of ${W.startYear[w]} ends ${W.endYear[w] === y ? 'that same year' : `in ${W.endYear[w]}`}: ${outcome(h, pd, w)}`, openTold)
+    else if (openTold && y > W.startYear[w]) say(`The war of ${W.startYear[w]} is in its ${nth(y - W.startYear[w] + 1)} year`, true)
+    else if (y > W.startYear[w]) say(`The war began in ${W.startYear[w]}`, false)
+    if (!openTold && type !== T.CivilWar) {
+      const a = W.attacker[w], d = W.defender[w], past: number[] = []
+      for (let q = 0; q < W.count; q++) if (q !== w && W.startYear[q] < W.startYear[w] && ((W.attacker[q] === a && W.defender[q] === d) || (W.attacker[q] === d && W.defender[q] === a))) past.push(q)
+      if (past.length > 0 && past.length < 12) {
+        const l = past[past.length - 1], known = evs.some((x) => past.includes(warOf(h, x)))
+        say(`${out.length ? 'It is' : 'This is'} the ${nth(past.length + 1)} war between ${pd.names[a]} and ${pd.names[d]}${W.endYear[l] >= 0 ? `: the last ended in ${W.endYear[l]}` : ''}`, known)
+      }
+    }
+  }
+  // 2 the end of a realm: its life, in what was told of it; whom its conqueror took before it
   if (fallen >= 0) {
-    const ds = deeds(fallen, 3, -1), age = y - pd.list[fallen].foundedYear
+    const age = y - pd.list[fallen].foundedYear
     const fw = evs.map((x) => warOf(h, x)).find((q) => q >= 0 && W.endYear[q] === y && (W.attacker[q] === fallen || W.defender[q] === fallen))
-    if (ds.length) say(`${pd.names[fallen]} ${join(ds)}; it stood ${plural(age, 'year')}`, true)
+    const ds = deeds(fallen, fw ?? w)
+    if (ds.length) say(`${pd.names[fallen]} ${join((ds.length > 2 ? [ds[0], ds[ds.length - 1]] : ds).reverse())}; it stood ${plural(age, 'year')}`, true)
     else say(`${pd.names[fallen]} had stood ${plural(age, 'year')}`, false)
     if (fw !== undefined) say(`So ends the war of ${W.startYear[fw]}`, true)
+    const taker = pols.find((p) => p !== fallen)
+    const prey = taker === undefined ? [] : evs.filter((x, k) => evs.indexOf(x) === k && (x.type as number) === T.PolityEnded && x.value !== fallen && realmsOf(h, pd, x).includes(taker)).map((x) => pd.names[x.value])
+    if (taker !== undefined && prey.length) say(`${pd.names[taker]} has swallowed ${join(prey.slice(-3))} before it`, true)
   }
-  // 2 a person of the blood of one already named
-  if (rd) for (const p of [...pols, ...(focus >= 0 ? [focus] : [])]) { if (p === fallen) continue; const k = kinOf(rd, p, y, before, text); if (k && say(k, true)) break }
-  // 3 a realm met before (not in this war's own chapters, which 1 tells)
-  if (!openTold) for (const p of pols) {
-    if (p === fallen || !met(p) || out.length >= 2) continue
-    const ds = deeds(p, 2, w)
-    if (ds.length) say(`${pd.names[p]} again: it ${join(ds)}`, true)
+  // 3 a throne taken: the house that held it, and who has it now
+  const old = !rd ? undefined : type === T.ReignEnded && trouble(h, pd, pols[0] ?? focus, e) === 1 ? rd.rulers[e.value] : type === T.DynastyEnded ? rd.rulers[e.extra ?? -1] : undefined
+  if (rd && old) {
+    const next = rd.rulers.find((x) => x.predecessor === old.id)
+    const house = (d: number) => rd.dynasties[d]?.name ?? ''
+    if (next && next.dynasty >= 0 && old.dynasty >= 0 && next.dynasty !== old.dynasty && !text.includes(house(next.dynasty))) {
+      let first = old
+      for (let q = old.predecessor; q >= 0 && rd.rulers[q].dynasty === old.dynasty; q = rd.rulers[q].predecessor) first = rd.rulers[q]
+      say(`House ${house(old.dynasty)} had held the crown since ${first.acceded}; ${rd.title[next.id]} of House ${house(next.dynasty)} ${type === T.DynastyEnded && next.how !== AccessionHow.Usurped ? 'has it now' : 'takes it'}`, before.some((t) => word(t.text, `House ${house(old.dynasty)}`)))
+    }
   }
-  // 4 a realm of the cast, or a side of a war, the first time: who they are
+  // the same trouble again (counted in the record, from the first time it was told)
+  for (const p of pols) {
+    const k = trouble(h, pd, p, e), f = k ? evs.find((x) => trouble(h, pd, p, x) === k && x.year < y) : undefined
+    if (!f) continue
+    const ys = new Set<number>()
+    for (const x of h.events) { if (x.year > y) break; if (x.year >= f.year && trouble(h, pd, p, x) === k) ys.add(x.year) }
+    say(`It is the ${nth(ys.size)} time since ${f.year} that ${TROUBLE[k].replace('$', pd.names[p])}`, true)
+  }
+  // 4 a person of the blood of one already named (not twice running)
+  if (rd && !before.slice(-2).some((t) => KIN.test(t.text))) for (const p of [...pols, ...(focus >= 0 ? [focus] : [])]) { if (p === fallen) continue; const k = kinOf(rd, p, y, before, text); if (k && say(k, true)) break }
+  // 5 a realm met before (a war's own chapters say it in 1)
+  if (!openTold && out.length < 2) for (const p of pols) {
+    if (p === fallen || !met(p) || out.some((s) => s.includes(pd.names[p]) && again)) continue
+    const ds = deeds(p).filter((d) => { const y0 = d.match(/\d+$/)?.[0]; return !y0 || !out.some((s) => s.includes(y0)) }) // (no year twice)
+    const last = evs.reduce<HistoryEvent | null>((a, x) => (realmsOf(h, pd, x).includes(p) ? x : a), null)
+    if (ds.length) say(evs.length % 2 || !last || deed(h, pd, p, last) !== ds[0] ? `${pd.names[p]} again: it ${ds[0]}` : `We last met ${pd.names[p]} when it ${ds[0]}`, true)
+  }
+  // 6 a realm of the cast, or a side of a war, the first time: who they are
   if (!openTold) {
-    const fresh = pols.filter((p) => p !== fallen && !met(p) && (cast?.[p] || w >= 0))
+    const fresh = pols.filter((p) => p !== fallen && !met(p) && (opts.cast?.[p] || w >= 0))
     const who = fresh.slice(0, 2).map((p) => {
       const s = snapAfter(pd, y), k = statIndex(pd, p, s), r = rd ? reignAt(rd, p, y) : -1
       const pop = k >= 0 ? pd.alivePop[k] : 0
@@ -409,7 +499,7 @@ export function threadLine(h: History, pd: PolitiesData, told: readonly Told[], 
       const a = tierWord(pd, p, tierAt(pd, p, s), y).toLowerCase()
       return `${pd.names[p]} is ${/^[aeiou]/.test(a) ? 'an' : 'a'} ${a} of some ${about(pop)} people${r >= 0 ? ` under ${rd!.title[r]}` : ''}`
     }).filter(Boolean)
-    if (who.length) say(who.join('; '), false)
+    if (who.length && !say(who.join('; '), false)) say(who[0], false)
   }
   return out.length ? { text: out.join(' '), again } : null
 }

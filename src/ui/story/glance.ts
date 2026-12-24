@@ -43,15 +43,15 @@ export const freeSeconds = (year: number, until: number, yps: number, lead: numb
 
 /**
  * The look for the years [from, to] of h: the best small thing in them. `met`: the realms the viewer knows (theirs come first);
- * `last`: the kinds looked at before, latest last (another kind is better); `seen`: places looked at before.
+ * `last`: the kinds looked at before, latest last (another kind is better); `seen`: places looked at before; `only`: of this realm alone (-1 any).
  */
-export function glanceFor(h: History, pd: PolitiesData | null, trade: TradeData | null, from: number, to: number, met: ReadonlySet<number>, last: readonly GlanceKind[] = [], seen: ReadonlySet<number> = new Set()): Glance | null {
+export function glanceFor(h: History, pd: PolitiesData | null, trade: TradeData | null, from: number, to: number, met: ReadonlySet<number>, last: readonly GlanceKind[] = [], seen: ReadonlySet<number> = new Set(), only = -1): Glance | null {
   if (!(to > from)) return null
   const N = h.settlements.length
   let best: (Omit<Glance, 'text'> & { say: () => string }) | null = null, bestS = 0
   const owner = (s: number, y: number) => (pd ? pd.polity[Math.max(0, Math.min(pd.snapshotCount - 1, Math.floor(y / pd.interval))) * N + s] : -1)
   const offer = (s0: number, kind: GlanceKind, place: number, year: number, say: () => string) => {
-    if (place < 0 || place >= N) return
+    if (place < 0 || place >= N || (only >= 0 && owner(place, year) !== only)) return
     let s = s0 * (met.has(owner(place, year)) ? 1.8 : 1) * (seen.has(place) ? 0.5 : 1)
     if (last[last.length - 1] === kind) s *= 0.35
     else if (last[last.length - 2] === kind) s *= 0.65
