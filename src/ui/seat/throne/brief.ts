@@ -15,11 +15,13 @@ const CHANCE = /\d+ chances? in \d+/
 const AUTHORITY = /Authority [−+]\d+/
 /** Why a war is a grave one: our own capital, or the realm (merge v7, AI play-test: "9 chances in 10 that we come out ahead", "Risk: grave", and no reason). */
 const GRAVE = /end of the realm|our capital\b/
+/** lane v8b: a war that is about to be fought on credit (AI play-test #8: 2.8 years of revenue borrowed, and no option had said so). */
+const CREDIT = /the court borrows/
 /** As many whole sentences from the start as `most` words hold, one at least, and the first that tells a chance if none of them does; the rest is held back. */
 /** (`alone`: a chance too long to stand beside the first sentence stands by itself.) */
 export function cut(t: string, most: number, alone = false): Cut {
   const xs = sentences(t)
-  const odds = xs.findIndex((x) => CHANCE.test(x)), auth = xs.findIndex((x) => AUTHORITY.test(x)), dire = xs.findIndex((x) => GRAVE.test(x)), kept = (i: number) => i === odds || i === auth || i === dire
+  const odds = xs.findIndex((x) => CHANCE.test(x)), auth = xs.findIndex((x) => AUTHORITY.test(x)), dire = xs.findIndex((x) => GRAVE.test(x)), lent = xs.findIndex((x) => CREDIT.test(x)), kept = (i: number) => i === odds || i === auth || i === dire || i === lent
   if (alone && odds > 0 && wordsOf(xs[0]) + wordsOf(xs[odds]) > most) return { now: xs.filter((_, i) => kept(i)).join(' '), more: xs.filter((_, i) => !kept(i)).join(' '), all: t }
   if (odds > 0) most -= wordsOf(xs[odds])
   let n = 1, w = wordsOf(xs[0] ?? '')

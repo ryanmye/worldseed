@@ -204,12 +204,13 @@ export function warReport(h: History, p: number, w: number): WarReport | null {
   // who led, who fell
   const B = h.battles, C = h.commanders
   const led = new Map<number, [number, number]>()
-  let fought = 0, wins = 0
+  let fought = 0, wins = 0, last = -1, lastWon = false
   if (B) for (let i = 0; i < B.count; i++) {
     if (B.war[i] !== w || (B.attacker[i] !== p && B.defender[i] !== p)) continue
     const a = B.attacker[i] === p, won = B.winner[i] === (a ? 0 : 1), c = a ? B.cmdA[i] : B.cmdD[i]
     fought++
     if (won) wins++
+    if (last < 0 || B.year[i] >= B.year[last]) { last = i; lastWon = won }
     if (c >= 0) { const x = led.get(c) ?? [0, 0]; led.set(c, [x[0] + 1, x[1] + (won ? 1 : 0)]) }
   }
   const cname = (c: number) => { const r = C && C.reign[c] >= 0 ? h.rulers?.[C.reign[c]] : undefined; return r ? rulerTitle(r) : C?.name[c] || '' }
@@ -249,9 +250,15 @@ export function warReport(h: History, p: number, w: number): WarReport | null {
   // (few names here: the text has them)
   const few = (ids: readonly number[]) => (ids.length <= 2 ? names(h, ids, y) : nTowns(ids.length))
   const bits = [lost.length ? `${few(lost)} lost` : '', gained.length ? `${few(gained)} won` : '', bondText].filter(Boolean)
+  // lane v8b (AI play-test #8: "the war is won", and under it "the Seventh Battle of Mera Strand is lost"): a war won on lost fields says by what, and the other way round
+  let by = ''
+  if (!over && fought > 0 && ((head === 'is won' && (!lastWon || 2 * wins < fought)) || (head === 'is lost' && (lastWon || 2 * wins > fought)))) {
+    const ids = head === 'is won' ? gained : lost, ys = [...new Set(ids.map(falls))]
+    by = ids.length ? `: ${few(ids)}${ys.length === 1 && ys[0] < y ? `, taken in ${ys[0]},` : ''} ${ids.length > 1 ? 'stay' : 'stays'} ${head === 'is won' ? 'ours' : 'theirs'}` : bondText ? `: ${bondText}` : ''
+  }
   const verdict = `${word}${bits.length ? `: ${bits.join('; ')}` : ''}`
   return {
-    war: w, year: y, result, verdict, title: `${what} ${head} (${span}${y - y0 >= 2 ? `, ${nYears(y - y0)}` : ''})`, text: s.join(' '),
+    war: w, year: y, result, verdict, title: `${what} ${head}${by} (${span}${y - y0 >= 2 ? `, ${nYears(y - y0)}` : ''})`, text: s.join(' '),
     brief: `${what.replace(/^The/, 'the')} (${span}), ${verdict}`,
     lost, gained, back, d: ch ? ch.d : -1,
   }

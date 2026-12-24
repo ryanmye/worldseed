@@ -8,6 +8,7 @@ import { AIM_KEYS } from '../../../sim/history/seat/goals.ts' // lane Y2
 import { spokenNameAt } from '../../../sim/names/spoken.ts'
 import { otherWord } from '../seatFormat.ts'
 import { steerAt } from './steer.ts' // lane Z1
+import { bindAt } from './bind.ts' // lane v8b
 
 export const AMBITIONS: readonly { kind: number; label: string; goal: string; hint: string }[] = [
   { kind: AmbitionKind.Endure, label: 'Endure', goal: `Hold the throne ${SEAT.endureYears} years`, hint: 'Keep the house on the throne: placate the lords, name heirs, avoid reckless wars.' },
@@ -108,6 +109,7 @@ export function goalMove(h: History, d: number, option: number): string {
   switch (g.kind) {
     case AmbitionKind.Unify:
       if (key === K.MarchOn) return `If the town falls, that makes ${next} towns.`
+      if (key === K.Grant && D.kind[d] === DecisionKind.FreeTown && bindAt(h, d)) return `If it signs, it counts too: ${next} towns.` // lane v8b (choices6.ts: by treaty as by war, from link version 7; before it the price says that it does not)
       if (WARS.has(key)) return `Every town we take and hold counts: ${at} so far.`
       if (key === K.SeekTerms) { const k = steerAt(h, d)?.terms?.kind; return k === TermsKind.TheyCede ? `If they sign, that makes ${next} towns.` : k === TermsKind.WeCede ? 'A town given away is one more to win back.' : '' } // lane Z1
       if (key === K.HoldLine) return 'Nothing is won from behind a line.'

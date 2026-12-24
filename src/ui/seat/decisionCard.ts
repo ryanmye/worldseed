@@ -218,7 +218,7 @@ export function createDecisionCard(parent: HTMLElement): DecisionCard {
       if (model.ambitionMore) rest.append(el('p', 'seat-ambition', model.ambitionMore))
       if (model.hud) {
         const o = el('p', 'seat-odds')
-        o.append(el('span', 'seat-odds-label', 'Odds of 50 years unshaken: '), el('strong', '', model.hud.oddsText), el('span', `seat-odds-change trend-${model.hud.oddsTrend}`, model.hud.oddsChange ? ` ${model.hud.oddsChange}` : ''))
+        o.append(el('span', 'seat-odds-label', 'Odds of 50 years unshaken: '), el('strong', '', model.hud.oddsText), el('span', `seat-odds-change trend-${model.hud.oddsTrend}`, model.hud.oddsChange ? ` ${model.hud.oddsChange}` : ''), ...(model.hud.oddsChange && model.hud.oddsNote ? [el('span', 'seat-odds-note', `: ${model.hud.oddsNote}`)] : []))
         o.title = 'If things stay as they are: the chance of 50 years with no overthrow, contested succession, default, lost town or lost war (the throne panel has the hazards).'
         since.append(o)
       }

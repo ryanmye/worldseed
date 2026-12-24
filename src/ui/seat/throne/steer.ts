@@ -12,7 +12,7 @@ import type { OptionTint } from '../seatFormat.ts'
 import { chanceWords, dangerWords } from './warWords.ts'
 import { revenueWords } from './bargain.ts'
 import { rulerTitle } from './callbacks.ts'
-import { debtAt, warCostBadge } from './bind.ts'
+import { bindAt, creditWords, debtAt, warCostBadge } from './bind.ts'
 
 const cap = (t: string) => (t ? t[0].toUpperCase() + t.slice(1) : t)
 const list = (xs: readonly string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`)
@@ -93,7 +93,7 @@ export function steerSituation(h: History, d: number): string | null {
     const same = was && was.captain === x.captain ? was : null
     let since = ''
     if (same) { const B = h.battles; for (let b = 0; b < B.count; b++) if (B.war[b] === x.war && B.year[b] > same.year && B.year[b] <= x.year && (B.cmdA[b] === x.captain || B.cmdD[b] === x.captain)) { since = `; ${w.he} said ${Math.round(same.belief * 10)} the last time, and ${(B.winner[b] === 0) === (B.cmdA[b] === x.captain) ? 'won' : 'lost'}`; break } }
-    out.push(`${cap(w.name)}${t ? `, ${t.startsWith('beloved') ? t : `a ${t} captain`},` : ''} gives us ${chanceWords(x.belief)} of winning the next battle${since}.`)
+    out.push(`${cap(w.name)}${t ? `, ${t.startsWith('beloved') ? t : `a ${t} captain`},` : ''} gives us ${inTen(tenth(x.belief))} of winning the next battle${since}.`)
   } else if (n >= 1) out.push('The army has no captain.')
   if (x.terms === null) out.push('This is a war for the realm itself: there is nobody to send envoys to.')
   if (x.next >= 0 && x.falls >= 0.1) out.push(`If they come again they come for ${townWord(h, x.next, x.year)}${x.next === capital(h, x.us, x.year) ? `, our capital: ${dangerWords(x.falls)}` : `: ${chanceWords(x.falls)}`} that it falls next year.`)
@@ -127,6 +127,28 @@ export function steerStand(h: History, d: number): WarStand | null {
   }
 }
 
+/** STEER told(), undone: the odds of the strike behind the chance that a town falls. */
+const untold = (y: number): number => { const z = Math.min(0.999, Math.max(0.001, y)); return 1 / (1 + Math.exp(-(0.42 + Math.log(z / (1 - z))) / 0.93)) }
+/** The chance of the next battle by the rules' own count (seat/steer.ts rowOf `field`), from the year with another captain or with hired men. */
+export function fieldOf(y: { take: number; aim: number; falls: number }): number {
+  const go = y.aim >= 0 && y.take > 0, come = y.falls > 0, w = untold(y.take), l = untold(y.falls)
+  return Math.min(0.95, Math.max(0.05, go && come ? (w + 1 - l) / 2 : go ? w : come ? 1 - l : 0.5))
+}
+/** A chance in tenths: 0 where the count knows no better than its floor. */
+const tenth = (p: number): number => (p <= 0.055 ? 0 : Math.min(9, Math.max(1, Math.round(p * 10))))
+const inTen = (n: number): string => (n === 0 ? 'less than 1 chance in 10' : `about ${n} chance${n === 1 ? '' : 's'} in 10`)
+/**
+ * lane v8b (AI play-test #8: "about 1 chance in 10 of winning the next battle", and neither the new captain nor the hired men said what it would be
+ * with them): the next battle with captain `c` or hired men (-1) beside what it is without. The plain count, not a captain's own belief, and of the
+ * next battle only: what it makes of the war nobody has shown.
+ */
+function battleWords(x: SeatSteer, c: number, who: string): string {
+  const y = x.as.find((z) => z.c === c)
+  if (!y) return ''
+  const a = tenth(fieldOf(y)), b = tenth(x.field)
+  return ` The next battle: ${a === b ? `${inTen(a)}, with ${who} or without` : `${inTen(a)} with ${who}, ${b === 0 ? 'less than 1' : b} without`}.`
+}
+
 /** lane Z1b: what the next year is with captain `c`, or with hired men (-1), beside what it is now ('' where a tenth would not show it). */
 function yearWords(h: History, x: SeatSteer, c: number, who: string): string {
   const y = x.as.find((z) => z.c === c), n = (p: number) => Math.min(9, Math.max(p < 0.05 ? 0 : 1, Math.round(p * 10)))
@@ -134,7 +156,7 @@ function yearWords(h: History, x: SeatSteer, c: number, who: string): string {
   const out: string[] = [], not = (a: number, b: number) => (n(a) === n(b) ? ', as now' : `, not ${n(b)}`)
   if (y.aim >= 0 && n(y.take) > 0) out.push(`about ${n(y.take)} chance${n(y.take) === 1 ? '' : 's'} in 10 that we take ${townWord(h, y.aim, x.year)} next year${y.aim === x.aim ? not(y.take, x.take) : ''}`)
   if (x.next >= 0 && x.next !== capital(h, x.us, x.year) && (n(y.falls) > 0 || n(x.falls) > 0)) out.push(`${out.length ? n(y.falls) : n(y.falls) === 0 ? 'hardly any chance' : `about ${n(y.falls)} chance${n(y.falls) === 1 ? '' : 's'} in 10`} that ${townWord(h, x.next, x.year)} falls${out.length ? '' : ' next year'}${not(y.falls, x.falls)}`)
-  return out.length ? ` With ${who}: ${out.join('; ')}.` : ''
+  return `${battleWords(x, c, who)}${out.length ? ` The year with ${who}: ${out.join('; ')}.` : ''}`
 }
 
 export interface SteerOption { label: string; win: string; price: string; risk: string; badge: string; tag: string; tint: OptionTint }
@@ -154,8 +176,9 @@ export function steerOption(h: History, d: number, option: number): SteerOption 
   const people = (t: number) => { const S = h.settlements.length, q = Math.max(0, Math.min(h.snapshotCount - 1, Math.floor(y / h.snapshotInterval))), n = h.population[q * S + t]; return n >= 20 ? ` (${num(n)} people)` : '' }
   switch (key) {
     case K.PressOn: {
+      const credit = creditWords(bindAt(h, d), h.wars.attacker[x.war] === x.us, debt) // lane v8b
       const falls = x.next >= 0 && x.falls >= 0.1 ? `${cap((x.next === capital(h, x.us, y) ? dangerWords : chanceWords)(x.falls))} that ${townWord(h, x.next, y)} falls next year.` : 'Another year of dead.'
-      const spent = x.worn >= 0.5 ? ` We are ${pc(x.worn)} worn; at 100% the war ends as it stands that day.` : ''
+      const spent = (credit ? ` ${credit}` : '') + (x.worn >= 0.5 ? ` We are ${pc(x.worn)} worn; at 100% the war ends as it stands that day.` : '')
       if (x.line) return { label: 'Keep to the line', win: `The line stands until ${x.line} at the latest, and each quiet year there are ${chanceWords(x.quits).replace('about ', '')} that they go home.`, price: falls + spent, risk: danger(Math.max(x.falls, x.gate * 0.75)), badge: 'Wait', tag: 'War', tint: 'works' }
       return { label: 'Press on', win: x.foeWorn >= 0.5 && x.foeWorn > x.worn ? `They are ${pc(x.foeWorn)} worn, more than we are: they may break first.` : `${x.captain < 0 ? 'The lords will find the army a captain. ' : ''}No terms, no silver: what we hold at the end is ours.`, price: falls + spent, risk: danger(Math.max(x.falls, x.gate * 0.75)), badge: warCostBadge(h.wars.attacker[x.war] === x.us), tag: 'War', tint: 'war' }
     }

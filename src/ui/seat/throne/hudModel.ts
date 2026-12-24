@@ -63,10 +63,16 @@ export interface HudModel {
   ageNote: string
   /** lane N3d: why the odds moved by ODDS_WHY or more since the decision before ('' otherwise). */
   oddsWhy: string
+  /** lane v8b: the same in a clause beside the figure on the card, from ODDS_NOTE on (AI play-test #8: 46% → 55% the year a child was crowned, and no word why). */
+  oddsNote: string
 }
 
 /** lane N3d: a move of the 50-year odds this large (0..1) between two decisions is explained (play-test #2: ±30 with no word). */
 export const ODDS_WHY = 0.1
+/** lane v8b: a move this large has its cause beside the figure on the card. */
+export const ODDS_NOTE = 0.05
+/** The cause alone, out of the why-line, without its reckoning. */
+export const oddsNote = (why: string): string => { const m = /: (you rule another realm now)\.$/.exec(why) ?? /: mostly (.*)\.$/.exec(why); return m ? m[1].replace(/, so the next is far off.*$|, and the new reign has begun/, '').replace(/\. Realms under .*$/, '') : '' }
 
 /** lane Y4: a ruler younger than this reigns through others. */
 const CHILD = 16
@@ -87,9 +93,9 @@ export interface OddsSince {
  * against the two rows, and bad news that came meanwhile (a crisis, a usurpation, a war) is never given as the reason of a
  * rise: the line says the odds rose in spite of it.
  */
-export function oddsWhy(r: ArrayLike<number>, p0: ArrayLike<number>, age: number, since: OddsSince = {}): string {
+export function oddsWhy(r: ArrayLike<number>, p0: ArrayLike<number>, age: number, since: OddsSince = {}, least = ODDS_WHY): string {
   const now = oddsOfRow(r), was = oddsOfRow(p0)
-  if (!(Math.abs(now - was) >= ODDS_WHY)) return ''
+  if (!(Math.abs(now - was) >= least)) return ''
   const up = now > was
   const head = `Why the odds ${up ? 'rose' : 'fell'} (${oddsPct(was)} → ${oddsPct(now)})`
   if (since.passed) return `${head}: you rule another realm now.`
@@ -249,9 +255,10 @@ export function hudModel(h: History, d: number, year: number): HudModel | null {
   const odds = oddsOfRow(r)
   const ob = p0 ? oddsOfRow(p0) : NaN
   const founded = P?.foundedYear ?? y
+  const why = (least: number) => (p0 ? oddsWhy(r, p0, ruler ? y - ruler.born : -1, { usurped: !!ruler && ruler.how === AccessionHow.Usurped && ruler.acceded > S.decisions.year[prevD], passed: S.decisions.polity[prevD] !== p, crowned: !!ruler && ruler.acceded > S.decisions.year[prevD] }, least) : '')
   return {
     year: y, d, realm, realmAge: y - founded, rulerAge: ruler ? y - ruler.born : -1, meters, hazards,
-    oddsWhy: p0 ? oddsWhy(r, p0, ruler ? y - ruler.born : -1, { usurped: !!ruler && ruler.how === AccessionHow.Usurped && ruler.acceded > S.decisions.year[prevD], passed: S.decisions.polity[prevD] !== p, crowned: !!ruler && ruler.acceded > S.decisions.year[prevD] }) : '',
+    oddsWhy: why(ODDS_WHY), oddsNote: oddsNote(why(ODDS_NOTE)),
     odds, oddsText: oddsPct(odds), oddsTrend: trendOf(odds, ob, true, 0.005), oddsChange: arrow(odds, ob, 0.005, oddsPct),
     ageNote: `${realm} has stood ${y - founded} years. Age is not a risk: states do not die of old age.`,
   }
