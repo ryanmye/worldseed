@@ -118,13 +118,17 @@ export function createSeatController(deps: SeatControllerDeps): SeatController {
       readBy = said.length ? Date.now() + Math.min(READ_MS[1], READ_MS[0] + said.join(' ').length * READ_MS[2]) : 0
       if (h.seat?.network) card.message('Word is sent', 'A door closes softly. The years go on…', null) // lane sn0
       else card.message(said.length ? `${h.years}` : 'The court acts', said.length ? said.join(' ') : 'Envoys ride and orders go out. The years go on…', null) // (lane Y3: what is seen and said the day of the choice)
-      deps.setOrders([...deps.getOrders(), ...chosen])
       deps.post({ type: 'seatChoose', orders: chosen })
       return
     }
     const d = cards[i]
     const place = h.seat!.decisions.place[d]
-    card.show(h, d, i + 1, cards.length, (option) => ask(h, cards, i + 1, [...chosen, ...decisionOrders(h, d, option)], past, h.seat!.network ? said : [...said, reactionLine(h, d, option)]), place >= 0 ? () => deps.flyTo(place) : null, past, i === 0 ? watched : null)
+    card.show(h, d, i + 1, cards.length, (option) => {
+      // (each answer is kept as it is given: a year with two matters left after the first comes back to the second, worker.ts seatStart)
+      const now = decisionOrders(h, d, option)
+      deps.setOrders([...deps.getOrders(), ...now])
+      ask(h, cards, i + 1, [...chosen, ...now], past, h.seat!.network ? said : [...said, reactionLine(h, d, option)])
+    }, place >= 0 ? () => deps.flyTo(place) : null, past, i === 0 ? watched : null)
   }
 
   const api: SeatController = {

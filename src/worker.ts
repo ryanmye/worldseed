@@ -57,7 +57,7 @@
 // the two differ (whatif/diff.ts) and both fingerprints: whole, or as a skeleton (whatif/skeleton.ts) with `lite`.
 
 import type { CreateHistoryRun, History, HistoryOptions, HistoryRun, Order, SeatOptions, World, WorldOptions } from './contract.ts'
-import { decodeOrders, encodeOrders, EventType } from './contract.ts'
+import { decodeOrders, encodeOrders, EventType, OrderKind } from './contract.ts'
 import * as sim from './sim/index.ts'
 import { buffersOf, cacheKeys, hashValue, openHistoryCache, snapshot, type CacheKeys } from './historyCache.ts'
 import { fingerprintBuffers, fingerprintOf, type HistoryFingerprint } from './whatif/fingerprint.ts' // what-if:
@@ -443,23 +443,40 @@ async function seatStart(req: Extract<WorkerRequest, { type: 'seat' }>) {
       post({ type: 'progress', requestId: req.requestId, years: run.year, target: replay })
       await breathe()
     }
-    seatPlay(req.requestId)
+    seatPlay(req.requestId, orders)
   } catch (err) {
     seatRun = null
     post({ type: 'error', requestId: req.requestId, stage: 'history', message: errorMessage(err) })
   }
 }
 
-/** Plays the seat's run to the next pause and posts it. */
-function seatPlay(requestId: number) {
+/** The decision rows of year y of a seat's history. */
+function cardsOf(h: History, y: number): number[] {
+  const S = h.seat, cards: number[] = []
+  if (S) for (let d = 0; d < S.decisions.count; d++) if (S.decisions.year[d] === y) cards.push(d)
+  return cards
+}
+/**
+ * Plays the seat's run to the next pause and posts it. `replayed`: the orders of a game just reopened: when it was left between two matters of one
+ * year (one of them has its Choice, another has none) it pauses there again, at the matters still open.
+ */
+function seatPlay(requestId: number, replayed: readonly Order[] = []) {
   const sr = seatRun!
   const t0 = performance.now()
-  const y = sr.run.playSeat!(Math.min(SEAT_MAX_YEARS, sr.run.year + SEAT_MAX_RUN))
-  const history = sr.run.advanceTo(y)
+  const done = new Set(replayed.filter((o) => o.kind === OrderKind.Choice && Math.floor(o.year) === sr.run.year + 1).map((o) => Math.floor((o.target ?? -8) / 8)))
+  let y = sr.run.year, history: History | null = null, cards: number[] = []
+  if (done.size > 0) {
+    history = sr.run.advanceTo(y)
+    const all = cardsOf(history, y)
+    if (history.seat && history.seat.lostYear < 0 && all.some((d) => done.has(d))) cards = all.filter((d) => !done.has(d))
+  }
+  if (history === null || cards.length === 0) {
+    y = sr.run.playSeat!(Math.min(SEAT_MAX_YEARS, sr.run.year + SEAT_MAX_RUN))
+    history = sr.run.advanceTo(y)
+    cards = cardsOf(history, y)
+  }
   const ms = performance.now() - t0
   const S = history.seat
-  const cards: number[] = []
-  if (S) for (let d = 0; d < S.decisions.count; d++) if (S.decisions.year[d] === y) cards.push(d)
   const lost = S ? S.lostYear >= 0 : true
   sr.lastPause = y
   post({ type: 'seatPause', requestId, history, ms, cards, lost: lost || y >= SEAT_MAX_YEARS }, transferList(history))

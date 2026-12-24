@@ -50,4 +50,31 @@ describe('worker seat protocol', () => {
     expect(st.history!.years).toBe(h.years + 40)
     expect(st.history!.seat).toBeDefined()
   }, 900_000)
+
+  it('a year with two matters, left after the first answer, comes back to the second alone, and plays on as if never left', async () => {
+    const seat = { kind: SeatKind.Polity, id: 1, from: 700 }, preset = 'dramatic' as const, seed = 3
+    send({ type: 'generate', requestId: 100, seed, worldOnly: true, historyOptions: { preset } })
+    await next('world')
+    let id = 101, orders: Order[] = [], tried = false
+    send({ type: 'seat', requestId: id, seat, orders })
+    for (let pause = 0; pause < 40 && !tried; pause++) {
+      const m = await next('seatPause'), h = m.history!, add = m.cards!.map((d) => decisionOrders(h, d, 0))
+      if (m.cards!.length >= 2) {
+        tried = true
+        send({ type: 'seat', requestId: ++id, seat, orders: [...orders, ...add[0]] })
+        const back = await next('seatPause')
+        expect(back.history!.years).toBe(h.years)
+        expect(back.cards).toEqual(m.cards!.slice(1))
+        orders = [...orders, ...add.flat()]
+        send({ type: 'seatChoose', requestId: ++id, orders: add.slice(1).flat() })
+        const on = await next('seatPause')
+        expect(on.history!.years).toBeGreaterThan(h.years)
+        expect(hashAll(on.history!)).toBe(hashAll(simulateHistory(generateWorld(seed), { preset, years: on.history!.years, seat, orders })))
+        // (both answered: straight on)
+        send({ type: 'seat', requestId: ++id, seat, orders })
+        expect((await next('seatPause')).history!.years).toBe(on.history!.years)
+      } else { orders = [...orders, ...add.flat()]; send({ type: 'seatChoose', requestId: ++id, orders: add.flat() }) }
+    }
+    expect(tried).toBe(true)
+  }, 900_000)
 })
