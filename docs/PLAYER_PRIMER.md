@@ -326,7 +326,7 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
     Lane W1 (seat/foes.ts, throne/warWords.ts): the Strike line names them: "East Gufal is about a third of our strength. Slozios,
     its ally, 1.5× our strength, may come to its aid. Together they would be 1.8× our strength." Strength is as your court believes
     it (the dashboard's figure); a secret pact is not known. **Read it before you strike**: "could be lost" (a side 1.2 times
-    ours) and "could be the end of the realm" (twice, risk grave) are meant. When the neighbour and its friends are together the
+    ours) and "could be the end of the realm" (twice, or a realm of about our strength or more whose towns stand next to our capital: risk grave) are meant. When the neighbour and its friends are together the
     stronger, the card is titled **A neighbour with strong friends: X** (its allies are the danger) or **A border left thin: X**
     (its own army is the larger, but little of it stands here). From link version 4 a war that would likely cost you
     the capital is not offered as an Opening at all; other cards (a breakaway, spies caught, an ally's call) may still offer one, and say so.

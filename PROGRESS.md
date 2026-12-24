@@ -6,3 +6,5 @@
 - Doom rule calibrated on 1,085 wars: runs/w1/tools/doom2.ts + doom2.py (doom2.jsonl).
 - Built: seat/foes.ts, orders/allyCall.ts, orders/march.ts, levers.ts (v4 branch, freeTownCard), throne/warWords.ts, w1.test.ts.
 - Next: runs/w1/tools/b2.sh (base, tests, new runs), personas v12, primer v17, REGISTRY, merge main, gates.
+- Base numbers done (runs/w1/base-*.jsonl); first new run (new-*) showed the doom rule at 1.0 missed 1234 (Slozios 0.89) -> 0.8, and capital-adjacent peers are told (foeNear).
+- Running: runs/w1/tools/b4.sh -> t2.log, new2-*.jsonl, rep-base.txt vs rep-new.txt (v=3 replays), b4.done. Then gates.

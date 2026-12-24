@@ -875,7 +875,7 @@ function recordFoes(s: HistoryState, st: SeatState, c: Card, opts: Option[]): vo
     }
     // (a march: the free town, how strong its walls and people stand against what we could bring, and the captains' reckoning of the day)
     for (const o of opts) for (const [k, , t] of o.orders) if (k === OrderKind.March) { const [r] = marchFront(s, ps, p, t); foes.push({ polity: -1, role: FoeRole.Town, strength: r > 0 ? 1 / r : 99, mass: 0, capital: 0, shadow: 0, join: marchChance(r), known: true }) }
-    for (const f of foes) { st.foePolity.push(f.polity); st.foeRole.push(f.role); st.foeStrength.push(f.strength); st.foeJoin.push(f.join) }
+    for (const f of foes) { st.foePolity.push(f.polity); st.foeRole.push(f.role); st.foeStrength.push(f.strength); st.foeJoin.push(f.join); st.foeNear.push(f.capital > 0 ? 1 : 0) }
   }
   st.foeStart.push(st.foePolity.length)
 }

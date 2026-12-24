@@ -79,11 +79,10 @@ export function foesOf(s: HistoryState, ps: PolityState, p: number, q: number, c
 
 /**
  * A war on these foes would likely be the realm's end: one of them who would likely come can strike our capital from next door at
- * even odds (capital >= SEAT.doomCapital), or stands far over it (shadow >= SEAT.doomShadow). A realm dies in war when its
- * capital falls (polity/war.ts capitalFalls). Calibrated on the 1,085 wars of conquest that realms of 3 towns or more declared in
- * 6 seeds and both presets (runs/w1/doom2.py): the attacker was gone within 5 years in 35% of those this flags (66 wars) and 1% of the
- * rest; the old tests (people, the border front) told them apart hardly at all. The truth, not the belief: it decides only what
- * is offered (a first card, an Opening), and is never told.
+ * about 4 chances in 10 a year (capital >= SEAT.doomCapital), or stands far over it (shadow >= SEAT.doomShadow). A realm dies in
+ * war when its capital falls (polity/war.ts capitalFalls). Calibrated on the 1,085 wars of conquest that realms of 3 towns or more
+ * declared in 6 seeds and both presets (runs/w1/doom2.py): the attacker was gone within 5 years in 30% of the 79 this flags and
+ * 1% of the rest. The truth, not the belief: it decides only what is offered (a first card, an Opening), and is never told.
  */
 export function doomed(foes: readonly Foe[]): boolean {
   return foes.some((f) => f.role !== FoeRole.OurAlly && f.join >= SEAT.foeLikely && (f.capital >= SEAT.doomCapital || f.shadow >= SEAT.doomShadow))

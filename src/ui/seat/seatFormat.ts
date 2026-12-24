@@ -14,7 +14,7 @@ import { HUD, HUD_N } from '../../sim/history/seat/hud.ts'
 import { claimAdvOf } from '../../sim/history/seat/levers.ts' // lane R2: the claim to press
 import { allyCallWords, claimWords, disasterWords, masonsAskNo, regencyWords, variantOf } from './throne/variants.ts' // lane R2
 import { hiddenLabel, hiddenSituation, hiddenTitle } from './throne/hiddenText.ts' // lane R1
-import { friendsWords, matchedClaimWords, openingTitle, openingWords, seekAllyLabel, warOnUsWords, warOptionWords, marchWords } from './throne/warWords.ts' // lane W1
+import { friendsWords, weakWords, matchedClaimWords, openingTitle, openingWords, seekAllyLabel, warOnUsWords, warOptionWords, marchWords } from './throne/warWords.ts' // lane W1
 import { FIN } from '../../sim/history/finance/params.ts' // lane R4: the Credit card's reasons
 
 // The story director's rules for the seat events (ui/story/drama.ts; base weights a design default [A]). The court kinds'
@@ -305,7 +305,7 @@ export function decisionSituation(h: History, d: number): string {
     case DecisionKind.Betrayal: return `${us} fights beside ${name} in its war, and our levies are worn out. The enemy would take our own peace.`
     case DecisionKind.WarOnUs: return `In ${y} ${name} declared war on ${us}. Its armies gather at the border. ${warOnUsWords(h, d)}`.trimEnd() // (lane W1: how strong they are, and who could be asked)
     case DecisionKind.Opening: if (claimAdvOf(D.info?.[d] ?? -1) >= 0) return matchedClaimWords(h, d, claimAdvOf(D.info![d])) ?? `${claimWords(name, us, claimAdvOf(D.info![d]))} ${friendsWords(h, d)}`.trimEnd() // lane R2; lane W1: its friends named
-      return openingWords(h, d, D.info?.[d] !== 1) ?? D.info?.[d] === 1 ? `${capFirst(name)} is weaker than we are along the border, and at peace with us. The war party says it will never be weaker.` : `${name} is in turmoil: its court is divided and its levies uncertain. Our forces at the border are the stronger.`
+      return openingWords(h, d, D.info?.[d] !== 1) ?? (D.info?.[d] === 1 ? weakWords(h, d, name) : `${name} is in turmoil: its court is divided and its levies uncertain. Our forces at the border are the stronger.`)
     case DecisionKind.Plague: return `${capFirst(name)} has reached ${at}. The sick fill the streets; the ships still come in.`
     case DecisionKind.Faith: return `Many in ${us} now follow ${name}, but the ruler keeps the old faith.`
     case DecisionKind.Revolt: {

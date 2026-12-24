@@ -89,7 +89,8 @@ describe('war honesty (lane W1)', () => {
     const m = decisionCardModel(old, 0, 1, 1)
     expect(m.title).toMatch(/^A neighbour with strong friends: East Gufal/)
     expect(m.situation).toMatch(/Slozios, its ally/)
-    expect(m.options[0].note).toMatch(/Slozios, its ally, .*Together they would be/)
+    expect(m.options[0].note).toMatch(/Slozios, its ally, .*Together they would be.*next to our capital.*end of the realm/)
+    expect(m.options[0].stakes.risk).toBe('grave')
     const now = run(WAR_HONESTY_V, 715)
     const N = now.seat!.decisions
     for (let d = 0; d < N.count; d++) if (N.kind[d] === DecisionKind.Opening) expect(N.subject[d]).not.toBe(2)

@@ -179,7 +179,8 @@ export const SEAT = {
   // foes: a protector of the target counts as coming when its chance to join is at least foeLikely
   foeLikely: 0.25,
   // doomed: a war likely to be the realm's end (calibrated: foes.ts)
-  doomCapital: 1,
+  // (doomCapital 0.8: about 4 chances in 10 each year that the capital falls; seed 1234's Slozios stood at 0.89)
+  doomCapital: 0.8,
   doomShadow: 1.5,
   // Opening: "weak" only when the target and those likely to come are together below openSide of our army
   openSide: 1,

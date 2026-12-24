@@ -8,7 +8,7 @@ import type { History } from '../../../contract.ts'
 import { FoeRole } from '../../../sim/history/seat/foes.ts'
 import { otherWord } from '../seatFormat.ts'
 
-export interface FoeRow { polity: number; role: number; strength: number; join: number }
+export interface FoeRow { polity: number; role: number; strength: number; join: number; /** Its towns stand next to our capital. */ near: boolean }
 const cap = (t: string) => (t ? t[0].toUpperCase() + t.slice(1) : t)
 
 /** The foes of decision d as recorded ([] none). */
@@ -16,7 +16,7 @@ export function foeRows(h: History, d: number): FoeRow[] {
   const D = h.seat?.decisions
   if (!D?.foeStart || !D.foePolity || !D.foeRole || !D.foeStrength || !D.foeJoin || d + 1 >= D.foeStart.length) return []
   const out: FoeRow[] = []
-  for (let i = D.foeStart[d]; i < D.foeStart[d + 1]; i++) out.push({ polity: D.foePolity[i], role: D.foeRole[i], strength: D.foeStrength[i], join: D.foeJoin[i] })
+  for (let i = D.foeStart[d]; i < D.foeStart[d + 1]; i++) out.push({ polity: D.foePolity[i], role: D.foeRole[i], strength: D.foeStrength[i], join: D.foeJoin[i], near: D.foeNear?.[i] === 1 })
   return out
 }
 
@@ -37,10 +37,13 @@ export function sideOf(rows: readonly FoeRow[]): number {
   return xs.length === 0 ? NaN : xs.reduce((n, f) => n + f.strength, 0)
 }
 
-/** How grave the war is by the strength of everyone who may come: 'even' below 1.2 of ours, 'hard' below 2, else 'grave' ('' unknown). */
+/** A foe of about our own strength whose towns stand next to our capital: a realm whose capital falls may end with it (polity/war.ts capitalFalls). */
+export const atOurGates = (rows: readonly FoeRow[]): FoeRow | undefined => rows.find((f) => f.near && f.strength >= 0.8 && f.role !== FoeRole.OurAlly && f.role !== FoeRole.Town)
+
+/** How grave the war is by everyone who may come: 'even' below 1.2 of our strength, 'hard' below 2, else 'grave', and 'grave' with a peer next to our capital ('' unknown). */
 export function warGravity(rows: readonly FoeRow[]): '' | 'light' | 'even' | 'hard' | 'grave' {
   const x = sideOf(rows)
-  return !Number.isFinite(x) ? '' : x < 0.75 ? 'light' : x < 1.2 ? 'even' : x < 2 ? 'hard' : 'grave'
+  return !Number.isFinite(x) ? '' : atOurGates(rows) ? 'grave' : x < 0.75 ? 'light' : x < 1.2 ? 'even' : x < 2 ? 'hard' : 'grave'
 }
 
 /** "Slozios, its ally, 1.5× our strength, may come to its aid." for each friend of the target ('' none). */
@@ -59,7 +62,8 @@ export function warOptionWords(h: History, d: number): string {
   const friends = friendsWords(h, d)
   const side = sideOf(rows), g = warGravity(rows)
   const all = friends ? `${friends} Together they would be ${strengthWords(side)}.` : 'We know of no friend of theirs who could reach us.'
-  const end = g === 'grave' ? ' Such a war could be the end of the realm.' : g === 'hard' ? ' Such a war could be lost, and towns with it.' : ''
+  const gate = atOurGates(rows)
+  const end = gate ? ` The towns of ${otherWord(h, gate.polity, h.seat!.decisions.polity[d])} stand next to our capital: if it falls, it could be the end of the realm.` : g === 'grave' ? ' Such a war could be the end of the realm.' : g === 'hard' ? ' Such a war could be lost, and towns with it.' : ''
   return `${name} is ${strengthWords(t.strength)}. ${all}${end}`
 }
 
@@ -69,6 +73,24 @@ export function openingKind(h: History, d: number): 'weak' | 'friends' | 'strong
   const t = rows.find((f) => f.role === FoeRole.Target)
   if (!t || sideOf(rows) < 1) return 'weak'
   return t.strength >= 1 ? 'strong' : 'friends'
+}
+
+/** A weak neighbour (Opening info 1), told by what changed: how often this court has met the matter, whether of this neighbour, and what it chose then. */
+export function weakWords(h: History, d: number, name: string): string {
+  const D = h.seat!.decisions
+  const Name = cap(name)
+  let n = 0, last = -1
+  for (let e = 0; e < d; e++) if (D.kind[e] === DecisionKind.Opening && D.polity[e] === D.polity[d]) { n++; if (D.subject[e] === D.subject[d]) last = e }
+  const o = last >= 0 ? D.chosen?.[last] ?? -1 : -1
+  const key = o >= 0 ? D.optKey[D.optStart[last] + o] : -1
+  if (key === SeatOptionKey.Strike) return `${Name}, which we chose to strike in ${D.year[last]}, is at peace with us and once more the weaker along the border. The old captains ask to finish it.`
+  if (key === SeatOptionKey.StayOut) return `We let ${name} be in ${D.year[last]}, and its border is still held by fewer men than ours. The war party asks how long we mean to wait.`
+  return [
+    `${Name} is weaker than we are along the border, and at peace with us. The war party says it will never be weaker.`,
+    `The captains on the march of ${name} report thin garrisons: our levies there are the stronger. They ask for leave to cross.`,
+    `${Name} keeps the peace with us, but could not hold its border if we came. Some at court call that an invitation.`,
+    `Scouts have counted the watchfires of ${name}: fewer than ours. The lords of the border talk of land for their younger sons.`,
+  ][n % 4]
 }
 
 /** The Opening's title when the neighbour is not weak (null: the usual). */

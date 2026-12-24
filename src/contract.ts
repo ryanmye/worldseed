@@ -3585,13 +3585,15 @@ export interface SeatDecisions {
    * target, then its overlord and allies who could come, the strongest first; on War is declared on us, the attacker and the ally
    * our envoys could ask. foeStart ragged; foeRole FoeRole (0 target, 1 its overlord, 2 its ally, 3 the ally we would ask,
    * 4 a free town we would march on: foePolity -1, foeStrength its defence over our power there, foeJoin the chance it falls);
-   * foeStrength its army over ours as we believe it; foeJoin the chance it comes.
+   * foeStrength its army over ours as we believe it; foeJoin the chance it comes;
+   * foeNear 1 when its towns stand next to our capital.
    */
   foeStart?: Uint32Array
   foePolity?: Int32Array
   foeRole?: Uint8Array
   foeStrength?: Float32Array
   foeJoin?: Float32Array
+  foeNear?: Uint8Array
 }
 
 /** rulers: deference per polity at the end of the run (rulers/deference.ts). */
