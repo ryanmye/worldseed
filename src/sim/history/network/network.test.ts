@@ -1,0 +1,108 @@
+// lane sn0: the shadow network's seat (sim/history/network): it changes nothing until it acts, replays from its URL, keeps to its rules, and its words
+// keep the owner's register. One seed at 48 subdivisions, short spans.
+import { describe, expect, it } from 'vitest'
+import { EventType, NetLog, SeatEnd, SeatKind, SeatOptionKey as K, decisionOrders, decodeOrders, decodeSeat, encodeOrders, encodeSeat } from '../../../contract.ts'
+import type { History, HistoryOptions, Order, SeatOptions } from '../../../contract.ts'
+import { createHistoryRun, generateWorld, simulateHistory } from '../../index.ts'
+import { decisionCardModel } from '../../../ui/seat/cardModel.ts'
+import { netCallbacks, netNews } from '../../../ui/seat/network/words.ts'
+import { hashAll, hashWithout } from '../seat/hashing.ts'
+import { LINK_VERSION, NETWORK_V, presetOptionsFromParams, seatRulesOf } from '../presets.ts'
+import { NET, NET_RISK } from './params.ts'
+
+const SEED = 42, FROM = 700
+const opts: HistoryOptions = { preset: 'realistic', presetVersion: NETWORK_V }
+const world = () => generateWorld(SEED, { subdivisions: 48 })
+let seat: SeatOptions | null = null
+function theSeat(): SeatOptions {
+  if (seat) return seat
+  const h = simulateHistory(world(), { ...opts, years: FROM })
+  const N = h.settlements.length, q = h.snapshotCount - 1
+  let t = -1
+  for (let i = 0; i < N; i++) if (h.polity[q * N + i] >= 0 && (t < 0 || h.population[q * N + i] > h.population[q * N + t])) t = i
+  return (seat = { kind: SeatKind.Network, id: t, from: FROM })
+}
+/** Plays to `until`, answering each card with the first of `want` it offers (else its last option). */
+function play(until: number, want: readonly number[]): { h: History; orders: Order[] } {
+  const run = createHistoryRun(world(), { ...opts, seat: theSeat() })
+  const orders: Order[] = []
+  let h = run.advanceTo(run.year)
+  while (run.year < until) {
+    run.playSeat(until)
+    h = run.advanceTo(run.year)
+    if (h.seat!.lostYear >= 0) break
+    const D = h.seat!.decisions
+    for (let d = 0; d < D.count; d++) if (D.year[d] === run.year) {
+      const keys = Array.from(D.optKey.subarray(D.optStart[d], D.optStart[d + 1]))
+      let o = keys.length - 1
+      for (const k of want) { const i = keys.indexOf(k); if (i >= 0) { o = i; break } }
+      const x = decisionOrders(h, d, o)
+      orders.push(...x)
+      run.addOrders(x)
+    }
+  }
+  return { h, orders }
+}
+
+describe('the shadow network', () => {
+  it('has a seat in the address, from link version 6', () => {
+    const s: SeatOptions = { kind: SeatKind.Network, id: 7, from: 700 }
+    expect(encodeSeat(s)).toBe('network:7:700')
+    expect(decodeSeat('network:7:700')).toEqual(s)
+    expect(NETWORK_V).toBe(6)
+    if (LINK_VERSION < NETWORK_V) expect(presetOptionsFromParams(new URLSearchParams('v=6')).presetVersion).toBe(6)
+    expect(seatRulesOf(opts)).toBe(6)
+  })
+  it('an older link has no network: the seat is over at once', () => {
+    const h = simulateHistory(world(), { preset: 'realistic', presetVersion: 5, years: FROM + 2, seat: theSeat() })
+    expect(h.seat!.network).toBeUndefined()
+    expect(h.seat!.lostYear).toBe(FROM)
+    expect(h.events.find((e) => e.type === EventType.SeatLost)!.extra).toBe(SeatEnd.Broken)
+  }, 900_000)
+  it('changes nothing in the world until it acts', () => {
+    const years = FROM + 80
+    const a = simulateHistory(world(), { ...opts, years }), b = simulateHistory(world(), { ...opts, years, seat: theSeat() })
+    const own = (t: number) => (t >= 270 && t <= 273) || t === EventType.NetCrackdown
+    expect(b.seat!.decisions.count).toBeGreaterThan(5)
+    expect(hashWithout(b, ['seat'], own)).toBe(hashWithout(a, ['seat'], own))
+  }, 900_000)
+  it('plays, replays from its orders, and shows only what is so', () => {
+    const { h, orders } = play(FROM + 110, [K.PullLevy, K.PutForward, K.PlaceInformer, K.RemoveRuler, K.OpenHouse, K.BuyOfficial, K.UseWord, K.BuySilence, K.SellWord])
+    const again = simulateHistory(world(), { ...opts, years: h.years, seat: theSeat(), orders: decodeOrders(encodeOrders(orders)) })
+    expect(hashAll(again)).toBe(hashAll(h))
+    const N = h.seat!.network!, D = h.seat!.decisions
+    expect(D.count).toBe(N.cards.length)
+    // one card a year at most; the price of every option can be paid; the words are whole
+    for (let d = 0; d < D.count; d++) {
+      if (d > 0) expect(D.year[d]).toBeGreaterThan(D.year[d - 1])
+      const c = N.cards[d]
+      expect(c.d).toBe(d)
+      expect(c.options.length).toBe(D.optStart[d + 1] - D.optStart[d])
+      expect(c.options.length).toBeLessThanOrEqual(6) // (6 and 7 are the Choice record's own: DEFER_OPTIONS)
+      for (const o of c.options) { expect(o.cost).toBeLessThanOrEqual(c.coin + 1e-9); expect(Number.isFinite(o.exposure)).toBe(true) }
+      const m = decisionCardModel(h, d, 1, 1)
+      expect(m.network).toBeDefined()
+      const text = JSON.stringify(m)
+      expect(text).not.toMatch(/undefined|NaN|\bnull years/)
+      for (const o of m.options) expect(o.note.length, `${m.title}: ${o.label}`).toBeGreaterThan(8)
+    }
+    // the ruler removed is a reign that ended so, and the deed is in the log
+    const struck = N.log.filter((l) => l.kind === NetLog.Struck)
+    expect(struck.length).toBeGreaterThan(0)
+    for (const l of struck) if (l.b & 1) expect(h.rulers![l.a].end).toBe(10)
+    expect([...netCallbacks(h, FROM, h.years).map((c) => c.text), ...netNews(h, FROM, h.years)].join(' ')).not.toMatch(/undefined|NaN/)
+  }, 900_000)
+  it('the elders’ risk table puts waiting under every act', () => {
+    for (const k of [K.OpenHouse, K.RemoveRuler, K.PullWar]) expect(NET_RISK[k]).toBeGreaterThan(NET_RISK[K.Bide])
+    expect(NET.control).toBe(4)
+  })
+})
+
+const SOURCES = import.meta.glob(['./*.ts', '!./*.test.ts', '../../../ui/seat/network/*.ts', '!../../../ui/seat/network/*.test.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>
+describe('the register', () => {
+  it('names no means and nothing explicit, in text, code or comments', () => {
+    expect(Object.keys(SOURCES).length).toBeGreaterThanOrEqual(9)
+    const banned = /\b(poison\w*|dagger\w*|kni(fe|ves)|blade\w*|venom\w*|stab\w*|strangl\w*|throat\w*|garrott?e\w*|toxi\w*|arsenic|bomb\w*|explosive\w*|sniper\w*|brothel\w*|prostitut\w*|courtesan\w*|sex\w*|naked|erotic\w*|bed(room|chamber)s?)\b/i
+    for (const [f, text] of Object.entries(SOURCES)) expect(text.match(banned)?.[0], f).toBeUndefined()
+  })
+})
