@@ -149,6 +149,13 @@ export const rivalSpares = (s: HistoryState, ps: PolityState, T: RivalState, p: 
   return v === ps.pCapital[q] || (v !== x.want && x.want >= 0 && ps.polity[x.want] === q && (ps.gNb[x.want] ?? []).some((u) => ps.polity[u] === p && s.abandoned[u] < 0))
 }
 
+/** War w is its war on us and ends with nothing taken and the town still ours, and it was not we who asked for terms: it goes home, and dictates none (polity/war.ts closeWar; a spent defender's treaty made us its tributary after a battle won). */
+export const rivalFoiled = (s: HistoryState, ps: PolityState, T: RivalState, w: number): boolean => {
+  const x = T.cur, ox = s.orders
+  if (x === null || T.war !== w || ps.wAtt[w] !== x.polity || ps.wDef[w] !== x.us || ps.wTaken[w] > 0 || x.hold < 0 || owner(ps, x.want) !== x.us || ps.pEnded[x.us] >= 0) return false
+  return ox === null || !ox.active.some((k) => (ox.kind[k] === OrderKind.Peace || ox.kind[k] === OrderKind.Submit) && ox.actor[k] === x.us && ox.target[k] === x.polity)
+}
+
 /** What was done for the town it wants: walls or a ditch and a garrison, the levies, an ally in the field. */
 export interface Ready { walled: boolean; levies: boolean; friend: boolean }
 /** Town v's defence D (its realm q) made ready: the levies bring part of what the realm has at its capital to a far town (levyMarch), and each thing done multiplies the whole. */
@@ -531,7 +538,7 @@ export function rivalYear(s: HistoryState, st: SeatState): void {
     if (T.war >= 0) {
       const w = T.war, o = ps.wOutcome[w], we = ps.wAtt[w] === p, net = ps.wTaken[w] - ps.wRetaken[w]
       T.war = -1
-      if (!we && ps.wTaken[w] === 0 && x.want >= 0 && owner(ps, x.want) === p && x.hold >= 0) { held(s, ps, T, x); return }
+      if (!we && o === WarOutcome.DefenderGains && ps.wTaken[w] === 0 && x.want >= 0 && owner(ps, x.want) === p && x.hold >= 0) { held(s, ps, T, x); return }
       if (we ? o === WarOutcome.AttackerGains || o === WarOutcome.Conquest || net > 0 : o === WarOutcome.DefenderGains || net < 0) { finish(s, T, E.Beaten); return }
       if (we ? net < 0 : net > 0) { finish(s, T, E.Won); return }
       note(s, T, A.Peace, -1, w)

@@ -55,7 +55,7 @@ import { c1WarDeclare, c6Peace } from '../compose.ts' // C1, C6 stacks
 import type { C1Factors } from '../compose.ts'
 import { govWarMul } from '../government/hooks.ts' // governments:
 import { ORDERS } from '../orders/params.ts' // orders:
-import { madeReady, rivalPair, rivalSpares, rivalStand, type Ready } from '../seat/rival.ts' // lane Y2
+import { madeReady, rivalFoiled, rivalPair, rivalSpares, rivalStand, type Ready } from '../seat/rival.ts' // lane Y2
 import { grievConquered, grudge, grudgeWarEnded, recordGrievance, strongestGrievance } from './grievances.ts' // oaths:
 import { put } from './grudgeState.ts' // oaths:
 import { breakExcess, breakFactor, joinChance, linkAlly, oathBroken, oathTruce, swearTruce } from './oaths.ts' // oaths:
@@ -221,6 +221,7 @@ export function closeWar(s: HistoryState, ps: PolityState, w: number, outcome: n
   const p = ps.wAtt[w], q = ps.wDef[w]
   ps.wEnd[w] = s.year
   ps.warEpoch++
+  if (terms && s.rival !== null && rivalFoiled(s, ps, s.rival, w)) { outcome = WarOutcome.DefenderGains; terms = false } // lane Y2 (seated runs of link version 6): no tribute to a rival that took nothing
   // v2: a civil war ends in reunification when one side is gone; an unfinished war of conquest may end in vassalage or tribute.
   if (ps.wKind[w] === WarKind.CivilWar && (ps.pEnded[p] >= 0 || ps.pEnded[q] >= 0)) outcome = WarOutcome.Reunified
   else if (terms && ps.wKind[w] === WarKind.Conquest && outcome !== WarOutcome.Conquest && outcome !== WarOutcome.DefenderGains && outcome !== WarOutcome.Vassalage)
