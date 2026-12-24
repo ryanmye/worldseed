@@ -36,7 +36,7 @@ import type { OrdersState } from '../orders/state.ts'
 import type { SeatState } from './state.ts'
 import { distTo } from '../polity/control.ts'
 import { CAPTAIN, STEER, told } from './steerParams.ts'
-import { gateDanger } from './foes.ts'
+import { gateDanger, gateFalls } from './foes.ts'
 import { contacted, type Card, type Option } from './watch.ts'
 
 export { STEER } from './steerParams.ts'
@@ -407,7 +407,7 @@ function rowOf(s: HistoryState, ps: PolityState, T: SteerState, w: number, p: nu
   return {
     d: -1, war: w, year: s.year, us: p, foe: q, why: n.why as SeatSteer['why'], at: n.at, lost, won, dead,
     men: mu ? musterOf(ps, p, 1, true) : 0, foeMen: mu ? musterOf(ps, q, 1, true) * (believedMass(s, ps, p, q) / (ps.pMass[q] + 1e-9)) : 0,
-    worn: E(p), foeWorn: E(q), captain, belief: 1 / (1 + expD(-lg)), field, peril: theyCome ? pl : 0, falls: theyCome ? told(pl) : 0, next: theyCome ? next : -1, gate: theyCome && next === ps.pCapital[p] ? pl : gateDanger(s, ps, q, p, true),
+    worn: E(p), foeWorn: E(q), captain, belief: 1 / (1 + expD(-lg)), field, peril: theyCome ? pl : 0, falls: theyCome ? told(pl) : 0, next: theyCome ? next : -1, gate: gateFalls(theyCome && next === ps.pCapital[p] ? pl : gateDanger(s, ps, q, p, true), ps.wAtt[w] === q),
     terms: termsOf(s, ps, w, p, q, swayOf(ps, p, q, ro, rt, lost.length, won.length), theirs ? captive : -1),
     ...yearOf(yearWith(s, ps, T, w, p, q, -1)), as: [],
     beyond, behind, quits: STEER.quit, line: (T.hold.get(w) ?? -1) >= s.year ? T.hold.get(w)! : 0, hire: R > 0 && s.fin!.treas[p] >= 1.15 * STEER.hire * R && T.hired < s.year ? STEER.hire : 0,
@@ -461,7 +461,7 @@ export function steerChoice(s: HistoryState, st: SeatState, d: number, o: number
 export function steerCourt(s: HistoryState, opts: readonly Option[]): number {
   const x = s.steer?.ask ?? null, at = (k: number) => opts.findIndex((o) => o.key === k)
   const t = x?.terms, cheap = t !== null && t !== undefined && (t.kind === Tk.AsWeStand || t.kind === Tk.TheyPay || t.kind === Tk.TheyCede || t.kind === Tk.WePay)
-  const lost = x !== null && Math.max(x.peril, x.gate * 2) >= STEER.courtYields && t !== null && t !== undefined && t.kind === Tk.WeCede && t.chance >= 0.5
+  const lost = x !== null && Math.max(x.peril, x.gate) >= STEER.courtYields && t !== null && t !== undefined && t.kind === Tk.WeCede && t.chance >= 0.5
   const xs = [cheap ? at(K.SeekTerms) : -1, x !== null && x.peril >= 0.5 ? at(K.HoldLine) : -1, lost ? at(K.SeekTerms) : -1, at(K.PressOn)]
   return xs.find((i) => i >= 0) ?? 0
 }

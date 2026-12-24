@@ -83,6 +83,20 @@ export function gateDanger(s: HistoryState, ps: PolityState, x: number, p: numbe
   return r >= (on ? 0.3 : SEAT.gateFrom * WAR.counter) ? (r * r) / (r * r + 1) : 0
 }
 
+/** [gateDanger, the share of such wars in which that capital fell before they were over]: a war declared on the realm; one it declared itself. */
+const GATE_ON_US: readonly (readonly [number, number])[] = [[0, 0], [0.11, 0.16], [0.19, 0.36], [0.28, 0.6], [0.42, 0.68], [0.74, 0.89], [1, 0.95]]
+const GATE_OURS: readonly (readonly [number, number])[] = [[0, 0], [0.11, 0], [0.19, 0.07], [0.3, 0.4], [0.43, 0.5], [0.62, 0.88], [1, 0.95]]
+/**
+ * lane Z1b: the chance that the capital falls before the war is over, from the danger of a year (gateDanger). It was told as the chance of each year,
+ * which it is not: a danger of 0.42 took 28 capitals in 100 war-years and 66 in 100 wars. The shares are those of 2,823 wars of realms of 3
+ * towns or more (8 seeds, 2,000 years, both presets; runs/z1b/cal.jsonl, tools/gate.py).
+ */
+export function gateFalls(x: number, attacked: boolean): number {
+  const T = attacked ? GATE_ON_US : GATE_OURS
+  for (let i = 1; i < T.length; i++) if (x <= T[i][0]) return T[i - 1][1] + ((T[i][1] - T[i - 1][1]) * (x - T[i - 1][0])) / (T[i][0] - T[i - 1][0])
+  return T[T.length - 1][1]
+}
+
 const cut = (x: number, a: number, b: number): number => logD(x < a ? a : x > b ? b : x)
 const chance = (z: number): number => 1 / (1 + expD(-z))
 /**

@@ -67,7 +67,7 @@ export function gateWords(h: History, d: number): string {
   let c = -1
   if (P) for (let i = 0; i < P.capitals.length && P.capitalYears[i] <= y; i++) c = P.capitals[i]
   const walls = c >= 0 && (h.structures ?? []).some((x) => x.type === StructureType.Walls && x.settlement === c && x.builtYear <= y && (x.lostYear < 0 || x.lostYear > y))
-  return ` But ${otherWord(h, f.polity, p)} holds towns next to ${c >= 0 ? townWord(h, c, y) : 'our capital'}, our capital${walls ? '' : ', which has no walls'}: ${chanceWords(g)} that they take it, and the country round it, before the war is over.` // (lane Z1b: it was told as a yearly chance: of 54 realms attacked so, told 0.12 / 0.19 / 0.39 / 0.71, the capital fell in 0.20 / 0.38 / 0.52 / 0.80 of the wars, not of the years: runs/z1b/cal.jsonl)
+  return ` But ${otherWord(h, f.polity, p)} holds towns next to ${c >= 0 ? townWord(h, c, y) : 'our capital'}, our capital${walls ? '' : ', which has no walls'}: ${chanceWords(g)} that they take it, and the country round it, before the war is over.` // (lane Z1b: seat/foes.ts gateFalls)
 }
 
 /**
@@ -94,7 +94,7 @@ export function warOptionWords(h: History, d: number): string {
   const D = h.seat!.decisions, wars = D.hud && D.hud.length >= (d + 1) * HUD_N ? D.hud[d * HUD_N + HUD.Wars] : 0
   const busy = h.seat!.goals !== undefined && wars > 0
   const odds = Number.isFinite(t.cost) ? ` The captains, who have counted both borders, give it ${chanceWords(t.win)} that we win more towns than we lose, and ${chanceWords(t.cost).replace('about ', '')} that we lose more than we win${evenWords(t.win, t.cost)}.` : '' // lane Z1
-  return `${name} is ${strengthWords(t.strength)}${busy ? `, counting only the men we can spare from the war we are in` : ''}. ${all}${odds}${odds && !gate && g !== 'grave' ? '' : end}${gateWords(h, d)}`
+  return `${name} is ${strengthWords(t.strength)}${busy ? `, counting only the men we can spare from the war we are in` : ''}. ${all}${odds}${odds ? '' : end}${gateWords(h, d)}`
 }
 
 /** The Opening's kind by the armies: a weak neighbour; one we overmatch at the border whose friends, or whose own army, are the stronger. */
