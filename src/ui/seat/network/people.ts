@@ -6,7 +6,7 @@ import { hash, heirName, syllables } from '../throne/heirs.ts'
 
 export const OFFICE_WORD: readonly string[] = ['judge', 'spymaster', 'treasurer', 'chancellor', 'marshal', 'informer']
 /** Made names that read as words. */
-const WORDS: ReadonlySet<string> = new Set(['one', 'raise', 'ware', 'are', 'the', 'done', 'gone', 'tone', 'bone', 'none', 'name', 'same', 'some', 'come', 'wise', 'rise', 'rose', 'nose', 'said', 'man', 'men', 'her', 'his', 'she', 'our', 'out', 'was', 'were', 'wane', 'sane', 'mine', 'wine', 'line', 'fine', 'nine', 'tide', 'side', 'made', 'take', 'make', 'sake', 'here', 'there', 'where', 'time', 'like', 'war', 'king', 'they', 'them', 'who', 'you', 'not', 'and', 'for', 'but', 'all', 'any', 'her', 'has', 'had', 'day', 'way', 'may', 'say', 'pay', 'sir', 'son', 'ten', 'two', 'six', 'sun', 'ran', 'run', 'tin', 'ear', 'rat', 'pig', 'hen'])
+const WORDS: ReadonlySet<string> = new Set(['one', 'raise', 'rare', 'dare', 'care', 'bare', 'ware', 'are', 'the', 'done', 'gone', 'tone', 'bone', 'none', 'name', 'same', 'some', 'come', 'wise', 'rise', 'rose', 'nose', 'said', 'man', 'men', 'her', 'his', 'she', 'our', 'out', 'was', 'were', 'wane', 'sane', 'mine', 'wine', 'line', 'fine', 'nine', 'tide', 'side', 'made', 'take', 'make', 'sake', 'here', 'there', 'where', 'time', 'like', 'war', 'king', 'they', 'them', 'who', 'you', 'not', 'and', 'for', 'but', 'all', 'any', 'her', 'has', 'had', 'day', 'way', 'may', 'say', 'pay', 'sir', 'son', 'ten', 'two', 'six', 'sun', 'ran', 'run', 'tin', 'ear', 'rat', 'pig', 'hen'])
 const cache = new WeakMap<History, Map<number, string>>()
 
 export const personOf = (h: History, id: number): NetPerson | null => h.seat?.network?.people[id] ?? null
