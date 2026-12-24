@@ -4,6 +4,8 @@ export const STEER = {
   first: 2, gap: 4, gapHard: 2, long: 8,
   /** A turn's weight that is worth a card, and that is grave. */
   floor: 2.5, grave: 5.5,
+  /** The danger to the next town (the risk the card calls grave) at which a court left the war gives a town up for a likely peace. */
+  courtYields: 0.6,
   /** Years with no battle and no town changing hands: a lull. The exhaustion called worn. The treasury (years of revenue) called empty. */
   lull: 3, worn: 0.65, empty: 0.12,
   /** Terms: how the war stands (sway > 0: they are ahead): the odds of the next strikes, the wear, the towns; and from where on what is asked. */

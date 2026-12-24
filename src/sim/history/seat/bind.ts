@@ -331,7 +331,7 @@ export function reckonCard(s: HistoryState, st: SeatState, ps: PolityState, p: n
       xs.sort((x, y) => y[0] - x[0])
       return card([...xs.map(([, o]) => o).filter((o) => o.key === K.Commission || can(o)).slice(0, 3), { key: K.Retrench, orders: [] }])
     }
-    case Rw.Empty: return card([purse(K.TakeLoan, Pd.TakeLoan), ...(polityOrder(s.orders!, OrderKind.Levy, p) < 0 ? [{ key: K.Levy, orders: [[OrderKind.Levy, p, -1] as Order] }] : []), { key: K.Retrench, orders: [] }].filter((o) => o.orders.length === 0 || o.orders[0][0] !== OrderKind.Purse || can(o)))
+    case Rw.Empty: return card([purse(K.TakeLoan, Pd.TakeLoan), ...(s.orders === null || polityOrder(s.orders, OrderKind.Levy, p) < 0 ? [{ key: K.Levy, orders: [[OrderKind.Levy, p, -1] as Order] }] : []), { key: K.Retrench, orders: [] }].filter((o) => o.orders.length === 0 || o.orders[0][0] !== OrderKind.Purse || can(o)))
     case Rw.Due: return card([...[purse(K.PayLenders, Pd.PayLenders), purse(K.GiveCustoms, Pd.GiveCustoms)].filter(can), { key: K.RepudiateDebts, orders: [] }])
     case Rw.League: {
       const purged = s.orders !== null && polityOrder(s.orders, OrderKind.Purge, p) >= 0

@@ -12,6 +12,7 @@ import type { OptionTint } from '../seatFormat.ts'
 import { chanceWords } from './warWords.ts'
 import { revenueWords } from './bargain.ts'
 import { reignAt } from './heirs.ts'
+import { HUD, hudRowOf } from './hudModel.ts'
 import { rivalNow, rivalWho } from './rival.ts'
 
 const cap = (t: string) => (t ? t[0].toUpperCase() + t.slice(1) : t)
@@ -46,11 +47,15 @@ export function authorityWhy(x: SeatBind, body: string): string {
   return `Authority is what your word is worth without silver. ${now} It falls with every new ruler, lost wars, broken debts, orders defied and matters left to ${body}; it comes back with years, victories, great works and gifts.`
 }
 /** What the chest does as it stands. */
-export function chestWhy(x: SeatBind): string {
-  return `${x.chest < 0 ? 'The soldiers’ pay is behind.' : `The chest holds ${yrs(x.chest)} of revenue.`} The court eats a tenth of whatever lies above ${BIND.eatFrom} years, every year. A full chest makes the lords dearer${x.chest > BIND.hoard ? ', and is worth a throne: a coup is likelier while it stands above four' : ''}.${x.owed > 0 ? ` We owe ${yrs(x.owed)}, due in ${x.due}.` : ''}`
+export function chestWhy(x: SeatBind, debt = 0): string {
+  return `${x.chest < 0 ? 'The soldiers’ pay is behind.' : `The chest holds ${yrs(x.chest)} of revenue.`} The court eats a tenth of whatever lies above ${BIND.eatFrom} years, every year. A full chest makes the lords dearer${x.chest > BIND.hoard ? ', and is worth a throne: a coup is likelier while it stands above four' : ''}.${x.owed > 0 ? ` We owe ${yrs(x.owed)}, due in ${x.due}.` : ''}${debt >= OWES ? ` The crown’s ${x.owed > 0 ? 'other ' : ''}debts, most of them for its wars, stand at ${yrs(debt)} of revenue, and ask interest every year.` : ''}`
 }
-/** The chest in a few words for the meter: "Chest 4.2", "Chest empty". */
-export const chestShort = (x: SeatBind): string => (x.chest < 0.05 ? 'empty' : `${x.chest.toFixed(1)} yr`)
+/** Debts worth a word, in years of revenue. */
+const OWES = 0.1
+/** The crown's debts at decision d beside the lenders' loan, in years of revenue (0 none known). */
+export const debtAt = (h: History, d: number): number => { const r = hudRowOf(h, d), x = r ? r[HUD.Debt] : 0; return Number.isFinite(x) ? x : 0 }
+/** The chest in a few words for the meter: "Chest 4.2 yr", "Chest empty", and what is owed (merge v7, AI play-test: "Chest 2.8 yr" beside a debt of four). */
+export const chestShort = (x: SeatBind, debt = 0): string => { const o = debt + x.owed; return `${x.chest < 0.05 ? 'empty' : `${x.chest.toFixed(1)} yr`}${o >= OWES ? `, owes ${o.toFixed(1)}` : ''}` }
 
 /** An option whose orders the lords carry out, when they may not: a sentence for it ('' they will, or it is none of theirs). */
 export function obeyWords(h: History, d: number, option: number): string {

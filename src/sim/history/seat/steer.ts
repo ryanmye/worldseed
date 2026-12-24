@@ -428,11 +428,12 @@ export function steerChoice(s: HistoryState, st: SeatState, d: number, o: number
   const x = s.steer.runs[st.dInfo[d]]
   if (x) x.key = st.optKey[st.optStart[d] + o]
 }
-/** What a cautious court does with the war when it is left the matter: signs what costs nothing, or little; else holds the line; never a town or the knee. */
+/** What a cautious court does with the war when it is left the matter: signs what costs nothing, or little; else holds the line; never the knee, and a town only when the next is as good as lost and they are likely to sign (merge v7, AI play-test: the court pressed on at 8 chances in 10 that the town falls, with a peace on the table at 8 in 10). */
 export function steerCourt(s: HistoryState, opts: readonly Option[]): number {
   const x = s.steer?.ask ?? null, at = (k: number) => opts.findIndex((o) => o.key === k)
   const t = x?.terms, cheap = t !== null && t !== undefined && (t.kind === Tk.AsWeStand || t.kind === Tk.TheyPay || t.kind === Tk.TheyCede || t.kind === Tk.WePay)
-  const xs = [cheap ? at(K.SeekTerms) : -1, x !== null && x.peril >= 0.5 ? at(K.HoldLine) : -1, at(K.PressOn)]
+  const lost = x !== null && Math.max(x.peril, x.gate * 2) >= STEER.courtYields && t !== null && t !== undefined && t.kind === Tk.WeCede && t.chance >= 0.5
+  const xs = [cheap ? at(K.SeekTerms) : -1, x !== null && x.peril >= 0.5 ? at(K.HoldLine) : -1, lost ? at(K.SeekTerms) : -1, at(K.PressOn)]
   return xs.find((i) => i >= 0) ?? 0
 }
 export const copySteers = (T: SteerState): SeatSteer[] => T.runs.map((x) => ({ ...x, lost: x.lost.slice(), won: x.won.slice(), beyond: x.beyond.slice(), terms: x.terms ? { ...x.terms } : null }))

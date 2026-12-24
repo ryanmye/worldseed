@@ -131,6 +131,13 @@ function deferenceAfter(h: History, d: number, option: number): { was: number; n
   return { was, now, reclaim }
 }
 
+/** The deference story card d's option adds beside its orders (what leaving the card costs over the deferral itself: the court's own pick is carried out too). */
+export function storyDefers(h: History, d: number, option: number): number {
+  let n = 0
+  for (const [o, e] of storyAt(h, d)?.c.effects ?? []) if (o === option && e[0] === 'defer') n += e[1]
+  return n
+}
+
 /** What the option does to the Authority meter, in words ('' nothing). */
 export function storyAuthority(h: History, d: number, option: number): string {
   const { was, now, reclaim } = deferenceAfter(h, d, option)

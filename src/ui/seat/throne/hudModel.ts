@@ -195,7 +195,7 @@ export function hudModel(h: History, d: number, year: number): HudModel | null {
   const meters: Meter[] = []
   if (Number.isFinite(r[HUD.Treasury])) {
     const t = r[HUD.Treasury], b = before(HUD.Treasury)
-    meters.push({ key: 'treasury', label: 'Treasury', value: t, text: t < 0 ? 'in arrears' : `${t.toFixed(1)} years of revenue`, trend: trendOf(t, b, true, 0.05), change: arrow(t, b, 0.05, (x) => x.toFixed(1)), why: z ? chestWhy(z) : 'Coin in the treasury, as years of the crown’s revenue (negative: arrears, the army unpaid).' })
+    meters.push({ key: 'treasury', label: 'Treasury', value: t, text: t < 0 ? 'in arrears' : `${t.toFixed(1)} years of revenue`, trend: trendOf(t, b, true, 0.05), change: arrow(t, b, 0.05, (x) => x.toFixed(1)), why: z ? chestWhy(z, r[HUD.Debt]) : 'Coin in the treasury, as years of the crown’s revenue (negative: arrears, the army unpaid).' })
     const db = r[HUD.Debt], bd = before(HUD.Debt)
     meters.push({ key: 'debt', label: 'Debt', value: db, text: `${db.toFixed(1)}× revenue`, trend: trendOf(db, bd, false, 0.05), change: arrow(db, bd, 0.05, (x) => `${x.toFixed(1)}×`), why: `The crown's debts over its ordinary revenue. The interest due is ${pct(r[HUD.DebtService])} of what the crown can bear before it defaults.` })
   }

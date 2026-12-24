@@ -24,7 +24,7 @@ import { bindAt, reckonOption, reckonSituation, reckonTitle, sumBadge } from './
 import { BIND } from '../../sim/history/seat/bindParams.ts' // lane Z2
 import { oathOf } from '../../sim/history/seat/bindParams.ts' // lane Z2
 import { aimOption } from './throne/ambition.ts' // lane Y2
-import { isStoryKind, storyAt, storyDeed, storyOption, storySituation, storyTitle } from './stories.ts' // lane ts0
+import { isStoryKind, storyAt, storyAuthority, storyDeed, storyOption, storySituation, storyTitle } from './stories.ts' // lane ts0
 import { friendsWords, weakWords, matchedClaimWords, openingTitle, openingWords, seekAllyLabel, warOnUsWords, warOptionWords, marchWords } from './throne/warWords.ts' // lane W1
 import { asked, revenueWords, weighed } from './throne/bargain.ts' // lane Y3
 import { captainMemory, famousCaptain, memoryWords } from './throne/memory.ts' // lane Y3
@@ -1041,7 +1041,8 @@ export function optionMeta(h: History, d: number, option: number): { tag: string
   if (b && D.info) {
     const k = D.kind[d]
     if (kind === OrderKind.Placate) badge = sumBadge(k === DecisionKind.Disaster || k === DecisionKind.Patronage || k === DecisionKind.Battle ? SEAT.placateR : b.price)
-    if (kind === OrderKind.Designate) badge = D.orderTarget[D.orderStart[o]] === D.info[d] ? sumBadge(oathOf(b.price)) : `Authority −${BIND.law}`
+    if (kind === OrderKind.Designate && isStoryKind(k)) badge = /Authority [−+]\d+/.exec(storyAuthority(h, d, option))?.[0] ?? m[2] // (merge v7: a story's own price; the law's is not taken there, seat/bind.ts bindChoice)
+    else if (kind === OrderKind.Designate) badge = D.orderTarget[D.orderStart[o]] === D.info[d] ? sumBadge(oathOf(b.price)) : `Authority −${BIND.law}`
     if (kind === OrderKind.Fortify && key === SeatOptionKey.Grant) badge = sumBadge(BIND.charter)
   }
   return { tag: m[0], tint: m[1], badge, key, court: false }

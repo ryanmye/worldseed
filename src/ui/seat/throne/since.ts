@@ -3,7 +3,7 @@
 //
 // - what the card's own text or the scene just watched has told is left out;
 // - a watched war's report folds to its headline; one not watched keeps its text;
-// - the most important first: how a story ended, wars, rulers, losses, then what came of a choice, then the rest; at most
+// - the most important first: how a story ended, what came of a gamble just taken (merge v7), wars, rulers, losses, then what came of a choice, then the rest; at most
 //   MAX_ITEMS, and no more lines than the card's situation leaves room for.
 import type { CardModel } from '../cardModel.ts'
 import { wordsOf } from './brief.ts' // lane Z2
@@ -58,7 +58,7 @@ export function sinceOf(m: CardModel, watched: Watched | null): Since {
   }
   for (const t of m.newsRest) add(6, { kind: 'news', text: t })
   // (a story's ending comes without a "Because": the payoff, before all else)
-  for (const c of m.callbacks) add(/^Because /.test(c.text) ? 6 : 0, { kind: 'callback', text: c.text })
+  for (const c of m.callbacks) add(!/^Because /.test(c.text) ? 0 : c.gamble ? 0.5 : 6, { kind: 'callback', text: c.text })
   if (m.hud?.oddsWhy) add(9, { kind: 'news', text: m.hud.oddsWhy })
   items.sort((a, b) => a.rank - b.rank || a.at - b.at)
   const out: Since = { now: [], more: [] }
