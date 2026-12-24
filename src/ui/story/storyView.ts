@@ -871,14 +871,17 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
 
   // ---------- lane Y4: the prologue (prologue.ts) ----------
   let pro: { p: Prologue; k: number; t: number; a: number; year: number; still: boolean; partial: boolean } | null = null
+  /** (following turns on a frame or two after playback has begun: up to this year it is still the start) */
+  const PRO_START = 20
   let proMay = deps.prologue !== false
   function startPrologue(): boolean {
-    if (!proMay || pro || realm || !history || !deps.timeline.playing || deps.timeline.year >= 1) return false
+    if (!proMay || pro || realm || !history || !deps.timeline.playing || deps.timeline.year >= PRO_START) return false
     proMay = false
     const partial = deps.partial?.() ?? false
     const p = buildPrologue(history, politiesOf(history), partial)
     if (!p) return false
-    pro = { p, k: 0, t: 0, a: 0, year: deps.timeline.year, still: false, partial }
+    deps.timeline.setYear(0)
+    pro = { p, k: 0, t: 0, a: 0, year: 0, still: false, partial }
     proLine()
     return true
   }
