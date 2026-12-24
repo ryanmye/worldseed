@@ -1,6 +1,6 @@
 # worldseed player primer
 
-Version: 16 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
+Version: 17 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
 this file, and nothing else, to learn how to play. Each item was checked against the code named beside it. A lane that
 changes the UI controls, the cards, the orders or the seat options updates this file and bumps the version (see
 _LANE_BRIEF.md "Bots and primer"). `src/bots/coverage.test.ts` fails when a keyboard shortcut or a decision kind is missing here.
@@ -94,6 +94,11 @@ Changelog:
   in proportion to the armies (5,000 against 650 shows about 8 blocks to 1). "Decided by: fortune" when the victors had
   less than 15 chances in 100 before the day's luck. Commanders may have a temperament (bold, cautious, cunning, beloved),
   shown beside their name in the battle summary.
+- v17 (2026-12-24, lane/w5 battle polish, no new control): the replay closes in on the armies as they advance, and stops on
+  **the turning point** (told in a line across the field, played slowly, marked by a small arrow over the scrubber); a bar on
+  top shows the men standing; terrain and weather are drawn on the field itself. A relief has a colour apart from both
+  sides and a hatch, is counted, and is called by its realm everywhere ("the relief from Turelu"). Captains' temperaments
+  stand in the summary, the chronicle, the side legend and Why. A defection names the two realms and who lost the day.
 
 ## 1. Starting a world
 
@@ -175,7 +180,15 @@ Changelog:
   marches in from the flank in the ally's colours; the side legend adds "(relief)") or **a wing goes over** (some blocks of
   one side change colour and turn on their old line; the phase line says so); "Decided by" then names the turn. When the
   victors had little chance before the day's luck, "Decided by" says **fortune**, with the chance. The blocks are in
-  proportion to the men. The summary names a commander's temperament (bold, cautious, cunning, beloved).
+  proportion to the men. In Dramatic worlds the captains have temperaments ("the bold Padun", "Chulum, beloved of his men"):
+  the summary, the chronicle, the replay's side legend and Why? name them, and a **Captains** line says what it did (the bold
+  held on too long, the cautious chose the ground, the cunning laid the surprise) where the record bears it out.
+  Lane W5: the bar over the field is the men standing on each side; every replay has one **turning point** (the relief or the
+  defection that decided the day, else a flank turned, else the break), slowed, ringed and named across the field, with a
+  small arrow over the scrubber where it falls (no motion under "reduce motion"). The relief's blocks are hatched and in a
+  colour apart from both sides; the counter reads "4,450 against 2,200 and 260 of the relief still standing"; Why? tells of a
+  relief or a defection even when it came to nothing. "Had the numbers" is said of the side that lost, "numbers told" of the
+  side that won.
 - **Drama strip:** the strip above the timeline slider shows the story's peaks (ui/story/dramaStrip.ts). Click a peak to
   jump there: playback pauses, following lets go, and the strongest story at the peak gets a caption, a pin and a
   camera flight. **Resume** (or Space and a moment's wait) goes on from there.

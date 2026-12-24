@@ -48,12 +48,16 @@ export const BATTLE_MODE: { neutral: boolean; toll: 'baseline' | 'split' | 'esca
  *            holds the grievance (grudges, oaths on), or a commander of the enemy's people. Two-phase; the same U.
  *   recall   A9: a jealous court recalls a winning general (fame, wins this war, the enemy's capital near; the ruler's
  *            suspicion from the coup factor). AI realms draw; the seat is asked (the Recall card, OrderKind.Recall).
+ *   musters  lane W5, for a later link version (no preset sets it): the armies' sizes without the display clamps. Men = the larger of
+ *            WAR.army x mass and musterFloor of the realm's people, at least WAR.armyMin, at most musterMax (else WAR.armyMax:
+ *            the 5,000, and with menDHi the 15,000, that recur). Defenders and reliefs alike, and the Army
+ *            journeys. Recorded sizes only: no draw, outcome, toll or fame reads them, so wars, towns and people are the same.
  * The course stream ('history-battles-course') exists when any of season, traits, relief, defect or recall is on. Its draws, in
  * order: the season draw (season on), a trait draw per general appointed (traits on), four course draws [c0 defect A, c1
  * defect D, c2 relief, c3 spare] per land battle (relief or defect on), and per year a recall draw per eligible general.
  */
-export interface BattleTerms { season: boolean; height: boolean; mud: boolean; frozen: boolean; rainCap?: boolean; traits?: boolean; relief?: boolean; defect?: boolean; recall?: boolean }
-export const BATTLE_TERMS: BattleTerms = { season: false, height: false, mud: false, frozen: false, rainCap: false, traits: false, relief: false, defect: false, recall: false }
+export interface BattleTerms { season: boolean; height: boolean; mud: boolean; frozen: boolean; rainCap?: boolean; traits?: boolean; relief?: boolean; defect?: boolean; recall?: boolean; musters?: boolean }
+export const BATTLE_TERMS: BattleTerms = { season: false, height: false, mud: false, frozen: false, rainCap: false, traits: false, relief: false, defect: false, recall: false, musters: false }
 
 export const BATTLE = {
   /** Strength left when a side breaks (lost 20%) [design default; no fixed breakpoint in the data: Clark 1954, Dupuy 1990]. */
@@ -243,4 +247,10 @@ export const BATTLE = {
   /** recall: the next year's peace chance + recallPeace (C6 factor 5, additive; lifts the gates like a decisive battle); the base town's asabiya - recallAsab. */
   recallPeace: 0.15,
   recallAsab: 0.1,
+  // --- Lane W5: musters [design defaults] ---
+  /** musters: the least a realm fields, as a share of its people (a tired realm of hamlets: 5% of a mass that is a tenth of its people), and the most men on a side. */
+  musterFloor: 0.015,
+  musterMax: 60000,
+  /** musters: a defender records at most this many times its own muster (the townsmen beside the levies). */
+  musterOwn: 1.5,
 } as const

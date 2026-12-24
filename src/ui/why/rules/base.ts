@@ -12,7 +12,7 @@ import { WhyTier, condKey, evKey, warKey } from '../graph.ts'
 import type { WhyNode } from '../graph.ts'
 import type { CauseIndex } from '../causeIndex.ts'
 import { atPlace, ev, ofType, pairKey, placeName, polAt, polName } from '../causeIndex.ts'
-import { battleTurn, decidingRows, decidingSplit, factorClause, turnClause } from '../../battleFormat.ts' // n4c: a battle's deciding factor; lane R5: fortune, the turn of the day
+import { battleTurn, decidingRows, decidingSplit, factorClause, turnClause, turnLeads } from '../../battleFormat.ts' // n4c: a battle's deciding factor; lane R5: fortune, the turn of the day
 import type { History } from '../../../contract.ts'
 
 /** n4c: what decided battle b, as a clause ("the defenders' numbers told, some 11,000 against 4,600 (about 2.4 to 1)"), or ''. */
@@ -496,8 +496,10 @@ function battleCauses(ix: CauseIndex, i: number): Cand[] {
   if (w >= 0 && w < (h.wars?.count ?? 0)) out.push(rec(warKey(w), 'R2'))
   const d = decidingCause(h, b)
   if (d) out.push(cond('battle.decided', i, y, B.target[b], d, 1, '', 'rec:battles.course', WhyTier.Recorded))
-  const tn = battleTurn(h, b) // lane R5: a relief that came up, a wing that went over (when it did not lead the reasons already)
-  if (tn && !tn.decided) out.push(cond('battle.turn', i, y, B.target[b], turnClause(h, b), 0.5, '', 'rec:battles.third', WhyTier.Recorded))
+  // lane R5: a relief that came up, a wing that went over (when it did not lead the reasons already); lane W5: a reason only when it
+  // helped the victors (a turn that failed is no cause of the outcome: the prose's first sentences tell it)
+  const tn = battleTurn(h, b)
+  if (tn && tn.forWinner && !turnLeads(h, b)) out.push(cond('battle.turn', i, y, B.target[b], turnClause(h, b), 0.95, '', 'rec:battles.third', WhyTier.Recorded))
   const att = polName(ix, B.attacker[b]), def = polName(ix, B.defender[b])
   const to = placeName(ix, B.target[b], y)
   const march = B.kind[b] === BattleKind.Siege ? `${att} laid siege to ${to}`
