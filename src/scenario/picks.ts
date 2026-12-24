@@ -3,16 +3,21 @@ import type { Edition } from './daily.ts'
 import type { Pick } from './scenarios.ts'
 
 export const SIX: readonly Pick[] = [
+  {"theme":"child","v":7,"seed":401,"polity":1,"from":981,"span":60,"goal":{"kind":"house","need":60},"facts":{"towns":48,"people":8563,"age":9,"crowned":982},"names":{"realm":"Layopon","ruler":"King Yorpat"},"tests":[5,52,88,100,100]},
+  {"theme":"debt","v":7,"seed":11,"polity":0,"from":830,"span":30,"goal":{"kind":"debt","need":30},"facts":{"towns":46,"people":6680,"age":50,"debt":3.4},"names":{"realm":"Fulafan","ruler":"King Fupa"},"tests":[77,60,100,77,77]},
+  {"theme":"giant","v":7,"seed":9,"polity":16,"from":1120,"span":80,"goal":{"kind":"stand","need":7},"facts":{"towns":14,"people":3288,"age":87,"foe":18,"times":3.5},"names":{"realm":"Eimolto","ruler":"King Voumoul","foe":"Shelokus"},"tests":[75,100,93,100,100]},
+  {"theme":"last","v":7,"seed":63,"polity":8,"from":910,"span":100,"goal":{"kind":"regrow","need":6},"facts":{"towns":2,"people":592,"age":56,"peak":24,"peakYear":730},"names":{"realm":"East Bowedan","ruler":"King Skichel VI"},"tests":[50,100,50,50,33]},
+  {"theme":"yoke","v":7,"seed":42,"polity":4,"from":850,"span":80,"goal":{"kind":"free","need":10},"facts":{"towns":9,"people":1137,"age":48,"foe":3,"since":840,"times":4.9},"names":{"realm":"East Mekevalu","ruler":"King Enu II","foe":"Mekevalu"},"tests":[0,100,0,100,100]},
+  {"theme":"strings","v":7,"seed":23,"polity":11,"from":600,"span":60,"goal":{"kind":"strings","need":4},"facts":{"towns":59,"people":4545,"foe":0},"names":{"realm":"Eshalo","ruler":""},"tests":[50,100,50,100,0]},
+]
+/** The starts the page had before: a link of theirs still opens, and is told against its own test reigns. */
+export const BEFORE: readonly Pick[] = [
   {"theme":"child","v":6,"seed":42,"polity":6,"from":985,"span":60,"goal":{"kind":"house","need":60},"facts":{"towns":17,"people":5337,"age":3},"names":{"realm":"Dulecho","ruler":"King Sonevo III"},"tests":[23,100,23,23,23]},
   {"theme":"debt","v":6,"seed":11,"polity":0,"from":830,"span":30,"goal":{"kind":"debt","need":30},"facts":{"towns":46,"people":6680,"age":50,"debt":3.4},"names":{"realm":"Fulafan","ruler":"King Fupa"},"tests":[100,60,100,93,67]},
   {"theme":"giant","v":6,"seed":9,"polity":16,"from":1120,"span":80,"goal":{"kind":"stand","need":7},"facts":{"towns":14,"people":3288,"age":87,"foe":18,"times":3.5},"names":{"realm":"Eimolto","ruler":"King Voumoul","foe":"Shelokus"},"tests":[100,25,79,75,100]},
   {"theme":"last","v":6,"seed":65,"polity":7,"from":900,"span":100,"goal":{"kind":"regrow","need":6},"facts":{"towns":2,"people":591,"age":33,"peak":15,"peakYear":770},"names":{"realm":"Kizo","ruler":"King Wilir II"},"tests":[33,100,100,33,33]},
   {"theme":"yoke","v":6,"seed":42,"polity":4,"from":850,"span":80,"goal":{"kind":"free","need":10},"facts":{"towns":9,"people":1137,"age":48,"foe":3,"since":840,"times":4.9},"names":{"realm":"East Mekevalu","ruler":"King Enu II","foe":"Mekevalu"},"tests":[0,100,100,0,0]},
   {"theme":"strings","v":6,"seed":1,"polity":26,"from":700,"span":60,"goal":{"kind":"strings","need":4},"facts":{"towns":52,"people":13102,"foe":0},"names":{"realm":"Glakul","ruler":""},"tests":[50,100,50,100,75]},
-]
-/** The starts the page had before: a link of theirs still opens, and is told against its own test reigns. */
-export const BEFORE: readonly Pick[] = [
-
 ]
 export const EDITIONS: readonly Edition[] = [
 { from: '2026-12-25', pool: [

@@ -5,8 +5,8 @@ import type { History } from '../contract.ts'
 import { THEMES } from './finder.ts'
 import { dailyPick, dayKey, dayResults, isPlayable, keepDay, marks, nextDay, resultLine, round, shareText, streak } from './daily.ts'
 import { judge, type Goal, type Start } from './goals.ts'
-import { EDITIONS, SIX } from './picks.ts'
-const POOL = EDITIONS.flatMap((e) => e.pool)
+import { BEFORE, EDITIONS, SIX } from './picks.ts'
+const POOL = [...BEFORE, ...EDITIONS.flatMap((e) => e.pool)]
 import { against, attemptOf, difficulty, ending, goalWords, hook, pickLink, progress, TITLE } from './scenarios.ts'
 
 /** Realm 0 (house 1) and realm 1, three towns, years 0-100, a snapshot every 5. */
@@ -63,6 +63,17 @@ describe('links', () => {
       expect(new URLSearchParams(pickLink(p)).get('v')).toBe(String(p.v))
       expect(attemptOf(pickLink(p, '2026-12-24'))?.daily).toBe(true)
     }
+  })
+  it('of the six before (as shared from 2026-12-24) are the same addresses, goals and rules', () => {
+    expect(BEFORE.map((p) => pickLink(p))).toEqual([
+      '?seed=42&seat=polity%3A6%3A985%3Aamb%3D0&preset=dramatic&lang=1&v=6&scn=child.child.60.60',
+      '?seed=11&seat=polity%3A0%3A830%3Aamb%3D0&preset=dramatic&lang=1&v=6&scn=debt.debt.30.30',
+      '?seed=9&seat=polity%3A16%3A1120%3Aamb%3D0&preset=dramatic&lang=1&v=6&scn=giant.giant.80.7',
+      '?seed=65&seat=polity%3A7%3A900%3Aamb%3D0&preset=dramatic&lang=1&v=6&scn=last.last.100.6',
+      '?seed=42&seat=polity%3A4%3A850%3Aamb%3D0&preset=dramatic&lang=1&v=6&scn=yoke.yoke.80.10',
+      '?seed=1&seat=network%3A26%3A700&preset=dramatic&lang=1&v=6&scn=strings.strings.60.4',
+    ])
+    for (const p of SIX) expect(BEFORE.some((q) => pickLink(q) === pickLink(p))).toBe(false)
   })
   it('that make no sense are ordinary games', () => {
     const seat = '?seed=1&seat=polity:0:700'

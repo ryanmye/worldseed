@@ -112,7 +112,9 @@ export function mountStart(hero: HTMLElement, form: HTMLElement, day: string | n
   if (SIX.length) six.append(el('h2', 'landing-label', 'Thrones in trouble'))
   const list = el('ul', 'play-cards')
   const best = (p: Pick): string => {
-    const g = saves.list().filter((x) => x.scn?.startsWith(`${p.theme}.`) && x.result)
+    // (this very start under these rules: the six change with a release)
+    const mine = new URLSearchParams(pickLink(p)), same = (l: string) => { const q = new URLSearchParams(l); return ['seed', 'seat', 'v'].every((k) => q.get(k) === mine.get(k)) }
+    const g = saves.list().filter((x) => x.scn?.startsWith(`${p.theme}.`) && x.result && same(x.link))
     return g.some((x) => x.result === 'won') ? 'You won this' : g.length ? `${g.length} ${g.length === 1 ? 'try' : 'tries'}` : ''
   }
   for (const p of SIX) {
