@@ -3197,11 +3197,11 @@ export const OrderKind = {
   Levy: 20, // seat: a polity's crown raises an extraordinary levy (with finance: taxes pushed to their highest); no target
   // 21 Charter: reserved until city-states lands
   Betray: 22, // seat (oaths): a polity makes a separate peace in an alliance war, deserting its ally (target)
-  // lane R5 (battles-fiction's reserved row 136, its §4.2 Recall)
-  Recall: 136, // seat (battles): a polity's crown recalls its winning general (the Recall card); no target
   // lane tsB (throne arcs' 120 and 121: throne stories T5 and T11)
   ExileRises: 120, // seat: the heir of a house driven from the polity's throne is met in arms (target: a row of the claimants, rulers/claimants.ts); no target settlement
   ExileHome: 121, // seat: that heir is taken into the ruling house (target: the row)
+  // lane R5 (battles-fiction's reserved row 136, its §4.2 Recall)
+  Recall: 136, // seat (battles): a polity's crown recalls its winning general (the Recall card); no target
   // lane N3c (patronage; 143, the registry's next free value; 84–142 stay reserved for barriers, shadow-network, throne arcs, battles-fiction)
   Commission: 143, // seat (landmarks): a polity's crown commissions a great work (victory monument, great temple, library or market hall) at one of its major towns (target: settlement id)
   // lane W1 (its block 155–159)

@@ -96,7 +96,8 @@ export function fresh(run: StoryRun, at: number): StoryRun['cards'][number] | nu
   run.data[at] = n
   return run.cards[n - 1]
 }
-export const lastCard = (run: StoryRun): StoryRun['cards'][number] => run.cards[run.cards.length - 1]
+const NO_CARD: StoryRun['cards'][number] = { d: -1, stage: -1, key: -1, year: -1, data: [], effects: [] }
+export const lastCard = (run: StoryRun): StoryRun['cards'][number] => run.cards[run.cards.length - 1] ?? NO_CARD
 /** The key taken at stage `stage` (-1 none), a failed order's too. */
 export const keyAt = (run: StoryRun, stage: number): number => run.cards.find((c) => c.stage === stage)?.key ?? -1
 
