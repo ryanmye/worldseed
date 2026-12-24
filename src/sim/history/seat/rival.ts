@@ -50,7 +50,7 @@ import { allyAgainst, borderAdvantage, contacted, type Card, type Option } from 
 
 export const RIVAL = {
   /** Years between two rivals; between a rival's moves (one way or another, sooner under a warlike ruler); a card not shown within `wait` years is let go. */
-  rest: [10, 20], move: [4, 9], moveRealm: [3, 7], wait: 3,
+  rest: [12, 24], move: [4, 9], moveRealm: [3, 7], wait: 3,
   /** It gathers an army from this much anger on (`weak`: when we are at war, in crisis or worn), at this advantage at the border (advWeak then). */
   heat: 3, heatWeak: 2, adv: 0.5, advWeak: 0.35, worn: 0.5,
   /** The chance it marches once gathered; times these when the town has walls or our garrison, when we have found an ally, and below parity at the border. */
@@ -63,8 +63,8 @@ export const RIVAL = {
   price: 1.25, again: 0.75, share: 0.12, dowry: 0.5, gift: 0.5,
   /** A dowry softens the old anger (the pair's rivalry times this) before their court answers; a match is offered from this chance on. An heir of the first years always takes the quarrel up. */
   soften: 0.5, matchMin: 0.15, young: 8,
-  /** Years a payment keeps it quiet; years between two cards of its asking. */
-  quiet: 13, ask: 12,
+  /** Years a payment keeps it quiet; years between two cards of its asking, and after which an heir's coming is one. */
+  quiet: 13, ask: 15, heir: 12,
   /** A free town (people) that can lead a quarrel, a lord's town. */
   town: 150, lord: 300,
   /** Unrest its men stir up; the authority a town given up costs. */
@@ -86,8 +86,9 @@ export interface RivalState {
   muster: number
   guard: number
   sought: number
-  /** The war between us now (-1), and the last year it had a border with us. */
+  /** The war between us now (-1), the wars looked at so far, and the last year it had a border with us. */
   war: number
+  wars: number
   near: number
   /** A card it asks for (stage, since when), and the year of its last card. */
   ask: number
@@ -100,7 +101,7 @@ export interface RivalState {
 }
 
 export const createRival = (rng: Rng, from: number): RivalState => ({
-  rng, runs: [], cur: null, nextRise: from + 1, heat: 0, next: 0, quiet: -1, paid: 0, muster: -1, guard: -1, sought: -1, war: -1, near: 0, ask: -1, askYear: 0, lastCard: -1000, owed: 0, declined: new Map(),
+  rng, runs: [], cur: null, nextRise: from + 1, heat: 0, next: 0, quiet: -1, paid: 0, muster: -1, guard: -1, sought: -1, war: -1, wars: 0, near: 0, ask: -1, askYear: 0, lastCard: -1000, owed: 0, declined: new Map(),
 })
 
 const span = (rng: Rng, [a, b]: readonly number[]): number => a + Math.floor(rng.next() * (b - a + 1))
@@ -252,6 +253,7 @@ function rise(s: HistoryState, st: SeatState, ps: PolityState, p: number): void 
   T.heat = x.why === W.Border || x.why === W.Free || x.why === W.Faith || x.why === W.Restive ? 1 : 2
   T.next = s.year + span(T.rng, x.kind === Kd.Realm ? RIVAL.moveRealm : RIVAL.move)
   T.quiet = -1; T.paid = 0; T.muster = -1; T.guard = -1; T.sought = -1; T.war = -1; T.near = s.year
+  T.wars = ps.wAtt.length
   T.ask = St.Demand; T.askYear = s.year
   s.events.push({ year: s.year, type: EventType.RivalRose, settlement: run.town, other: ps.pCapital[p], value: T.runs.length - 1, extra: run.why })
   note(s, T, A.Demand, run.want)
@@ -318,6 +320,7 @@ function march(s: HistoryState, ps: PolityState, T: RivalState, x: SeatRival): v
   declare(s, ps, r, q, p)
   if (og !== null && grudge(og, q, p) >= OATH.revengeMin) put(og.wCause, w, strongestGrievance(og, q, p), -1)
   T.war = w
+  T.wars = ps.wAtt.length
   T.muster = -1
   note(s, T, A.War, x.want, w)
 }
@@ -403,7 +406,7 @@ function succession(s: HistoryState, T: RivalState, x: SeatRival, now: number, n
   note(s, T, A.Heir, -1, now)
   if (T.muster < 0 && T.war < 0) {
     T.next = s.year + span(T.rng, RIVAL.move)
-    if (s.year - T.lastCard >= 6) { T.ask = St.Heir; T.askYear = s.year }
+    if (s.year - T.lastCard >= RIVAL.heir) { T.ask = St.Heir; T.askYear = s.year }
   }
   return false
 }
@@ -424,15 +427,17 @@ export function rivalYear(s: HistoryState, st: SeatState): void {
     x.town = ps.pCapital[q]
     if (overlordOf(ps, q) === p) { finish(s, T, E.Beaten); return }
     if (overlordOf(ps, p) === q) { finish(s, T, E.Won); return }
-    if (R !== null && tied(R, p, q)) { finish(s, T, E.Wed); return }
-    if (allied(ps, p, q)) { finish(s, T, E.Friends); return }
     const r = relIdx(ps, p, q)
     if (r >= 0 && ps.relEdges[r].length > 0) T.near = s.year
     if (s.year - T.near > 5) { finish(s, T, E.Gone); return }
     // --- the war between us ---
-    if (r >= 0 && ps.relWar[r] >= 0) {
-      const w = ps.relWar[r]
-      if (T.war !== w) { T.war = w; note(s, T, ps.wAtt[w] === p ? A.OurWar : A.War, x.want, w) }
+    // (every war since the last look: one may begin and end within a year)
+    for (; T.wars < ps.wAtt.length; T.wars++) {
+      const w = T.wars, a = ps.wAtt[w], b = ps.wDef[w]
+      if (w !== T.war && ((a === p && b === q) || (a === q && b === p))) { T.war = w; note(s, T, a === p ? A.OurWar : A.War, x.want, w) }
+    }
+    if (T.war >= 0 && ps.wEnd[T.war] < 0) {
+      const w = T.war
       if (ps.wAtt[w] === q && x.want < 0 && s.year > ps.wStart[w]) { closeWar(s, ps, w, WarOutcome.AttackerGains); T.war = -1; finish(s, T, E.Won); return } // (no town at the border to take: it wants our tribute, and has it)
       if (ps.wAtt[w] === q && ((x.want >= 0 && owner(ps, x.want) === q) || ps.wTaken[w] - ps.wRetaken[w] >= RIVAL.towns)) { closeWar(s, ps, w, WarOutcome.AttackerGains, false); T.war = -1; finish(s, T, E.Won) }
       return
@@ -446,6 +451,8 @@ export function rivalYear(s: HistoryState, st: SeatState): void {
       T.heat = 1; T.muster = -1
       T.next = s.year + 4 + span(T.rng, RIVAL.move)
     }
+    if (R !== null && tied(R, p, q)) { finish(s, T, E.Wed); return }
+    if (allied(ps, p, q)) { finish(s, T, E.Friends); return }
     if (R !== null && q < R.pcap && R.cur[q] >= 0 && R.cur[q] !== x.ruler) {
       const old = x.ruler, now = R.cur[q]
       if (succession(s, T, x, now, old >= 0 && R.rDyn[old] !== R.rDyn[now])) return

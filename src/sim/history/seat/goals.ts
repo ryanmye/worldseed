@@ -145,7 +145,7 @@ export function wonThisYear(s: HistoryState, st: SeatState, ps: PolityState, p: 
 /** How far ambition `kind` has come this year (its count of SeatGoal.need). `run`: the years running so far, for Riches. */
 export function goalCount(s: HistoryState, st: SeatState, ps: PolityState, p: number, kind: number, run: number): number {
   switch (kind) {
-    case AmbitionKind.Endure: return s.year - Math.max(st.houseSince, st.opts.from)
+    case AmbitionKind.Endure: return s.year - Math.max(st.houseSince, st.goalFrom)
     case AmbitionKind.Unify: { let n = 0; for (const id of st.wonTowns) if (held(ps, id, p)) n++; return n } // (won, and still ours)
     case AmbitionKind.Riches: {
       const w = wealths(s, ps)
