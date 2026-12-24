@@ -18,7 +18,14 @@ export const livePolity = (ps: PolityState | null, q: number): ps is PolityState
 export const realmOf = (s: HistoryState, id: number): number => (s.pol !== null && id >= 0 && id < s.pol.polity.length ? s.pol.polity[id] : -1)
 export const liveTown = (s: HistoryState, id: number): boolean => id >= 0 && id < s.count && s.abandoned[id] < 0 && s.outpost[id] === 0
 
-export const tierMul = (ps: PolityState, q: number): number => NET.tier[tierOf(ps.pPop[q], ps.pMembers[q], ps.pMulti[q] === 1, ps.worldPop)] ?? 1
+export const sizeOf = (ps: PolityState, q: number): number => tierOf(ps.pPop[q], ps.pMembers[q], ps.pMulti[q] === 1, ps.worldPop)
+export const tierMul = (ps: PolityState, q: number): number => NET.tier[sizeOf(ps, q)] ?? 1
+/** lane z3: what our people in realm q cost a year. */
+export function payIn(s: HistoryState, nx: NetworkState, q: number): number {
+  let t = nx.ear[q] >= 0 && !isOrder(nx) ? NET.informerYear : 0
+  if (livePolity(s.pol, q)) for (let i = 0; i < nx.tPol.length; i++) if (nx.tTo[i] < 0 && nx.tPol[i] === q) t += tieYear(s.pol, nx, q, nx.people[nx.tWho[i]])
+  return t
+}
 
 /** The offices held in realm q: a bit per NetOffice (`working`: only by those who serve us now, not taken or away). */
 export function officesIn(nx: NetworkState, q: number, working = false): number {
@@ -232,7 +239,7 @@ export function quote(s: HistoryState, nx: NetworkState, kind: number, target: n
       o.back = NET.silenceBack * (Math.min(NET.known, x) - o.exposure)
       break
     case K.NetSellIntel: o.gain = NET.sell * m; o.exposure = x + NET.xSell; break
-    case K.NetRacket: o.gain = lo === 3 ? NET.levy * m : 0; o.exposure = x + (NET.xPull[lo] ?? 0); break
+    case K.NetRacket: o.gain = lo === 3 ? NET.levy * m : lo === 6 ? OPEN.masons * m : 0; o.exposure = x + (NET.xPull[lo] ?? (lo === 5 ? OPEN.xAlly : OPEN.xBuild)); break
     case K.NetSave: {
       const y = nx.people[byPerson]
       if (y === undefined) break

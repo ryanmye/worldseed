@@ -85,10 +85,10 @@ export const NET = {
 export const OPEN_V = 7
 /** Version 7's numbers (every one a design default; measured in runs/z3). */
 export const OPEN = {
-  // someone comes to the door every doorEvery years (doorLater once a realm is ours; the first one the year after the house is founded), when no other card came for doorGap years; the back room every planEvery years
-  doorFirst: 0, doorEvery: 3, doorLater: 11, doorGap: 1, planEvery: 6,
-  // a season at court: how many are asked at once (one more after a great evening), the years until the next one (it comes round by itself where we have an informer, the first one seasonFirst years after they are placed; a word used brings it on, seasonWord years after the last); asked alone, someone is likelier (aloneOdds)
-  atOnce: 2, seasonYears: 7, seasonFirst: 7, seasonWord: 5, aloneOdds: 0.08, minOdds: 0.3,
+  // someone comes to the door every doorEvery years (doorLater once a realm is ours; the same story again, told otherwise, after `again` years; the first one the year after the house is founded), when no other card came for doorGap years; the back room every planEvery years
+  doorFirst: 0, doorEvery: 3, doorLater: 5, again: 24, doorGap: 1, planEvery: 6,
+  // a season at court: how many are asked at once (one more after a great evening), the years until the next one (it comes round by itself where we have an informer, the first one seasonFirst years after they are placed; a word used brings it on, seasonWord years after the last); asked alone, someone is likelier (aloneOdds); those asked together compare notes (together: less by how many)
+  atOnce: 2, seasonYears: 7, seasonFirst: 7, seasonWord: 5, aloneOdds: 0.08, together: [0, 0, 0.03, 0.18] as readonly number[], minOdds: 0.3,
   // consent: base with an informer, without one; by what they want when a purse is offered [coin, rank, safety, grudge, quiet]; by where they are weak
   base: 0.64, blind: 0.46, purseWant: [0.28, 0.02, -0.02, 0.04, -0.16] as readonly number[], purseDebts: 0.1, pursePride: -0.06,
   // what they want: with the means to give it, and without; coin is a share (cheap today, dear every year), a grudge costs little and is talked of, quiet is a small stipend
@@ -114,6 +114,8 @@ export const OPEN = {
   buyStreet: 0.75, dealStreet: 10, taxOdds: 0.55, xTax: 9, trade: 4, tradeYears: 8, xWorkers: 2, book: 14, xCrown: 5, hide: 12, xOfficer: 8, watcher: 20, xWatcher: 14, feedOdds: 0.6, xFeed: 13, shown: 0.82, called: 0.88, abroadHalf: 0.5, xFavour: 15,
   // a house short of coin (under poorUnder) that has had no card for quietYears gets a visitor of its own kind, whatever the hunt does (any house a year later); the same one again after poorAgain years
   quietYears: 3, poorUnder: 45, poorAgain: 8, loan: 38, loanYear: 4, loanYears: 11, buyer: 0.9, xCreditor: 9, creditorOdds: 0.5, parcel: 30, parcelOdds: 0.7, xParcel: 11, wedding: 24, xWedding: 2,
+  // behind the throne: what the realm can be made to do follows what goes on there (calm from this unrest; a levy again after levyRest years); our masons' share of a great work
+  calmFrom: 0.35, levyRest: 7, masons: 38, xAlly: 3, xBuild: 5,
   // a hidden order: nobody is paid and nobody is bought; it grows by one a season (two after a great evening), and the houses take less
   alms: 0.75,
 } as const
@@ -137,5 +139,5 @@ export const NET_RISK: Record<number, number> = {
   [K.Approach]: 0.2, [K.OfferWant]: 0.4, [K.LeanOn]: 0.55,
   // lane z3
   [K.DoorKind]: 0.2, [K.DoorKeep]: 0.4, [K.DoorSell]: 0.45, [K.DoorDeal]: 0.25, [K.DoorTakeIn]: 0.3, [K.DoorAgainst]: 0.6, [K.DoorBack]: 0.3, [K.DoorBackOther]: 0.6, [K.GreatEvening]: 0.3, [K.GoodName]: 0.12,
-  [K.OriginHouse]: 0.1, [K.OriginOrder]: 0.3,
+  [K.OriginHouse]: 0.1, [K.OriginOrder]: 0.3, [K.PullAlly]: 0.35, [K.PullBuild]: 0.35,
 }

@@ -44,8 +44,8 @@ export const CAPTAIN: readonly { strike: number; hold: number; walls: number; we
 ]
 
 /**
- * lane Z1b: the chance that the town they come for falls within the year, from the odds of the strike itself: there may be peace first, or they strike
- * elsewhere, or the day goes against the numbers. Of 93 such towns told 47 in 100, 36 fell; the fit (runs/z1b/tools/fit.py) is within 10 points.
+ * lane Z1b: the chance that a town falls within the year (the one they come for, the one we strike), from the odds of the strike itself: there may be peace first, or they strike
+ * elsewhere, or the day goes against the numbers. Fitted on 212 towns of ours and 243 of theirs (runs/z1b/tools/fit3.py).
  */
 export const told = (x: number): number => { const y = x < 0.02 ? 0.02 : x > 0.98 ? 0.98 : x; return 1 / (1 + expD(0.42 - 0.93 * logD(y / (1 - y)))) }
 

@@ -48,7 +48,7 @@ export function waysOf(nx: NetworkState, x: NetPerson): number[] {
 }
 
 /** One way of asking one official, as it stands: the card shows it and the act draws against it. */
-export function askOf(s: HistoryState, nx: NetworkState, x: NetPerson, mode: number): NetAsk {
+export function askOf(s: HistoryState, nx: NetworkState, x: NetPerson, mode: number, together = 1): NetAsk {
   const alone = mode > ALONE, way = alone ? mode - ALONE : mode, q = x.polity, held = heldThen(s, nx, q), n = countBits(held), m = tierMul(s.pol!, q)
   const ok = means(s, nx, x, way, held), want = way === NetWay.Want, lean = way === NetWay.Lean, papers = lean && x.paper !== undefined
   let cost = NET.tie * m * (1 + OPEN.more * n) * priceMul(x) * (nx.cheap[q] >= s.year ? NET.cheapMul : 1)
@@ -56,7 +56,7 @@ export function askOf(s: HistoryState, nx: NetworkState, x: NetPerson, mode: num
   if (x.owes !== undefined && !lean) cost *= OPEN.owesCost
   if (isOrder(nx) && x.want === Want.Coin && want) cost *= 2 // (alms, not wages: a gift to their kin, once)
   let odds = (nx.ear[q] >= 0 ? OPEN.base : OPEN.blind) + (x.weak === Weak.None ? OPEN.none : 0) + (x.source === 1 ? OPEN.general : 0) - OPEN.crowd * n - OPEN.stage * nx.stage[q] - (hunts(s, nx, q) ? OPEN.hunter : 0)
-    - NET.cutOdds * Math.min(3, nx.cuts.filter((y) => s.year - y <= NET.cutMemory).length) + (nx.open!.favour[q] >= s.year ? OPEN.favour : 0) + (alone ? OPEN.aloneOdds : 0)
+    - NET.cutOdds * Math.min(3, nx.cuts.filter((y) => s.year - y <= NET.cutMemory).length) + (nx.open!.favour[q] >= s.year ? OPEN.favour : 0) + (alone ? OPEN.aloneOdds : 0) - (OPEN.together[together] ?? 0)
   odds += want ? (ok ? OPEN.want : OPEN.wantNot)[x.want] : papers ? OPEN.paper : lean ? (ok ? OPEN.lean : OPEN.leanNot)[x.weak] ?? 0
     : OPEN.purseWant[x.want] + (x.weak === Weak.Debts ? OPEN.purseDebts : x.weak === Weak.Pride ? OPEN.pursePride : 0)
   if (x.owes !== undefined && !lean) odds += OPEN.owes
@@ -71,15 +71,21 @@ export function askOf(s: HistoryState, nx: NetworkState, x: NetPerson, mode: num
 export interface SeasonOpt { key: number; mode: number; asks: NetAsk[] }
 const KEY_OF: Record<number, number> = { [NetWay.Purse]: K.BuyOfficial, [NetWay.Want]: K.OfferWant, [NetWay.Lean]: K.LeanOn }
 /** What can be done with a season at the court of q: one way for several of them, or one of them alone. And every way of asking everyone. */
-export function season(s: HistoryState, nx: NetworkState, q: number, ids: readonly number[]): { options: SeasonOpt[]; all: NetAsk[] } {
+export function season(s: HistoryState, nx: NetworkState, q: number, ids: readonly number[]): { options: SeasonOpt[]; all: NetAsk[]; short: SeasonOpt[] } {
   const all: NetAsk[] = [], options: SeasonOpt[] = []
   for (const id of ids) for (const w of waysOf(nx, nx.people[id])) all.push(askOf(s, nx, nx.people[id], w))
   const most = (isOrder(nx) ? 1 : OPEN.atOnce) + (nx.open!.favour[q] >= s.year ? 1 : 0), seen = new Set<number>()
+  const short: SeasonOpt[] = []
   for (const way of [NetWay.Purse, NetWay.Want, NetWay.Lean]) {
-    const xs: NetAsk[] = []
+    let xs: NetAsk[] = []
     let left = nx.coin
     for (const a of all.filter((y) => y.way === way && y.odds >= OPEN.minOdds).sort((a, b) => b.odds - a.odds || a.who - b.who)) if (xs.length < most && a.cost <= left && (xs.length === 0 || a.odds >= 0.5)) { xs.push(a); left -= a.cost }
-    if (xs.length < 2) continue // (one alone is offered below, and better so)
+    if (xs.length < 2) { // (one alone is offered below, and better so; two we cannot pay for are shown greyed)
+      const two = all.filter((y) => y.way === way && y.odds >= 0.5).sort((a, b) => b.odds - a.odds || a.who - b.who).slice(0, 2)
+      if (most >= 2 && two.length === 2) short.push({ key: KEY_OF[way], mode: way, asks: two.map((a) => askOf(s, nx, nx.people[a.who], way, 2)) })
+      continue
+    }
+    xs = xs.map((a) => askOf(s, nx, nx.people[a.who], way, xs.length))
     for (const a of xs) seen.add(a.who)
     options.push({ key: KEY_OF[way], mode: way, asks: xs })
   }
@@ -93,10 +99,10 @@ export function season(s: HistoryState, nx: NetworkState, q: number, ids: readon
   // (and where there is room, the other way to the same one)
   let left = room - firsts.length
   for (const a of firsts) if (left > 0) {
-    const b = waysOf(nx, nx.people[a.who]).filter((w) => w !== a.way).map((w) => askOf(s, nx, nx.people[a.who], w + ALONE)).filter((x) => x.cost <= nx.coin && x.odds >= OPEN.minOdds).sort((x, y) => liked(y) - liked(x))[0]
+    const b = waysOf(nx, nx.people[a.who]).filter((w) => w !== a.way).map((w) => askOf(s, nx, nx.people[a.who], w + ALONE)).filter((x) => x.cost <= nx.coin && x.odds >= OPEN.minOdds && !(x.cost >= a.cost - 0.5 && x.odds <= a.odds && x.yearly <= a.yearly + 0.5)).sort((x, y) => liked(y) - liked(x))[0] // (never one that is worse in every way)
     if (b !== undefined) { options.push({ key: KEY_OF[b.way], mode: b.way + ALONE, asks: [b] }); left-- }
   }
-  return { options, all }
+  return { options, all, short: short.slice(0, 2) }
 }
 
 // ---------- coin that is hard to hide, and an honest name ----------
@@ -174,7 +180,7 @@ function callers(s: HistoryState, nx: NetworkState, q: number, town: number): [n
   if (o.fell >= 0 && s.year - o.fellAt <= 4 && liveTown(s, o.fell) && realmOf(s, o.fell) !== q) out.push([T.Strangers, 4])
   if (nx.exp[q] >= 14 && nx.stage[q] < NetStage.Watched) out.push([T.Watcher, 2])
   // (nobody comes twice within a long memory)
-  return out.filter(([id]) => !o.tales.some((t) => t.id === id && s.year - t.year < 45))
+  return out.filter(([id]) => !o.tales.some((t) => t.id === id && s.year - t.year < OPEN.again))
 }
 
 /** Someone comes to the door of the network (after the year's hunt; the card comes when the year's one card is free). */
@@ -192,6 +198,8 @@ export function doorYear(s: HistoryState, nx: NetworkState, people: number, last
     if (still) matter(s, nx, DecisionKind.NetDoor, t.polity, i * 2 + 1, 4)
     else if (x === null || x.from < 0) netLog(s, nx, NetLog.Tale, t.polity, i, 16)
   })
+  // (a story that has nothing left to tell does not keep the next one out)
+  nx.matters = nx.matters.filter((m) => m.kind !== DecisionKind.NetDoor || doorOptions(o.tales[m.info >> 1], (m.info & 1) === 1).some(([, k]) => doorOpen(s, nx, m.info >> 1, k)))
   const [q, town] = homeRealm(s, nx)
   if (o.origin < 0 || !livePolity(s.pol, q) || nx.matters.some((m) => m.kind === DecisionKind.NetDoor)) return
   // (poverty brings its own callers: no house short of coin is left alone for long)

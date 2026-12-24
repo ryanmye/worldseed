@@ -12,7 +12,7 @@ import { NET_RISK } from '../sim/history/network/params.ts' // lane sn0
 import { WAR_KEYS } from './strikes.ts'
 import type { CardModel } from '../ui/seat/cardModel.ts'
 
-export const PERSONA_VERSION = 21
+export const PERSONA_VERSION = 22
 
 const K = SeatOptionKey
 export type PersonaId = 'cautious' | 'aggressive' | 'always-defer' | 'random' | 'greedy'
@@ -80,7 +80,7 @@ export const AGGRESSIVE: Stance = stance({
   [K.RemoveRuler]: 5, [K.PullWar]: 4, [K.PlaceInformer]: 3, [K.OpenHouse]: 2, [K.OpenAbroad]: 2, [K.BuyOfficial]: 2, [K.UseWord]: 2, [K.PutForward]: 2, [K.PullLevy]: 1, [K.PayInformer]: 1, [K.SellWord]: 1, [K.LieLow]: -2, [K.Bide]: -1, [K.KeepWord]: -1, [K.LetOfficeGo]: -2, [K.CloseHouse]: -2, [K.DropInformer]: -1, [K.DropOfficial]: -2, [K.PullPeace]: -2,
   // (the network's second round: people, the hunt, aftermath)
   [K.Approach]: 3, [K.OfferWant]: 1, [K.LeanOn]: 3, [K.LookOver]: 3, [K.FillCourt]: 3, [K.HoldThem]: 2, [K.TakeSpoils]: 3, [K.CoverTraces]: 1, [K.CutLoose]: 1, [K.GiveMaster]: 1, [K.SaveThem]: 1, [K.PullHeir]: 1, [K.RefuseThem]: 1, [K.GoHome]: 2, [K.SendForThem]: 1, [K.EmptyRooms]: 1, [K.Flee]: -3, [K.KeepAway]: -2, [K.SendAway]: -1, [K.MindFamily]: 0, [K.PromiseThem]: 1, [K.NoOne]: -3, [K.MakeLife]: 0, [K.LeaveSpoils]: -2, [K.StandBehind]: -1, [K.TurnTo]: 0,
-  [K.DoorKind]: -1, [K.DoorKeep]: 3, [K.DoorSell]: 2, [K.DoorDeal]: 1, [K.DoorTakeIn]: 1, [K.DoorAgainst]: 4, [K.DoorBack]: 0, [K.DoorBackOther]: 3, [K.GreatEvening]: 1, [K.GoodName]: -1, [K.OriginHouse]: 1, // (v20, lane z3: the network's first act)
+  [K.PullAlly]: 3, [K.PullBuild]: -1, [K.DoorKind]: -1, [K.DoorKeep]: 3, [K.DoorSell]: 2, [K.DoorDeal]: 1, [K.DoorTakeIn]: 1, [K.DoorAgainst]: 4, [K.DoorBack]: 0, [K.DoorBackOther]: 3, [K.GreatEvening]: 1, [K.GoodName]: -1, [K.OriginHouse]: 1, // (v20, lane z3: the network's first act)
 })
 
 /** Greedy's stance per ambition (AmbitionKind). */
@@ -103,7 +103,7 @@ export const AMBITION_STANCE: Record<number, Stance> = {
     [K.StoryGuard]: 2, [K.StoryNameHeir]: 2, [K.StoryBuy]: 2, [K.StoryShare]: 1, [K.StorySpare]: 1, [K.StoryWed]: 1, [K.StoryProbe]: 1, [K.StoryEntrust]: -1, [K.StoryBreak]: -2, [K.StoryMarch]: -2, // (v13: the throne stories)
     [K.LieLow]: 3, [K.BuySilence]: 3, [K.PayInformer]: 2, [K.PlaceInformer]: 2, [K.OpenAbroad]: 2, [K.OpenHouse]: 1, [K.CloseHouse]: 1, [K.PullCalm]: 1, [K.PullPeace]: 1, [K.PutForward]: 1, [K.KeepWord]: 1, [K.BuyOfficial]: -1, [K.UseWord]: -1, [K.SellWord]: -1, [K.PullLevy]: -1, [K.PullWar]: -3, [K.RemoveRuler]: -4, // (v14: a shadow network)
     [K.EmptyRooms]: 4, [K.SaveThem]: 2, [K.MindFamily]: 3, [K.CoverTraces]: 3, [K.StandBehind]: 3, [K.Flee]: 2, [K.GiveMaster]: 1, [K.SendAway]: 2, [K.KeepAway]: 2, [K.GoHome]: 1, [K.PullHeir]: 1, [K.LeaveSpoils]: 1, [K.CutLoose]: -2, [K.HoldThem]: -3, [K.RefuseThem]: -2, [K.LookOver]: -1, [K.NoOne]: 1, [K.TakeSpoils]: -1, [K.FillCourt]: -1, // (the network's second round)
-    [K.DoorKind]: 2, [K.DoorKeep]: 1, [K.DoorDeal]: 2, [K.DoorTakeIn]: 1, [K.DoorAgainst]: -2, [K.DoorBack]: 2, [K.DoorBackOther]: -1, [K.GoodName]: 3, [K.OriginOrder]: 1, // (v20, lane z3: the network's first act)
+    [K.PullBuild]: -1, [K.PullAlly]: 1, [K.DoorKind]: 2, [K.DoorKeep]: 1, [K.DoorDeal]: 2, [K.DoorTakeIn]: 1, [K.DoorAgainst]: -2, [K.DoorBack]: 2, [K.DoorBackOther]: -1, [K.GoodName]: 3, [K.OriginOrder]: 1, // (v20, lane z3: the network's first act)
   }),
   [AmbitionKind.Unify]: stance({
     [K.PressOn]: 2, [K.HireMen]: 3, [K.RansomOurs]: 2.5, [K.ChangeCaptain]: 2.5, [K.HoldLine]: -3, [K.SellTheirs]: -1, // (v19: a war under way)
@@ -120,7 +120,7 @@ export const AMBITION_STANCE: Record<number, Stance> = {
     [K.StoryTake]: 2, [K.StoryMarch]: 4, [K.StoryRaise]: 1, [K.StoryGuard]: 1, [K.StoryEntrust]: -1, [K.StoryWait]: -1, // (v13: the throne stories)
     [K.PutForward]: 5, [K.BuyOfficial]: 4, [K.UseWord]: 4, [K.BuySilence]: 3, [K.PlaceInformer]: 3, [K.OpenHouse]: 2, [K.PayInformer]: 2, [K.LieLow]: 2, [K.OpenAbroad]: 1, [K.PullCalm]: 1, [K.PullWar]: 1, [K.SellWord]: 1, [K.LetOfficeGo]: -3, [K.DropOfficial]: -3, [K.RemoveRuler]: -1, // (v14: a shadow network)
     [K.Approach]: 4, [K.OfferWant]: 4, [K.LeanOn]: 3, [K.LookOver]: 4, [K.EmptyRooms]: 4, [K.SaveThem]: 3, [K.MindFamily]: 3, [K.CoverTraces]: 3, [K.StandBehind]: 4, [K.FillCourt]: 3, [K.PullHeir]: 3, [K.LeaveSpoils]: 2, [K.GoHome]: 3, [K.GiveMaster]: 1, [K.Flee]: -1, [K.SendAway]: 1, [K.KeepAway]: 1, [K.CutLoose]: -2, [K.HoldThem]: -2, [K.RefuseThem]: -3, [K.PromiseThem]: -1, [K.NoOne]: -2, [K.TurnTo]: 0, // (the network's second round)
-    [K.DoorKind]: 3, [K.DoorKeep]: 3, [K.DoorSell]: -1, [K.DoorDeal]: 3, [K.DoorTakeIn]: 3, [K.DoorAgainst]: 1, [K.DoorBack]: 2, [K.DoorBackOther]: 1, [K.GreatEvening]: 4, [K.GoodName]: 2, [K.OriginHouse]: 1, // (v20, lane z3: the network's first act)
+    [K.PullAlly]: 2, [K.PullBuild]: 1, [K.DoorKind]: 3, [K.DoorKeep]: 3, [K.DoorSell]: -1, [K.DoorDeal]: 3, [K.DoorTakeIn]: 3, [K.DoorAgainst]: 1, [K.DoorBack]: 2, [K.DoorBackOther]: 1, [K.GreatEvening]: 4, [K.GoodName]: 2, [K.OriginHouse]: 1, // (v20, lane z3: the network's first act)
   }),
   [AmbitionKind.Faith]: stance({
     [K.SeekTerms]: 2, [K.HoldLine]: 1, [K.ChangeCaptain]: 1, // (v19: a war under way)
@@ -151,7 +151,7 @@ export const AMBITION_STANCE: Record<number, Stance> = {
     [K.StoryEntrust]: 2, [K.StoryWait]: 1, [K.StoryShare]: 1, [K.StoryGuard]: -1, [K.StoryBuy]: -2, [K.StoryMarch]: -2, // (v13: the throne stories)
     [K.OpenHouse]: 4, [K.OpenAbroad]: 3, [K.PullLevy]: 4, [K.SellWord]: 3, [K.PlaceInformer]: 2, [K.BuySilence]: 1, [K.LieLow]: 1, [K.CloseHouse]: -2, [K.BuyOfficial]: -1, [K.PullWar]: -1, [K.RemoveRuler]: -3, // (a shadow network)
     [K.TakeSpoils]: 4, [K.EmptyRooms]: 2, [K.CoverTraces]: 1, [K.Flee]: 1, [K.CutLoose]: 1, [K.LookOver]: 1, [K.RefuseThem]: 1, [K.StandBehind]: -1, [K.SaveThem]: -1, [K.GoHome]: 2, // (the network's second round)
-    [K.DoorSell]: 4, [K.DoorDeal]: 1, [K.DoorTakeIn]: 2, [K.GreatEvening]: -2, [K.GoodName]: -1, [K.OriginHouse]: 3, // (v20, lane z3: the network's first act)
+    [K.PullBuild]: 4, [K.DoorSell]: 4, [K.DoorDeal]: 1, [K.DoorTakeIn]: 2, [K.GreatEvening]: -2, [K.GoodName]: -1, [K.OriginHouse]: 3, // (v20, lane z3: the network's first act)
   }),
   [AmbitionKind.Union]: stance({
     [K.SeekTerms]: 2, [K.HoldLine]: 1, [K.ChangeCaptain]: 1, // (v19: a war under way)
@@ -180,7 +180,7 @@ export const AMBITION_STANCE: Record<number, Stance> = {
     [K.StoryWait]: 1, [K.StoryShare]: 1, [K.StoryBuy]: -1, [K.StoryGuard]: -1, [K.StoryMarch]: -3, // (v13: the throne stories)
     [K.OpenHouse]: 1, [K.PullCalm]: 1, [K.RemoveRuler]: -2, // (v14: a shadow network)
     [K.SaveThem]: 1, [K.PullHeir]: 1, // (the network's second round)
-    [K.GoodName]: 2, // (v20, lane z3: the network's first act)
+    [K.PullBuild]: 5, [K.GoodName]: 2, // (v20, lane z3: the network's first act)
   }),
 }
 

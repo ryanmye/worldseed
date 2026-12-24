@@ -103,9 +103,8 @@ const chance = (z: number): number => 1 / (1 + expD(-z))
  * lane Z1, Z1b: what a war p declares on q is worth, counted in towns when it is over, with the wars its friends bring: the chance that p has lost
  * more towns for good than it won (or is no more), and that it has won more than it lost. What is left over is a war that settles nothing.
  * What tells is the campaign's own next strike, each way (polity/war.ts nextFront): walls, distance and the capital are in it, which the first fit
- * (the borders alone) left out. Refitted on the 511 wars the seat's realm declared in 90 reigns of 250 years under version 7's rules (16 seeds, both
- * presets, four ways to play; runs/z1b/a.jsonl, tools/fit.py; each seed told by a fit on the others): within 10 points in every band of a
- * tenth with 40 wars or more, AUC 0.82 and 0.87 (0.74 and 0.76 before).
+ * (the borders alone) left out. Refitted on the 1,193 wars the seat's realm declared in 180 reigns under version 7's rules (32 seeds, both presets,
+ * seven ways to play; runs/z1b/a.jsonl and c.jsonl, tools/fit2.py; each seed told by a fit on the others): AUC 0.81 and 0.84 (0.74 and 0.76 before).
  */
 export function warOdds(s: HistoryState, ps: PolityState, p: number, q: number): { cost: number; win: number } {
   const ours = cut(nextFront(s, ps, -1, p, q)[0], 0.2, 5), theirs = cut(nextFront(s, ps, -1, q, p)[0], 0.1, 3)
@@ -119,7 +118,7 @@ export function warOdds(s: HistoryState, ps: PolityState, p: number, q: number):
 }
 /**
  * lane Z1b: the same of a war q has declared on p, asked in the year it begins. (Before, the odds of a war of q's own choosing were read backwards: told
- * a loss at 54 in 100 where 44 came, and off by up to 30 in a band.) Fitted on the 158 such wars of the same reigns: AUC 0.84 and 0.86.
+ * a loss at 54 in 100 where 44 came, and off by up to 30 in a band.) Fitted on the 340 such wars of the same reigns: AUC 0.88 and 0.87.
  */
 export function warOddsOnUs(s: HistoryState, ps: PolityState, p: number, q: number): { cost: number; win: number } {
   const ours = cut(nextFront(s, ps, -1, p, q)[0], 0.2, 5), theirs = cut(nextFront(s, ps, -1, q, p)[0], 0.1, 3)

@@ -182,7 +182,7 @@ export function netGive(s: HistoryState, ox: OrdersState, k: number): number {
       nx.focus = q
       if (nx.open !== null && (lo === 1 || lo === 3)) nx.matters = nx.matters.filter((m) => m.kind !== DecisionKind.NetPick || m.polity !== q) // lane z3: now, not when the season comes round
       if (lo === 3) nx.cheap[q] = Math.max(nx.cheap[q], s.year + NET.cheapYears) // (merge v6: a word used: the card's promise, whatever the word was; a new reign's court is cheaper by itself)
-      if (lo === 1 || lo === 3) { fillOffices(s, nx, q); matter(s, nx, DecisionKind.NetPick, q, -1, 1) }
+      if (lo === 1 || lo === 3) { fillOffices(s, nx, q); matter(s, nx, DecisionKind.NetPick, q, -1, nx.open !== null ? 6 : 1) } // (lane z3: the season waits its turn)
       else if (lo === 2) { nx.exile[q] = -1; nx.road[q] = -1; nx.exp[q] = Math.min(nx.exp[q], 10); nx.hunter[q] = -1; setStage(s, nx, q, NetStage.Quiet); netLog(s, nx, NetLog.Returned, q, -1, -1, d) }
       else netLog(s, nx, NetLog.Turned, q, -1, -1, d)
       return DONE
@@ -204,8 +204,9 @@ export function netGive(s: HistoryState, ox: OrdersState, k: number): number {
         return DONE
       }
       if (nx.open !== null) { // lane z3: the season's asks: each against what the card showed, whatever came of the one before
-        const way = lo > 4 ? lo - 4 : lo, a = askOf(s, nx, x, lo)
-        if (nx.open.asked[0] !== s.year || nx.open.asked[1] !== q) nx.open.asked = [s.year, q, officesIn(nx, q)]
+        const way = lo > 4 ? lo - 4 : lo, together = (): number => { let n = 0; for (let j = k; j < ox.kind.length && ox.year[j] === s.year && ox.kind[j] === K.NetTie; j++) n++; return n }
+        if (nx.open.asked[0] !== s.year || nx.open.asked[1] !== q) nx.open.asked = [s.year, q, officesIn(nx, q), together()]
+        const a = askOf(s, nx, x, lo, nx.open.asked[3])
         if (draw.next() < a.odds) {
           x.loyal = Math.min(1, Math.max(0.1, x.loyal + (way === NetWay.Want ? NET.wantLoyal : way === NetWay.Lean ? NET.leanLoyal : 0)))
           if (way === NetWay.Want) x.pay = OPEN.wantYear[x.want]
@@ -345,7 +346,7 @@ export function netGive(s: HistoryState, ox: OrdersState, k: number): number {
     case K.NetAfter: {
       const q = t >> 3
       nx.exp[q] = u.exposure
-      if (lo === NetAfterMode.FillCourt) { nx.focus = q; fillOffices(s, nx, q); matter(s, nx, DecisionKind.NetPick, q, -1, 1) }
+      if (lo === NetAfterMode.FillCourt) { nx.focus = q; fillOffices(s, nx, q); matter(s, nx, DecisionKind.NetPick, q, -1, nx.open !== null ? 6 : 1) }
       else if (lo === NetAfterMode.StandBehind) { const r = s.rul!.cur[q]; nx.friend[q] = r; nx.hunter[q] = -1; if (nx.stage[q] > NetStage.Questions) setStage(s, nx, q, NetStage.Questions); netLog(s, nx, NetLog.Friend, q, r, 3, d); return DONE }
       else if (lo === NetAfterMode.LeaveSpoils) remember(nx, 0.1, -1)
       else if (lo === NetAfterMode.SendFor) { const w = gotAway(nx, q); hireEar(s, nx, q, w); nx.people[w].loyal = 0.9; netLog(s, nx, NetLog.Informer, q, w, 6, d); return DONE }
