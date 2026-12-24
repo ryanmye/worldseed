@@ -160,9 +160,12 @@ export function decisionCardModel(h: History, d: number, n: number, total: numbe
   const ends = first && D.polity[d] >= 0 ? warEnds(h, D.polity[d], since, D.year[d]) : { full: [], rest: [] }
   news.push(...ends.rest)
   // lane Y2
-  const g = D.kind[d] === DecisionKind.Ambition ? null : goalNow(h, D.year[d]), g0 = g && prev >= 0 ? goalNow(h, prev) : null
+  // (merge v6, AI play-test #6: beside a card that has just asked for the ambition nothing is counted yet, and a new one's count has not fallen from the old one's)
+  let chosen = -1
+  for (let e = d - 1; e >= 0 && chosen < 0; e--) if (D.kind[e] === DecisionKind.Ambition) chosen = D.year[e]
+  const g = D.kind[d] === DecisionKind.Ambition || chosen === D.year[d] ? null : goalNow(h, D.year[d]), g0 = g && prev >= 0 && chosen < prev ? goalNow(h, prev) : null
   return {
-    callbacks, news, warEnds: ends.full.map((r) => ({ year: r.year, result: r.result, title: r.title, text: r.text, d: r.d, war: r.war })), hud: hudModel(h, d, D.year[d]), ambition: g === null && D.kind[d] === DecisionKind.Ambition ? '' : ambitionLine(h, D.year[d]), newsItems, newsRest: ends.rest, ambitionShort: ambitionParts(h, D.year[d]).line, ambitionMore: ambitionParts(h, D.year[d]).more,
+    callbacks, news, warEnds: ends.full.map((r) => ({ year: r.year, result: r.result, title: r.title, text: r.text, d: r.d, war: r.war })), hud: hudModel(h, d, D.year[d]), ambition: g === null && (D.kind[d] === DecisionKind.Ambition || chosen === D.year[d]) ? '' : ambitionLine(h, D.year[d]), newsItems, newsRest: ends.rest, ambitionShort: chosen === D.year[d] ? '' : ambitionParts(h, D.year[d]).line, ambitionMore: chosen === D.year[d] ? '' : ambitionParts(h, D.year[d]).more,
     goal: g ? { name: g.name, short: g.met >= 0 ? `done in ${g.met}` : g.short, share: Math.min(1, g.n / g.need), moved: g0 && g0.kind === g.kind ? g.n - g0.n : 0 } : null,
     rival: D.kind[d] === DecisionKind.Rival || D.kind[d] === DecisionKind.Ambition ? '' : rivalLine(h, D.year[d]),
     rivalShort: D.kind[d] === DecisionKind.Rival || D.kind[d] === DecisionKind.Ambition ? '' : rivalShort(h, D.year[d]),

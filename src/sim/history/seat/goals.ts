@@ -135,7 +135,8 @@ export const answered = (st: SeatState, d: number, o: number): number => (o === 
 export function wonThisYear(s: HistoryState, st: SeatState, ps: PolityState, p: number, from: number): void {
   for (let e = from; e < s.events.length; e++) {
     const x = s.events[e], w = x.value
-    if (x.type !== EventType.Conquered || s.year <= st.opts.from || !held(ps, x.settlement, p)) continue
+    // (merge v6: `from` is 0 until the first ambition is chosen; the wars of earlier reigns had counted, 6 of 8 towns in the first year)
+    if (x.type !== EventType.Conquered || x.year < s.year || s.year <= st.opts.from || !held(ps, x.settlement, p)) continue
     if (w >= 0 && w < ps.wAtt.length && (ps.wAtt[w] === p || ps.wDef[w] === p)) st.wonTowns.add(x.settlement)
   }
   const ox = s.orders
