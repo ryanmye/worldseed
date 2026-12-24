@@ -47,8 +47,8 @@ export function steerTitle(h: History, d: number): string | null {
   if (!x) return null
   const them = otherWord(h, x.foe, x.us), t = x.at >= 0 ? townWord(h, x.at, x.year) : ''
   switch (x.why) {
-    case Y.TownLost: return `${t} is lost`
-    case Y.TownWon: return `${t} is ours`
+    case Y.TownLost: return `${t} is lost${x.lost.includes(x.at) ? '' : ' again'}`
+    case Y.TownWon: return `${t} is ours${x.won.includes(x.at) ? '' : ' again'}`
     case Y.CaptainLost: return `${cap(who(h, x.at, x.year).name)} is dead`
     case Y.CaptainTaken: return `${cap(who(h, x.at, x.year).name)} is taken`
     case Y.TheirCaptain: return x.captive === x.at ? 'Their captain is in our hands' : 'Their captain is dead'
@@ -79,7 +79,7 @@ export function steerSituation(h: History, d: number): string | null {
     case Y.CaptainLost: { const w = who(h, x.at, x.year); out.push(`${cap(w.name)} was killed in the field at ${w.age}. ${w.fought > 1 ? `${cap(w.he)} had won ${w.won} of ${w.fought} fields for us.` : ''}`.trim()); break }
     case Y.CaptainTaken: { const w = who(h, x.at, x.year); out.push(`${cap(w.name)} was taken alive${w.fought > 1 ? `, after ${w.fought} fields` : ''}. ${cap(them)} feeds ${w.him} well, and waits to hear what ${w.he} is worth to us.`); break }
     case Y.TheirCaptain: { const w = who(h, x.at, x.year); out.push(x.captive === x.at ? `${cap(w.name)}, who led the men of ${them}, sits in our tower and has asked for writing paper.` : `${cap(w.name)}, who led the men of ${them}, was killed.`); break }
-    case Y.Beaten: { const w = who(h, x.at, x.year); out.push(`${cap(w.name)} met the men of ${them} and lost the day${x.captain === x.at ? `. ${cap(w.he)} has written to say whose fault it was.` : x.captain < 0 ? `, and has been sent home for it.` : '.'}`); break }
+    case Y.Beaten: { const w = who(h, x.at, x.year); const lost = [`${cap(w.name)} met the men of ${them} and lost the day`, `The men of ${them} held the field, and ${w.name} did not`, `${cap(w.name)} fought ${them} and came back with fewer men and no news`][nth % 3]; out.push(`${lost}${x.captain === x.at ? [`. ${cap(w.he)} has written to say whose fault it was.`, '. The army is mending its boots.', `. ${cap(w.he)} asks for more men, and does not say how many ${w.he} lost.`][nth % 3] : x.captain < 0 ? `, and has been sent home for it.` : '.'}`); break }
     case Y.ChestEmpty: say(`The paymaster has brought the chest to show that it is empty. The soldiers have not been told.`, `The soldiers were paid in promises this quarter. They have begun to ask who else pays better.`); break
     case Y.AllyGone: out.push(`${cap(otherWord(h, x.at, x.us))} has made its own peace with ${them}. What is left of the war is ours alone.`); break
     case Y.Lull: say(`Nobody has taken a town for some time. Both armies are being fed.`, `The two camps have been looking at each other for so long that they trade in onions.`, `The war goes on in the accounts, where it costs the same every month, and hardly anywhere else.`); break
@@ -147,8 +147,8 @@ export function steerOption(h: History, d: number, option: number): SteerOption 
       const L: Record<number, [string, string, string]> = {
         [Tk.AsWeStand]: ['Offer peace as things stand', x.lost.length ? `${lost} ${x.lost.length === 1 ? 'stays' : 'stay'} theirs.` : x.won.length ? 'We take no more.' : 'Nobody has won anything, and people will ask what it was for.', 'Peace'],
         [Tk.WePay]: ['Offer peace, and silver', `${cap(revenueWords(t.price))}, if they sign.${chest}${x.lost.length ? ` ${lost} ${x.lost.length === 1 ? 'stays' : 'stay'} theirs.` : ''}`, `−${t.price} yr revenue`],
-        [Tk.WeCede]: [`Offer peace, and ${at}`, `${at}${people(t.town)} is theirs${x.lost.length ? `, and so is what they took` : ''}. They will not take less.`, '−1 town'],
-        [Tk.WeBow]: ['Offer peace, and bow to them', `A tenth of what our capital takes in, every year for ${VASSAL.tributeYears} years. They will not take less.`, 'Tribute'],
+        [Tk.WeCede]: [`Offer peace, and ${at}`, `${at}${people(t.town)} is theirs${x.lost.length ? `, and so is what they took` : ''}.`, '−1 town'],
+        [Tk.WeBow]: ['Offer peace, and bow to them', `A tenth of what our capital takes in, every year for ${VASSAL.tributeYears} years.`, 'Tribute'],
         [Tk.TheyPay]: ['Ask for silver to end it', 'What we have not taken, we will not have.', `+${t.price} yr revenue`],
         [Tk.TheyCede]: [`Ask for ${at} to end it`, 'The rest of what we might have taken stays theirs.', '+1 town'],
       }
@@ -183,7 +183,7 @@ export function steerCame(h: History, d: number, year: number): string {
   let lost = 0, won = 0
   const P = new Set([...x.lost])
   for (const e of h.events) if (e.type === EventType.Conquered && e.value === x.war && e.year > x.year + (x.key === K.HoldLine ? 1 : 0) && e.year <= y1) { if (P.has(e.settlement) || x.won.includes(e.settlement) === false && ownerBefore(h, e.settlement, e.year) === x.foe) won++; else lost++ }
-  const towns = `${lost ? `${lost} more town${lost === 1 ? '' : 's'} fell` : ''}${lost && won ? ', and ' : ''}${won ? `${won} ${won === 1 ? 'was' : 'were'} taken from them` : ''}`
+  const towns = `${lost ? `${lost} town${lost === 1 ? '' : 's'} of ours fell` : ''}${lost && won ? ', and ' : ''}${won ? `${won} town${won === 1 ? ' was' : 's were'} taken from them` : ''}`
   switch (x.key) {
     case K.SeekTerms: return x.done ? `they signed (${x.year + 1})` : `${them} sent our envoys home (${x.year + 1})`
     case K.PressOn: return towns || (end >= 0 ? '' : 'no town has changed hands since')

@@ -134,12 +134,12 @@ function withFriends(ps: PolityState, w: number, p: number): number[] {
   for (const x of ps.activeWars) if (x !== w && grudgeAt(og.wAlly, x, -1) === w && foeIn(ps, x, p) >= 0) out.push(x)
   return out
 }
-/** q's town of p's (or p's of q's) likeliest to fall: the one a victor asks for; never a capital. */
+/** The town of `of` that `by` would ask for: one it could well take, the more people the better; never the capital, nor a great share of the realm. */
 function exposed(s: HistoryState, ps: PolityState, by: number, of: number): number {
   let best = -1, br = 0
   for (const v of s.living) {
     if (ps.polity[v] !== of || v === ps.pCapital[of] || s.outpost[v]) continue
-    const r = strikeOn(s, ps, by, of, v, null)
+    const r = win(strikeOn(s, ps, by, of, v, null)) * Math.sqrt(s.pop[v]) * (s.pop[v] > STEER.askShare * ps.pPop[of] ? 0.3 : 1)
     if (r > br) { br = r; best = v }
   }
   return best
@@ -405,7 +405,8 @@ export function steerCard(s: HistoryState, ps: PolityState, p: number): Card | n
   }
   more.sort((a, b) => b[0] - a[0])
   const sit = more.filter(([v]) => v > 0).slice(0, terms ? 2 : 3).map(([, o]) => o)
-  const opts = [...sit.slice(0, 1), ...(terms ? [terms] : []), ...sit.slice(1), own]
+  const n = sit.length > 1 && sit[0].key === sit[1].key ? 2 : 1 // (two captains stand side by side)
+  const opts = [...sit.slice(0, n), ...(terms ? [terms] : []), ...sit.slice(n), own]
   return { kind: DecisionKind.WarTurn, subject: q, place: x.why === Y.TownLost || x.why === Y.TownWon ? x.at : x.next >= 0 ? x.next : ps.pCapital[q], info: T.runs.length, options: opts }
 }
 

@@ -10,6 +10,8 @@ export const STEER = {
   swayOdds: 0.55, swayWorn: 0.9, swayTown: 0.3, bow: 1.7, cede: 0.85, pay: 0.3, theyPay: -0.45, theyCede: -1,
   /** The chance they sign: a base, more the more worn they are and the longer it has lasted, less in the years they gain, more when a captive comes home with it. */
   sign: 0.35, signWorn: 0.45, signLong: 0.25, longYears: 6, signGain: 0.2, signHome: 0.15, signMin: 0.1, signMax: 0.9,
+  /** No side asks for a town of more than this share of the other's people if it can have another. */
+  askShare: 0.2,
   /** The line: the defence of the towns behind it, the share of a war-year's wear, its years, the chance a year that the enemy goes home; what may be given up (share of the people) and from what danger on. */
   line: 1.6, lineWear: 0.5, lineYears: 8, quit: 0.2, beyondShare: 0.2, beyondFrom: 0.38,
   /** Hired men: years of revenue, how many years they stay, how much stronger we are. */
