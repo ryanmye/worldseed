@@ -10,8 +10,9 @@
 //
 // data: 0 the magnate is a woman, 1 the troubles at the start, 2 the years the ruler before reigned (-1 none), 3 the option taken at 0
 // (its key), 4 the troubles at the last card, 5 an heir's birth year (0) and 6 a woman, 7 this card's gift is a loan (1), 8 cards whose
-// answer was read, 9 the year the magnate was answered (0), 10 how (the key), 11 the reign's end was violent, 12 the troubles at the end
-import { DecisionKind, EventType, OrderKind, ReignEnd, SeatOptionKey as K } from '../../../../contract.ts'
+// answer was read, 9 the year the magnate was answered (0), 10 how (the key), 11 the reign's end was violent, 12 the troubles at the end,
+// 13 the crown was fought over: seized, or its succession disputed
+import { AccessionHow, DecisionKind, EventType, OrderKind, ReignEnd, SeatOptionKey as K } from '../../../../contract.ts'
 import { End, type CardWords, type OptionWords, type StoryDef, type StoryOption, type StoryRun, type StoryWords } from './types.ts'
 import { MENDABLE, Trouble, before, canPay, cap1, count, lawHeir, listed, outsider, ownRuler, pay, payOrBorrow, troubles, years } from './realm.ts'
 
@@ -41,7 +42,7 @@ function woes(w: StoryWords, m: number, reigned: number): string {
   if (w.before !== '' && reigned >= 0 && m & (T.Short | T.Violent)) {
     xs.push(m & T.Short ? `${w.before} had worn it for ${years(reigned)}${m & T.Violent ? ', and had not ended quietly' : ''}` : `${w.before} had not ended quietly`)
   }
-  if (m & T.Disputed && xs.length < 3) xs.push('Half the court was still quarrelling over whose it was')
+  if (m & T.Disputed && xs.length < 3) xs.push('Half the court had quarrelled over whose it was')
   return `${xs.slice(0, 4).join('. ')}.`
 }
 
@@ -66,7 +67,7 @@ function still(now: number): string {
 }
 
 export const story: StoryDef = {
-  id: 10, key: 'chalice', kind: DecisionKind.StoryCrown, ready: true, drama: 6, cool: 50, maxYears: 28,
+  id: 10, key: 'chalice', kind: DecisionKind.StoryCrown, ready: true, drama: 6, cool: 80, maxYears: 28,
 
   begin(v) {
     const { R, r, year } = v
@@ -75,7 +76,7 @@ export const story: StoryDef = {
     if (count(m) < TROUBLES || (m & MENDABLE) === 0) return null
     const q = before(v), [orders, loan] = payOrBorrow(v)
     return {
-      data: [(r * 7 + year) % 3 === 0 ? 1 : 0, m, q >= 0 ? R.rEnd[q] - R.rAcc[q] : -1, 0, m, 0, 0, loan, 0, 0, 0, 0, 0],
+      data: [((r * 31 + year) >> 1) & 1, m, q >= 0 ? R.rEnd[q] - R.rAcc[q] : -1, 0, m, 0, 0, loan, 0, 0, 0, 0, 0, m & T.Disputed || R.rHow[r] === AccessionHow.Usurped ? 1 : 0],
       card: { stage: 0, replaces: v.s.events.slice(v.from).some((x) => x.type === EventType.SuccessionCrisis && x.value === v.p) ? [DecisionKind.Crisis] : undefined, options: [
         { key: K.StoryBuy, orders },
         { key: K.StoryShare, orders: [], effects: [['defer', 0.8]] },
@@ -100,7 +101,7 @@ export const story: StoryDef = {
     const name: StoryOption | null = h ? { key: K.StoryNameHeir, orders: [[OrderKind.Designate, v.p, h[0]]], effects: [['ease', 0.8]] } : null
     if (last.stage === 0) {
       if (v.year < run.start + MEND) return null
-      if (count(now) <= 1 && count(now) < Math.max(2, count(a[1] & MENDABLE))) return ask(1, [
+      if (count(now) <= 1 && count(now) < count(a[1] & MENDABLE)) return ask(1, [
         { key: K.StoryTake, orders: [], effects: [['reclaim']] }, name, canPay(v) ? pay(v) : null, { key: K.StoryWait, orders: [], effects: [['defer', 1]] },
       ])
       if (v.year < run.start + LONG || now === 0) return null
@@ -121,20 +122,21 @@ export const story: StoryDef = {
       came: () => `${X} signed as witness that ${heir} would follow ${me}, and pressed so hard that the pen broke`,
     }
     if (stage === 0) {
-      const stood = a[1] & T.Disputed ? `${X}, who has more spears than any of the claimants, had sat the quarrel out.` : `${X}, who has more spears than anyone in the hall and a royal grandmother, could have disputed it.`
+      const stood = a[13] ? `${X}, who has more spears than any of the claimants, had sat the quarrel out. When it was over ${x.he}` : `${X}, who has more spears than anyone in the hall and a royal grandmother, could have disputed it. Instead ${x.he}`
+      const book = a[1] & (T.Default | T.Empty | T.Unpaid) ? 'the account book' : 'the letters from the border'
       return {
-        title: `The crown nobody wanted: ${w.ruler}`,
+        title: `${a[13] ? 'What came with the crown' : 'The crown nobody wanted'}: ${w.ruler}`,
         situation: w.pick(1, [
-          `They brought ${me} the crown of ${w.us} on a tray, like a dish that somebody had sent back. ${woes(w, a[1], a[2])} ${stood} ${cap1(x.he)} asked to see the account book, closed it gently, and was the first to kneel.`,
-          `${me} asked the clerk of the treasury of ${w.us} for the good news first. The clerk turned over a page, and then another. ${woes(w, a[1], a[2])} ${stood} ${cap1(x.he)} knelt before anybody else did, gave ${me} a beautiful cloak, and went back to ${x.his} seat to watch.`,
-          `The goldsmith has taken the crown of ${w.us} in again, to fit ${me}. ${woes(w, a[1], a[2])} ${stood} ${cap1(x.he)} knelt first instead. “Not this year,” ${x.he} told a friend at the door, not quite quietly enough.`,
+          `${a[13] ? `${me} had to fight for the crown of ${w.us}, and was shown ${book} afterwards.` : `They brought ${me} the crown of ${w.us} on a tray, like a dish that somebody had sent back.`} ${woes(w, a[1], a[2])} ${stood} asked to read ${book}, closed ${a[1] & (T.Default | T.Empty | T.Unpaid) ? 'it' : 'them up again'} gently, and was the first to kneel.`,
+          `${me} asked the clerk of the council of ${w.us} for the good news first. The clerk turned over a page, and then another. ${woes(w, a[1], a[2])} ${stood} knelt before anybody else did, gave ${me} a beautiful cloak, and went back to ${x.his} seat to watch.`,
+          `The goldsmith has taken the crown of ${w.us} in again, to fit ${me}. ${woes(w, a[1], a[2])} ${stood} knelt, first of all of them. “Not this year,” ${x.he} told a friend at the door, not quite quietly enough.`,
         ]),
         options: {
           [K.StoryBuy]: a[7] === 1
             ? { label: 'Borrow, and pay the worst of it', likely: `If anyone will lend, the shouting stops for a while. The debt will have ${me}’s name on it, and not the last ruler’s.`, came: () => `the crown went looking for lenders, and ${me} signed for debts that ${w.he} had not made` }
             : { label: 'Pay the loudest of them now', likely: 'Half a year’s revenue is gone before the crowning feast. The lords and the towns stop shouting.', came: (ok) => ok ? `the loudest were paid first, and the crowning feast was mostly soup` : 'the chest was opened in front of the creditors, and there was not enough in it to pay the first' },
           [K.StoryShare]: { label: `Make ${X} keeper of the purse`, likely: `${cap1(x.he)} knelt first, so ${x.he} can carry something. ${cap1(x.he)} will share the blame. ${cap1(x.he)} will also have the purse.`, came: () => `${X} accepted the keys of the treasury with a sigh, and had a second set cut` },
-          [K.StoryGuard]: { label: 'Send the collectors out again', likely: `The towns have paid once this year. They will pay again, and they will remember whose name was on the order.`, came: () => `the collectors went round ${w.us} a second time, with soldiers, and ${me}’s name was read out in every market` },
+          [K.StoryGuard]: { label: 'Send the collectors out again', likely: `The towns have paid once this year. They will pay again, and they will remember whose name was on the order.`, came: () => w.pick(6, [`the collectors went round ${w.us} a second time, with soldiers, and ${me}’s name was read out in every market`, `the second tax was brought in, a good part of it in hens, and nobody in the markets of ${w.us} needed telling whose tax it was`]) },
         },
       }
     }
@@ -148,7 +150,7 @@ export const story: StoryDef = {
         : a[3] === K.StoryGuard ? `The towns that were made to pay twice have found somebody who will listen to them about it. ${X} keeps an open table on market days.`
           : `The lords who were paid to be quiet have been quiet, and are now dining with ${X}.`}`,
       options: {
-        [K.StoryTake]: { label: `Thank ${X} before the whole court, and send ${x.him} home`, likely: `Everyone sees who rules in ${w.us}. ${X}’s friends will spend ten years hoping that ${me} stumbles.`, came: () => `${X} was thanked at such length that ${x.he} could not stay, and ${me} walked ${x.him} to the gate` },
+        [K.StoryTake]: { label: `Thank ${X} before the whole court, and send ${x.him} home`, likely: `Everyone sees who rules in ${w.us}. ${X}’s friends will spend ten years hoping that ${me} stumbles.`, came: () => w.pick(5, [`${X} was thanked at such length that ${x.he} could not stay, and ${me} walked ${x.him} to the gate`, `${X} was given a gold chain and an escort home, and the escort was told not to come back without having seen ${x.him} go in`]) },
         [K.StoryNameHeir]: nameHeir,
         [K.StoryBuy]: { label: `Pay ${X} for stepping aside`, likely: `Then it was a sale, and it is finished. ${cap1(x.he)} may think of the price as a first payment.`, came: (ok) => ok ? `${X} was given lands for a kindness ${x.he} had not done, and a receipt was drawn up, which ${me} kept` : `there was less in the treasury than ${X} had been told, and ${x.he} said that ${x.he} could wait` },
         [K.StoryWait]: { label: `Let ${X} have the credit`, likely: `It costs nothing today. A person who is thanked for saving a realm begins to feel that ${x.he} owns it.`, came: () => `${me} said nothing, and by winter there was a song about how ${X} saved ${w.us}` },
@@ -182,30 +184,31 @@ export const story: StoryDef = {
 
   ending(w, out, run) {
     const a = run.data, x = outsider(w, 10, a[0] === 1), me = w.name, X = x.name, n = years(run.end - run.start)
+    const it = a[13] ? 'a broken crown' : 'a crown nobody wanted'
     const first = a[3] === K.StoryShare ? `${X} still had the second set of keys` : a[3] === K.StoryGuard ? 'the towns still remembered who had made them pay twice' : 'some of the debts still had the old seal on them'
     switch (out) {
       case OUT.Kept: return a[10] === K.StoryBuy
-        ? `${X} never asked for the crown again. ${me} had a receipt for it, and was known to take it out and read it. The crown nobody wanted had turned out to have a price after all.`
+        ? `${X} never asked for the crown again. ${me} had a receipt for it, and was known to take it out and read it. ${cap1(it)} had turned out to have a price after all.`
         : a[10] === K.StoryGuard ? `${X} went on visiting, and was given wine, and nothing else. ${me} had taken a ruined crown in ${run.start} and had not let go of it, and after ${n} even the towns had stopped expecting ${w.him} to.`
-          : `${X} went home and bred horses. The crown that had come to ${me} on a tray had become, in ${n}, something worth stealing, and nobody had stolen it.`
+          : w.pick(7, [`${X} went home and bred horses. The crown that had come to ${me} ${a[13] ? 'in pieces' : 'on a tray'} had become, in ${n}, something worth stealing, and nobody had stolen it.`, `${X} came to the next feast, and the one after, and looked at the crown, and passed the bread. ${me} had been given ${n} of ${x.his} patience and had used them.`])
       case OUT.Arrested: return `${X} did not come back to court. ${cap1(x.he)} had been right about one thing: in ${run.start} it was a crown that would ruin somebody.`
       case OUT.Lent: return `${me} wore the crown of ${w.us} and ${X} ruled it. ${cap1(x.he)} had declined it when it was offered, collected it when it suited ${x.him}, and never once had to wear the thing.`
-      case OUT.Heir: return `${me} had worn a crown nobody wanted for ${n}, and at the end of it ${w.kin(a[5], a[6] === 1)} took it up at once, with both hands. ${X} was a witness to that too.`
+      case OUT.Heir: return `${me} had worn ${it} for ${n}, and at the end of it ${w.kin(a[5], a[6] === 1)} took it up at once, with both hands. ${X} was a witness to that too.`
       case OUT.Better: return `${me} ${a[11] ? 'fell' : 'died'} after ${n}, and the crown went to the next head in better order than it had come: ${lower(mended(a[1], a[12], true))}. ${cap1(first)}. But this time there was somebody who wanted it.`
       case OUT.Bitter: return `${me} wore it for ${n}, and ${a[11] ? 'did not end quietly' : 'died tired'}. Nothing that was wrong with the crown of ${w.us} in ${run.start} had been put right, and ${first}. ${X} looked at the account book again, and again was the first to kneel.`
-      case End.Swept: return `The crown of ${w.us} passed out of the house ${n} after ${me} had taken it when nobody else would. ${cap1(first)}. ${X} was the first to kneel to whoever held it next; ${x.he} had had the practice.`
+      case End.Swept: return `The crown of ${w.us} passed out of the house ${n} after ${me} had taken it in ${run.start}, the bad year. ${cap1(first)}. ${X} was the first to kneel to whoever held it next; ${x.he} had had the practice.`
     }
     return `${X} grew old waiting for the crown to be worth having, and one winter stopped coming to look at it. ${me} never found out whether ${x.he} had meant it.`
   },
 
   epitaph(w, out, run) {
-    const a = run.data, X = outsider(w, 10, a[0] === 1).name, He = cap1(w.he)
+    const a = run.data, X = outsider(w, 10, a[0] === 1).name, He = cap1(w.he), it = a[13] ? 'a broken crown' : 'a crown nobody wanted'
     switch (out) {
-      case OUT.Arrested: return `${He} took a crown nobody wanted, and put ${X} in prison for wanting it.`
-      case OUT.Kept: return `${He} took a crown nobody wanted, and did not give it to ${X}.`
-      case OUT.Lent: return `${He} took a crown nobody wanted, and kept it warm for ${X}.`
-      case OUT.Heir: case OUT.Better: return `${He} took a crown nobody wanted, and left it in better order than ${w.he} found it.`
-      case OUT.Bitter: return `${He} took a crown nobody wanted, and found out why.`
+      case OUT.Arrested: return `${He} took ${it}, and put ${X} in prison for wanting it.`
+      case OUT.Kept: return `${He} took ${it}, and did not give it to ${X}.`
+      case OUT.Lent: return `${He} took ${it}, and kept it warm for ${X}.`
+      case OUT.Heir: case OUT.Better: return `${He} took ${it}, and left it in better order than ${w.he} found it.`
+      case OUT.Bitter: return `${He} took ${it}, and found out why.`
     }
     return ''
   },
