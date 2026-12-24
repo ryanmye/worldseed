@@ -1,7 +1,8 @@
 # Starts picked by hand for the start page, best first (scripts/scenarios.ts write takes the first that is still fit; then the best balanced).
-42:6:985:child     # a king of three; the story of the regent who keeps the key begins in his second year
+# (link version 7; the six of version 6 are in picks.ts BEFORE. A child is crowned in the seat's first year: "Who holds the seal?" is the first card)
+401:1:981:child   # nine years old, forty-eight towns, a war and a debt
 11:0:830:debt      # the lenders give out in the last years when nobody steers
-9:16:1120:giant    # the court on its own kneels after 60 years, a warlike one after 20
-65:7:900:last
+9:16:1120:giant    # at war with the giant from the first day
+63:8:910:last
 42:4:850:yoke      # swallowed whole by a careless court
-1:26:700:strings   # the capital of the first world's great realm
+23:11:600:strings  # the capital of fifty-nine towns

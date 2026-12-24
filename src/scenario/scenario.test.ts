@@ -5,8 +5,8 @@ import type { History } from '../contract.ts'
 import { THEMES } from './finder.ts'
 import { dailyPick, dayKey, dayResults, isPlayable, keepDay, marks, nextDay, resultLine, round, shareText, streak } from './daily.ts'
 import { judge, type Goal, type Start } from './goals.ts'
-import { EDITIONS, SIX } from './picks.ts'
-const POOL = EDITIONS.flatMap((e) => e.pool)
+import { BEFORE, EDITIONS, SIX } from './picks.ts'
+const POOL = [...BEFORE, ...EDITIONS.flatMap((e) => e.pool)]
 import { against, attemptOf, difficulty, ending, goalWords, hook, pickLink, progress, TITLE } from './scenarios.ts'
 
 /** Realm 0 (house 1) and realm 1, three towns, years 0-100, a snapshot every 5. */
@@ -64,6 +64,17 @@ describe('links', () => {
       expect(attemptOf(pickLink(p, '2026-12-24'))?.daily).toBe(true)
     }
   })
+  it('of the six before (as shared from 2026-12-24) are the same addresses, goals and rules', () => {
+    expect(BEFORE.map((p) => pickLink(p))).toEqual([
+      '?seed=42&seat=polity%3A6%3A985%3Aamb%3D0&preset=dramatic&lang=1&v=6&scn=child.child.60.60',
+      '?seed=11&seat=polity%3A0%3A830%3Aamb%3D0&preset=dramatic&lang=1&v=6&scn=debt.debt.30.30',
+      '?seed=9&seat=polity%3A16%3A1120%3Aamb%3D0&preset=dramatic&lang=1&v=6&scn=giant.giant.80.7',
+      '?seed=65&seat=polity%3A7%3A900%3Aamb%3D0&preset=dramatic&lang=1&v=6&scn=last.last.100.6',
+      '?seed=42&seat=polity%3A4%3A850%3Aamb%3D0&preset=dramatic&lang=1&v=6&scn=yoke.yoke.80.10',
+      '?seed=1&seat=network%3A26%3A700&preset=dramatic&lang=1&v=6&scn=strings.strings.60.4',
+    ])
+    for (const p of SIX) expect(BEFORE.some((q) => pickLink(q) === pickLink(p))).toBe(false)
+  })
   it('that make no sense are ordinary games', () => {
     const seat = '?seed=1&seat=polity:0:700'
     for (const s of ['', 'child', 'child.child.60', 'child.nope.60.60', 'child.child.x.60', 'child.child.60.60.3', 'child.child.99999.60']) expect(attemptOf(`${seat}&scn=${s}`)).toBeNull()
@@ -106,6 +117,20 @@ describe('the daily', () => {
   })
   it('never gives two days running the same kind, over each edition’s round', () => {
     for (const e of EDITIONS) for (let i = 0, k = e.from; i < e.pool.length; i++, k = nextDay(k)) expect(dailyPick(nextDay(k), [e]).theme).not.toBe(dailyPick(k, [e]).theme)
+  })
+  it('keeps every throne already published when an edition is added, and differs from the eve on its first day', () => {
+    const first = EDITIONS[0]
+    expect(first.from).toBe('2026-12-25')
+    // (the first ten days as released on 2026-12-24, by their starts)
+    expect(first.pool.map((p) => `${p.v}:${p.seed}:${p.polity}:${p.from}`)).toEqual(['6:42:6:985', '6:65:7:900', '6:42:4:850', '6:11:0:830', '6:9:16:1120', '6:63:4:749', '6:1:26:700', '6:314:1:581', '6:403:18:900', '6:7:1:670'])
+    for (let i = 1; i < EDITIONS.length; i++) {
+      const e = EDITIONS[i], eve = nextDay(e.from, -1), had = new Set<string>()
+      expect(e.from > EDITIONS[i - 1].from).toBe(true)
+      for (let k = first.from; k <= eve; k = nextDay(k)) { const p = dailyPick(k, EDITIONS); expect(p).toBe(dailyPick(k, EDITIONS.slice(0, i))); had.add(`${p.seed}:${p.polity}:${p.from}`) }
+      expect(dailyPick(e.from, EDITIONS)).toBe(e.pool[0])
+      expect(e.pool[0].theme).not.toBe(dailyPick(eve, EDITIONS).theme)
+      for (const p of e.pool) expect(had.has(`${p.seed}:${p.polity}:${p.from}`)).toBe(false)
+    }
   })
   it('takes the player’s own calendar day, and opens no day before its time', () => {
     expect(dayKey(new Date(2026, 11, 24, 0, 1))).toBe('2026-12-24')
