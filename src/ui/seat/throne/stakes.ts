@@ -12,6 +12,8 @@ import { heirOf, heirPhrase, heirsAt } from './heirs.ts'
 import { hiddenLikely, oldCourt } from './hiddenText.ts' // lane R1
 import { isStoryKind, storyAuthority, storyOdds, storyOption } from '../stories.ts' // lane ts0
 import { STORY_RISK } from '../../../sim/history/seat/stories/params.ts' // lane ts0
+import { rivalOption } from './rival.ts' // lane Y2
+import { aimOption } from './ambition.ts' // lane Y2
 import { FoeRole } from '../../../sim/history/seat/foes.ts'
 import { atOurGates, fightRisk, foeRows, marchRisk, seekAllyLikely, sideOf, warGravity } from './warWords.ts' // lane W1
 import { spokenNameAt } from '../../../sim/names/spoken.ts'
@@ -178,6 +180,9 @@ export function stakesOf(h: History, d: number, option: number): Stakes {
     const x = law >= 0 ? heirOf(h, d, law) : null
     if (x) likely = `No one is named: the law’s heir, ${heirPhrase(x)}, succeeds unless the lords contest it.`
   }
+  const mine = rivalOption(h, d, option), aim = aimOption(h, d, option) // lane Y2: the rival's options and the ambitions say it themselves
+  if (mine !== null) return { likely: mine.note, risk: mine.risk, odds: '', oddsAfter: NaN }
+  if (aim !== null) return { likely: aim.note, risk: riskWord(key), odds: '', oddsAfter: NaN }
   const r0 = hudRowOf(h, d)
   const now = r0 ? oddsOfRow(r0) : NaN
   const after = oddsAfter(h, d, option)

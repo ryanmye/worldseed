@@ -13,6 +13,7 @@ import { deciderName } from '../decider.ts'
 import { allyStatus, bondNews, oldCourt } from './hiddenText.ts' // lane R1
 import { isStoryKind, storyCame, storyEndings } from '../stories.ts' // lane ts0
 import { warsEnded } from './warEnd.ts' // lane W3
+import { rivalCame, rivalEndings, rivalNews } from './rival.ts' // lane Y2
 
 export interface Callback {
   /** The earlier decision the line is about. */
@@ -76,6 +77,8 @@ export function choiceClause(h: History, d: number): string {
 function outcomeLine(h: History, d: number, k: number, year: number): { year: number; text: string } | null {
   const o = h.orders![k], r = h.orderOutcomes?.[k]
   const st = statusAt(o, r, year)
+  // (lane Y2: a card's war that was not declared stays "in force" in links before version 6, and nothing told the player: the Strike at Rowotoda, 1455)
+  if (r && o.kind === OrderKind.War && st === OrderStatus.Active && year > o.year) return { year: o.year, text: `no war was declared on ${polityWord(h, o.target ?? -1)}: a truce, a bond or a border we could not cross held the levies back (${o.year})` }
   if (!r || r.year < 0 || st === OrderStatus.Active || st === OrderStatus.Pending) return null
   const D = h.seat!.decisions
   const y = r.year
@@ -130,6 +133,7 @@ function outcomeLine(h: History, d: number, k: number, year: number): { year: nu
     case OrderKind.Explore: return { year: y, text: ok ? `the explorers reached the far lands (${y})` : `the explorers came back with little (${why || y})` }
     case OrderKind.Crop: return { year: y, text: ok ? `our fields took ${them} (${y})` : `${them} never took in our fields (${why || y})` }
     case OrderKind.Idea: return { year: y, text: ok ? `our scholars learned ${them} (${y})` : `${them} stayed out of reach (${why || y})` }
+    case OrderKind.Dowry: return ok ? null : { year: y, text: `the treasury could not find the dowry, and no match was sought (${y})` } // lane Y2
     case OrderKind.March: return { year: y, text: ok ? `${townWord(h, o.target ?? -1, y)} fell to our levies, and is ours (${y})` : `the levies were beaten before ${townWord(h, o.target ?? -1, y)} and came home (${y})` } // lane W1
     case OrderKind.Commission: { // lane N3c: the great work finished, or given up and why
       const w = workName(h, r.product, o.target ?? -1, y)
@@ -150,7 +154,7 @@ export function callbacksAt(h: History, year: number, since: number, span = 25, 
   const byD = ordersOfDecisions(h)
   const out: Callback[] = []
   for (const [d, ks] of byD) {
-    if (D.year[d] < year - span || D.year[d] >= year || isStoryKind(D.kind[d])) continue // (lane ts0: a story tells its own, below)
+    if (D.year[d] < year - span || D.year[d] >= year || isStoryKind(D.kind[d]) || rivalCame(h, d)) continue // (lane ts0: a story tells its own, below; lane Y2: so does a rival's card)
     for (const k of ks) {
       const x = outcomeLine(h, d, k, year)
       if (!x || x.year <= since || x.year > year) continue
@@ -169,11 +173,16 @@ export function callbacksAt(h: History, year: number, since: number, span = 25, 
     const came = storyCame(h, d)
     if (came) out.push({ d, year: D.year[d] + 1, text: `Because ${choiceClause(h, d)}: ${came}.` })
   }
-  const ends: Callback[] = storyEndings(h, since, year)
+  for (let d = 0; d < D.count; d++) { // lane Y2: the rival's cards
+    if (D.kind[d] !== DecisionKind.Rival || D.year[d] < year - span || D.year[d] >= year || D.year[d] + 1 <= since || D.deferred?.[d] === 1) continue
+    const came = rivalCame(h, d)
+    if (came) out.push({ d, year: D.year[d] + 1, text: `Because ${choiceClause(h, d)}: ${came}.` })
+  }
+  const ends: Callback[] = [...rivalEndings(h, since, year).filter((x) => x.d >= 0), ...storyEndings(h, since, year)]
   return [...ends, ...out.sort((a, b) => b.year - a.year || b.d - a.d)].slice(0, max)
 }
 
-export interface NewsItem { year: number; kind: 'succession' | 'reign' | 'war' | 'ambition' | 'milestone' | 'callback' | 'works' | 'loss'; text: string; ruler?: number }
+export interface NewsItem { year: number; kind: 'succession' | 'reign' | 'war' | 'ambition' | 'milestone' | 'callback' | 'works' | 'loss' | 'rival'; text: string; ruler?: number }
 
 /** lane N3c: a commissioned work by name ("the Laiku Market"), or "the work at Laiku" before it is begun. */
 function workName(h: History, id: number, town: number, year: number): string {
@@ -235,7 +244,9 @@ export function realmNews(h: History, p: number, from: number, to: number, wars 
   }
   const W = h.wars
   // lane W3: how each war ended, told whole (warEnd.ts: was "the war with X ends badly for us")
-  if (wars) for (const x of storyEndings(h, from, to, p)) out.push({ year: x.year, kind: 'milestone', text: `${x.year}: ${x.text}` }) // lane ts0 (a card tells them among its callbacks)
+  if (wars) for (const x of [...storyEndings(h, from, to, p), ...rivalEndings(h, from, to, p)]) out.push({ year: x.year, kind: 'milestone', text: `${x.year}: ${x.text}` })
+  for (const x of rivalNews(h, p, from, to)) out.push({ year: x.year, kind: 'rival', text: x.text }) // lane Y2
+  if (wars) // lane ts0 (a card tells them among its callbacks)
   if (wars) for (const r of warsEnded(h, p, from, to)) out.push({ year: r.year, kind: 'war', text: `${r.year}: ${r.title}. ${r.text}` })
   // lane N3d: a war on us or of ours begun (a war of our own court's declaring came unseen: on our own tributary, play-test #2)
   for (let w = 0; w < W.count; w++) {

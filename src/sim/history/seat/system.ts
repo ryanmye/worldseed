@@ -14,7 +14,9 @@ import { seatAmbitions } from './ambitions.ts'
 import { AmbitionKind, DEFER_OPTIONS, OrderKind } from '../../../contract.ts'
 import { DeferenceCause, addDeference, deferBlame, deferenceTaken, reclaimPower } from '../rulers/deference.ts'
 import { deferCost } from './params.ts'
-import { storyChoice, storySeatLost } from './stories/choices.ts' // lane ts0
+import { failedNow, storyChoice, storySeatLost } from './stories/choices.ts' // lane ts0
+import { rivalChoice, rivalSwept } from './rival.ts' // lane Y2
+import { answered, goalChoice, goalsOf } from './goals.ts' // lane Y2
 
 /**
  * The year's Choice records (given this year): a deferral feeds the decision polity's deference (less for a divisive matter,
@@ -40,6 +42,8 @@ export function seatChoices(s: HistoryState, st: SeatState): void {
     } else if (o === DEFER_OPTIONS.reclaim) reclaimPower(s, p)
     else deferenceTaken(s, p)
     storyChoice(s, st, d, o === DEFER_OPTIONS.defer ? st.dCourt[d] : o) // lane ts0: what a story's option does beside its orders
+    goalChoice(s, st, d, answered(st, d, o)) // lane Y2
+    rivalChoice(s, st, d, answered(st, d, o), failedNow(s, d)) // lane Y2
   }
 }
 
@@ -116,6 +120,7 @@ export function seatYear(s: HistoryState, st: SeatState): void {
     st.taken = true
     st.lostYear = s.year
     storySeatLost(s, st) // lane ts0: no story is left open
+    rivalSwept(s, st) // lane Y2
     st.polity = -1; st.people = -1; st.house = -1
     st.polityAt.push(-1); st.peopleAt.push(-1)
     return
@@ -129,8 +134,10 @@ export function seatYear(s: HistoryState, st: SeatState): void {
   st.polity = p
   st.people = st.opts.kind === SeatKind.People ? st.opts.id : cap >= 0 ? s.people[cap] : -1
   const h = houseOf(s, p)
+  if (h >= 0 && h !== st.house && s.year > st.opts.from) st.houseSince = s.year // lane Y2 (Endure counts a house's years)
   if (h >= 0 || p < 0) st.house = h // (a throne empty for a year keeps the house it had)
   st.polityAt.push(p); st.peopleAt.push(st.people)
+  if (st.goals !== null && st.goals.length === 0 && ps !== null && p >= 0) st.goals = goalsOf(s, ps, p) // lane Y2
   seatAmbitions(s, st)
-  if (st.ambitionAt !== null) st.ambitionAt[s.year - st.opts.from] = st.opts.ambitions?.[0] === AmbitionKind.Unify ? st.townsTaken : st.opts.ambitions?.[0] === AmbitionKind.Riches ? st.ambitionRun[0] : 0 // merge r5
+  if (st.ambitionAt !== null && st.goals === null) st.ambitionAt[s.year - st.opts.from] = st.opts.ambitions?.[0] === AmbitionKind.Unify ? st.townsTaken : st.opts.ambitions?.[0] === AmbitionKind.Riches ? st.ambitionRun[0] : 0 // merge r5
 }

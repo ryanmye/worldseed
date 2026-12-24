@@ -469,6 +469,8 @@ export function otherIsSettlement(type: number): boolean {
     (type >= 210 && type <= 217) ||
     // beliefs: the other realm's capital (the pressed, the observer, the ally), or a claimed town
     (type >= 230 && type <= 238) ||
+    // lane Y2: the seat's rival: the realm's capital
+    (type >= 473 && type <= 475) ||
     // cold wars: the other great rival's capital
     isColdWarEvent(type) ||
     // goods: the source, owner, home or far mart of a tradition, secret, lane or post

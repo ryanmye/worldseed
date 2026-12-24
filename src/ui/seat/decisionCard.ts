@@ -102,6 +102,15 @@ export function createDecisionCard(parent: HTMLElement): DecisionCard {
       // banner and situation
       const banner = el('div', 'seat-banner')
       banner.append(el('h2', 'seat-banner-title', title), el('div', 'seat-banner-sub', model.sub))
+      // lane Y2: the reign's ambition, its count always in sight
+      if (model.goal) {
+        const g = el('div', 'seat-goal')
+        const bar = el('span', 'seat-goal-bar'), fill = el('span', 'seat-goal-fill')
+        fill.style.width = `${Math.round(model.goal.share * 100)}%`
+        bar.append(fill)
+        g.append(el('span', 'seat-goal-name', model.goal.name), bar, el('strong', 'seat-goal-count', model.goal.short), ...(model.goal.moved !== 0 ? [el('span', `seat-goal-moved trend-${model.goal.moved > 0 ? 1 : -1}`, `${model.goal.moved > 0 ? '▲ +' : '▼ −'}${Math.abs(model.goal.moved)}`)] : []))
+        banner.append(g)
+      }
       const sit = el('div', 'seat-situation')
       sit.append(svgHost('seat-scene-frame', decisionScene(D.kind[d], d)), el('p', 'seat-situation-text', model.situation))
       // cards
@@ -128,7 +137,7 @@ export function createDecisionCard(parent: HTMLElement): DecisionCard {
         const head = el('span', 'seat-opt-head')
         head.append(el('span', 'seat-opt-num', String(order.length)), el('span', 'seat-opt-label', m.label))
         const risk = el('span', `seat-opt-risk risk-${m.stakes.risk}`, `Risk: ${m.stakes.risk}`)
-        b.append(badge, head, svgHost('seat-opt-frame', optionArt(glyphInner(m.key), d * 8 + i)), el('span', 'seat-opt-tag', m.tag), el('span', 'seat-opt-note', m.note), risk, ...(m.stakes.odds ? [el('span', 'seat-opt-odds', m.stakes.odds)] : []))
+        b.append(badge, head, svgHost('seat-opt-frame', optionArt(glyphInner(m.key), d * 8 + i)), el('span', 'seat-opt-tag', m.tag), el('span', 'seat-opt-note', m.note), ...(m.goal ? [el('span', 'seat-opt-goal', m.goal)] : []), risk, ...(m.stakes.odds ? [el('span', 'seat-opt-odds', m.stakes.odds)] : []))
         b.addEventListener('click', () => choose(i, true))
         row.append(b)
       }
@@ -142,7 +151,8 @@ export function createDecisionCard(parent: HTMLElement): DecisionCard {
       }
       for (const t of model.news) since.append(el('p', 'seat-news', t))
       for (const c of model.callbacks) since.append(el('p', 'seat-callback', c.text))
-      if (model.ambition) since.append(el('p', 'seat-ambition', model.ambition))
+      if (model.rival) since.append(el('p', 'seat-rival', model.rival)) // lane Y2
+      if (model.ambition && !model.goal) since.append(el('p', 'seat-ambition', model.ambition)) // (lane Y2: counted under the title instead)
       if (model.hud) {
         const o = el('p', 'seat-odds')
         o.append(el('span', 'seat-odds-label', 'Odds of 50 years unshaken: '), el('strong', '', model.hud.oddsText), el('span', `seat-odds-change trend-${model.hud.oddsTrend}`, model.hud.oddsChange ? ` ${model.hud.oddsChange}` : ''))

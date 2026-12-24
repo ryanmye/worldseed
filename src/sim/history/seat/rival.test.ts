@@ -1,0 +1,70 @@
+// lane Y2: the ambition and the rival (link version 6): a session equals its replay; every card is well formed and worded; what is told is in
+// the record; older links have neither; a card's war is declared or fails that year.
+import { describe, expect, it } from 'vitest'
+import { DecisionKind, OrderKind, OrderStatus, RivalAct, RivalEnd, SeatKind, decisionOrders } from '../../../contract.ts'
+import type { History, Order, SeatOptions } from '../../../contract.ts'
+import { createHistoryRun, generateWorld, simulateHistory } from '../../index.ts'
+import { resolveRun } from '../../../bots/presets.ts'
+import { decisionCardModel } from '../../../ui/seat/cardModel.ts'
+import { rivalDeed, rivalEnding, rivalLine } from '../../../ui/seat/throne/rival.ts'
+import { goalNow } from '../../../ui/seat/throne/ambition.ts'
+import { hashAll } from './hashing.ts'
+
+const FROM = 700, TO = 860
+const seat: SeatOptions = { kind: SeatKind.Polity, id: 0, from: FROM }
+const opts = (v: number) => ({ ...resolveRun('realistic', { presetVersion: v }).historyOptions, seat })
+
+function session(seed: number, v: number, to: number, pick: (h: History, d: number, n: number) => number): { h: History; orders: Order[] } {
+  const run = createHistoryRun(generateWorld(seed, { subdivisions: 48 }), opts(v))
+  const orders: Order[] = []
+  for (;;) {
+    const y = run.playSeat!(to), h = run.advanceTo(y), D = h.seat!.decisions
+    if (y >= to || h.seat!.lostYear >= 0) return { h, orders }
+    for (let d = 0; d < D.count; d++) if (D.year[d] === y) { const o = decisionOrders(h, d, pick(h, d, D.optStart[d + 1] - D.optStart[d])); orders.push(...o); run.addOrders!(o) }
+  }
+}
+
+describe('the ambition and the rival', () => {
+  for (const seed of [1234, 61343]) it(`seed ${seed}: the first card asks for an ambition, a rival is named beside it, and the replay is the session`, () => {
+    // (the last option of a Rival card refuses or waits; the others take the first)
+    const { h, orders } = session(seed, 6, TO, (g, d, n) => (g.seat!.decisions.kind[d] === DecisionKind.Rival ? n - 1 : d % n))
+    const S = h.seat!, D = S.decisions
+    expect([D.year[0], D.kind[0]]).toEqual([FROM + 1, DecisionKind.Ambition])
+    expect([D.year[1], D.kind[1]]).toEqual([FROM + 1, DecisionKind.Rival])
+    expect(S.seat.ambitions?.length).toBeGreaterThan(0)
+    expect(goalNow(h, h.years)!.need).toBeGreaterThan(1)
+    expect(S.rivals!.length).toBeGreaterThan(0)
+    for (let d = 0; d < D.count; d++) {
+      const m = decisionCardModel(h, d, 1, 1)
+      const text = [m.title, m.situation, m.rival, m.ambition, ...m.news, ...m.callbacks.map((x) => x.text), ...m.options.flatMap((o) => [o.label, o.note, o.goal])].join('\n')
+      expect(text, m.title).not.toMatch(/undefined|NaN|null|\s{2,}[a-z]|\.\.|,,| ,| \./)
+      if (D.kind[d] === DecisionKind.Rival) {
+        expect(m.options.length).toBeGreaterThanOrEqual(2)
+        expect(new Set(m.options.map((o) => o.label)).size).toBe(m.options.length)
+        for (const o of m.options) expect(o.note.length, o.label).toBeGreaterThan(20)
+      }
+      if (D.year[d] > FROM + 1 && D.kind[d] !== DecisionKind.Ambition) expect(m.goal, m.title).not.toBeNull()
+    }
+    for (const x of S.rivals!) {
+      for (const l of x.log) {
+        expect(rivalDeed(h, x, l)).not.toBe('')
+        if (l.act === RivalAct.War || l.act === RivalAct.OurWar) expect([h.wars.attacker[l.n], h.wars.defender[l.n]].sort()).toEqual([x.us, x.polity].sort())
+      }
+      if (x.end >= 0 && x.outcome !== RivalEnd.Swept) expect(rivalEnding(h, x)).not.toBe('')
+      expect(rivalLine(h, x.start)).toContain('Your rival: ')
+    }
+    // a war chosen on a card came that year, or failed that year
+    h.orders!.forEach((o, k) => { if (o.kind === OrderKind.War) expect(h.orderOutcomes![k].status === OrderStatus.Active ? 'open' : 'told').toBe('told') })
+    const replay = simulateHistory(generateWorld(seed, { subdivisions: 48 }), { ...opts(6), years: h.years, orders })
+    expect(hashAll(replay)).toBe(hashAll(h))
+  }, 900000)
+
+  it('an older link has neither, and the same history before the seat', () => {
+    const v5 = session(1234, 5, 740, (_h, _d, n) => n - 1).h
+    expect(v5.seat!.goals).toBeUndefined()
+    expect(v5.seat!.rivals).toBeUndefined()
+    expect(Array.from(v5.seat!.decisions.kind).some((k) => k >= DecisionKind.Ambition)).toBe(false)
+    const { seat: _s, ...bare } = opts(6)
+    expect(hashAll(simulateHistory(generateWorld(1234, { subdivisions: 48 }), { ...bare, years: 720 }))).toBe(hashAll(simulateHistory(generateWorld(1234, { subdivisions: 48 }), { ...bare, presetVersion: 5, years: 720 })))
+  }, 900000)
+})

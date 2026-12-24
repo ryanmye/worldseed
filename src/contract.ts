@@ -354,6 +354,10 @@ export const EventType = {
   BattleJoined: 470, // a relief came up mid-battle (A5): `settlement` the battle's target, `other` the joiner's capital, `value` the battle id, `extra` the joiner's men (rounded)
   WingDefected: 471, // a wing went over mid-battle (A7): `settlement` the battle's target, `other` the receiving side's capital, `value` the battle id, `extra` the turning side's commander (-1: the levies of a town taken from the enemy)
   GeneralRecalled: 472, // a jealous court recalled a winning general (A9): `settlement` his last battle's target, `other` the realm's capital, `value` the commander id, `extra` the war id
+  // lane Y2: the seat's rival (seat/rival.ts; link version 6 and later, seated runs only)
+  RivalRose: 473, // a rival set itself against the seat's realm: `settlement` the rival's town (its capital, the free town, the lord's town), `other` the realm's capital, `value` the row of History.seat.rivals, `extra` the RivalWhy
+  RivalActed: 474, // the rival did something: `settlement` where (its town, or the town it struck at), `other` the realm's capital, `value` the row, `extra` the RivalAct
+  RivalEnded: 475, // the rivalry ended: `settlement` the rival's town, `other` the realm's capital, `value` the row, `extra` the RivalEnd
 } as const
 export type EventType = (typeof EventType)[keyof typeof EventType]
 
@@ -3206,14 +3210,19 @@ export const OrderKind = {
   Commission: 143, // seat (landmarks): a polity's crown commissions a great work (victory monument, great temple, library or market hall) at one of its major towns (target: settlement id)
   // lane W1 (its block 155–159)
   March: 155, // seat: a polity's levies march on a free town at its border (target: settlement id, of no realm)
+  // lane Y2 (its block 156–159): what is done about the realm's rival (seat/rival.ts; target: a settlement)
+  BuyPeace: 156, // seat: a polity's crown pays its rival to let the quarrel rest (target: the rival's town)
+  CedeTown: 157, // seat: a polity gives its rival the town it asks for (target: that town)
+  Dowry: 158, // seat: a polity's crown pays a dowry with a match (target: the rival's capital)
+  Reprisal: 159, // seat: a polity's riders burn a town of its rival's (target: that town)
 } as const
 export type OrderKind = (typeof OrderKind)[keyof typeof OrderKind]
 /**
- * Rows in the order-kind table (describeOrderKinds), live and reserved: 0–20, 22, 136, 143 and 155 (lane W1; 144–154 placeholders) live (10–22 and 143 seat-mode's, given by
+ * Rows in the order-kind table (describeOrderKinds), live and reserved: 0–20, 22, 136, 143, 155 (lane W1; 144–154 placeholders) and 156–159 (lane Y2) live (10–22 and 143 seat-mode's, given by
  * decision cards only), 21 and 23–142 reserved placeholders that later plans replace in place (MASTER-PLAN §3.2, R40; 84–142 the
  * registry's later claims). The table is array-indexed by kind, so it stays contiguous.
  */
-export const ORDER_KIND_COUNT = 156
+export const ORDER_KIND_COUNT = 160
 
 /** One nudge. `year` >= 1 (earlier years act at year 1); `target` per kind (describeOrderKinds), absent or -1 when the kind takes none. */
 export interface Order {
@@ -3415,6 +3424,11 @@ const ORDER_KINDS: readonly OrderKindInfo[] = [
   })),
   // lane W1: the march on a free town (155)
   { kind: OrderKind.March, key: 'march', label: 'March on a free town', actor: OrderRole.Polity, target: OrderRole.Settlement, years: 1, effect: 'The levies march on the town at once: it falls and joins the realm, or they come home beaten and the realm is worn.', seatOnly: true },
+  // lane Y2: the realm's rival (156–159)
+  { kind: OrderKind.BuyPeace, key: 'buypeace', label: 'Pay the rival to keep the peace', actor: OrderRole.Polity, target: OrderRole.Settlement, years: 1, effect: 'The crown’s coin goes to the rival, who lets the quarrel rest for a while.', seatOnly: true },
+  { kind: OrderKind.CedeTown, key: 'cede', label: 'Give the rival a town', actor: OrderRole.Polity, target: OrderRole.Settlement, years: 1, effect: 'The town is the rival’s from now on.', seatOnly: true },
+  { kind: OrderKind.Dowry, key: 'dowry', label: 'Pay a dowry', actor: OrderRole.Polity, target: OrderRole.Settlement, years: 1, effect: 'The crown’s coin goes with the bride or groom.', seatOnly: true },
+  { kind: OrderKind.Reprisal, key: 'reprisal', label: 'Burn a town of the rival’s', actor: OrderRole.Polity, target: OrderRole.Settlement, years: 1, effect: 'Our riders burn and rob the town, or are beaten off.', seatOnly: true },
 ]
 
 /** The order kinds with their labels, the roles of actor and target, and how long each stays in force (a fresh copy; reserved rows included, flagged). */
@@ -3514,6 +3528,9 @@ export const DecisionKind = {
   Recall: 114, // a general of the realm is winning the war near the enemy's capital, and the court fears him (OrderKind.Recall)
   // lane W1 (its block 125–129)
   FreeTown: 125, // a free town (of no realm) on the realm's border that its levies could take (OrderKind.March)
+  // lane Y2 (its block 126–129; link version 6 and later)
+  Ambition: 126, // what the reign is for: the ambitions within this realm's reach (SeatHistory.goals); the option taken becomes the seat's first ambition
+  Rival: 127, // the realm's rival wants something, gathers an army, or has a new ruler (`info` = the row of History.seat.rivals * 8 + the RivalStage)
   // lane ts0: throne stories (80–85, the registry's throne arcs), by family; `info` = the run (History.seat.stories) * 8 + the card's stage
   StoryCourt: 80, // those who rule in the throne's name: regents, ministers, consorts, captors
   StoryCaptain: 81, // the sword beside the throne: kingmakers, generals, magnates
@@ -3580,6 +3597,11 @@ export const SeatOptionKey = {
   // lane W1 (its block 190–199)
   /** FreeTown, and a town that broke away and governs itself (Revolt): the levies march on it (OrderKind.March). */
   MarchOn: 190,
+  // lane Y2 (its block 191–199): the ambitions of the first card, and the rival's
+  AimEndure: 191, AimUnify: 192, AimFaith: 193, AimRiches: 194, AimUnion: 195, AimMonument: 196,
+  /** Rival: pay it to let the quarrel rest. */ PayRival: 197,
+  /** Rival: give it the town it wants. */ YieldTown: 198,
+  /** Rival: burn a town of its. */ Reprisal: 199,
 } as const
 export type SeatOptionKey = (typeof SeatOptionKey)[keyof typeof SeatOptionKey]
 
@@ -3659,6 +3681,112 @@ export interface SeatHistory {
   lostYear: number
   /** lane ts0: the throne's stories so far, in the order they began (link version 5 and later; absent in older links). */
   stories?: SeatStory[]
+  /** lane Y2: the ambitions as this realm found them, one row per AmbitionKind in order (link version 6 and later; absent in older links), and the realm's rivals so far. */
+  goals?: SeatGoal[]
+  rivals?: SeatRival[]
+}
+
+/** lane Y2: one ambition as judged from the seat's year (seat/goals.ts): what it asks of this realm, and what stands in reach. */
+export interface SeatGoal {
+  kind: AmbitionKind
+  /** How many it takes (years, towns, thrones, steps), and whether it was within reach of this realm when it was offered. */
+  need: number
+  reach: boolean
+  /** A place, realm or faith it turns on (-1 none), and a number the card tells (towns within reach; our rank in wealth). */
+  who: number
+  n: number
+}
+
+/** lane Y2: who a rival is: a neighbouring realm (its ruler), a free town on the border (its leader), or a lord of the realm's own. */
+export const RivalKind = { Realm: 0, Town: 1, Lord: 2 } as const
+export type RivalKind = (typeof RivalKind)[keyof typeof RivalKind]
+/** lane Y2: the quarrel's cause, always one the record bears out. */
+export const RivalWhy = {
+  Border: 0, // nothing but a border both sides call their own
+  WeTook: 1, // we took a town (or the capital, or sacked it) from them
+  TheyBroke: 2, // their realm broke away from ours
+  WeBroke: 3, // our realm broke away from theirs
+  TheyTook: 4, // they took a town from us
+  OldWar: 5, // a war between us that settled nothing
+  Oath: 6, // we broke faith with them (a truce, an alliance)
+  Kin: 7, // their ruler is of our own ruling house
+  Refused: 8, // we refused a match with their house
+  Faith: 9, // they hold to another faith
+  Free: 10, // a free town that never bowed
+  RoseFree: 11, // a free town that rose against us and broke away
+  Marched: 12, // a free town our levies marched on and could not take
+  Taken: 13, // a lord of a town we took by force
+  Foreign: 14, // a lord of a town of another people
+  Restive: 15, // a lord of a town that wants rid of the crown
+} as const
+export type RivalWhy = (typeof RivalWhy)[keyof typeof RivalWhy]
+/** lane Y2: what happened between the realm and its rival (SeatRival.log). */
+export const RivalAct = {
+  Demand: 0, // asked for what it wants
+  Raid: 1, // its riders burned and robbed `town`
+  RaidFailed: 2, // its riders were beaten off at `town`
+  Stir: 3, // its men stirred up `town` against the crown
+  Ally: 4, // it made an alliance with realm `n`, a rival of ours too
+  Muster: 5, // it gathers an army (or calls `town` to rise)
+  War: 6, // it declared war on us (war `n`)
+  BackDown: 7, // it sent its army home
+  Heir: 8, // it has a new ruler (reign `n`, or -1) who took up the quarrel
+  OurWar: 9, // we declared war on it (war `n`)
+  Peace: 10, // a war between us ended with nothing settled (war `n`)
+  Paid: 11, // we paid it
+  Refused: 12, // we refused it
+  Reprisal: 13, // our riders burned `town`
+  ReprisalFailed: 14, // our riders were beaten off at `town`
+  MatchSought: 15, // we offered a match
+  Crowned: 16, // the free town made itself a realm (realm `n`)
+  RoseFailed: 17, // it called `town` to rise, and the town stayed quiet or was put down
+  Broke: 18, // the lord's town broke away from us
+  PayAgain: 19, // what we paid is spent: it asks again
+} as const
+export type RivalAct = (typeof RivalAct)[keyof typeof RivalAct]
+/** lane Y2: how a rivalry ended. */
+export const RivalEnd = {
+  Swept: -1, // our own throne was lost, or passed to another realm
+  Beaten: 1, // it lost a war to us, or its town, or bows to us
+  Bought: 2, // paid off, and its ruler died with the peace kept
+  Wed: 3, // the two houses married
+  Outlived: 4, // its ruler died and the heir let the quarrel drop
+  Won: 5, // it got what it wanted: the town, or us as its vassal
+  Gone: 6, // it was swallowed by someone else, or fell apart
+  Friends: 7, // the two realms became allies
+  Given: 8, // we gave it the town it asked for
+  Broken: 9, // the lord was put down, or the town made quiet
+} as const
+export type RivalEnd = (typeof RivalEnd)[keyof typeof RivalEnd]
+/** lane Y2: the stages of a Rival card. */
+export const RivalStage = { Demand: 0, Muster: 1, Heir: 2, Again: 3 } as const
+
+/** lane Y2: one rival of the seat's realm (seat/rival.ts). */
+export interface SeatRival {
+  kind: RivalKind
+  /** The seat's realm then; the rival's realm (-1 for a free town or a lord) and its town now (its capital, the free town, the lord's town). */
+  us: number
+  polity: number
+  town: number
+  /** The reign (History.rulers) of its ruler now, -1 when the record names none: then a leader of our making, born in `born`, `heirs` leaders after the first. */
+  ruler: number
+  born: number
+  female: boolean
+  heirs: number
+  start: number
+  end: number
+  outcome: number
+  why: RivalWhy
+  whyYear: number
+  /** The town, realm or faith the cause names (-1), and the town it wants of us (-1: it wants tribute, or the crown itself). */
+  whyAt: number
+  want: number
+  /** Its army (or the town's people) over ours when it rose, as our court believed it. */
+  strength: number
+  /** Everything that happened between us: year, RivalAct, the town, a number. */
+  log: { year: number; act: RivalAct; town: number; n: number }[]
+  /** Its cards: the decision row, the stage, the option key taken (-1 not yet), whether its order failed, the year, what it cost then in years of revenue, the chance it comes (Muster) or that our own raid would succeed (the others), the chance a match is agreed, the ruler then. */
+  cards: { d: number; stage: number; key: number; failed?: true; year: number; price: number; chance: number; match: number; ruler: number; born: number; female: boolean; heirs: number; kind: RivalKind; want: number; town: number }[]
 }
 
 /** lane ts0: one throne story of the seat (sim/history/seat/stories): its cards are decisions of DecisionKind 80–85. */
@@ -3782,8 +3910,8 @@ const RESERVED_DECISION_KINDS_3: readonly (readonly [string, readonly string[]])
   ['throne lanes', Array.from({ length: 10 }, () => '')], // 115–124
 ]
 
-/** Rows in the decision-kind table: 0–125; 0–17 seat-mode's, 18–101 reserved until their owners fill them (R40), 102–112 the surfacing lane's, 113 lane N3c's, 114 lane R5's, 115–124 placeholders, 125 lane W1's. */
-export const DECISION_KIND_COUNT = 126
+/** Rows in the decision-kind table: 0–127 (126–127 lane Y2's); 0–17 seat-mode's, 18–101 reserved until their owners fill them (R40), 102–112 the surfacing lane's, 113 lane N3c's, 114 lane R5's, 115–124 placeholders, 125 lane W1's. */
+export const DECISION_KIND_COUNT = 128
 
 const DECISION_KINDS: readonly DecisionKindInfo[] = [
   // seat-mode (0–17, §3.5): live rows (the watcher offers those whose order kinds exist; see seat/watch.ts)
@@ -3836,6 +3964,9 @@ const DECISION_KINDS: readonly DecisionKindInfo[] = [
   ...reservedRows(115, RESERVED_DECISION_KINDS_3, (kind, reservedFor): DecisionKindInfo => ({ kind, key: '', label: '', reserved: true, reservedFor })),
   // lane W1
   { kind: DecisionKind.FreeTown, key: 'freeTown', label: 'A free town on our border' },
+  // lane Y2
+  { kind: DecisionKind.Ambition, key: 'ambition', label: 'What will this reign be for?' },
+  { kind: DecisionKind.Rival, key: 'rival', label: 'Your rival' },
 ]
 
 /** The seat-decision kinds (a fresh copy; reserved rows included, flagged). */
@@ -3958,6 +4089,7 @@ export function orderFeasible(h: History, order: Order, year: number): OrderReas
       if (order.kind === OrderKind.Submit || order.kind === OrderKind.Betray) return atWar(a, t) || order.kind === OrderKind.Betray ? OrderReason.None : OrderReason.NotAtWar
       return OrderReason.None
     }
+    case OrderKind.BuyPeace: case OrderKind.CedeTown: case OrderKind.Dowry: case OrderKind.Reprisal: // lane Y2
     case OrderKind.Commission: case OrderKind.March: { // lane N3c: the town in the realm (the rest is checked on the simulation's state)
       if (h.polities.length === 0) return OrderReason.SystemOff
       if (!polAlive(a)) return OrderReason.NoActor

@@ -67,6 +67,8 @@ export function reasonWords(reason: number, kind: number): string {
       if (kind === OrderKind.Idea) return 'its faithful or its guilds would not have it'
       if (kind === OrderKind.Placate || kind === OrderKind.Borrow || kind === OrderKind.Levy) return 'the treasury could not pay for it'
       if (kind === OrderKind.March) return 'the town held' // lane W1
+      if (kind === OrderKind.Reprisal) return 'the riders were beaten off' // lane Y2
+      if (kind === OrderKind.BuyPeace || kind === OrderKind.Dowry) return 'the treasury could not pay for it'
       if (kind === OrderKind.Marry || kind === OrderKind.Ally || kind === OrderKind.Submit) return 'the other court said no'
       if (kind === OrderKind.Seat) return 'the ruler would not leave the old capital'
       if (kind === OrderKind.Faith) return 'the ruler would not turn from the old faith'
@@ -225,6 +227,10 @@ function doneWords(h: History, o: Order, r: OrderOutcome): string {
     case OrderKind.Defy: return 'stops the tribute'
     case OrderKind.Betray: return 'makes its own peace'
     case OrderKind.March: return 'takes the town' // lane W1
+    case OrderKind.BuyPeace: return 'pays the rival off' // lane Y2
+    case OrderKind.CedeTown: return 'gives the town away'
+    case OrderKind.Dowry: return 'pays the dowry'
+    case OrderKind.Reprisal: return 'burns the town'
     case OrderKind.ExileRises: return 'beats the exile' // lane tsB
     case OrderKind.ExileHome: return 'takes the exile into the family' // lane tsB
   }

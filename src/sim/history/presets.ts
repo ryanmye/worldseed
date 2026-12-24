@@ -33,6 +33,12 @@ export const LINK_VERSION = 5
  * nothing in an unseated history changes (its G0 is version 4's). Older links have no stories and replay their cards as they were.
  */
 export const STORIES_V = 5
+/**
+ * lane Y2: link version 6 is version 5 with an ambition asked for on the first card, counted in sight, and the realm's rival (seat/goals.ts,
+ * seat/rival.ts); a card's war that cannot be declared fails at once and is told. Only seated runs differ. Until LINK_VERSION is 6, a run asks for it with
+ * presetVersion 6 (a link: v=6).
+ */
+export const RIVAL_V = 6
 
 /** The boolean HistoryOptions switches a preset sets, in URL order (each is also a URL key: `<key>=1` / `<key>=0`). */
 export const PRESET_SWITCHES = [
@@ -152,7 +158,7 @@ export function presetOptionsFromParams(params: URLSearchParams): Pick<HistoryOp
   const v = Number.parseInt(params.get('v') ?? '1', 10)
   if (p === 'dramatic' || p === 'off') o.preset = p
   else if (p !== 'realistic' && !(v >= 2)) o.preset = 'off'
-  if (v >= 2 && v < LINK_VERSION && o.preset !== 'off') o.presetVersion = v // (lane R5: an older link replays its own version's expansion)
+  if (v >= 2 && v !== LINK_VERSION && v <= RIVAL_V && o.preset !== 'off') o.presetVersion = v // (lane R5: an older link replays its own version's expansion)
   for (const k of PRESET_SWITCHES) {
     const x = params.get(k)
     if (x === '1') o[k] = true
