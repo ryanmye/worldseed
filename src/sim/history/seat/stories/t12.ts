@@ -68,7 +68,7 @@ function asked(w: StoryWords, a: readonly number[]): { want: string; short: stri
 }
 
 export const story: StoryDef = {
-  id: 12, key: 'loyalgeneral', kind: DecisionKind.StoryCaptain, ready: true, drama: 6, cool: 70, maxYears: 40,
+  id: 12, key: 'loyalgeneral', kind: DecisionKind.StoryCaptain, ready: true, drama: 5, cool: 90, maxYears: 40,
 
   begin(v) {
     const B = v.s.bat, age = v.year - v.R.rBorn[v.r]

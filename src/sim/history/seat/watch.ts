@@ -848,7 +848,7 @@ export function seatWatch(s: HistoryState, st: SeatState): void {
     if (opts.length < 2 || opts.every((o) => o.orders.length > 0) || opts.length > 8) continue
     if (c.kind === DecisionKind.Patronage && !masons(c) && st.newRows > 0) continue // (lane N3c: only in a year with no other matter)
     // merge r5: a story's card stands in for an ordinary one: a routine matter now due is left to the court, and its cooldown begins again
-    if (st.stories !== null && st.stories.owed > 0 && !urgent && yieldsToStory(c.kind, c.info ?? -1)) { st.stories.owed -= 1; st.lastKind[c.kind] = s.year; continue }
+    if (st.stories !== null && st.stories.owed >= 1 && !urgent && yieldsToStory(c.kind, c.info ?? -1, st.opts.ambitions?.[0] ?? -1)) { st.stories.owed -= 1; st.lastKind[c.kind] = s.year; continue }
     seenKind.add(c.kind)
     if (c.story) c.info = storyShown(s, st, c.story, st.dYear.length, opts.map((o) => o.key)) // lane ts0
     record(s, st, s.year, c, opts)

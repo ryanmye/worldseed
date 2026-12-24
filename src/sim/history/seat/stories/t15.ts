@@ -41,7 +41,7 @@ function who(w: StoryWords, a: readonly number[]) {
 }
 
 export const story: StoryDef = {
-  id: 15, key: 'captive', kind: DecisionKind.StoryCourt, ready: true, drama: 8, cool: 60, maxYears: 40,
+  id: 15, key: 'captive', kind: DecisionKind.StoryCourt, ready: true, drama: 9, cool: 60, maxYears: 40,
 
   begin(v) {
     const B = v.s.bat, age = v.year - v.R.rBorn[v.r]

@@ -32,7 +32,7 @@ function cast(w: StoryWords, a: readonly number[]) {
 }
 
 export const story: StoryDef = {
-  id: 6, key: 'unlooked', kind: DecisionKind.StoryKin, ready: true, drama: 6, cool: 80, maxYears: 30,
+  id: 6, key: 'unlooked', kind: DecisionKind.StoryKin, ready: true, drama: 8, cool: 80, maxYears: 30,
 
   begin(v) {
     const R = v.R, r = v.r, acc = R.rAcc[r], pred = R.rPred[r]

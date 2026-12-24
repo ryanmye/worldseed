@@ -41,7 +41,7 @@ function cast(w: StoryWords, a: readonly number[]) {
 }
 
 export const story: StoryDef = {
-  id: 22, key: 'conqueror', kind: DecisionKind.StoryKin, ready: true, drama: 6, cool: 70, maxYears: 45,
+  id: 22, key: 'conqueror', kind: DecisionKind.StoryKin, ready: true, drama: 8, cool: 70, maxYears: 45,
 
   begin(v) {
     const R = v.R, age = v.year - R.rBorn[v.r]
