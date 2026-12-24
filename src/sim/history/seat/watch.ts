@@ -50,7 +50,7 @@ import { RULERS as RP } from '../rulers/params.ts'
 import { HUD_N, hudRow } from './hud.ts'
 import { freeTownCard, openingCard } from './levers.ts' // lane R2, lane W1
 import { freeTown, marchChance, marchFront } from '../orders/march.ts' // lane W1
-import { absorbCard, bowCard, hiddenCool, hiddenUrgent, plainOverlordInfo, risingCard, seizedCard } from './hiddenDrama.ts' // lane R1
+import { OVERLORD_INFO, absorbCard, bowCard, hiddenCool, hiddenUrgent, plainOverlordInfo, risingCard, seizedCard } from './hiddenDrama.ts' // lane R1
 import { commissionAfford, commissionOf, commissionPick, commissionTown, waitingCommission, askYear } from '../orders/commission.ts' // lane N3c
 import { FoeRole, doomed, foesOf, gateDanger, spread, type Foe } from './foes.ts' // lane W1
 import { callChance, callableAlly } from '../orders/allyCall.ts' // lane W1
@@ -847,7 +847,10 @@ export function seatWatch(s: HistoryState, st: SeatState): void {
   }
   if (cards.length === 0) return
   // stable by priority (then the order found in)
-  const order = cards.map((_, i) => i).sort((a, b) => rankOf(cards[a]) - rankOf(cards[b]) || a - b)
+  // (merge v6: an overlord about to take the realm whole comes before the rival's card of the same year: "Keep an old great power alive" opens on it)
+  const whole = cards.find((c) => c.kind === DecisionKind.Overlord && (c.info === OVERLORD_INFO.Looming || c.info === OVERLORD_INFO.Absorb))
+  const rank = (c: Card): number => (whole && c.kind === DecisionKind.Rival ? Math.max(rankOf(c), rankOf(whole) + 0.1) : rankOf(c))
+  const order = cards.map((_, i) => i).sort((a, b) => rank(cards[a]) - rank(cards[b]) || a - b)
   const seenKind = new Set<number>()
   let blocking = false
   for (const i of order) {

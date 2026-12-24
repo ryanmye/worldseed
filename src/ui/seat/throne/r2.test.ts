@@ -66,7 +66,7 @@ describe('throne war levers and balance (lane R2)', () => {
           // (lane W1: at even strength or better the title warns of its friends or of the thin border instead, seatFormat.ts)
           expect(m.title).toMatch(claimAdvOf(D.info![d]) < 0.985 ? /^A claim to press: / : /^A (claim to press|neighbour with strong friends|border left thin): /)
           expect(m.situation).toMatch(/border/)
-          expect(m.situation).toMatch(/lost|not quickly/)
+          expect(m.situation).toMatch(claimAdvOf(D.info![d]) < 0.985 ? /lost|not quickly/ : /lost|not quickly|levies outmatch|the stronger/)
         }
       }
       if (D.kind[d] === DecisionKind.Heir) heir++
