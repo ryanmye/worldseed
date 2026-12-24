@@ -3785,8 +3785,8 @@ export interface SeatRival {
   strength: number
   /** Everything that happened between us: year, RivalAct, the town, a number. */
   log: { year: number; act: RivalAct; town: number; n: number }[]
-  /** Its cards: the decision row, the stage, the option key taken (-1 not yet), whether its order failed, the year, what it cost then in years of revenue, the chance it comes (Muster) or that our own raid would succeed (the others), the ruler then. */
-  cards: { d: number; stage: number; key: number; failed?: true; year: number; price: number; chance: number; ruler: number; born: number; female: boolean; heirs: number; kind: RivalKind; want: number; town: number }[]
+  /** Its cards: the decision row, the stage, the option key taken (-1 not yet), whether its order failed, the year, what it cost then in years of revenue, the chance it comes (Muster) or that our own raid would succeed (the others), the chance a match is agreed, the ruler then. */
+  cards: { d: number; stage: number; key: number; failed?: true; year: number; price: number; chance: number; match: number; ruler: number; born: number; female: boolean; heirs: number; kind: RivalKind; want: number; town: number }[]
 }
 
 /** lane ts0: one throne story of the seat (sim/history/seat/stories): its cards are decisions of DecisionKind 80–85. */

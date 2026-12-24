@@ -55,6 +55,7 @@ import { c1WarDeclare, c6Peace } from '../compose.ts' // C1, C6 stacks
 import type { C1Factors } from '../compose.ts'
 import { govWarMul } from '../government/hooks.ts' // governments:
 import { ORDERS } from '../orders/params.ts' // orders:
+import { rivalSpares } from '../seat/rival.ts' // lane Y2
 import { grievConquered, grudge, grudgeWarEnded, recordGrievance, strongestGrievance } from './grievances.ts' // oaths:
 import { put } from './grudgeState.ts' // oaths:
 import { breakExcess, breakFactor, joinChance, linkAlly, oathBroken, oathTruce, swearTruce } from './oaths.ts' // oaths:
@@ -325,6 +326,7 @@ function campaignFront(s: HistoryState, ps: PolityState, p: number, q: number, d
   const capValue = 1 + WAR.capitalValue * ps.pMembers[q]
   for (const v of defenders) {
     if (ps.polity[v] !== q) continue
+    if (s.rival !== null && rivalSpares(ps, s.rival, p, q, v)) continue // lane Y2 (seated runs of link version 6): the rival's war is for a border town, not for the capital
     const nb = ps.gNb[v], co = ps.gCost[v]
     if (!nb) continue
     const value = ps.pCapital[q] === v ? capValue : 1
