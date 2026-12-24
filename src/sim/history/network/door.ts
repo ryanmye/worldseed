@@ -192,6 +192,8 @@ export function doorYear(s: HistoryState, nx: NetworkState, people: number, last
     if (still) matter(s, nx, DecisionKind.NetDoor, t.polity, i * 2 + 1, 4)
     else if (x === null || x.from < 0) netLog(s, nx, NetLog.Tale, t.polity, i, 16)
   })
+  // (a story that has nothing left to tell does not keep the next one out)
+  nx.matters = nx.matters.filter((m) => m.kind !== DecisionKind.NetDoor || doorOptions(o.tales[m.info >> 1], (m.info & 1) === 1).some(([, k]) => doorOpen(s, nx, m.info >> 1, k)))
   const [q, town] = homeRealm(s, nx)
   if (o.origin < 0 || !livePolity(s.pol, q) || nx.matters.some((m) => m.kind === DecisionKind.NetDoor)) return
   // (poverty brings its own callers: no house short of coin is left alone for long)
