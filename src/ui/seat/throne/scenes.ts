@@ -253,7 +253,7 @@ function throneWords(h: History, s: WarScene): SceneWords {
   const place = townWord(h, s.place, s.year), came = storyCame(h, x.d)
   return {
     eyebrow: `${s.year} · the throne at stake`, title: 'The battle for the throne',
-    before: `${me} rides out of ${place} with every man who still answers. Somebody else’s name is being shouted on the road, and whoever loses today does not reign tomorrow.`,
+    before: `${me} rides out of ${place} with every man who still answers. Somebody else says that the crown is theirs, and has brought soldiers to say it. Whoever loses today does not reign tomorrow.`,
     result: x.held ? 'won' : 'lost', headline: x.held ? `${me} keeps the throne` : `${me} loses the throne`,
     rows: [...(came ? [{ label: 'The battle', text: cap(stop(came)) }] : []), { label: 'The throne', text: x.held ? 'Nobody will come for it under that name again.' : 'The old house’s friends open the gates of the palace.' }, { label: 'Your choice', text: `${cap(choiceClause(h, x.d))}.` }],
   }

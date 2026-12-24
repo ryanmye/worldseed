@@ -1,12 +1,12 @@
 // lane Z1: the war steered (sim/history/seat/steer.ts), played through the real seat path: what a card about a war under way offers, that each
 // order does what the card says, that the link replays, and that an older link never meets it.
-import { beforeAll, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
+import { runBot, type BotRun } from './headless.ts' // (first: the screens' modules import each other)
 import { generateWorld, simulateHistory } from '../sim/index.ts'
 import { EventType, SeatOptionKey as K, TermsKind, decodeOrders, decodeSeat } from '../contract.ts'
 import { hashAll } from '../sim/history/seat/hashing.ts'
 import { STEER } from '../sim/history/seat/steerParams.ts'
 import { steerCame } from '../ui/seat/throne/steer.ts'
-import { runBot, type BotRun } from './headless.ts'
 import type { Persona } from './personas.ts'
 
 /** Goes to war whenever it can, and answers a war's card by the first of `keys` it offers. */
@@ -21,7 +21,7 @@ const play = (keys: readonly number[], presetVersion = 7) => runBot({ seed: 42, 
 
 describe('the war steered', () => {
   let A: BotRun, B: BotRun
-  beforeAll(async () => {
+  it('plays two reigns of 180 years, one steering its wars by arms and one by terms', async () => {
     A = await play([K.RansomOurs, K.HoldLine, K.ChangeCaptain, K.HireMen, K.SellTheirs, K.PressOn])
     B = await play([K.SeekTerms, K.PressOn])
   }, 900000)
