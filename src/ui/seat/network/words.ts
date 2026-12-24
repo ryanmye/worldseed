@@ -590,7 +590,7 @@ function logLine(h: History, l: SeatNetwork['log'][number]): string {
     case NetLog.WarEnded: return l.b === -2 ? `the war we had wanted of ${q} never came` : l.b === 1 ? `${q} won the war we led it to` : l.b === -1 ? `${q} lost the war we led it to` : `the war we led ${q} to ended with nothing won`
     case NetLog.After: return ['those who knew too much live by the sea now', 'the court was looked over while it wept', '', 'nobody of ours was seen near the palace', `${marks(l.a)} of the spoils came to us`, 'the spoils went where they should, and it was noticed'][l.b] ?? ''
     case NetLog.Turned: return `we turned to ${q}`
-    case NetLog.Approach: return l.b === 1 ? `a friend of a friend has asked ${n}, the ${role} of ${q}, to supper` : `${n}, the ${role} of ${q} we were getting to know, is gone from the office`
+    case NetLog.Approach: if (l.b === 2) return `${n}, the ${role} of ${q}, ${x?.owes !== undefined ? 'who owed us a kindness' : 'on whom we had a paper'}, is gone from the office`; return l.b === 1 ? `a friend of a friend has asked ${n}, the ${role} of ${q}, to supper` : `${n}, the ${role} of ${q} we were getting to know, is gone from the office`
     case NetLog.RulerDied: return `${rulerOf(h, l.a)} of ${q} ${reignEndWords(h, l.a)}`
     case NetLog.Tale: { const w = N.tales?.[l.a]; return w ? doorDone(h, w, l.b, l.year) : '' }
     case NetLog.Hosted: return l.a === 0 ? `${q} talked about our great evening for a month` : 'the town has something new, with our name on it in small letters'

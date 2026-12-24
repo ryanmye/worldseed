@@ -83,10 +83,19 @@ export function season(s: HistoryState, nx: NetworkState, q: number, ids: readon
     for (const a of xs) seen.add(a.who)
     options.push({ key: KEY_OF[way], mode: way, asks: xs })
   }
+  const liked = (a: NetAsk): number => a.odds - (a.way === NetWay.Lean ? 0.1 : 0)
   // one of them alone, their best way first: those no option names yet come first
-  const solo = ids.map((id) => waysOf(nx, nx.people[id]).map((w) => askOf(s, nx, nx.people[id], w + ALONE)).filter((a) => a.cost <= nx.coin && a.odds >= OPEN.minOdds).sort((a, b) => b.odds - a.odds || a.cost - b.cost)[0]).filter((a) => a !== undefined)
+  const solo = ids.map((id) => waysOf(nx, nx.people[id]).map((w) => askOf(s, nx, nx.people[id], w + ALONE)).filter((a) => a.cost <= nx.coin && a.odds >= OPEN.minOdds).sort((a, b) => liked(b) - liked(a) || a.cost - b.cost)[0]).filter((a) => a !== undefined)
     .sort((a, b) => Number(seen.has(a.who)) - Number(seen.has(b.who)) || b.odds - a.odds || a.who - b.who)
-  for (const a of solo.slice(0, options.length === 0 ? 4 : options.length === 3 ? 1 : 2)) options.push({ key: KEY_OF[a.way], mode: a.way + ALONE, asks: [a] })
+  const room = options.length === 0 ? 5 : options.length === 3 ? 2 : 3
+  const firsts = solo.slice(0, Math.min(room, options.length === 0 ? 3 : 2))
+  for (const a of firsts) options.push({ key: KEY_OF[a.way], mode: a.way + ALONE, asks: [a] })
+  // (and where there is room, the other way to the same one)
+  let left = room - firsts.length
+  for (const a of firsts) if (left > 0) {
+    const b = waysOf(nx, nx.people[a.who]).filter((w) => w !== a.way).map((w) => askOf(s, nx, nx.people[a.who], w + ALONE)).filter((x) => x.cost <= nx.coin && x.odds >= OPEN.minOdds).sort((x, y) => liked(y) - liked(x))[0]
+    if (b !== undefined) { options.push({ key: KEY_OF[b.way], mode: b.way + ALONE, asks: [b] }); left-- }
+  }
   return { options, all }
 }
 
@@ -174,7 +183,7 @@ export function doorYear(s: HistoryState, nx: NetworkState, people: number): voi
     const x = t.who >= 0 ? nx.people[t.who] : null
     const still = livePolity(s.pol, t.polity) && nx.exile[t.polity] < 0 && (t.id === T.General ? x !== null && holderOf(nx, t.polity, NetOffice.Marshal) === x.id && x.from < 0 && goneFromRecord(s, x) === 0 : t.id === T.Strangers ? liveTown(s, t.from) && realmOf(s, t.from) >= 0 && nx.exile[realmOf(s, t.from)] < 0 : true)
     if (still) matter(s, nx, DecisionKind.NetDoor, t.polity, i * 2 + 1, 4)
-    else netLog(s, nx, NetLog.Tale, t.polity, i, 16)
+    else if (x === null || x.from < 0) netLog(s, nx, NetLog.Tale, t.polity, i, 16)
   })
   const [q, town] = homeRealm(s, nx)
   if (o.origin < 0 || !livePolity(s.pol, q) || nx.stage[q] >= NetStage.Watched || nx.matters.some((m) => m.kind === DecisionKind.NetDoor)) return
@@ -243,7 +252,8 @@ export function doorQuote(s: HistoryState, nx: NetworkState, row: number, opt: n
     case T.General * 8 + 5: o.exposure = at(-C.xFavour); break
     case T.Letter * 8 + 1: o.odds = C.letterOdds; o.traced = at(C.xLetter); break
     case T.Letter * 8 + 2: o.gain = C.sellLetter * m; o.exposure = at(2); break
-    case T.Heirs * 8: case T.Heirs * 8 + 1: o.cost = C.heir * m; break
+    case T.Heirs * 8: o.cost = C.heir * m; break
+    case T.Heirs * 8 + 1: o.cost = C.heirOther * m; o.exposure = at(-C.xBack); break
     case T.Heirs * 8 + 2: o.cost = C.table * m; o.odds = C.tableOdds; o.traced = at(C.xTable); break
     case T.Name * 8: o.gain = C.debt * m; break
     case T.Name * 8 + 2: o.yearly = isOrder(nx) ? 0 : -NET.informerYear; o.exposure = at(1); break
@@ -274,18 +284,20 @@ export function doorGive(s: HistoryState, nx: NetworkState, row: number, opt: nu
   const well = u.odds < 0 || nx.rng.next() < u.odds
   if (opt < 4) { t.chose = opt; t.well = well } else { t.chose2 = opt - 4; t.well2 = well }
   nx.exp[q] = well ? u.exposure : u.traced
-  const friend = (y: NetPerson | null): void => { if (y !== null) { y.owes = year; y.loyal = Math.min(1, y.loyal + 0.15) } }
+  const keep = (y: NetPerson): void => { nx.until[y.id] = Math.max(nx.until[y.id], year + OPEN.keepYears) }
+  const friend = (y: NetPerson | null): void => { if (y !== null) { y.owes = year; keep(y); y.loyal = Math.min(1, y.loyal + 0.15) } }
   const enemy = (y: NetPerson | null): void => { if (y !== null) { y.refused = year; y.foe = year } }
   const listens = (y: NetPerson | null, realm: number): void => { if (y !== null && nx.ear[realm] < 0) { y.role = EAR; y.polity = realm; hireEar(s, nx, realm, y.id); netLog(s, nx, NetLog.Informer, realm, y.id, 1) } }
+  const paper = (y: NetPerson | null): void => { if (y !== null) { y.paper = year; keep(y) } }
   netLog(s, nx, NetLog.Tale, q, row, opt * 2 + (well ? 1 : 0), d)
   switch (t.id * 8 + opt) {
     case T.General * 8: friend(x); t.next = year + 4; break
-    case T.General * 8 + 1: x!.paper = year; t.next = year + 4; break
+    case T.General * 8 + 1: paper(x); t.next = year + 4; break
     case T.General * 8 + 2: if (!well) enemy(x); break
     case T.General * 8 + 4: if (well) { if (t.chose === 1) x!.loyal = Math.max(0.15, x!.loyal + NET.leanLoyal); addTie(s, nx, q, NetOffice.Marshal, x!.id, 0, -1) } else if (t.chose === 1) enemy(x); break
     case T.General * 8 + 5: friend(x); delete x!.paper; if (nx.stage[q] > 0 && nx.stage[q] < NetStage.Known) setStage(s, nx, q, nx.stage[q] - 1); break
     case T.Letter * 8: friend(x); break
-    case T.Letter * 8 + 1: if (well) x!.paper = year; else enemy(x); break
+    case T.Letter * 8 + 1: if (well) paper(x); else enemy(x); break
     case T.Letter * 8 + 2: enemy(x); friend(nx.people[t.who2] ?? null); break
     case T.Heirs * 8 + 2: if (well) o.favour[q] = year + OPEN.favourYears; break
     case T.Name * 8 + 1: o.front[q] = Math.max(o.front[q], year) + OPEN.frontYears; break
@@ -295,7 +307,7 @@ export function doorGive(s: HistoryState, nx: NetworkState, row: number, opt: nu
     case T.Street * 8: openHouse(s, nx, t.town, u.detail ?? 0, -1); break
     case T.Street * 8 + 1: o.front[q] = Math.max(o.front[q], year) + 6; break
     case T.Street * 8 + 2: if (well) o.trade.push({ until: year + OPEN.tradeYears, add: u.yearly }); break
-    case T.Book * 8: x!.paper = year; break
+    case T.Book * 8: paper(x); break
     case T.Book * 8 + 1: nx.holder[q * 5 + NetOffice.Treasurer] = -1; matter(s, nx, DecisionKind.NetOffice, q, NetOffice.Treasurer, 2); break
     case T.Book * 8 + 2: friend(x); break
     case T.Strangers * 8: t.next = year + 5; break

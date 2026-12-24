@@ -86,7 +86,7 @@ function yearOf(s: HistoryState, nx: NetworkState, people: number): void {
     sweep.set(q, friend ? 0.02 : hunted ? NET.hunterSweep : NET.tieSweep)
     if (hunted) { netLog(s, nx, NetLog.Hunter, q, r); matter(s, nx, DecisionKind.NetTarget, q, r) }
     if (nx.ear[q] >= 0) { nx.cheap[q] = year + NET.cheapYears; if (!hunted) word(s, nx, q, NetWordKind.NewReign) }
-    for (let o = 0; o < 5; o++) { const h = holderOf(nx, q, o); if (h >= 0 && nx.people[h].from < 0 && nx.rng.next() < 0.3) nx.holder[q * 5 + o] = -1 }
+    for (let o = 0; o < 5; o++) { const h = holderOf(nx, q, o); if (h >= 0 && nx.people[h].from < 0 && nx.people[h].owes === undefined && nx.people[h].paper === undefined && nx.rng.next() < 0.3) nx.holder[q * 5 + o] = -1 }
   }
   // an heir we named who died before the throne came
   if (R !== null) for (let q = 0; q < nx.heir.length && q < R.pcap; q++) if (nx.heir[q] >= 0 && R.cur[q] >= 0 && livePolity(ps, q)) {
@@ -105,7 +105,7 @@ function yearOf(s: HistoryState, nx: NetworkState, people: number): void {
     matter(s, nx, DecisionKind.NetOffice, q, x.role)
   }
   // officials who are not ours give way in time
-  for (let i = 0; i < nx.holder.length; i++) { const h = nx.holder[i]; const x = h >= 0 ? nx.people[h] : null; if (x !== null && (x.from < 0 || x.to >= 0) && (nx.until[h] < year || goneFromRecord(s, x) > 0)) nx.holder[i] = -1 }
+  for (let i = 0; i < nx.holder.length; i++) { const h = nx.holder[i]; const x = h >= 0 ? nx.people[h] : null; if (x !== null && (x.from < 0 || x.to >= 0) && (nx.until[h] < year || goneFromRecord(s, x) > 0)) { nx.holder[i] = -1; if (x.owes !== undefined || x.paper !== undefined) netLog(s, nx, NetLog.Approach, x.polity, x.id, 2) } }
   // what people do: they want more, they are afraid while a hunt is on, they come back, they act when nobody answers
   for (const x of ours(nx)) {
     const q = x.polity, u = nx.rng.next()

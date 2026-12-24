@@ -183,7 +183,7 @@ function asks(s: HistoryState, st: SeatState, nx: NetworkState): Ask[] {
       ...(last ? [{ key: K.DropOfficial, orders: [net(O.NetRetrench, last.polity * 8 + last.role)], at: last.role, who: last.id }] : []), ...(ear >= 0 ? [{ key: K.SellWord, orders: [net(O.NetSellIntel, ear)], at: ear }] : []), bide] })
   }
   if (since(D.NetNudge) >= NET.nudgeEvery) for (let q = 0; q < nx.exp.length; q++) if (livePolity(ps, q) && controls(nx, q)) out.push({ kind: D.NetNudge, polity: q, info: 0, options: [...pulls(s, nx, ps, q, st.people).slice(0, 5), bide] })
-  if (s.year - st.lastCard >= (o7 !== null && nx.held.length === 0 ? Math.min(OPEN.planEvery, NET.planEvery) : NET.planEvery) && (o7 === null || s.year - st.lastKind[D.NetVenue] >= OPEN.planEvery)) {
+  if (s.year - st.lastCard >= (o7 !== null && nx.held.length === 0 ? Math.min(OPEN.planEvery, NET.planEvery) : NET.planEvery) && (o7 === null || s.year - st.lastKind[D.NetVenue] >= OPEN.planEvery) || (o7 !== null && st.dYear.length === 1)) {
     const q = focus(s, nx)
     const list: Opt[] = []
     const house = (abroad: boolean): void => {

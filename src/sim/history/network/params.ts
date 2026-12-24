@@ -90,12 +90,12 @@ export const OPEN = {
   // a season at court: how many are asked at once (one more after a great evening), the years until the next one; asked alone, someone is likelier (aloneOdds)
   atOnce: 2, seasonYears: 5, aloneOdds: 0.08, minOdds: 0.3,
   // consent: base with an informer, without one; by what they want when a purse is offered [coin, rank, safety, grudge, quiet]; by where they are weak
-  base: 0.6, blind: 0.42, purseWant: [0.24, -0.1, -0.12, -0.02, -0.24] as readonly number[], purseDebts: 0.12, pursePride: -0.14,
+  base: 0.6, blind: 0.42, purseWant: [0.28, 0.02, -0.02, 0.04, -0.16] as readonly number[], purseDebts: 0.1, pursePride: -0.06,
   // what they want: with the means to give it, and without; coin is a share (cheap today, dear every year), a grudge costs little and is talked of, quiet is a small stipend
-  want: [0.14, 0.24, 0.24, 0.2, 0.12] as readonly number[], wantNot: [0.14, -0.16, -0.16, 0.2, 0.12] as readonly number[],
-  wantCost: [0.4, 1.3, 1.5, 0.35, 0.9] as readonly number[], wantYear: [1.9, 1, 1, 1, 0.5] as readonly number[], grudgeTalk: 5,
+  want: [0.06, 0.24, 0.24, 0.14, 0.04] as readonly number[], wantNot: [0.06, -0.22, -0.22, 0.14, 0.04] as readonly number[],
+  wantCost: [0.5, 1.4, 1.6, 0.5, 0.9] as readonly number[], wantYear: [1.9, 1, 1, 1, 0.5] as readonly number[], grudgeTalk: 5,
   // where they are weak: with a house where it shows (debts: a gaming house; talk: a wine or a music house; pride never), and without
-  lean: [0.24, 0.2, -0.22, 0.06, 0.16] as readonly number[], leanNot: [0.0, 0.02, -0.22, 0.06, 0.16] as readonly number[], leanCost: 0.5,
+  lean: [0.28, 0.24, -0.24, 0.04, 0.14] as readonly number[], leanNot: [-0.04, -0.02, -0.24, 0.04, 0.14] as readonly number[], leanCost: 0.5,
   // a kindness owed, a paper held, good will at court; someone asked again after nothing came of it
   owes: 0.22, owesCost: 0.55, paper: 0.26, paperCost: 0.35, favour: 0.1, favourYears: 6, stage: 0.04, none: -0.04, general: -0.05,
   // those who were leaned on are the first to be afraid, and to ask for more
@@ -104,10 +104,12 @@ export const OPEN = {
   hoardFree: 110, hoardStep: 10, hoardDrip: 0.16, hoardMax: 5,
   // a great evening; a gift to the town, under our honest name: the houses draw frontMul of the notice for frontYears
   evening: 42, xEvening: 3, name: 55, frontMul: 0.6, frontYears: 12,
+  // someone who owes us, or on whom we hold a paper, keeps the office at least keepYears
+  keepYears: 14,
   // someone at the door who became an enemy speaks against us (exposure a year while in office)
   foe: 1.2,
   // the door's prices and odds (x the realm's size)
-  kind: 6, sellMap: 45, sellMapOdds: 0.6, xSellMap: 14, letterOdds: 0.7, xLetter: 7, sellLetter: 30, heir: 25, table: 8, tableOdds: 0.55, xTable: 6, debt: 30, forgiven: 85, singer: 35,
+  kind: 6, xBack: 8, sellMap: 45, sellMapOdds: 0.6, xSellMap: 14, letterOdds: 0.7, xLetter: 7, sellLetter: 30, heir: 25, heirOther: 10, table: 8, tableOdds: 0.55, xTable: 6, debt: 30, forgiven: 85, singer: 35,
   buyStreet: 0.75, dealStreet: 10, taxOdds: 0.55, xTax: 9, trade: 4, tradeYears: 8, xWorkers: 2, book: 14, xCrown: 5, hide: 12, xOfficer: 8, watcher: 20, xWatcher: 14, feedOdds: 0.6, xFeed: 13, shown: 0.82, called: 0.88, abroadHalf: 0.5, xFavour: 15,
   // a hidden order: nobody is paid and nobody is bought; the houses take less
   alms: 0.75,
