@@ -4,7 +4,7 @@ import { simulateHistory } from './index.ts'
 import { hashValue } from '../../historyCache.ts'
 import { G0_GOLDENS, G0_OFF_GOLDENS, G0_V2_GOLDENS, G0_V3_GOLDENS, G0_V4_GOLDENS, G0_V5_GOLDENS, G0_YEARS, hashBase } from '../../hashBase.ts'
 import {
-  expandPreset, LINK_VERSION, PRESET_DEFAULT, presetOptionsFromParams, presetParams, PRESETS, PRESET_SWITCHES, PRESET_URL_KEYS, seatRulesOf, STORIES_V, RIVAL_V, NETWORK_V,
+  expandPreset, LINK_VERSION, PRESET_DEFAULT, presetOptionsFromParams, presetParams, PRESETS, PRESET_SWITCHES, PRESET_URL_KEYS, seatRulesOf, STORIES_V, RIVAL_V, NETWORK_V, STEER_V,
 } from './presets.ts'
 import type { HistoryOptions, PresetName } from '../../contract.ts'
 
@@ -83,7 +83,7 @@ describe('presets', () => {
     expect(P('seed=7&v=5&preset=dramatic')).toEqual({ preset: 'dramatic', presetVersion: 5 })
     expect(P('seed=7&v=5&preset=off')).toEqual({ preset: 'off' })
     // merge v6: v=6 is version 5 with the ambition, the rival and the shadow network's seat; later versions are unknown
-    expect(P('seed=7&v=7')).toEqual({})
+    expect(P('seed=7&v=7')).toEqual(LINK_VERSION < STEER_V ? { presetVersion: STEER_V } : {}) // (lane Z1: asked for before it is the current version)
     for (const preset of ['realistic', 'dramatic'] as const) expect(presetParams({ preset, presetVersion: 5 })).toEqual(presetParams({ preset, presetVersion: 4 }))
     for (const preset of ['realistic', 'dramatic'] as const) expect(presetParams({ preset, presetVersion: 6 })).toEqual(presetParams({ preset, presetVersion: 4 }))
     expect(P('seed=7&causes=1')).toEqual({ preset: 'off', causes: true }) // (an old causal-explorer link)

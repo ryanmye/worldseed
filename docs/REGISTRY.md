@@ -83,6 +83,17 @@ Live from link version 6 (`RIVAL_V`, presets.ts; until LINK_VERSION is 6 a run a
 | new enums | RivalKind, RivalWhy, RivalAct (to 22 Held), RivalEnd (to 10 Held), RivalStage (to 4 Eve) (contract.ts) | — |
 | RNG stream | `'history-rival'` (seated runs of link version 6 only) | — |
 
+## The war steered (lane/z1, 2026-12-24)
+Live from link version 7 (`STEER_V`, presets.ts; until LINK_VERSION is 7 a run asks for it with `presetVersion: 7`, a link with `v=7`). sim/history/seat/steer.ts, steerParams.ts, ui/seat/throne/steer.ts.
+| ids | in code | free |
+|---|---|---|
+| DecisionKind 128–129 | 128 WarTurn (`info` = the row of `History.seat.steers`; `subject` the enemy). `DECISION_KIND_COUNT` 129 | 129 |
+| SeatOptionKey 200–209 | 200 PressOn, 201 SeekTerms, 202 ChangeCaptain, 203 HoldLine, 204 HireMen, 205 RansomOurs, 206 SellTheirs | 207–209 |
+| OrderKind 160–164 | 160 Terms, 161 Captain, 162 HoldLine, 163 HireMen, 164 Captive (161 and 164: target a row of History.commanders). `ORDER_KIND_COUNT` 165 | — |
+| EventType 476–478 | 476 TermsSigned | 477–478 |
+| new enums, columns | SteerWhy, TermsKind; SeatDecisions `foeCost`, `foeWin` (seat/foes.ts warOdds) | — |
+| RNG stream | `'history-steer'` (seated runs of link version 7 only) | — |
+
 ## Throne stories (lane/ts0, 2026-12-24)
 Live from link version 5 (`STORIES_V`, presets.ts: version 4 plus the stories). The tables' numbers for these ids are in sim/history/seat/stories/params.ts, not in seat/params.ts.
 | ids | in code | free, by story lane |
