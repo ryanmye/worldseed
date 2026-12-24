@@ -195,9 +195,10 @@ export function doorYear(s: HistoryState, nx: NetworkState, people: number, last
   const [q, town] = homeRealm(s, nx)
   if (o.origin < 0 || !livePolity(s.pol, q) || nx.matters.some((m) => m.kind === DecisionKind.NetDoor)) return
   // (poverty brings its own callers: no house short of coin is left alone for long)
-  if (year - lastCard >= OPEN.quietYears && nx.coin < OPEN.poorUnder * tierMul(s.pol, q)) {
+  const poor = nx.coin < OPEN.poorUnder * tierMul(s.pol, q)
+  if (year - lastCard >= OPEN.quietYears + (poor ? 0 : 1)) {
     const last = (id: number): number => o.tales.reduce((a, t) => (t.id === id ? Math.max(a, t.year) : a), -1000)
-    const id = [T.Creditor, T.Favour, T.Wedding].filter((k) => year - last(k) >= OPEN.poorAgain).sort((a, b) => last(a) - last(b) || a - b)[0]
+    const id = (poor ? [T.Creditor, T.Favour, T.Wedding] : [T.Favour, T.Wedding]).filter((k) => year - last(k) >= OPEN.poorAgain).sort((a, b) => last(a) - last(b) || a - b)[0]
     if (id !== undefined) { tell(s, nx, id, q, town); return }
   }
   if (nx.stage[q] >= NetStage.Watched) return

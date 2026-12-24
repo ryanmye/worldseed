@@ -1,12 +1,13 @@
 // network (lane z3, link version 7): the words of the first act (sim/history/network/door.ts): someone at the door, a season at court, what coin is for, what
 // kind of house it is. DOM-free. Same register as words.ts: the houses are places to drink, play, eat and hear music; figures are the card's own.
-import { DecisionKind, NetOrigin, NetTaleId as T, NetWantKind as Want, NetWay, NetWeakKind as Weak, SeatOptionKey as K } from '../../../contract.ts'
+import { DecisionKind, NetTaleId as T, NetWantKind as Want, NetWay, NetWeakKind as Weak, SeatOptionKey as K } from '../../../contract.ts'
 import type { History, NetAsk, NetCard, NetPerson, NetTale } from '../../../contract.ts'
 import { NET, OPEN } from '../../../sim/history/network/params.ts'
 import { polityWord, townWord } from '../seatFormat.ts'
 import { rulerTitle } from '../throne/callbacks.ts'
 import { oddsPct } from '../throne/hudModel.ts'
 import { heirName } from '../throne/heirs.ts'
+import { ORDER_PRESS, ORDER_PROMISE, faithOf, isOrderHouse, orderSeason, orderSees } from './order.ts'
 import { OFFICE_WORD, ageOf, originWords, personName, personOf } from './people.ts'
 
 type Opt = NetCard['options'][number]
@@ -17,9 +18,6 @@ const list = (xs: string[]): string => (xs.length < 2 ? xs.join('') : `${xs.slic
 const cap = (t: string): string => (t ? t[0].toUpperCase() + t.slice(1) : t)
 const HOUSES = ['tavern', 'gaming house', 'wine house', 'music house']
 
-/** The faith of a hidden order, by name. */
-export const faithOf = (h: History, f: number): string => (f >= 0 && h.faiths?.[f] ? `the ${h.faiths[f].name} faith` : 'the old faith')
-export const isOrderHouse = (h: History): boolean => h.seat?.network?.origin === NetOrigin.Order
 export const taleAt = (h: History, info: number): NetTale | null => h.seat?.network?.tales?.[info >> 1] ?? null
 
 interface Cast { x: string; age: number; o: string; y: string; yo: string; q: string; town: string; foe: string; a: string; b: string; aa: number; ba: number; from: string; now: string; ruler: string; house: string; p: NetPerson | null }
@@ -54,7 +52,8 @@ export function doorTitle(h: History, t: NetTale, second: boolean, year: number)
   return 'Someone at the door'
 }
 
-export function doorWords(h: History, t: NetTale, second: boolean, year: number, reign: number): string {
+export const doorWords = (h: History, t: NetTale, second: boolean, year: number, reign: number): string => storyWords(h, t, second, year, reign) + orderSees(h, t.id, second)
+function storyWords(h: History, t: NetTale, second: boolean, year: number, reign: number): string {
   const c = cast(h, t, year, reign), who = c.p ? originWords(h, c.p) : ''
   if (second) switch (t.id) {
     case T.General: return t.chose === 0
@@ -76,7 +75,7 @@ export function doorWords(h: History, t: NetTale, second: boolean, year: number,
     case T.Strangers: return `${c.from} has fallen to ${c.now}. A family of five came through the gate of ${c.town} tonight with one cart and a clock. ${c.x}, ${c.age}, kept the inn there. The officer at our gate has been told to write down such people, and pays for names.`
     case T.Creditor: return `${c.x}, ${c.age}, has been to our baker, our brewer and the man who mends the roof, and bought what we owe them. Now ${c.x} sits in the warm corner at ${c.town}, orders the small beer, and looks at the ceiling as one looks at a horse.`
     case T.Favour: return `${c.x}, ${c.age}, would like to leave a parcel in our cellar for one week. It is not heavy, it does not smell, and it is nobody’s business. It is also paid for in advance, which is more than can be said of the candles.${t.who2 >= 0 ? ` The string is tied the way they tie it at the office of ${c.y}, the ${c.yo}.` : ''}`
-    case T.Wedding: return `The roof of the guild hall has come down, and ${c.x}, ${c.age}, has two hundred guests, a bride and a roast ox standing in the rain at ${c.town}. Our tables are empty. So, as it happens, is our till.`
+    case T.Wedding: return `The roof of the guild hall has come down, and ${c.x}, ${c.age}, has two hundred guests, a bride and a roast ox standing in the rain at ${c.town}. Our tables, tonight, are empty.`
     case T.Watcher: return `${c.x}, ${c.age}, is paid by the crown to sit in our ${c.house} at ${c.town} and write down who comes. The pay is late, the wine is good, and tonight the notebook lies on the counter, open, and turned toward us.`
   }
   return ''
@@ -247,15 +246,17 @@ export function seasonWords(h: History, c: NetCard, year: number, q: string): st
   const S = h.seat!.decisions, again = Array.from(S.kind).some((k, i) => i < c.d && k === DecisionKind.NetPick)
   const who = [...new Set((c.asks ?? []).map((a) => a.who))].map((id) => personOf(h, id)!).filter(Boolean)
   const all = who.map((x) => `${personName(h, x)} the ${OFFICE_WORD[x.role]}, ${ageOf(x, year)}${c.informer ? `, ${WANT_IS[x.want]} and ${WEAK_IS[x.weak]}` : ''}${alsoOf(x)}`)
-  const how = isOrderHouse(h) ? 'Nobody here can be bought. We can promise what they want, or let them know what we know' : c.informer ? 'We can carry purses, promise what is wanted, or let them know what we know' : 'Without an informer at court we can only carry purses, and guess'
+  const how = c.informer ? 'We can carry purses, promise what is wanted, or let them know what we know' : 'Without an informer at court we can only carry purses, and guess'
   if (again) return `The court of ${q} is in town again.${isOrderHouse(h) && (c.favour ?? -1) >= year ? ' People still talk of our evening: two can be asked.' : (c.favour ?? -1) >= year ? ' People still talk of our evening: three can be asked.' : ''} ${all.join('. ')}.`
-  return `The court of ${q} has come to town for the season. ${how}: each suits some of them and offends others. ${isOrderHouse(h) ? 'An order grows one at a time' + ((c.favour ?? -1) >= year ? ', or two while people still talk of our evening' : '') : 'Those asked together are asked in one way; one asked alone is likelier'}. ${all.join('. ')}.`
+  if (isOrderHouse(h)) return `${orderSeason(h, q)} An order grows one at a time${(c.favour ?? -1) >= year ? ', or two while people still talk of our evening' : ''}. ${all.join('. ')}.`
+  return `The court of ${q} has come to town for the season. ${how}: each suits some of them and offends others. Those asked together are asked in one way; one asked alone is likelier. ${all.join('. ')}.`
 }
 const WAY_NOT = (x: NetPerson, a: NetAsk): string => (a.means ? '' : a.way === NetWay.Want ? (x.want === Want.Rank ? ' (we have nobody who could raise them)' : ' (we have no house abroad to send them to)') : x.weak === Weak.Debts ? ' (we have no gaming house here, and hold none of the debts)' : ' (we have no wine or music house here to hear them in)')
 export function seasonLabel(h: History, key: number, asks: readonly NetAsk[]): string {
   const xs = asks.map((a) => personOf(h, a.who)).filter((x) => x !== null), who = list(xs.map((x) => personName(h, x)))
   if (xs.length === 1) {
     const x = xs[0]
+    if (isOrderHouse(h) && (key === K.OfferWant || x.paper === undefined)) return `Only ${who}: ${key === K.OfferWant ? ORDER_PROMISE[x.want] : ORDER_PRESS[x.weak] ?? 'what we know'}`
     return key === K.BuyOfficial ? `Only ${who}: a purse` : key === K.OfferWant ? `Only ${who}: ${['a share', 'a higher place', 'a way out, paid for', 'the name of whom we mean to humble', 'a promise to ask for little'][x.want]}`
       : `Only ${who}: ${x.paper !== undefined ? 'what we have on paper' : ['buy up the debts', 'what was said after the second cup', 'the slights, one by one', 'a word about the family', 'a fright'][x.weak] ?? 'what we know'}`
   }
@@ -265,8 +266,8 @@ export function seasonNote(h: History, key: number, o: Opt, c: NetCard): string 
   const asks = o.asks ?? [], x0 = asks.length === 1 ? personOf(h, asks[0].who) : null
   const each = asks.map((a) => { const x = personOf(h, a.who)!; return `${asks.length > 1 ? `${personName(h, x)} the ${OFFICE_WORD[x.role]}, ${marks(a.cost)}: ` : ''}${oddsPct(a.odds)} they take it${WAY_NOT(x, a)}.` })
   const wants = asks.map((a) => personOf(h, a.who)!.want)
-  const how = key === K.BuyOfficial ? 'A fair price, and no questions.'
-    : key === K.OfferWant ? `More ours for it.${wants.includes(Want.Coin) && !isOrderHouse(h) ? ' A share is cheap today, and nearly double pay every year.' : ''}${wants.includes(Want.Grudge) ? ' A grudge costs little, and is talked of.' : ''}`
+  const order = isOrderHouse(h), how = key === K.BuyOfficial ? 'A fair price, and no questions.'
+    : key === K.OfferWant ? `${order ? 'One of the faithful, and not for coin.' : 'More ours for it.'}${wants.includes(Want.Coin) && !isOrderHouse(h) ? ' A share is cheap today, and nearly double pay every year.' : ''}${wants.includes(Want.Grudge) ? ' A grudge costs little, and is talked of.' : ''}`
       : 'Cheap and cold: the first to be afraid, and an enemy if refused.'
   const y = o.yearly <= -0.5 ? `About ${marks(-o.yearly)} a year.` : o.yearly >= 0.5 ? `It brings about ${marks(o.yearly)} a year.` : ''
   const flow = c.income - c.upkeep + o.yearly, thin = flow < -0.5 ? `The purse would then lose ${marks(-flow)} a year.` : ''
