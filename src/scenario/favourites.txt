@@ -1,0 +1,6 @@
+# Starts picked by hand for the start page, best first (scripts/scenarios.ts write takes the first that is still fit).
+42:6:985:child     # a king of three; the story of the regent who keeps the key begins in his second year
+11:0:830:debt      # the lenders give out in 23 years when nobody steers; caution lasts 30
+65:7:900:last
+63:4:749:lion
+42:4:850:yoke      # swallowed whole in 870 by a careless court

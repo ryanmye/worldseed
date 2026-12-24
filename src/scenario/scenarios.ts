@@ -58,7 +58,7 @@ export function hook(p: Pick): string {
 export function goalWords(theme: Theme, span: number, g: Goal): string {
   switch (theme) {
     case 'child': return `Keep the crown in the child’s family for ${span} years.`
-    case 'debt': return `Pay it all back within ${span} years, and never default.`
+    case 'debt': return `Go ${span} years without breaking the crown’s word to a lender.`
     case 'giant': return `Kneel to nobody for ${span} years, and still hold ${g.need} towns.`
     case 'last': return `Rule ${g.need} towns again within ${span} years.`
     case 'lion': return `Rule ${g.need} towns within ${span} years.`
@@ -79,7 +79,7 @@ export function progress(theme: Theme, s: Start, v: Verdict): string {
   switch (theme) {
     case 'child': return `The family’s crown: ${v.value} of ${v.need} years`
     case 'giant': return `Unbowed: ${v.value} of ${v.need} years`
-    case 'debt': return `Debt paid: ${v.value}% · ${left}`
+    case 'debt': return `Word kept to the lenders: ${v.value} of ${v.need} years`
     case 'last': case 'lion': return `${v.value} of ${v.need} towns · ${left}`
     case 'yoke': return `${v.value > 0 ? `Free for ${v.value} of ${v.need} years` : 'Still kneeling'} · ${left}`
   }
@@ -92,7 +92,7 @@ export function ending(theme: Theme, s: Start, v: Verdict): { head: string; text
     const soon = early > 0 ? ` ${n(early, 'year')} to spare.` : ''
     switch (theme) {
       case 'child': return { head: 'The crown held', text: `${s.span} years, and the child’s own blood still sits on the throne. Nobody counts the years any more.` }
-      case 'debt': return { head: 'Paid in full', text: `The last debt was struck from the books in ${v.year}.${soon}` }
+      case 'debt': return { head: 'Good as its word', text: `${s.span} years of thin soup and honest books. The lenders bow when the crown goes by.` }
       case 'giant': return { head: 'It never knelt', text: `${s.span} years beside the giant, and no lord above yours.` }
       case 'last': return { head: 'An empire again, almost', text: `${v.value} towns fly your colours in ${v.year}.${soon}` }
       case 'lion': return { head: 'They remember the name', text: `${v.value} towns under one crown in ${v.year}.${soon}` }
@@ -102,9 +102,7 @@ export function ending(theme: Theme, s: Start, v: Verdict): { head: string; text
   if (v.why === 'seat') return { head: 'The realm is gone', text: `It lasted ${n(held, 'year')} under you, to ${v.year}.` }
   switch (theme) {
     case 'child': return { head: 'Another house has the crown', text: `The family held it ${held} of ${s.span} years.` }
-    case 'debt': return v.why === 'default'
-      ? { head: 'The crown broke its word', text: `In ${v.year} the lenders were told there would be no more payments. ${v.value > 0 ? `${v.value}% had been paid.` : 'Nothing had been paid.'}` }
-      : { head: 'Still in debt', text: `${s.span} years, and ${v.value > 0 ? `${100 - v.value}% of the debt is` : 'all of the debt is'} still owed.` }
+    case 'debt': return { head: 'The crown broke its word', text: `${held} of ${s.span} years. In ${v.year} the lenders were told there would be no more payments.` }
     case 'giant': return v.why === 'bowed' ? { head: 'You knelt', text: `${held} of ${s.span} years unbowed. In ${v.year} the realm took a lord above its own.` } : { head: 'Free, and very small', text: `Nobody’s vassal after ${s.span} years, but fewer than ${s.goal.need} towns are left to be proud of it.` }
     case 'last': return { head: 'The map did not change back', text: `${v.value} of ${v.need} towns after ${s.span} years.` }
     case 'lion': return { head: 'The lion grew old', text: `${n(v.value, 'town')} after ${s.span} years, and ${v.need} were wanted.` }

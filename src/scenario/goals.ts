@@ -5,7 +5,7 @@ import type { History } from '../contract.ts'
 
 export type GoalKind =
   | 'house' // the house that held the throne at the start still holds it at the end year
-  | 'debt' // the crown's debts paid (under DEBT_PAID years of revenue) without a default or a refusal
+  | 'debt' // no default and no refusal of the crown's debts to the end year
   | 'stand' // unbowed at the end year: alive, never another's vassal or tributary, with at least `need` towns
   | 'regrow' // `need` towns at once
   | 'free' // no overlord for `need` years running
@@ -36,9 +36,6 @@ export interface Verdict {
   /** Why it was lost. */
   why?: 'seat' | 'house' | 'default' | 'bowed' | 'time'
 }
-
-/** Debts under this many years of revenue count as paid. */
-export const DEBT_PAID = 0.1
 
 /** The realm the seat holds at year y, or the start's own realm in a history without a seat (-1 none). */
 function realmAt(h: History, s: Start, y: number): number {
@@ -84,18 +81,19 @@ export function judge(h: History, s: Start, at = h.years): Verdict {
   const end = s.from + s.span, Y = Math.min(at, end), g = s.goal, I = h.snapshotInterval
   let need = g.need
   const out = (state: Verdict['state'], year: number, value: number, score: number, why?: Verdict['why']): Verdict => ({ state, year, value, need, score: Math.round(Math.max(0, Math.min(state === 'won' ? 100 : 99, score))), ...(why ? { why } : {}) })
-  const house0 = houseAt(h, s.polity, s.from), debt0 = debtOf(h, s.polity, s.from)
+  const house0 = houseAt(h, s.polity, s.from)
   let defaults: Set<number> | null = null
   if (g.kind === 'debt') {
     defaults = new Set()
     for (const e of h.events) if ((e.type === EventType.CrownDefault || e.type === EventType.Repudiation) && e.year > s.from && e.year <= Y && e.value === realmAt(h, s, e.year)) defaults.add(e.year)
   }
-  if (g.kind === 'house' || g.kind === 'stand') need = s.span
+  const years = g.kind === 'house' || g.kind === 'stand' || g.kind === 'debt'
+  if (years) need = s.span
   let best = 0, run = 0
   for (let y = s.from + 1; y <= Y; y++) {
     const p = realmAt(h, s, y), held = y - s.from
     // (a realm that is gone: every goal but the house's needs one, and a house without a throne has lost too)
-    if (p < 0) return out('lost', y, g.kind === 'house' || g.kind === 'stand' ? held : best, g.kind === 'house' || g.kind === 'stand' ? (100 * held) / s.span : (100 * best) / need / 2, 'seat')
+    if (p < 0) return out('lost', y, years ? held : best, years ? (100 * held) / s.span : (100 * best) / need / 2, 'seat')
     switch (g.kind) {
       case 'house': {
         const d = houseAt(h, p, y)
@@ -109,11 +107,8 @@ export function judge(h: History, s: Start, at = h.years): Verdict {
         break
       }
       case 'debt': {
-        if (defaults!.has(y)) return out('lost', y, best, best / 2, 'default')
-        if (y % I !== 0) break
-        const x = debtOf(h, p, y), paid = debt0 > 0 ? Math.round(100 * Math.max(0, 1 - x / debt0)) : 100
-        if (x <= DEBT_PAID) return out('won', y, 100, 100)
-        best = paid
+        if (defaults!.has(y)) return out('lost', y, held, (100 * held) / s.span, 'default')
+        if (y === end) return out('won', y, held, 100)
         break
       }
       case 'regrow': {
@@ -131,7 +126,7 @@ export function judge(h: History, s: Start, at = h.years): Verdict {
     }
   }
   const n = Y - s.from
-  const value = g.kind === 'house' || g.kind === 'stand' ? n : best
+  const value = years ? n : best
   if (Y >= end) return out('lost', end, value, (100 * value) / need, 'time')
   return out('open', Y, value, (100 * value) / need)
 }

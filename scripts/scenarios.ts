@@ -94,7 +94,8 @@ if (step === 'find') {
   const six = THEMES.map((t) => { const c = fit.filter((x) => x.p.theme === t && x.full).sort((a, b) => a.off - b.off); return FAVOURITES.map((f) => c.find((x) => x.spec === f)).find(Boolean) ?? c[0] })
   for (const [i, t] of THEMES.entries()) console.log(t, six[i] ? `${six[i]!.spec} ${six[i]!.p.tests.filter((x) => x >= 100).length} of ${six[i]!.p.tests.length}` : 'NONE FIT', `pool ${fit.filter((x) => x.p.theme === t && x !== six[i]).length}`)
   const taken = new Set(six.map((x) => x?.spec))
-  const pool = fit.filter((x) => !taken.has(x.spec)).sort((a, b) => (a.spec < b.spec ? -1 : 1)).map((x) => x.p)
+  // (at most eight of a theme, the best balanced: the daily's round should not be mostly one kind)
+  const pool = THEMES.flatMap((t) => fit.filter((x) => x.p.theme === t && !taken.has(x.spec)).sort((a, b) => a.off - b.off || (a.spec < b.spec ? -1 : 1)).slice(0, 8)).map((x) => x.p)
   const row = (p: Pick) => `  ${JSON.stringify(p)},`
   writeFileSync(new URL('../src/scenario/picks.ts', import.meta.url), `// Written by scripts/scenarios.ts write (link version ${LINK_VERSION}): do not edit. The six on the start page, and the daily's pool.\nimport type { Pick } from './scenarios.ts'\n\nexport const SIX: readonly Pick[] = [\n${six.filter((x) => !!x).map((x) => row(x!.p)).join('\n')}\n]\nexport const POOL: readonly Pick[] = [\n${pool.map(row).join('\n')}\n]\n`)
 } else if (step === 'check') {

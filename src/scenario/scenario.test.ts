@@ -9,14 +9,14 @@ import { POOL, SIX } from './picks.ts'
 import { against, attemptOf, difficulty, ending, goalWords, hook, pickLink, progress, TITLE } from './scenarios.ts'
 
 /** Realm 0 (house 1) and realm 1, three towns, years 0-100, a snapshot every 5. */
-function world(x: { towns?: (y: number) => number[]; debt?: (y: number) => number; events?: unknown[]; house?: (y: number) => number; bond?: [number, number]; ended?: number; war?: [number, number] }, years = 100): History {
-  const q = years / 5 + 1, polity = new Int16Array(3 * q), debt = new Float32Array(2 * q)
-  for (let s = 0; s < q; s++) { polity.set((x.towns ?? (() => [0, 0, 1]))(s * 5), s * 3); debt[s * 2] = (x.debt ?? (() => 0))(s * 5) }
+function world(x: { towns?: (y: number) => number[]; events?: unknown[]; house?: (y: number) => number; bond?: [number, number]; ended?: number; war?: [number, number] }, years = 100): History {
+  const q = years / 5 + 1, polity = new Int16Array(3 * q)
+  for (let s = 0; s < q; s++) { polity.set((x.towns ?? (() => [0, 0, 1]))(s * 5), s * 3) }
   const rulers: unknown[] = []
   for (let y = 0, d = -9; y <= years; y++) { const h = (x.house ?? (() => 1))(y); if (h !== d) { if (rulers.length) (rulers.at(-1) as { ended: number }).ended = y; rulers.push({ polity: 0, dynasty: h, acceded: y, ended: -1 }); d = h } }
   const B = x.bond
   return {
-    years, snapshotInterval: 5, snapshotCount: q, settlements: [{}, {}, {}], polity, population: new Float32Array(3 * q).fill(100), crownDebt: debt, crownRevenue: new Float32Array(2 * q).fill(1), events: x.events ?? [], rulers,
+    years, snapshotInterval: 5, snapshotCount: q, settlements: [{}, {}, {}], polity, population: new Float32Array(3 * q).fill(100), events: x.events ?? [], rulers,
     polities: [{ foundedYear: 0, endedYear: x.ended ?? -1 }, { foundedYear: 0, endedYear: -1 }],
     bonds: { count: B ? 1 : 0, kind: [BondKind.Vassal], a: [0], b: [1], startYear: [B?.[0]], endYear: [B?.[1]] },
     wars: { count: x.war ? 1 : 0, attacker: [0], defender: [1], startYear: [x.war?.[0]], endYear: [x.war?.[1]] },
@@ -33,11 +33,11 @@ describe('the goals', () => {
     expect(judge(world({}), g, 30)).toMatchObject({ state: 'open', value: 20 })
     expect(judge(world({ ended: 40 }), g)).toMatchObject({ state: 'lost', why: 'seat', year: 40 })
   })
-  it('debt: paid, defaulted, or out of time', () => {
-    const g = start({ kind: 'debt', need: 100 })
-    expect(judge(world({ debt: (y) => Math.max(0, 10 - y / 5) }), g)).toMatchObject({ state: 'won', year: 50 })
-    expect(judge(world({ debt: () => 5, events: [{ type: EventType.CrownDefault, year: 22, value: 0 }] }), g)).toMatchObject({ state: 'lost', why: 'default', year: 22 })
-    expect(judge(world({ debt: () => 5, events: [{ type: EventType.CrownDefault, year: 22, value: 1 }] }), g)).toMatchObject({ state: 'lost', why: 'time', year: 60 })
+  it('debt: the crown’s own default ends it, another realm’s does not', () => {
+    const g = start({ kind: 'debt', need: 50 }), at = (year: number, value: number) => world({ events: [{ type: EventType.CrownDefault, year, value }] })
+    expect(judge(at(22, 0), g)).toMatchObject({ state: 'lost', why: 'default', year: 22, value: 12 })
+    expect(judge(at(22, 1), g)).toMatchObject({ state: 'won', year: 60 })
+    expect(judge(at(61, 0), g).state).toBe('won')
   })
   it('stand, free, regrow', () => {
     expect(judge(world({}), start({ kind: 'stand', need: 2 })).state).toBe('won')

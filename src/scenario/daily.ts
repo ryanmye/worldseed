@@ -13,12 +13,22 @@ export const nextDay = (key: string, by = 1): string => new Date((dayNumber(key)
 /** A shared day's link opens that day, but no day before its time. */
 export const isPlayable = (key: string, today: string): boolean => dayNumber(key) <= dayNumber(today) && dayNumber(key) > dayNumber(today) - 400
 
-/** The start of a day: the themes take turns, and within a theme its starts do, so a theme comes back after a week or so and a start after a month. */
+/** The pool in the order of the days: each theme's starts spread evenly over the round, so that two days running are never the same kind of throne. */
+export function round(pool: readonly Pick[]): Pick[] {
+  const left = THEMES.map((t) => pool.filter((p) => p.theme === t)), size = left.map((x) => x.length), out: Pick[] = []
+  while (out.length < pool.length) {
+    let k = -1
+    // (the theme with the largest share of its starts still to come, but not yesterday's)
+    for (let i = 0; i < left.length; i++) if (left[i].length && left[i][0].theme !== out.at(-1)?.theme && (k < 0 || left[i].length / size[i] > left[k].length / size[k] || (left[i].length / size[i] === left[k].length / size[k] && size[i] > size[k]))) k = i
+    if (k < 0) k = left.findIndex((x) => x.length)
+    out.push(left[k].shift()!)
+  }
+  return out
+}
+/** The start of a day: the round goes on day by day, and begins again when it is over. */
 export function dailyPick(key: string, pool: readonly Pick[]): Pick {
-  const themes = THEMES.filter((t) => pool.some((p) => p.theme === t)), T = themes.length, d = dayNumber(key)
-  const of = pool.filter((p) => p.theme === themes[((d % T) + T) % T])
-  const k = Math.floor(d / T)
-  return of[((k % of.length) + of.length) % of.length]
+  const d = dayNumber(key), n = pool.length
+  return round(pool)[((d % n) + n) % n]
 }
 
 export interface DayResult { won: boolean; score: number; marks: string; line: string; tries: number }

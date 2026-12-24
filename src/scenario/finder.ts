@@ -14,7 +14,7 @@ export interface Found extends Start {
   fate: string
 }
 
-export const SPAN: Record<Theme, number> = { child: 60, debt: 60, giant: 80, last: 100, yoke: 80, lion: 60 }
+export const SPAN: Record<Theme, number> = { child: 60, debt: 30, giant: 80, last: 100, yoke: 80, lion: 60 }
 
 /** Does the start still offer what its theme promises? The facts, or null. Reads nothing after `from`. */
 export function promise(h: History, theme: Theme, p: number, from: number): Record<string, number> | null {
@@ -65,7 +65,7 @@ export function promise(h: History, theme: Theme, p: number, from: number): Reco
 export function goalOf(theme: Theme, f: Record<string, number>): Goal {
   switch (theme) {
     case 'child': return { kind: 'house', need: SPAN.child }
-    case 'debt': return { kind: 'debt', need: 100 }
+    case 'debt': return { kind: 'debt', need: SPAN.debt }
     case 'giant': return { kind: 'stand', need: Math.max(3, Math.ceil(f.towns / 2)) }
     case 'last': return { kind: 'regrow', need: 6 }
     case 'yoke': return { kind: 'free', need: 10 }
