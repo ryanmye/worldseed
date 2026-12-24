@@ -14,7 +14,8 @@ import type { NotableIndex, StaticDrama } from './drama.ts'
 export const PROLOGUE = {
   /** Seconds of each line: the first sweeps to the first realm, the second on to the eve, the third lets the eve pass slowly. */
   seconds: [5, 5, 4.5] as readonly number[],
-  /** Of a run still being simulated (a phone): seconds a line, while more of them are told. */
+  /** Of a run still being simulated (a phone): seconds a line, up to the first realm and after it. */
+  earlySeconds: 3.2,
   partSeconds: 4.5,
   /** The prologue ends this many years before the first war, on whose place the camera already is: its caption is next. (12 at
    * first, the director's lead: on a slow device, whose frames move the year little, those took ten seconds.) */
@@ -43,6 +44,8 @@ export interface Prologue {
   lines: PrologueLine[]
   /** The history shown is a part, its first war not in yet: the last lines wait with it. */
   partial: boolean
+  /** The first realm's line (-1 none). */
+  realm: number
   /** Seconds of the first line instead of its own (a line already up when the rest came in). */
   sweep?: number
 }
@@ -151,13 +154,14 @@ export function buildPrologue(h: History, pd: PolitiesData | null, partial = fal
   const war = w >= 0 ? h.events[w] : null
   if (war && war.year < PROLOGUE.least) return null
   const to = war ? war.year - PROLOGUE.eve : h.years
-  const realm = h.events.find((e) => (e.type as number) === T.PolityFounded && e.year < to - PROLOGUE.lastYears) ?? null
+  const realm = h.events.find((e) => (e.type as number) === T.PolityFounded && e.year < (war ? to - PROLOGUE.lastYears : to)) ?? null
   const lines = [firstLine(h, realm)]
   if (partial) lines.push(...earlyLines(h, realm ? realm.year : to))
+  const at = realm ? lines.length : -1
   if (realm) lines.push(realmLine(h, pd, realm))
   if (partial && !war) { const a = realm ? realm.year : lines[lines.length - 1].from; lines.push(...lateLines(h, Math.round(a + 0.5 * (to - a)), Math.round(a + 0.8 * (to - a)))) }
   if (war) lines.push(eveLine(h, pd, to - PROLOGUE.lastYears, war))
-  return { to, war: w, lines, partial }
+  return { to, war: w, lines, partial, realm: at }
 }
 
 const ease = (x: number) => x * x * (3 - 2 * x)
@@ -167,7 +171,7 @@ export function prologueYear(p: Prologue, k: number, t: number, a = p.lines[k].f
   const end = k === p.lines.length - 1
   if (p.war < 0) {
     // (a part: line by line to the realm, then nearer and nearer its end, so that the year still moves while the rest comes)
-    const next = end ? p.to : p.lines[k + 1].from, len = PROLOGUE.partSeconds
+    const next = end ? p.to : p.lines[k + 1].from, len = k < p.realm ? PROLOGUE.earlySeconds : PROLOGUE.partSeconds
     if (end) return { year: Math.max(a, p.to - 1 - (p.to - 1 - a) * Math.exp(-t / (2 * len))), over: false }
     const x = Math.min(1, t / len)
     return { year: a + (next - a) * x, over: x >= 1 }

@@ -38,6 +38,7 @@ describe('the prologue', () => {
     const whole = buildPrologue(run(), politiesOf(run()))!.lines.slice(0, 2).map((l) => l.title)
     expect(p.lines.map((l) => l.title)).toEqual(expect.arrayContaining(whole))
     expect(p.lines.length).toBeGreaterThanOrEqual(4)
+    expect(p.lines[p.realm].title).toBe(whole[1])
     let last = -1
     for (let k = 0; k < p.lines.length; k++) for (let s = 0; s < 20; s += 0.1) {
       const q = prologueYear(p, k, s)
