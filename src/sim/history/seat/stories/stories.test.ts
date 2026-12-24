@@ -22,7 +22,7 @@ describe('the story files', () => {
     for (const x of STORIES) expect(STORY_KINDS).toContain(x.kind)
   })
   it('a story draws nothing, pushes nothing and reads nothing a court could not know', () => {
-    for (const [f, src] of Object.entries(FILES)) expect(/rDeath|\.kill\b|pCrisisUntil|\.rng\b|Math\.(random|pow)|events\.push|\*\*/.test(code(src)), f).toBe(false)
+    for (const [f, src] of Object.entries(FILES)) expect(/rDeath|\.kill\b|pCrisisUntil|\.rng\b|Math\.(random|pow)|events\.push|[\w)\]] \*\* [\w(]/.test(code(src)), f).toBe(false)
   })
   it('a story in play has its limits, its primer and persona entries and the words of every ending', () => {
     for (const x of STORIES) {

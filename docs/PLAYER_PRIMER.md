@@ -559,10 +559,10 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
 - What is paid for fails when the treasury is empty, and the next card says so.
 - Every story ends: the ending is the first line of "Since the last card", on the dashboard's feed and in the reign's
   summary, whose last line may be the ruler's epitaph. If the house loses the throne, its stories end with it.
-- What the buttons mean, whatever their words (the button's picture and risk are the same in every story): Give the power
-  whole, Divide the power, Keep the means in hand, Take the power back, Let it be (the court's own course), Buy it, Break
-  them, Spare them, Send them away, Find out the truth, Raise them higher, Bind them by marriage, Settle the succession,
-  Answer with an army.
+- What the buttons mean, whatever their words (the button's picture and risk are the same in every story):
+  - Give the power whole; Divide the power; Keep the means in hand; Take the power back; Buy it; Break them;
+  - Let it be (the court's own course); Spare them; Send them away; Find out the truth; Raise them higher;
+  - Bind them by marriage; Settle the succession; Answer with an army.
 
 The stories in play (written by `scripts/story-primer.ts --write` from each story's own file; do not edit by hand):
 
