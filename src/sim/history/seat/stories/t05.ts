@@ -165,7 +165,7 @@ export const story: StoryDef = {
       case OUT.Forgotten: return `The court that had sheltered ${E} is gone, and ${e.he} with it, on some road or other, under some other name. ${me} went on having the ferries watched for a time. It is hard to know when to stop.`
       case End.Swept: {
         const l = lastCard(run)
-        if (l.failed && l.key === K.StoryMarch) return `${E} came up the great stair at ${w.capital} in wet boots, ${years(Math.max(1, run.end - a[8]))} after being carried down it. ${dead ? `The first thing ${e.he} asked to see was the gravestone. ` : ''}The old house has its throne again. ${me} was allowed to leave by the same door, at the same hour of the night, with one bag.`
+        if (l.failed && l.key === K.StoryMarch) return `${E} came up the great stair at ${w.capital} in wet boots, ${years(Math.max(1, run.end - a[8]))} after leaving by it in the dark. ${dead ? `The first thing ${e.he} asked to see was the gravestone. ` : ''}The old house has its throne again. ${me} was allowed to leave by the same door, at the same hour of the night, with one bag.`
         if (l.failed && l.key === K.StoryBreak) return `The guard would not take ${E}, and having disobeyed once had to go on with it. ${me} lost the throne that night to people who said that they did it for ${e.him}. When they went to the orchard to tell ${e.him} so, ${e.he} had gone.`
         return `The house that drove out ${old}’s has been driven out in its turn. ${E} heard of it in ${Q}. They say that ${e.he} asked at once whether anyone had got away.`
       }
