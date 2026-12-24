@@ -115,7 +115,8 @@ export function netSituation(h: History, d: number): string {
       if (first) return `You are the head of ${houseWords(h)}: a respected name, honest shops, and a door behind them that is never on the bill. What is said over wine there is worth more than the wine. Four of the five great offices of a realm, bought quietly, would rule it; but officials are paid every year, so the houses come first.`
       const n = bits(c.offices).length
       const held = c.polity < 0 ? 'We answer to no crown here.' : n >= NET.control ? `${q} is ours from behind the throne.` : n > 0 ? `In ${q} ${n} of the five offices ${n === 1 ? 'is' : 'are'} ours (the ${list(bits(c.offices).map((i) => OFFICE_WORD[i]))}).` : `No office of ${q} is ours yet.`
-      return add(`A quiet season. ${held}`)
+      const save = c.strike > c.coin ? ` To have ${rulerOf(h, c.reign)} removed would take ${marks(c.strike)}, more than we have.` : ''
+      return add(`A quiet season. ${held}${save}`)
     }
     case D.NetSuccession: return add(WORD[info]?.(h, c, y) ?? 'There is news.')
     case D.NetTarget: return add(`${rulerOf(h, c.reign)} has sworn to know what is done in the back rooms of ${q}. While they reign, every errand of ours there draws half as much notice again.`)
@@ -214,6 +215,8 @@ export interface NetPanel {
   /** A year's gain or loss, in marks (as the flow says). */
   net: number
   losing: boolean
+  /** The covert arm waits only for coin (the back room's text names the price). */
+  saving: boolean
   /** The realm the card is about ('' none), exposure 0..100 (the bar), and the words. */
   realm: string
   exposure: number
@@ -236,6 +239,7 @@ export function netPanel(h: History, d = -1): NetPanel | null {
     coin: marks(c.coin),
     flow: `${net >= 0 ? '+' : '−'}${n0(Math.abs(net))} a year${net < -0.5 ? `, ${c.coin / -net < 1 ? 'under a year' : `${Math.floor(c.coin / -net)} year${Math.floor(c.coin / -net) === 1 ? '' : 's'}`} left` : ''}`,
     net: Math.round(net),
+    saving: c.strike > c.coin,
     losing: net < -0.5,
     realm: c.polity >= 0 ? realm(h, c.polity) : '',
     exposure: Math.min(NET.known, c.exposure),

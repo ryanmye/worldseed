@@ -16,7 +16,7 @@ import { projAt, type PolityState } from '../polity/state.ts'
 import { WAR } from '../polity/params.ts'
 import { NET, NET_PRIORITY, NET_RISK, OFFICE_ORDER } from './params.ts'
 import type { NetworkState } from './state.ts'
-import { bestHouse, books, controls, countBits, exposureNext, housesIn, livePolity, officesIn, quote, raidChance, realmOf, takings, worldWealth } from './reads.ts'
+import { bestHouse, books, controls, countBits, exposureNext, housesIn, livePolity, officesIn, quote, raidChance, realmOf, removable, takings, worldWealth } from './reads.ts'
 
 type Ord = [number, number, number]
 /** An option: its key, its orders (kind, actor, target), the figures of which order the card quotes (-1 the first), its object and detail. */
@@ -208,6 +208,7 @@ function record(s: HistoryState, st: SeatState, nx: NetworkState, a: Ask, opts: 
     offices: q >= 0 ? officesIn(nx, q) : 0, informer: ear, reign: R !== null && q >= 0 && q < R.pcap ? R.cur[q] : -1,
     hunter: R !== null && q >= 0 && q < R.pcap && nx.hunter[q] >= 0 && nx.hunter[q] === R.cur[q], low: q >= 0 && nx.low[q] > year ? nx.low[q] : -1,
     others, houses: q >= 0 ? housesIn(s, nx, q).length : housesIn(s, nx).length,
+    strike: ear && removable(s, q) >= 0 ? quote(s, nx, O.NetAssassinate, q).cost : -1,
     options: opts.map((o) => {
       const at0 = o.at ?? -1, detail = o.detail ?? -1
       if (o.orders.length === 0) return { cost: 0, gain: 0, yearly: 0, odds: -1, trace: -1, exposure: x0, traced: -1, at: at0, detail }
