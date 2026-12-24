@@ -1,0 +1,7 @@
+# Starts picked by hand for the start page, best first (scripts/scenarios.ts write takes the first that is still fit; then the best balanced).
+42:6:985:child     # a king of three; the story of the regent who keeps the key begins in his second year
+11:0:830:debt      # the lenders give out in the last years when nobody steers
+9:16:1120:giant    # the court on its own kneels after 60 years, a warlike one after 20
+65:7:900:last
+42:4:850:yoke      # swallowed whole by a careless court
+1:26:700:strings   # the capital of the first world's great realm
