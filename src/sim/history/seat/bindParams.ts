@@ -25,6 +25,8 @@ export const BIND = {
   empty: 0.25, emptyEvery: 25,
   /** A loan: what it brings, what is owed, in how many years. The customs given instead: this share of the revenue for so many years. Refused: no loan for loanAgain years. */
   loan: 2, owed: 2.75, loanYears: 10, customs: 0.15, customsYears: 20, loanAgain: 25,
+  /** lane v8a (link version 8): what the treasury may come to owe, in years of revenue, without an order to borrow (finance/system.ts). */
+  unasked: 1,
   // ---- Authority ----
   /** A decision of the ruler's own restores this share of what is missing (link version 6: a tenth). */
   taken: 0.97,

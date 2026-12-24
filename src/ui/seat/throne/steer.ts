@@ -60,7 +60,8 @@ export function steerTitle(h: History, d: number): string | null {
     case Y.AllyGone: return `${cap(otherWord(h, x.at, x.us))} goes home`
     case Y.Lull: return `The war with ${them} stands still`
     case Y.Worn: return `Tired of the war with ${them}`
-    case Y.Stands: { const n = x.year - h.wars.startYear[x.war]; return `${n <= 1 ? 'A year' : `${cap(numWord(n))} years`} of war with ${them}` }
+    case Y.Again: return `Beaten at ${t} again`
+    case Y.Stands: { const n = x.year - h.wars.startYear[x.war]; if (n < 1) return `The realm is torn: ${them}`; return `${n <= 1 ? 'A year' : `${cap(numWord(n))} years`} of war with ${them}` }
   }
   return `The war with ${them}`
 }
@@ -87,9 +88,16 @@ export function steerSituation(h: History, d: number): string | null {
     case Y.ChestEmpty: say(`The paymaster has brought the chest to show that it is empty. The soldiers have not been told.`, `The soldiers were paid in promises this quarter. They have begun to ask who else pays better.`); break
     case Y.AllyGone: out.push(`${cap(otherWord(h, x.at, x.us))} has made its own peace with ${them}. What is left of the war is ours alone.`); break
     case Y.Lull: say(`Nobody has taken a town for some time. Both armies are being fed.`, `The two camps have been looking at each other for so long that they trade in onions.`, `The war goes on in the accounts, where it costs the same every month, and hardly anywhere else.`); break
+    case Y.Again: { // lane v8a: the same field lost, with its count
+      const B = h.battles, v = townWord(h, x.at, x.year); let n = 0, k = 0
+      for (let b = 0; b < B.count; b++) if (B.war[b] === x.war && B.year[b] <= x.year && B.target[b] === x.at) { n++; if ((B.winner[b] === 0) === (B.attacker[b] === x.us)) k++ }
+      say(`${cap(numWord(n))} battles have been fought at ${v} in this war, and we have won ${k === 0 ? 'none' : numWord(k)}. The men know every stone of the road there, and the way back.`, `Beaten at ${v} once more: ${numWord(n)} battles there, ${k === 0 ? 'none' : numWord(k)} won. Nobody at court asks any more how it went.`)
+      break
+    }
     case Y.Stands: { // lane v8a: nothing has turned: the war as it is, in its own figures
       const B = h.battles, w = x.war; let f = 0, k = 0
       for (let b = 0; b < B.count; b++) if (B.war[b] === w && B.year[b] <= x.year) { f++; if ((B.winner[b] === 0) === (B.attacker[b] === x.us)) k++ }
+      if (n < 1) { out.push(`A part of the realm has gone over to ${them}, which claims the crown. The towns that are left ask which side the council is on.`); break }
       const field = f === 0 ? 'No battle has been fought yet' : f === 1 ? `One battle has been fought, and ${k ? 'we' : 'they'} won it` : `${cap(numWord(f))} battles have been fought, and we won ${k === 0 ? 'none' : numWord(k)}`
       const towns = x.lost.length + x.won.length === 0 ? 'no town has changed hands' : `the towns taken are ${x.won.length} by us and ${x.lost.length} by them`
       say(`${field}; ${towns}. The council would like to know what the war is for now.`, `${field}; ${towns}. The captains ask for orders before the roads dry.`, `${field}; ${towns}. The bakers have started to ask how long they should bake for an army.`)
@@ -196,6 +204,7 @@ export function steerOption(h: History, d: number, option: number): SteerOption 
       const away = list(x.beyond.map((t) => townWord(h, t, y) + people(t)))
       return { label: `Hold the line, and give up ${list(x.beyond.map((t) => townWord(h, t, y)))}`, win: `Behind the line ${told(x.behind) < 0.08 ? 'nothing of ours is in much danger' : `the next town falls with ${chanceWords(told(x.behind))} a year${x.falls > told(x.behind) + 0.05 ? `, not ${chanceWords(x.falls).replace('about ', '')}` : ''}`}, and the war wears us half as much. Each quiet year there are ${chanceWords(x.quits).replace('about ', '')} that they go home.`, price: `${away} ${x.beyond.length === 1 ? 'is' : 'are'} theirs, at once. We attack no more for as long as we hold, up to ${STEER.lineYears} years.`, risk: danger(Math.max(x.gate / STEER.line, told(x.behind))), badge: `−${x.beyond.length} town${x.beyond.length === 1 ? '' : 's'}`, tag: 'War', tint: 'works' }
     }
+    case K.Borrow: return { label: 'Borrow for the war', win: 'The soldiers are paid, whatever the taxes bring.', price: `A debt with interest every year: up to a year’s war at a time, for up to ten years${debt >= 0.1 ? `. We owe ${debt.toFixed(1)} years’ revenue already` : ''}.`, risk: 'some', badge: 'Debt', tag: 'Coin', tint: 'coin' } // lane v8a
     case K.HireMen: return { label: 'Hire soldiers', win: `Our army is ${Math.round(100 * (STEER.hired - 1))}% stronger for ${STEER.hireYears} years.${yearWords(h, x, -1, 'them')}`, price: `${cap(revenueWords(x.hire))}.${chest} Then they go home, whoever is winning.`, risk: 'some', badge: `−${x.hire} yr revenue`, tag: 'Coin', tint: 'coin' }
     case K.RansomOurs: { const w = who(h, x.captive, y); return { label: `Buy ${w.name} back`, win: `${cap(w.name)} has the army again by spring; ${record(w)}. ${TRAIT[trait(h, x.captive)]?.(w) ?? ''}`, price: `${cap(revenueWords(x.ransom))}, and they will spend it on the war.${chest}`, risk: 'low', badge: `−${x.ransom} yr revenue`, tag: 'Coin', tint: 'coin' } }
     case K.SellTheirs: { const w = who(h, x.captive, y); return { label: `Sell ${w.name} back to them`, win: `${cap(revenueWords(x.ransom))} for one ${w.he === 'she' ? 'woman' : 'man'}.${chest}`, price: `${cap(w.he)} will lead them again; ${record(w)}. And we have one thing fewer to bargain with.`, risk: 'some', badge: `+${x.ransom} yr revenue`, tag: 'Coin', tint: 'coin' } }

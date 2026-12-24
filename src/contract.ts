@@ -3939,7 +3939,7 @@ export type BindWhy = (typeof BindWhy)[keyof typeof BindWhy]
 export const CoinWhy = { Taxes: 0, War: 1, Interest: 2, Eaten: 3, Repaid: 4, Credit: 5, Paid: 6, Loan: 7 } as const
 export type CoinWhy = (typeof CoinWhy)[keyof typeof CoinWhy]
 /** lane Z1: what turned in a war of the seat's (SeatSteer.why). */
-export const SteerWhy = { TownLost: 0, TownWon: 1, CaptainLost: 2, CaptainTaken: 3, Beaten: 4, TheirCaptain: 5, ChestEmpty: 6, AllyGone: 7, Lull: 8, Worn: 9, /** lane v8a (link version 8): nothing has turned, but the war is over a year old and the throne was never asked. */ Stands: 10 } as const
+export const SteerWhy = { TownLost: 0, TownWon: 1, CaptainLost: 2, CaptainTaken: 3, Beaten: 4, TheirCaptain: 5, ChestEmpty: 6, AllyGone: 7, Lull: 8, Worn: 9, /** lane v8a (link version 8): nothing has turned, but the war is over a year old and the throne was never asked. */ Stands: 10, /** lane v8a: beaten at one place again and again (`at` the town). */ Again: 11 } as const
 export type SteerWhy = (typeof SteerWhy)[keyof typeof SteerWhy]
 /** lane Z1: terms of peace (SeatSteer.terms): each keeps what it holds; we pay silver, give a town, bow and pay tribute; they pay silver, give a town. */
 export const TermsKind = { AsWeStand: 0, WePay: 1, WeCede: 2, WeBow: 3, TheyPay: 4, TheyCede: 5 } as const

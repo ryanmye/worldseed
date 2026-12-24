@@ -8,6 +8,8 @@ export const STEER = {
   floor: 2.5, grave: 5.5,
   /** lane v8a: a turn at least this heavy is what the first card of a war over a year old is about (else: a year on, as it stands). */
   turn: 2.2,
+  /** lane v8a: fields lost running at one place, since the last card, that are a grave turn; a civil war that takes this share of the realm's people is asked about at once; the treasury (years of revenue) from which a loan is offered. */
+  again: 3, civil: 0.2, borrow: 0.5,
   /** The danger to the next town (the risk the card calls grave) at which a court left the war gives a town up for a likely peace. */
   courtYields: 0.6,
   /** Years with no battle and no town changing hands: a lull. The exhaustion called worn. The treasury (years of revenue) called empty. */
