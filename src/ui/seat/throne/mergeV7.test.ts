@@ -82,7 +82,7 @@ describe('a seated run of link version 7 (seed 3, dramatic)', () => {
   it('says the chances of a war declared on us, and greys what the chest cannot pay for', () => {
     for (let d = 0; d < D.count; d++) {
       const m = decisionCardModel(h, d, 1, 1)
-      if (D.kind[d] === DecisionKind.WarOnUs && B[d]) expect(m.options.find((x) => x.key === K.FightOn)!.stakes.price).toMatch(/^About \d chances? in 10 that we lose more than we win/)
+      if (D.kind[d] === DecisionKind.WarOnUs && B[d]) expect(m.options.find((x) => x.key === K.FightOn)!.stakes.price).toMatch(/^About \d chances? in 10 that we lose more towns than we win/)
       if (D.kind[d] === DecisionKind.Rival && B[d].chest < 0.5) expect(m.options.some((x) => x.key === K.Fortify)).toBe(false)
       expect(m.chest).not.toBeNull()
       expect(m.options.length).toBeGreaterThan(0)

@@ -3937,6 +3937,8 @@ export interface SeatSteer {
   captain: number; belief: number; field: number
   /** The chance that a town of ours falls next year, and which (-1); and that our capital does. */
   peril: number; next: number; gate: number
+  /** lane Z1b: `peril` as it comes true, for the card (seat/steer.ts told): the campaign's own odds promise more than a year brings. */
+  falls: number
   /** What they would sign now: the kind, the town it names (-1), silver in years of our revenue, the chance they do; `all`: their friends in the field sign with them; `home`: a captive of ours goes home with it (-1). Null: no talking (a civil war). */
   terms: { kind: TermsKind; town: number; price: number; chance: number; all: boolean; home: number } | null
   /** The town beyond the line, given up if we hold it; the chance a year that the next one falls behind it; and that the enemy, a quiet year long, goes home. */

@@ -35,7 +35,7 @@ import { gauss } from '../weather.ts'
 import type { OrdersState } from '../orders/state.ts'
 import type { SeatState } from './state.ts'
 import { distTo } from '../polity/control.ts'
-import { STEER } from './steerParams.ts'
+import { STEER, told } from './steerParams.ts'
 import { gateDanger } from './foes.ts'
 import { contacted, type Card, type Option } from './watch.ts'
 
@@ -380,7 +380,7 @@ function rowOf(s: HistoryState, ps: PolityState, T: SteerState, w: number, p: nu
   return {
     d: -1, war: w, year: s.year, us: p, foe: q, why: n.why as SeatSteer['why'], at: n.at, lost, won, dead,
     men: mu ? musterOf(ps, p, 1, true) : 0, foeMen: mu ? musterOf(ps, q, 1, true) * (believedMass(s, ps, p, q) / (ps.pMass[q] + 1e-9)) : 0,
-    worn: E(p), foeWorn: E(q), captain, belief: 1 / (1 + expD(-lg)), field, peril: theyCome ? pl : 0, next: theyCome ? next : -1, gate: theyCome && next === ps.pCapital[p] ? pl : gateDanger(s, ps, q, p, true),
+    worn: E(p), foeWorn: E(q), captain, belief: 1 / (1 + expD(-lg)), field, peril: theyCome ? pl : 0, falls: theyCome ? told(pl) : 0, next: theyCome ? next : -1, gate: theyCome && next === ps.pCapital[p] ? pl : gateDanger(s, ps, q, p, true),
     terms: termsOf(s, ps, w, p, q, swayOf(ps, p, q, ro, rt, lost.length, won.length), theirs ? captive : -1),
     beyond, behind, quits: STEER.quit, line: (T.hold.get(w) ?? -1) >= s.year ? T.hold.get(w)! : 0, hire: R > 0 && s.fin!.treas[p] >= 1.15 * STEER.hire * R && T.hired < s.year ? STEER.hire : 0,
     ransom: captive >= 0 && R > 0 && (theirs ? s.fin!.treas[q] >= 0.5 * STEER.ransom * R : s.fin!.treas[p] >= 1.1 * STEER.ransom * R) ? STEER.ransom : 0, captive, key: -1, pick: -1,

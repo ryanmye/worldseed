@@ -1,4 +1,6 @@
 // seat: lane Z1, the tunables of the war steered (seat/steer.ts), in a file of their own: the card's words read them too. Design defaults.
+import { expD, logD } from '../../detMath.ts'
+
 export const STEER = {
   /** Years into a war before its first card, years between two cards of one war (hard: for a grave turn), and after which one comes whatever happened. */
   first: 2, gap: 4, gapHard: 2, long: 8,
@@ -26,3 +28,10 @@ export const STEER = {
   /** Share of a town's people that must stand behind a captain thrown out for his men to be angry. */
   stir: 0.12,
 } as const
+
+/**
+ * lane Z1b: the chance that the town they come for falls within the year, from the odds of the strike itself: there may be peace first, or they strike
+ * elsewhere, or the day goes against the numbers. Of 93 such towns told 47 in 100, 36 fell; the fit (runs/z1b/tools/fit.py) is within 10 points.
+ */
+export const told = (x: number): number => { const y = x < 0.02 ? 0.02 : x > 0.98 ? 0.98 : x; return 1 / (1 + expD(0.56 - 0.73 * logD(y / (1 - y)))) }
+

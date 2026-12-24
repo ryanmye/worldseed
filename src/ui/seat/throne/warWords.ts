@@ -70,6 +70,15 @@ export function gateWords(h: History, d: number): string {
   return ` But ${otherWord(h, f.polity, p)} holds towns next to ${c >= 0 ? townWord(h, c, y) : 'our capital'}, our capital${walls ? '' : ', which has no walls'}: ${chanceWords(g)} each year of the war that they take it, and the country round it.`
 }
 
+/**
+ * lane Z1b: what the two chances of a war leave over: neither side ends it with more towns. AI play-test #7 read "come out ahead" as a war won, and met
+ * one that ended even: the words now say in what (towns, for good, when the war is over), and that a war may settle nothing.
+ */
+export function evenWords(win: number, cost: number): string {
+  const t = (p: number) => Math.min(9, Math.max(1, Math.round(p * 10))), n = 10 - t(win) - t(cost)
+  return n >= 1 ? `; in the other ${n === 1 ? 'one' : n} neither side gains` : ''
+}
+
 /** The line of a war option: the target's strength, who may come, and what that adds up to ('' without rows). */
 export function warOptionWords(h: History, d: number): string {
   const rows = foeRows(h, d)
@@ -84,7 +93,7 @@ export function warOptionWords(h: History, d: number): string {
   // (lane Y3: the rest of the army is elsewhere, and what stands across from our own gate: seed 2718, 1493)
   const D = h.seat!.decisions, wars = D.hud && D.hud.length >= (d + 1) * HUD_N ? D.hud[d * HUD_N + HUD.Wars] : 0
   const busy = h.seat!.goals !== undefined && wars > 0
-  const odds = Number.isFinite(t.cost) ? ` The captains, who have counted both borders, give it ${chanceWords(t.win)} that we come out ahead, and ${chanceWords(t.cost).replace('about ', '')} that we lose more than we win.` : '' // lane Z1
+  const odds = Number.isFinite(t.cost) ? ` The captains, who have counted both borders, give it ${chanceWords(t.win)} that we win more towns than we lose, and ${chanceWords(t.cost).replace('about ', '')} that we lose more than we win${evenWords(t.win, t.cost)}.` : '' // lane Z1
   return `${name} is ${strengthWords(t.strength)}${busy ? `, counting only the men we can spare from the war we are in` : ''}. ${all}${odds}${odds && !gate && g !== 'grave' ? '' : end}${gateWords(h, d)}`
 }
 

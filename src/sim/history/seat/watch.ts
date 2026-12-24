@@ -53,7 +53,7 @@ import { freeTownCard, openingCard } from './levers.ts' // lane R2, lane W1
 import { freeTown, marchChance, marchFront } from '../orders/march.ts' // lane W1
 import { OVERLORD_INFO, absorbCard, bowCard, hiddenCool, hiddenUrgent, plainOverlordInfo, risingCard, seizedCard } from './hiddenDrama.ts' // lane R1
 import { commissionAfford, commissionOf, commissionPick, commissionTown, waitingCommission, askYear } from '../orders/commission.ts' // lane N3c
-import { FoeRole, warOdds, doomed, foesOf, gateDanger, spread, type Foe } from './foes.ts' // lane W1
+import { FoeRole, warOdds, warOddsOnUs, doomed, foesOf, gateDanger, spread, type Foe } from './foes.ts' // lane W1
 import { callChance, callableAlly } from '../orders/allyCall.ts' // lane W1
 import { RIVAL_V, WAR_HONESTY_V } from '../presets.ts' // lane W1, lane Y2
 import { rivalCard, rivalShown } from './rival.ts' // lane Y2
@@ -974,9 +974,9 @@ function recordFoes(s: HistoryState, st: SeatState, c: Card, opts: Option[]): vo
     for (const o of opts) for (const [k, , t] of o.orders) if (k === OrderKind.March) { const [r] = marchFront(s, ps, p, t); foes.push({ polity: -1, role: FoeRole.Town, strength: r > 0 ? 1 / r : 99, mass: 0, capital: 0, shadow: 0, join: marchChance(r), known: true }) }
     // lane Z1 (link version 7): what the war is worth, told before it (foes.ts warOdds); and on War is declared on us the chance a year that our capital falls (the rival's war passes it by)
     const Z = s.steer !== null, o1 = Z && w ? warOdds(s, ps, p, warTarget(w)) : null
-    const o2 = Z && !w && c.kind === DecisionKind.WarOnUs ? warOdds(s, ps, c.subject, p) : null // (merge v7: the same reckoning from their side: what they win we lose)
+    const o2 = Z && !w && c.kind === DecisionKind.WarOnUs ? warOddsOnUs(s, ps, p, c.subject) : null // lane Z1b
     const spared = s.rival !== null && s.rival.war >= 0 && c.kind === DecisionKind.WarOnUs && ps.wAtt[s.rival.war] === c.subject && ps.wEnd[s.rival.war] < 0
-    for (const f of foes) { const t = f.role === FoeRole.Target; st.foeCost.push(o1 !== null && t ? o1.cost : o2 !== null && t ? o2.win : -1); st.foeWin.push(o1 !== null && t ? o1.win : o2 !== null && t ? o2.cost : -1) }
+    for (const f of foes) { const t = f.role === FoeRole.Target; const o = o1 ?? o2; st.foeCost.push(o !== null && t ? o.cost : -1); st.foeWin.push(o !== null && t ? o.win : -1) }
     for (const f of foes) { st.foePolity.push(f.polity); st.foeRole.push(f.role); st.foeStrength.push(f.strength); st.foeJoin.push(f.join)
       // (lane Y3, link version 6: 1 + the chance in 100, a year, that it takes our capital in this war)
       if (Z && c.kind === DecisionKind.WarOnUs && f.role === FoeRole.Target) { st.foeNear.push(f.capital <= 0 || spared ? 0 : 1 + Math.round(100 * gateDanger(s, ps, f.polity, p, true))); continue }
