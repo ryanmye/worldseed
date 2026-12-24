@@ -22,8 +22,24 @@ describe('T4 the regent', () => {
     expect(b.data[3]).toBe(807)
     expect(b.card.options.map((o) => o.key)).toEqual([K.StoryEntrust, K.StoryShare, K.StoryGuard])
   })
-  it('a regent kept weak hands the seal over; a strong one must be made to', () => {
-    expect(story.step(view(807), start(K.StoryGuard))).toEqual({ end: 7 })
+  it('a slighted regent comes back with a grievance: paid, the seal is handed over; left, the regent is strong after all; arrested, gone', () => {
+    const g = () => { const r = start(K.StoryGuard); story.step(view(799), r); return r } // (the first answer read, as in play)
+    expect(story.step(view(799), g())).toBe(null)
+    const c = story.step(view(800), g())
+    expect(c && 'card' in c && [c.card.stage, c.card.options.map((o) => o.key)]).toEqual([4, [K.StoryBuy, K.StoryNameHeir, K.StoryBreak, K.StoryWait]])
+    const after = (key: number, year: number, failed?: true) => { const r = g(); card(r, 4, key, 800, failed); return story.step(view(year), r) }
+    expect(after(K.StoryBuy, 803)).toBe(null)
+    expect(after(K.StoryBuy, 807)).toEqual({ end: 7 })
+    for (const x of [after(K.StoryWait, 807), after(K.StoryNameHeir, 807), after(K.StoryBuy, 807, true)]) expect(x && 'card' in x && x.card.stage).toBe(2)
+    expect(after(K.StoryBreak, 801)).toBe(null)
+    const b2 = g(); card(b2, 4, K.StoryBreak, 800); story.step(view(801), b2)
+    expect(story.step(view(805), b2)).toEqual({ end: 8 })
+    expect(after(K.StoryBreak, 807, true)).toBe(null)
+    const m = g(); m.data[0] = 3 // (a mother forgives it)
+    expect(story.step(view(800), m)).toBe(null)
+    expect(story.step(view(807), m)).toEqual({ end: 7 })
+  })
+  it('a strong regent must be made to give the seal back', () => {
     const x = story.step(view(807), start(K.StoryEntrust))
     expect(x && 'card' in x && x.card.stage).toBe(2)
   })
@@ -46,10 +62,10 @@ describe('T4 the regent', () => {
     expect(story.step(view(803, 1, 802), start(K.StoryShare))).toEqual({ end: 6 })
   })
   it('has words for every stage, option and ending', () => {
-    const keys = [[K.StoryEntrust, K.StoryShare, K.StoryGuard], [K.StoryWait, K.StoryBuy, K.StoryNameHeir], [K.StoryTake, K.StoryBuy, K.StoryWait], [K.StoryBreak, K.StoryBuy, K.StoryWait]]
+    const keys = [[K.StoryEntrust, K.StoryShare, K.StoryGuard], [K.StoryWait, K.StoryBuy, K.StoryNameHeir], [K.StoryTake, K.StoryBuy, K.StoryWait], [K.StoryBreak, K.StoryBuy, K.StoryWait], [K.StoryBuy, K.StoryNameHeir, K.StoryBreak, K.StoryWait]]
     keys.forEach((ks, stage) => { const c = story.card(plainWords, stage, b.data); for (const k of ks) { expect(c.options[k].likely).toBeTruthy(); expect(c.options[k].came(true)).not.toMatch(/\.$/); expect(c.options[k].came(false)).toBeTruthy() } })
     const seen = new Set<string>()
-    for (let o = -1; o <= 7; o++) seen.add(story.ending(plainWords, o, start(K.StoryShare)))
-    expect(seen.size).toBe(9)
+    for (let o = -1; o <= 8; o++) seen.add(story.ending(plainWords, o, start(K.StoryShare)))
+    expect(seen.size).toBe(10)
   })
 })
