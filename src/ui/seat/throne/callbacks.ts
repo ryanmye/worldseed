@@ -121,6 +121,7 @@ function outcomeLine(h: History, d: number, k: number, year: number): { year: nu
       const key = D.chosen[d] >= 0 ? D.optKey[D.optStart[d] + D.chosen[d]] : -1
       if (key === SeatOptionKey.SendRelief) return { year: y, text: `relief reached the stricken, and the towns were calmer while it lasted (to ${y})` }
       if (key === SeatOptionKey.RewardArmy) return { year: y, text: `the army was rewarded; no general rose against the throne while it held (to ${y})` }
+      if (h.seat?.binds) return { year: y, text: `there was quiet for ${y - D.year[d] - 1} years, and now the gold is forgotten (${y})` } // lane Z2
       if (D.kind[d] === DecisionKind.Revolt) return { year: y, text: `gold went out to the towns, and they were calmer while it lasted (to ${y})` } // (lane W4: a town that rose, not "the magnates")
       return { year: y, text: `the magnates were paid; the throne was safer while it held (to ${y})` }
     }
