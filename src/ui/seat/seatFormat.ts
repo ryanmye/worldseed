@@ -254,8 +254,22 @@ export function warChooser(h: History, p: number, q: number, year: number): 'you
   }
   return who
 }
+/**
+ * Merge v7 (link version 7): a war of realm p's that its ruler did not choose: 'lords', who march by themselves while Authority is low
+ * (seat/bind.ts lordsMarch), or the ally it came in for ({ ally }); null: neither, or an older link.
+ */
+export function warUnasked(h: History, p: number, q: number, year: number): 'lords' | { ally: number } | null {
+  const S = h.seat, W = h.wars
+  if (!S?.binds) return null
+  for (let w = 0; w < W.count; w++) if (W.attacker[w] === p && W.defender[w] === q && W.startYear[w] === year && W.ally[w] >= 0) return { ally: W.defender[W.ally[w]] }
+  let d = S.decisions.count - 1
+  while (d >= 0 && S.decisions.year[d] >= year) d--
+  return warChooser(h, p, q, year) === 'court' && d >= 0 && (S.binds[d]?.authority ?? 100) < BIND.leagueFrom ? 'lords' : null
+}
 function warLead(h: History, p: number, q: number, year: number, them: string): string {
-  const who = warChooser(h, p, q, year)
+  const who = warChooser(h, p, q, year), why = who === 'court' ? warUnasked(h, p, q, year) : null
+  if (why === 'lords') return `The lords have marched on ${them} without you.`
+  if (why !== null) return `${polityWord(h, why.ally)} was attacked, and our oath has brought us into its war with ${them}.`
   return who === 'you' ? `At your word, we have declared war on ${them}.`
     : who === 'left' ? `The court, to which you left the matter, has declared war on ${them}.`
     : `Our court has declared war on ${them}.`

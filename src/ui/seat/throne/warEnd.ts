@@ -232,7 +232,7 @@ export function warReport(h: History, p: number, w: number): WarReport | null {
   }
   const signed = termsSentence(h, w) // lane Z1
   if (signed) s.push(signed)
-  else if (!asked(h, p, w, foe)) s.push(W.attacker[w] === p ? 'Your captains fought it and your court made the peace: it was over before it came before you again.' : 'It was over before it came before you: the captains fought it, and the court made the peace.')
+  else if (foeEnd !== y && ourEnd !== y && !asked(h, p, w, foe)) s.push(W.attacker[w] === p ? 'Your captains fought it and your court made the peace: it was over before it came before you again.' : 'It was over before it came before you: the captains fought it, and the court made the peace.')
   if (W.dead[w] >= 10) s.push(`Some ${round(W.dead[w])} died, both sides counted.`)
   const ch = choiceBehind(h, p, w, foe)
   if (ch) s.push(ch.text)

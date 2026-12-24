@@ -1,5 +1,6 @@
 // lane Z1: the war steered (sim/history/seat/steer.ts), played through the real seat path: what a card about a war under way offers, that each
 // order does what the card says, that the link replays, and that an older link never meets it.
+import { debtAt } from '../ui/seat/throne/bind.ts'
 import { describe, expect, it } from 'vitest'
 import { runBot, type BotRun } from './headless.ts' // (first: the screens' modules import each other)
 import { generateWorld, simulateHistory } from '../sim/index.ts'
@@ -33,7 +34,8 @@ describe('the war steered', () => {
     for (const { model: m } of cards) {
       const x = S.find((y) => y.d === m.d)!
       expect(x.year - A.history.wars.startYear[x.war]).toBeGreaterThanOrEqual(STEER.first)
-      expect(m.war!.rows.length).toBe(3)
+      // (merge v7: and what we owe, exactly when the war is fought on credit)
+      expect(m.war!.rows.map((r) => r.label)).toEqual(['Have taken', 'Can field', 'Are worn', ...(debtAt(A.history, m.d) >= 0.5 ? ['Owe'] : [])])
       expect(m.options.filter((o) => o.court).length).toBe(1)
       expect(m.options.length).toBeLessThanOrEqual(4)
       for (const o of m.options) { expect(o.stakes.win).not.toBe(''); expect(o.stakes.price).not.toBe(''); expect(`${m.situation} ${o.label} ${o.note}`).not.toMatch(/undefined|NaN|−-/) }

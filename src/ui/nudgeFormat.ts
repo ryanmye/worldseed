@@ -70,6 +70,7 @@ export function reasonWords(reason: number, kind: number): string {
       if (kind === OrderKind.Terms) return 'the enemy would not sign' // lane Z1
       if (kind === OrderKind.Command) return 'the lords did not go' // lane Z2
       if (kind === OrderKind.Purse) return 'the treasury could not pay for it'
+      if (kind === OrderKind.Rights) return 'too few of the lords would sign'
       if (kind === OrderKind.HireMen || kind === OrderKind.Captive) return 'the treasury could not pay for it'
       if (kind === OrderKind.March) return 'the town held' // lane W1
       if (kind === OrderKind.Reprisal) return 'the riders were beaten off' // lane Y2
