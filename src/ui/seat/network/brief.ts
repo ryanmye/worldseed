@@ -14,12 +14,15 @@ export const WAIT: readonly RegExp[] = [
   / says: (?:King|Queen|the court|it is at war|its t)/, /^A purse of .* is hard to hide: the talk of it adds about /,
   /^Before the door opens tonight, one thing has to be settled: what holds us together\?/, /^Those asked together are asked in one way; /,
   /^Music, a whole ox, and everyone who matters seated beside someone who knows us\./, /^With our honest name on it, in small letters\./, /^A new court is easier to buy\./,
-  /^A fair price, and no questions\./, /^More ours for it\./, /^The court comes to town again in about /,
+  /^A fair price, and no questions\./, /: each suits some of them and offends others\./, /^We can promise what they pray for, or /, /^An order grows one at a time/, /^A share is cheap today, and nearly double pay every year\./,
+  /^One of the faithful, and not for coin\./, /^A great work, from a full treasury, for the glory of the crown\./,
+  /^More ours for it\./, /^The court comes to town again in about /,
 ]
 /** Phrases said shorter. */
 export const NET_PHRASES: readonly (readonly [RegExp, string])[] = [
   [/, the cost of one realm more counted\./, '.'], [/^Next year we choose whom to ask, and how: those who want coin, .*$/, 'Next year we choose whom to ask, and how.'],
-  [/( of the)? five great offices of ([^:.]+) answer to us: [^.]+\./, '$1 five great offices of $2 answer to us.'], [/ and has no weakness we know of(?=[.,]|$)/, ''],
+  [/( of the)? five great offices of ([^:.]+) answer to us: [^.]+\./, '$1 five great offices of $2 answer to us.'], [/ and has no weakness we know of(?=[.,]|$)/g, ''],
+  [/ \(we have (?:no|nobody) [^)]*\)/g, ''], [/ A realm that grows is dearer: if /, ' If '], [/( refuse: )exposure /, '$1'],
   [/, and the hunt steps closer(?=\. (?:Both|All|Refused).*, and the hunt steps closer)/, ''],
 ]
 const say = (t: string): string => { let s = sentences(t).filter((x) => !WAIT.some((r) => r.test(x))).join(' '); for (const [a, b] of NET_PHRASES) s = s.replace(a, b); return s || t }

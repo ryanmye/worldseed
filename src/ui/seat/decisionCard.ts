@@ -15,7 +15,7 @@ import type { Brief, Cut } from './throne/brief.ts' // lane Z2
 import { sinceOf, type SinceItem, type Watched } from './throne/since.ts' // merge r6d
 import { portrait } from './throne/heraldry.ts' // lane sn0
 import { networkPanel } from './network/panel.ts' // lane sn0
-import { goalShortly, movedShortly, oddsShortly } from './throne/short.ts' // lane v8c
+import { goalShortly, movedShortly, oddsShortly, smallMove } from './throne/short.ts' // lane v8c
 import './seat.css'
 
 export interface DecisionCard {
@@ -198,7 +198,7 @@ export function createDecisionCard(parent: HTMLElement): DecisionCard {
         badge.append(svgHost('seat-opt-badge-glyph', optionGlyph(m.key, 14)), el('span', '', m.badge))
         const head = el('span', 'seat-opt-head')
         head.append(el('span', 'seat-opt-label', m.label))
-        b.append(badge, head, svgHost('seat-opt-frame', optionArt(glyphInner(m.key), d * 8 + 6)), el('span', 'seat-opt-tag', m.tag), el('span', 'seat-opt-note', `${m.why}. ${m.note}`))
+        b.append(badge, head, svgHost('seat-opt-frame', optionArt(glyphInner(m.key), d * 8 + 6)), el('span', 'seat-opt-tag', m.tag), el('span', 'seat-opt-note seat-short', `${m.why}.`), el('span', 'seat-opt-note seat-detail', `${m.why}. ${m.note}`)) // (lane v8c: its price is on the badge, what there is to pay with stands above)
         row.append(b)
       }
       // lane N3: since the last card: the realm's news (who died, who reigns) and what came of earlier choices
@@ -220,7 +220,7 @@ export function createDecisionCard(parent: HTMLElement): DecisionCard {
       if (model.ambitionMore) rest.append(el('p', 'seat-ambition', model.ambitionMore))
       if (model.hud) {
         const o = el('p', 'seat-odds')
-        o.append(el('span', 'seat-odds-label', 'Odds of 50 years unshaken: '), el('strong', '', model.hud.oddsText), el('span', `seat-odds-change trend-${model.hud.oddsTrend}`, model.hud.oddsChange ? ` ${model.hud.oddsChange}` : ''), ...(model.hud.oddsChange && model.hud.oddsNote ? [el('span', `seat-odds-note${model.hud.oddsTrend > 0 && !model.hud.oddsNote.includes('in spite of') ? ' seat-detail' : ''}`, `: ${model.hud.oddsNote}`)] : []))
+        o.append(el('span', 'seat-odds-label', 'Odds of 50 years unshaken: '), el('strong', '', model.hud.oddsText), el('span', `seat-odds-change trend-${model.hud.oddsTrend}${smallMove(model.hud) ? ' seat-detail' : ''}`, model.hud.oddsChange ? ` ${model.hud.oddsChange}` : ''), ...(model.hud.oddsChange && model.hud.oddsNote ? [el('span', `seat-odds-note${model.hud.oddsTrend > 0 && !model.hud.oddsNote.includes('in spite of') ? ' seat-detail' : ''}`, `: ${model.hud.oddsNote}`)] : []))
         o.title = 'If things stay as they are: the chance of 50 years with no overthrow, contested succession, default, lost town or lost war (the throne panel has the hazards).'
         since.append(o)
       }
@@ -242,7 +242,7 @@ export function createDecisionCard(parent: HTMLElement): DecisionCard {
         const w = el('div', 'seat-war')
         w.setAttribute('role', 'table'); w.setAttribute('aria-label', model.war.title)
         const line = (cls: string, xs: string[]) => { const r = el('div', `seat-war-row${cls}`); r.setAttribute('role', 'row'); xs.forEach((x, i) => { const c = el('span', i === 0 ? 'seat-war-label' : 'seat-war-cell', x); c.setAttribute('role', 'cell'); r.append(c) }); return r }
-        w.append(line(' seat-war-head', [model.war.title, model.war.us, model.war.them]), ...model.war.rows.map((x) => line('', [x.label, x.us, x.them])))
+        w.append(line(' seat-war-head', [model.war.title, model.war.us, model.war.them]), ...model.war.rows.map((x) => line(x.label === 'Owe' && model.chest?.text.includes('owes') ? ' seat-detail' : '', [x.label, x.us, x.them])))
         sit.append(w)
       }
       const meters = (m: CardModel): HTMLElement => { if (!m.chest) return authorityMeter(m.authority); const w = el('div', 'seat-meters'); w.append(chestMeter(m.chest), authorityMeter(m.authority)); return w }

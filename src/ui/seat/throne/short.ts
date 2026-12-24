@@ -9,9 +9,13 @@ export const PHRASES: readonly (readonly [from: RegExp, to: string])[] = [
   [/ that we lose more than we win(?=[;.])/g, ' that we lose more'],
   [/; in the other (?:one|\d) neither side gains/g, ''],
   [/^War this year, on a day we choose and they do not: every town we take is a town of ours\./, 'Every town we take this year is ours.'],
+  [/^No terms, no tribute: what we hold at the end is ours, theirs included\. (?=About \d)/, ''],
   [/^No terms, no (?:tribute|silver): what we hold at the end is ours(?:, theirs included)?\./, 'What we hold at the end is ours.'],
   [/Each side keeps what it holds that day: towns we have lost stay lost\./, 'Towns we have lost stay lost.'],
   [/The war is not lost with one man: what the army takes from here is ours\./, 'What the army takes from here is ours.'],
+  [/ that they take the silver and go home\./, ' that they go home.'],
+  [/ that they sign this year(, and their friends with them)?, and swear to (\d+) years of truce\./, ' that they sign this year$1: $2 years of truce.'],
+  [/(borrows at interest, without asking): we owe [\d.]+ years? of revenue already\./, '$1.'],
   [/^The two houses joined without a battle; when one line fails/, 'When one line fails'],
   [/^The chance to strike goes by, and their court/, 'Their court'],
   // a free town (bargain.ts)
@@ -25,7 +29,9 @@ export const PHRASES: readonly (readonly [from: RegExp, to: string])[] = [
   [/^We do nothing, and find out\. /, ''],
   [/^Soldiers in the market, and walls to follow\. (?=.*about)/, ''],
   [/ has its own reasons to fear [^,.]+, and will say yes with /, ' will say yes with '],
-  [/(about \d+ chances? in 10, not \d+) chances? in 10/g, '$1'],
+  [/(about \d+ chances? in 10(?: a year)?, not \d+) chances? in 10/g, '$1'],
+  [/^The captains give it (about \d+ chances? in 10): if ([^.;]+) falls it is ours and ([^.;]+) is finished; if not,/, '$1 that $2 falls and $3 is finished; if not,'],
+  [/( has come for [^,.]+), which you would not give [^.]+ in \d+\./, '$1.'],
   [/^In \d+ [^.]+ declared war on [^.]+\. (?=.* has come for )/, ''],
   [/( will go home content); our capital is not what (?:he|she|they) came for\./, '$1.'],
   // the succession, the works (seatFormat.ts, bind.ts)
@@ -49,7 +55,7 @@ export const shortly = (t: string): string => say(t, PHRASES)
 export const storyShortly = (t: string): string => say(t, MONEY)
 
 /** A price that is the badge's own sum and nothing more: "Half a year’s revenue in gold." under "−½ yr revenue". */
-const SUM = /^(?:(?:A quarter of a|Half a|Three quarters of a|A) year’s|[\d.]*[¼½¾]? ?years’) revenue(?: in gold| in gifts and lifted dues| in grain and silver)?\.$/
+const SUM = /^(?:Lords swear for gifts: )?(?:(?:[Aa] quarter of a|[Hh]alf a|[Tt]hree quarters of a|[Aa]) year’s|[\d.]*[¼½¾]? ?years’) revenue(?: in gold| in gifts and lifted dues| in grain and silver)?\.$/
 export const saidByBadge = (price: string, badge: string): boolean => SUM.test(price) && / yr revenue$/.test(badge)
 /** The same at the start of a line that goes on: "A year and a half’s revenue, and he lets us be…". */
 const LEAD = /^[^.,]*years?(?:’s?)?(?: and (?:a quarter|a half|three quarters)(?:’s?)?)? revenue, and (?=(?:he|she|they) lets? us be)/
@@ -64,3 +70,5 @@ export function goalShortly(t: string): string {
 export const oddsShortly = (t: string): string => t.replace(/^Odds of 50 years unshaken: /, '50-year odds: ').replace(/;.*\)$/, ')')
 /** What moved the chest: the greatest, if it is a year's revenue or more ('' else); the rest is under Details. */
 export function movedShortly(t: string): string { const x = t.split(', ')[0], n = /[+−]([\d.]+)$/.exec(x); return n && Number(n[1]) >= 1 ? x : '' }
+/** The odds moved by less than three points since the last card, and no reason is given: under Details. */
+export const smallMove = (x: { oddsText: string; oddsChange: string; oddsNote: string }): boolean => { const a = parseFloat(x.oddsText.replace(/^[<>]/, '')), b = /from [<>]?(\d+)%/.exec(x.oddsChange); return b !== null && !x.oddsNote && Math.abs(a - Number(b[1])) < 3 }

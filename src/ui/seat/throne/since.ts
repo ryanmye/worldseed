@@ -19,7 +19,7 @@ const MAX_ITEMS = 4
 /** lane Z2: an ordinary card (not a story, nor the reign's first) shows what SHORT_WORDS hold, two things at most and one at least, and a war's report by its headline; the rest is a tap away. */
 const SHORT_ITEMS = 2, SHORT_WORDS = 18
 /** lane v8c: a card told whole (a story, a reign's first, a network's) has the most words of its own: what stands beside them is as short, and an ending longer than LONG_TOLD words shows its first TOLD. */
-const STORY_WORDS = 26, LONG_TOLD = 50, TOLD = 32
+const STORY_WORDS = 26, LONG_TOLD = 40, TOLD = 30
 /** Characters a line holds on a phone, and the lines the screen has for the situation and this box together. */
 const COLS = 46, ROOM = 18, LEAST = 4, MOST = 10
 const lines = (t: string): number => Math.ceil(t.length / COLS)

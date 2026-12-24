@@ -30,8 +30,9 @@ export function networkPanel(p: NetPanel): HTMLElement {
   if (p.realm) {
     const off = el('span', 'net-offices')
     for (const o of p.offices) { const e = el('span', `net-office${o.ours ? ' ours' : ''}`, `${o.ours ? '●' : '○'} ${o.name}${o.who ? ` ${o.who}` : ''}`); if (o.mood) e.append(el('em', 'net-bad', ` ${o.mood}`)); off.append(e) }
-    row('net-off', `Offices, ${p.officesText}`, off)
+    row(`net-off${p.offices.some((o) => o.ours) ? '' : ' seat-detail'}`, `Offices, ${p.officesText}`, off)
   }
-  if (p.others.length) row('net-else', 'Elsewhere', p.others.join('. '))
+  const calm = (t: string): boolean => /: exposure \d+; no houses, 0 of 5 offices$/.test(t) // (lane v8c: a realm where nothing of ours is, and nobody looks for us)
+  if (p.others.length) row(`net-else${p.others.every(calm) ? ' seat-detail' : ''}`, 'Elsewhere', p.others.join('. '))
   return box
 }
