@@ -3,10 +3,13 @@
 // measured in Chrome by scripts/phone-layout.mjs.
 import { describe, expect, it } from 'vitest'
 import { firstRunYears, PHONE_FIRST_YEARS } from './onboardPolicy.ts'
-import compact from './compact.css?raw'
-import seat from './seat/seat.css?raw'
-import story from './story/story.css?raw'
-import realm from './story/realmFollow.css?raw'
+
+// (read from the disk: vitest gives an empty string for a stylesheet, ?raw too; the module's name in a variable since the
+// app's tsconfig has no Node types)
+const FS = 'node:fs'
+const { readFileSync } = (await import(/* @vite-ignore */ FS)) as { readFileSync(p: URL, enc: 'utf8'): string }
+const css = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8')
+const compact = css('./compact.css'), seat = css('./seat/seat.css'), story = css('./story/story.css'), realm = css('./story/realmFollow.css')
 
 const SOURCES = import.meta.glob(['../**/*.ts', '!../**/*.test.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>
 
