@@ -65,7 +65,7 @@ export const RIVAL = {
   /** Its war ends when it holds the town it came for, or this many of ours; or, beaten, when after `hold` years it has nothing to show. The levies called up: the chance it marches. */
   towns: 2, hold: 2, levies: 0.8,
   /** The town it wants made ready, in the fighting there (rivalStand): walled or ditched and garrisoned, the levies called up (and the share of the capital's strength they bring to a far town), an ally in the field. What the works cost (years of revenue), and the years until they are stone. */
-  standWalls: 2, standLevies: 1.6, levyMarch: 0.5, standFriend: 1.2, works: 0.5, stone: 2,
+  standWalls: 1.8, standLevies: 1.6, levyMarch: 0.5, standFriend: 1.2, works: 0.5, stone: 2,
   /** Held: the neighbours' rivalry with us, our towns' unrest and the others' hold on the throne (deference) times these; its army's exhaustion; the years added before anyone tries us again; the ransom of its captives, in years of its own revenue. */
   heldRival: 0.75, heldUnrest: 0.8, heldAuthority: 0.6, heldWorn: 0.3, heldRest: 10, heldRansom: 0.5,
   /** What it asks for peace: years of the crown's revenue, more each time; without finance this share of the capital's wealth a year of it. A dowry's and a crowning gift's share. */
@@ -179,7 +179,8 @@ function holdChance(s: HistoryState, ps: PolityState, x: SeatRival, walled: bool
   let r = strikeOn(s, ps, x.polity, x.us, x.want, { walled, levies, friend })
   if (friend && !(T.friend >= 0 && atWar(ps, T.friend, x.polity))) r /= 1 + POLITY.multiWar * Math.max(1, ps.pWars[x.polity]) // (its army on two fronts: polity/state.ts projAt)
   let c = 1
-  for (let k = 0; k < RIVAL.hold; k++) { c *= 1 / (1 + r * r); if (ps.walls[x.want] > 0) r *= WAR.siegeAttrition }
+  // (r to the power 1.5, not war.ts's 2: commanders, weather and surprise even a battle out, and the captains know it. Measured on 161 such wars: told 0.93, held 0.84)
+  for (let k = 0; k < RIVAL.hold; k++) { c *= 1 / (1 + r * Math.sqrt(r)); if (ps.walls[x.want] > 0) r *= WAR.siegeAttrition }
   return c
 }
 

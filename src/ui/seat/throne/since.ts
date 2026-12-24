@@ -22,7 +22,7 @@ const lines = (t: string): number => Math.ceil(t.length / COLS)
 const OPTION = 5, OPT_COLS = 44
 /** The lines the first option and the ambition's count take beyond that (lanes Y2 and Y3: Gain, Price and the ambition's line). */
 function optionExtra(m: CardModel): number {
-  const o = m.options[0]
+  const o = m.options?.[0] // (a test's model may have none)
   if (!o) return 0
   const wrap = (t: string) => Math.ceil(t.length / OPT_COLS)
   const note = o.stakes.win ? wrap(`Gain. ${o.stakes.win}`) + wrap(`Price. ${o.stakes.price}`) : wrap(o.note)
