@@ -46,7 +46,8 @@ export const QUIET = {
   again: 45, late: 25, lately: 70, turn: 3,
   /** A truce told this many years before its end; a neighbours' war, a new crown, our own new reign, a sickness this many years old at most. */
   truce: 3, war: 5, crown: 4, reign: 5, sick: 3,
-  /** The heir's age. */
+  /** A match is offered from this chance on that they agree; the heir's age. */
+  match: 0.25,
   heir: [16, 24] as readonly number[],
   /** A town this much larger than the capital; unrest at this share of the line where towns rise (`stirring`: once a year has found nothing else). */
   outgrown: 1.15, restless: 0.45, stirring: 0.25,
@@ -82,7 +83,7 @@ export function quietCard(s: HistoryState, st: SeatState, ps: PolityState, p: nu
   }
   const chest = chestOf(s, p), spare = (x: number, left: number): boolean => affords(s, p, x) && (s.bind === null || chest >= x + left)
   const ask = (q: number): Option => ({ key: K.SeekAlly, orders: [[OrderKind.Ally, p, q]] })
-  const wed = (q: number): Option | false => spare(BARGAIN.dowry, QUIET.leave) && R !== null && !tied(R, p, q) && { key: K.OfferMatch, orders: [[OrderKind.Marry, p, q]] }
+  const wed = (q: number): Option | false => spare(BARGAIN.dowry, QUIET.leave) && R !== null && !tied(R, p, q) && matchChance(s, ps, p, q, 1) >= QUIET.match && { key: K.OfferMatch, orders: [[OrderKind.Marry, p, q]] }
   const wall = (v: number): Option | false => v >= 0 && ps.walls[v] <= 0 && s.pop[v] >= ORDERS.fortifyPop * WALLS.pop && { key: v === cap ? K.Fortify : K.Crush, orders: [[OrderKind.Fortify, v, -1]] }
   const gold: Option | false = spare(SEAT.placateR, QUIET.leave) && (s.orders === null || polityOrder(s.orders, OrderKind.Placate, p) < 0) && { key: K.Placate, orders: [[OrderKind.Placate, p, -1]] }
   const might = (q: number): number => believedMass(s, ps, p, q) / (ps.pMass[p] + 1e-9)
