@@ -12,7 +12,7 @@ import { NET_RISK } from '../sim/history/network/params.ts' // lane sn0
 import { WAR_KEYS } from './strikes.ts'
 import type { CardModel } from '../ui/seat/cardModel.ts'
 
-export const PERSONA_VERSION = 22
+export const PERSONA_VERSION = 24
 
 const K = SeatOptionKey
 export type PersonaId = 'cautious' | 'aggressive' | 'always-defer' | 'random' | 'greedy'

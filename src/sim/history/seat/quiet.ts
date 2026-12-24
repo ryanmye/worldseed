@@ -29,9 +29,9 @@ import { contacted, type Card, type Option } from './watch.ts'
 
 export const QUIET = {
   /** Years without a card after which a fresh matter is brought, and after which any is. */
-  fresh: 7, any: 8,
+  fresh: 8, any: 8,
   /** After this many, no routine matter is left to the court to make room for another (watch.ts, `owed`). */
-  room: 6,
+  room: 7,
   /** Years before the same matter comes again, and in which a kind already brought gives way (by `turn` each time). */
   again: 45, lately: 70, turn: 3,
   /** A truce told this many years before its end; a neighbours' war, a new crown, our own new reign, a sickness this many years old at most. */
@@ -42,7 +42,7 @@ export const QUIET = {
   outgrown: 1.15, restless: 0.45,
 } as const
 
-/** `owed`: a matter of quiet years stands in for the next routine one, if that comes soon after (watch.ts). */
+/** `owed`: a matter of quiet years stands in for the next two routine ones, if they come soon after (watch.ts). */
 export interface QuietState { runs: SeatTiding[]; ask: SeatTiding | null; owed: number }
 export const createQuiet = (): QuietState => ({ runs: [], ask: null, owed: 0 })
 export const copyTidings = (Q: QuietState): SeatTiding[] => Q.runs.map((x) => ({ ...x }))
@@ -156,5 +156,5 @@ export function quietShown(st: SeatState, d: number): void {
   const Q = st.quiet!
   Q.runs.push({ ...Q.ask!, d })
   Q.ask = null
-  Q.owed = 1
+  Q.owed = 2
 }

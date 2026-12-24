@@ -65,7 +65,7 @@ export function holdWords(h: History, d: number): string | null {
       let w = -1
       for (let i = 0; i < W.count; i++) if (((W.attacker[i] === c.polity && W.defender[i] === foe) || (W.defender[i] === c.polity && W.attacker[i] === foe)) && W.startYear[i] <= y && (W.endYear[i] < 0 || W.endYear[i] >= y)) w = i
       const ours = N.log.some((l) => l.kind === NetLog.Pulled && l.a === 0 && l.polity === c.polity && w >= 0 && Math.abs(l.year - W.startYear[w]) <= 2)
-      out.push(`${ours ? 'The war we wanted' : `The war of ${q}`} with ${foe >= 0 ? polityWord(h, foe) : 'its neighbour'}${w >= 0 ? ` has gone on since ${W.startYear[w]}` : ' goes on'}.`)
+      out.push(`${ours ? 'The war we wanted' : `The war of ${q}`} with ${foe >= 0 ? polityWord(h, foe) : 'its neighbour'}${w < 0 ? ' goes on' : W.startYear[w] === y ? ' began this year' : ` has gone on since ${W.startYear[w]}`}.`)
       out.push(say(`The marshals ask the council for orders, and the council asks us.`, 'The bread is dearer, and the taverns are full of people who are not going.', 'Both sides have begun to pray in the same words.'))
       break
     }
@@ -104,7 +104,7 @@ const popcount = (x: number): number => { let n = 0; for (; x; x &= x - 1) n++; 
 export function holdWait(h: History, d: number): string {
   const x = matter(h, d)
   switch (x?.m) {
-    case M.Eyes: return 'We change nothing, and hope that the singer is only a singer.'
+    case M.Eyes: return 'We change nothing, dine separately for a while, and hope.'
     case M.Crown: return 'The crown stays where it is, and thinks what it thinks.'
     case M.War: return 'The war goes its own way, and nobody asks us about it.'
     case M.Chair: return 'One vote against four. It looks more honest so.'

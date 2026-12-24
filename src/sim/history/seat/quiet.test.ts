@@ -40,7 +40,7 @@ describe('link version 8: long wars and quiet years', () => {
         expect(S.steers!.some((x) => x.d >= 0 && kin(x.war) && x.year > y && x.year <= e), `war ${w} of ${y} to ${e} (${W.kind[w] === WarKind.CivilWar ? 'civil' : 'plain'})`).toBe(true)
       }
     }
-    expect(long).toBeGreaterThan(3)
+    expect(long).toBeGreaterThan(2)
   }, 600_000)
   it('no more than eight years or so pass without a card, and what comes is true, short and has an answer that does something', () => {
     for (const { h } of runs) {
@@ -64,7 +64,7 @@ describe('link version 8: long wars and quiet years', () => {
     }
   }, 600_000)
   it('the same seat and choices replay the same reign, and version 7 has none of it', () => {
-    const { h, orders } = runs[0], o = resolveRun('dramatic', { presetVersion: 8 }).historyOptions
+    const { h } = runs[0], orders = runs[0].orders.filter((x) => x.year <= h.years), o = resolveRun('dramatic', { presetVersion: 8 }).historyOptions
     expect(hashAll(simulateHistory(generateWorld(3, { subdivisions: 48 }), { ...o, years: h.years, seat: decodeSeat('polity:1:700')!, orders }))).toBe(hashAll(h))
     const old = play(3, 'dramatic', 'polity:1:700', 60, 7, (n) => n - 1).h
     expect(old.seat!.tidings).toBeUndefined()

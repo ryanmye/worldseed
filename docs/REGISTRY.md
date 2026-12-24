@@ -105,6 +105,15 @@ Live from link version 7 (`BIND_V`, seat/bindParams.ts; asked for as Z1's `STEER
 | new enums, columns | ReckonWhy, PurseDeed, BindWhy; `History.seat.binds` (SeatBind, one row per decision; absent before version 7); SeatEnd.Overthrown now also ends a Polity seat | — |
 | RNG stream | `'history-bind'` (seated runs of link version 7 only) | — |
 
+## Quiet years, long wars, the realm held (lane/v8a, 2026-12-25)
+Live from link version 8 (`QUIET_V`, presets.ts; an older link has none of it). sim/history/seat/quiet.ts, seat/steer.ts `due`, network/hold.ts, ui/seat/throne/tidings.ts, ui/seat/network/hold.ts.
+| ids | in code | free |
+|---|---|---|
+| DecisionKind 130 | Tidings (`info` = the row of `History.seat.tidings`; `subject` the realm or the town). `DECISION_KIND_COUNT` 131 | — |
+| NetNudge `info` | HoldMatter 0–7 in the low three bits; Cold (5): the person x 8 | — |
+| new enums, columns | TidingWhy 0–8, SteerWhy 10 Stands, HoldMatter; `History.seat.tidings` (SeatTiding), `SeatNetwork.telling` (the world's own number, for the stories' words): absent before version 8 | — |
+| RNG stream | none (pure reads) | — |
+
 ## Throne stories (lane/ts0, 2026-12-24)
 Live from link version 5 (`STORIES_V`, presets.ts: version 4 plus the stories). The tables' numbers for these ids are in sim/history/seat/stories/params.ts, not in seat/params.ts.
 | ids | in code | free, by story lane |
@@ -121,7 +130,7 @@ On main: `oaths`, `balance`, `arms`, `families`, `finance`, `society`, `beliefs`
 oaths, balance, arms, finance, beliefs, barriers, battles, society, and disasters with DX.feedback. Dramatic adds
 families, coldWars, warRestraint, absentee and causes. Off turns them all off.
 
-The URL link version is **`v=4`** (round 4: the battle term `musters` in both presets, the throne's war-honesty rules from WAR_HONESTY_V; a v=3 link sets `presetVersion: 3`). Before round 4 it was **`v=3`** (lane/r5: the battles-fiction terms in the presets; a v=2 link sets `presetVersion: 2` and replays with version 2's expansion, presets.ts PARAMS_BY_VERSION). Before lane/r5 it was **`v=2`**. A link without `v` replays with preset off, so old links keep their history. G0 has two
+The URL link version is **`v=8`** (lane/v8a, QUIET_V; 5 STORIES_V, 6 RIVAL_V, NETWORK_V, 7 STEER_V, BIND_V, OPEN_V: only seated runs differ from version 4). In round 4 it was **`v=4`** ( the battle term `musters` in both presets, the throne's war-honesty rules from WAR_HONESTY_V; a v=3 link sets `presetVersion: 3`). Before round 4 it was **`v=3`** (lane/r5: the battles-fiction terms in the presets; a v=2 link sets `presetVersion: 2` and replays with version 2's expansion, presets.ts PARAMS_BY_VERSION). Before lane/r5 it was **`v=2`**. A link without `v` replays with preset off, so old links keep their history. G0 has two
 identities: `G0_GOLDENS` for realistic and `G0_OFF_GOLDENS` for off (the 8cabf09 values). In lanes:
 `governments` (citystates). Lane/r5: `presetVersion` (the link version of a preset expansion); battle terms (PresetParams, not options) `rainCap`, `traits`, `relief`, `defect`, `recall`; RNG stream `'history-battles-course'` (n5's, now also lane/r5's draws). `absentee` is on main (17ae06d).
 
