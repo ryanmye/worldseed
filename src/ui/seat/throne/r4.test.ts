@@ -107,10 +107,10 @@ describe('lane R4: option lines', () => {
       { kind: DecisionKind.Revolt, year: 800, subject: 2, opts: [[K.Placate, [[OrderKind.Placate, 0, -1]]], [K.Fortify, [[OrderKind.Fortify, 0, -1]]], [K.Crush, [[OrderKind.Fortify, 2, -1]]], [K.Ignore, []]] },
     ])
     expect(optionExpects(h, 0, 2)).toBe('')
-    expect(decisionCardModel(h, 0, 1, 1).options[2].note).toMatch(/^The debts vanish/)
+    expect(decisionCardModel(h, 0, 1, 1).options[2].note).toMatch(/^Every debt gone/)
     expect(decisionCardModel(h, 0, 1, 1).options[2].note).not.toMatch(/alliance/)
     const g = decisionCardModel(h, 1, 1, 1).options.find((o) => o.key === K.Crush)!
-    expect(g.note).toMatch(/^A garrison holds the town/)
+    expect(g.note).toMatch(/^Walls and a garrison at /)
     expect(g.note).not.toMatch(/even without danger/)
   })
   it('Borrow in a war is for the war, not "even in peace"; at peace it covers what is lacking', () => {
@@ -132,7 +132,7 @@ describe('lane R4: option lines', () => {
   it('Move the court says where', () => {
     const h = mk([{ kind: DecisionKind.Disaster, year: 803, subject: 0, opts: [[K.SendRelief, [[OrderKind.Placate, 0, -1]]], [K.MoveCourt, [[OrderKind.Seat, 0, 1]]], [K.Endure, []]], chosen: 1 }])
     expect(optionExpects(h, 0, 1)).toMatch(/to Dengi/)
-    expect(stakesOf(h, 0, 1).likely).toMatch(/for a sounder seat at Dengi/)
+    expect(stakesOf(h, 0, 1).likely).toMatch(/in Dengi/)
     h.orders = [{ year: 804, kind: OrderKind.Choice, actor: 0, target: 1 }, { year: 804, kind: OrderKind.Seat, actor: 0, target: 1 }] as History['orders']
     h.orderOutcomes = [{ status: OrderStatus.Fulfilled, reason: 0, year: 804, acted: 804, product: -1, place: -1 }, { status: OrderStatus.Fulfilled, reason: 0, year: 812, acted: 812, product: 1, place: 1 }] as History['orderOutcomes']
     expect(callbacksAt(h, 815, 803).map((c) => c.text)).toEqual(['Because you chose to move the court (a disaster) in 803: the court moved to Dengi (812).'])

@@ -83,6 +83,7 @@ export function placeMemory(h: History, d: number, id: number, gone: boolean): s
 
 /** What stands between us and realm q before decision d: the last war and its end, or what came of the last thing we asked of them ('' nothing). */
 export function realmMemory(h: History, d: number, q: number): string {
+  if (!h.wars || !h.wars.count) return ''
   const D = h.seat!.decisions, p = D.polity[d], y = D.year[d], W = h.wars
   const them = otherWord(h, q, p)
   let w = -1, wars = 0

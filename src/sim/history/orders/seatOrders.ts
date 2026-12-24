@@ -232,7 +232,7 @@ export function seatGive(s: HistoryState, ox: OrdersState, ps: PolityState, k: n
     }
     case OrderKind.Ally: { // lane W1: an ally called to a war under way answers at once (allyCall.ts)
       let c = seatAllyCall(s, ox, ps, k)
-      if (c < 0 && s.seatRules >= CHOICES_V && ps.pWars[a] === 0 && !allied(ps, a, t) && cardOrder(ox, k)) c = answerNow(s, ps, a, t, ox.rng.next()) ? 1 : 0 // (lane Y3: at peace too, an answer now, not in 20 years)
+      if (c < 0 && s.seatRules >= CHOICES_V && !allied(ps, a, t) && cardOrder(ox, k)) c = answerNow(s, ps, a, t, ox.rng.next()) ? 1 : 0 // (lane Y3: for any other cause too, an answer now, not in 20 years)
       if (c < 0) return OrderStatus.Active
       ox.acted[k] = s.year
       if (c === 0) { ox.reason[k] = OrderReason.Refused; return OrderStatus.Failed }

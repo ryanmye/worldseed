@@ -59,7 +59,7 @@ import { rivalCard, rivalShown } from './rival.ts' // lane Y2
 import { ambitionCard } from './goals.ts' // lane Y2
 import { strikeBlocked } from '../orders/strike.ts' // lane Y2
 import { recallCandidate } from '../battles/recall.ts' // lane R5
-import { askChance, weighCards } from './choices6.ts' // lane Y3
+import { answerChance, weighCards } from './choices6.ts' // lane Y3
 import { CHOICES_V } from './bargainParams.ts' // lane Y3
 import { storyPass, storyShown, type StoryAsk } from './stories/director.ts' // lane ts0: throne stories
 import { STORY_DIVISIVE, STORY_RISK, isStoryKind, yieldsToStory } from './stories/params.ts' // lane ts0
@@ -923,7 +923,7 @@ function recordFoes(s: HistoryState, st: SeatState, c: Card, opts: Option[]): vo
       for (const o of opts) for (const [k, , t] of o.orders) if (k === OrderKind.Ally) foes.push({ polity: t, role: FoeRole.OurAlly, strength: believedMass(s, ps, p, t) / (ps.pMass[p] + 1e-9), mass: 0, capital: 0, shadow: 0, join: s.seatRules >= WAR_HONESTY_V ? callChance(s, ps, p, c.subject, t) : -1, known: true })
     }
     // (lane Y3, link version 6: any realm a card would ask to be our ally, and the chance it swears)
-    if (s.seatRules >= CHOICES_V && c.kind !== DecisionKind.WarOnUs && ps.pWars[p] === 0) for (const o of opts) for (const [k, , t] of o.orders) if (k === OrderKind.Ally) foes.push({ polity: t, role: FoeRole.OurAlly, strength: believedMass(s, ps, p, t) / (ps.pMass[p] + 1e-9), mass: 0, capital: 0, shadow: 0, join: askChance(ps, p, t), known: true })
+    if (s.seatRules >= CHOICES_V && c.kind !== DecisionKind.WarOnUs) for (const o of opts) for (const [k, , t] of o.orders) if (k === OrderKind.Ally) foes.push({ polity: t, role: FoeRole.OurAlly, strength: believedMass(s, ps, p, t) / (ps.pMass[p] + 1e-9), mass: 0, capital: 0, shadow: 0, join: answerChance(s, ps, p, t), known: true })
     // (a march: the free town, how strong its walls and people stand against what we could bring, and the captains' reckoning of the day)
     for (const o of opts) for (const [k, , t] of o.orders) if (k === OrderKind.March) { const [r] = marchFront(s, ps, p, t); foes.push({ polity: -1, role: FoeRole.Town, strength: r > 0 ? 1 / r : 99, mass: 0, capital: 0, shadow: 0, join: marchChance(r), known: true }) }
     for (const f of foes) { st.foePolity.push(f.polity); st.foeRole.push(f.role); st.foeStrength.push(f.strength); st.foeJoin.push(f.join); st.foeNear.push(f.capital > 0 ? 1 : 0) }

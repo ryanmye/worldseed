@@ -65,7 +65,7 @@ export function bargain(h: History, d: number, option: number): Bargain | null {
   const name = (q: number) => otherWord(h, q, us)
   const at = townWord(h, D.place[d], y)
   // --- the orders that many cards share ---
-  const danger = c.now >= 0.001 // (a coup worth naming)
+  const danger = c.now >= 0.003 // (a coup worth naming)
   const coupLine = danger ? `A coup falls from ${yearly(c.now)} to ${yearly(c.gold)} while the gold is remembered (up to 15 years)` : ''
   // (no coup is tried in a ruler's first two years: rulers/hazards.ts overthrowExposed; what comes after, the court cannot say)
   const reign = us >= 0 ? reignAt(h, us, y) : null, fresh = !danger && reign !== null && y - reign.acceded < 2

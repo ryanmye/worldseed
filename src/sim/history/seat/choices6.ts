@@ -10,7 +10,7 @@
 //   askChance, answerNow   an alliance sought by a card is answered in the year it is asked, by what stands between the realms.
 //
 // Older links never come here, nor does a run without a seat. One draw: askChance's answer and the free town's are the orders' own stream.
-import { AmbitionKind, DecisionKind, EventType, LandmarkKind, OrderKind, SeatOptionKey } from '../../../contract.ts'
+import { AmbitionKind, DecisionKind, EventType, LandmarkKind, OrderKind, SeatOptionKey, WarKind } from '../../../contract.ts'
 import type { HistoryState } from '../state.ts'
 import { logEvent } from '../state.ts'
 import type { PolityState } from '../polity/state.ts'
@@ -24,6 +24,7 @@ import { RULERS } from '../rulers/params.ts'
 import { contestChance, overthrowHazard } from '../rulers/hazards.ts'
 import { DeferenceCause, addDeference } from '../rulers/deference.ts'
 import { finSpend } from '../finance/hooks.ts'
+import { callChance } from '../orders/allyCall.ts'
 import { polityOrder } from '../orders/hooks.ts'
 import { freeTown, marchChance, marchFront } from '../orders/march.ts'
 import { ORDERS } from '../orders/params.ts'
@@ -61,7 +62,16 @@ export function askChance(ps: PolityState, p: number, x: number): number {
   const c = ((shared(ps, p, x) >= 0 ? BARGAIN.askShared : BARGAIN.askAlone) - BARGAIN.askCold * cold * 0.5) * (repFactor(ps.og, p, x) ?? 1)
   return c < BARGAIN.askMin ? BARGAIN.askMin : c > BARGAIN.askShared ? BARGAIN.askShared : c
 }
-/** A card's envoys to x at peace (orders/seatOrders.ts): x swears, or refuses, now. `u` a draw. */
+/** The chance x says yes to a card's envoys now: called into the war we are in (orders/allyCall.ts), where it would come at all, else asked for its oath. Pure. */
+export function answerChance(s: HistoryState, ps: PolityState, p: number, x: number): number {
+  let best = 0
+  for (const w of ps.activeWars) {
+    const z = ps.wAtt[w] === p ? ps.wDef[w] : ps.wDef[w] === p ? ps.wAtt[w] : -1
+    if (z >= 0 && ps.wKind[w] === WarKind.Conquest) best = Math.max(best, callChance(s, ps, p, z, x))
+  }
+  return best > 0 ? best : askChance(ps, p, x)
+}
+/** A card's envoys to x, when no war of ours is one x would join (orders/seatOrders.ts): x swears, or refuses, now. `u` a draw. */
 export function answerNow(s: HistoryState, ps: PolityState, p: number, x: number, u: number): boolean {
   if (u >= askChance(ps, p, x)) return false
   ally(s, ps, p < x ? p : x, p < x ? x : p, shared(ps, p, x))
