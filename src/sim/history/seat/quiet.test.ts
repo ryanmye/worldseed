@@ -8,6 +8,7 @@ import { createHistoryRun, generateWorld, simulateHistory } from '../../index.ts
 import { runHistory } from '../index.ts'
 import { hashAll } from './hashing.ts'
 import { QUIET } from './quiet.ts'
+import { QUIET_YEARS } from '../presets.ts'
 import { BIND } from './bindParams.ts'
 import { wonThisYear } from './goals.ts'
 import { STEER, due, lostRunning, type SteerState } from './steer.ts'
@@ -50,7 +51,7 @@ describe('link version 8: long wars and quiet years', () => {
     }
     expect(long).toBeGreaterThan(2)
   }, 600_000)
-  it('no more than eight years or so pass without a card, and what comes is true, short and has an answer that does something', () => {
+  it.skipIf(!QUIET_YEARS)('no more than eight years or so pass without a card, and what comes is true, short and has an answer that does something', () => {
     for (const { h } of runs) {
       expect(Math.max(...gaps(h))).toBeLessThanOrEqual(QUIET.any + 2)
       const D = h.seat!.decisions, T = h.seat!.tidings!
@@ -116,7 +117,7 @@ describe('link version 8: long wars and quiet years', () => {
   it('the realm’s own towns taken back count for no conquest; version 7 counts them as it did', () => {
     const at = (rules: number): number[] => {
       const st = { opts: { from: 700 }, wonTowns: new Set<number>(), homeTowns: new Set<number>(), quiet: rules >= 8 ? {} : null } as unknown as SeatState
-      const s = { year: 710, events: [] as object[], orders: null, living: [1, 2, 3] }, ps = { polity: [-1, 1, 1, 2], wAtt: [1], wDef: [2] } as unknown as PolityState
+      const s = { year: 710, seatRules: rules, events: [] as object[], orders: null, living: [1, 2, 3] }, ps = { polity: [-1, 1, 1, 2], wAtt: [1], wDef: [2] } as unknown as PolityState
       wonThisYear(s as unknown as HistoryState, st, ps, 1, 0)
       ps.polity[2] = 2 // (lost)
       s.year = 712; ps.polity[2] = 1; ps.polity[3] = 1 // (back, and one that never was ours)

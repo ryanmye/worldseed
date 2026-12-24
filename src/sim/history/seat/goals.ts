@@ -5,6 +5,7 @@
 // - the first card of a throne (DecisionKind.Ambition) offers two to four of them, and another comes when one is achieved;
 // - each is one plain count (goalCount): years a house has kept the throne, towns won, years as the richest realm, thrones held.
 // Pure reads of the state (no draw, no event); the choice becomes the seat's first ambition (goalChoice).
+import { QUIET_V } from '../presets.ts' // lane v8a
 import { AmbitionKind, DEFER_OPTIONS, DecisionKind, EventType, FaithKind, LandmarkRank, LandmarkKind, OrderKind, OrderStatus, SeatOptionKey } from '../../../contract.ts'
 import type { SeatGoal } from '../../../contract.ts'
 import type { HistoryState } from '../state.ts'
@@ -138,12 +139,12 @@ export function wonThisYear(s: HistoryState, st: SeatState, ps: PolityState, p: 
     const x = s.events[e], w = x.value
     // (merge v6: `from` is 0 until the first ambition is chosen; the wars of earlier reigns had counted, 6 of 8 towns in the first year)
     if (x.type !== EventType.Conquered || x.year < s.year || s.year <= st.opts.from || !held(ps, x.settlement, p)) continue
-    if (w >= 0 && w < ps.wAtt.length && (ps.wAtt[w] === p || ps.wDef[w] === p) && !(st.quiet !== null && st.homeTowns.has(x.settlement))) st.wonTowns.add(x.settlement)
+    if (w >= 0 && w < ps.wAtt.length && (ps.wAtt[w] === p || ps.wDef[w] === p) && !(s.seatRules >= QUIET_V && st.homeTowns.has(x.settlement))) st.wonTowns.add(x.settlement)
   }
   const ox = s.orders
-  if (ox !== null) for (let i = 0; i < ox.n; i++) if (ox.kind[i] === OrderKind.March && ox.actor[i] === p && ox.acted[i] === s.year && ox.status[i] === OrderStatus.Fulfilled && !(st.quiet !== null && st.homeTowns.has(ox.target[i]))) st.wonTowns.add(ox.target[i])
+  if (ox !== null) for (let i = 0; i < ox.n; i++) if (ox.kind[i] === OrderKind.March && ox.actor[i] === p && ox.acted[i] === s.year && ox.status[i] === OrderStatus.Fulfilled && !(s.seatRules >= QUIET_V && st.homeTowns.has(ox.target[i]))) st.wonTowns.add(ox.target[i])
   // lane v8a (link version 8): the realm's own towns, lost to a civil war or a rising and taken back, are no conquest
-  if (st.quiet !== null) for (const id of s.living) if (held(ps, id, p) && !st.wonTowns.has(id)) st.homeTowns.add(id)
+  if (s.seatRules >= QUIET_V) for (const id of s.living) if (held(ps, id, p) && !st.wonTowns.has(id)) st.homeTowns.add(id)
 }
 
 /** How far ambition `kind` has come this year (its count of SeatGoal.need). `run`: the years running so far, for Riches. */

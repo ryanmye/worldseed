@@ -54,7 +54,7 @@ import { SEAT } from './params.ts'
 import { doomed, foesOf } from './foes.ts'
 import { deathChance } from './hud.ts'
 import { borderAdvantage, contacted, type Card, type Option } from './watch.ts'
-import { QUIET_V } from '../presets.ts' // lane v8a
+import { QUIET_V, QUIET_YEARS } from '../presets.ts' // lane v8a
 
 export const RIVAL = {
   /** Years between two rivals; between a rival's moves (one way or another, sooner under a warlike ruler); a card not shown within `wait` years is let go. */
@@ -142,7 +142,7 @@ function finish(s: HistoryState, T: RivalState, outcome: number): void {
   x.outcome = outcome
   s.events.push({ year: s.year, type: EventType.RivalEnded, settlement: x.town, other: s.pol !== null ? s.pol.pCapital[x.us] : -1, value: T.runs.indexOf(x), extra: outcome })
   T.cur = null
-  T.nextRise = s.year + span(T.rng, s.seatRules >= QUIET_V ? RIVAL.restLater : RIVAL.rest)
+  T.nextRise = s.year + span(T.rng, QUIET_YEARS && s.seatRules >= QUIET_V ? RIVAL.restLater : RIVAL.rest)
   T.ask = -1; T.muster = -1; T.war = -1; T.levies = -1; T.works = -1; T.friend = -1
 }
 
@@ -427,13 +427,13 @@ function move(s: HistoryState, st: SeatState, ps: PolityState, T: RivalState, x:
     return
   }
   T.heat++
-  const later = s.seatRules >= QUIET_V
-  if (later && s.year - T.lastCard >= RIVAL.askLater && askedFor(T, x.want, s.year) >= RIVAL.times) {
+  const later = s.seatRules >= QUIET_V, ask = later && QUIET_YEARS ? RIVAL.askLater : RIVAL.ask
+  if (later && s.year - T.lastCard >= ask && askedFor(T, x.want, s.year) >= RIVAL.times) {
     // (lane v8a, link version 8, AI play-test #8: nine of 24 cards about one town: it has been asked for often enough: another town, or no more words and an army the sooner)
     const v = x.kind === Kd.Realm ? borderTown(s, ps, p, x.polity, x.want) : -1
     if (v >= 0 && askedFor(T, v, s.year) < RIVAL.times) { x.want = v; T.ask = St.Demand; T.askYear = s.year; note(s, T, A.Demand, v); return }
     T.heat++
-  } else if (s.year - T.lastCard >= (later ? RIVAL.askLater : RIVAL.ask) && rng.next() < 0.6) { T.ask = St.Again; T.askYear = s.year; note(s, T, T.paid > 0 ? A.PayAgain : A.Demand, x.want); return }
+  } else if (s.year - T.lastCard >= ask && rng.next() < 0.6) { T.ask = St.Again; T.askYear = s.year; note(s, T, T.paid > 0 ? A.PayAgain : A.Demand, x.want); return }
   // (a friend against us: a realm at our border that has its own quarrel with us)
   if (x.kind === Kd.Realm && rng.next() < 0.3) {
     let f = -1
@@ -517,7 +517,7 @@ function succession(s: HistoryState, T: RivalState, x: SeatRival, now: number, n
   note(s, T, A.Heir, -1, now >= 0 ? now : x.female ? -2 : -1) // (merge v6: whether a town's new leader is a woman, or the leader's name changed when told later)
   if (T.muster < 0 && T.war < 0) {
     T.next = s.year + span(T.rng, RIVAL.move)
-    if (s.year - T.lastCard >= (s.seatRules >= QUIET_V ? RIVAL.heirLater : RIVAL.heir)) { T.ask = St.Heir; T.askYear = s.year }
+    if (s.year - T.lastCard >= (QUIET_YEARS && s.seatRules >= QUIET_V ? RIVAL.heirLater : RIVAL.heir)) { T.ask = St.Heir; T.askYear = s.year }
   }
   return false
 }

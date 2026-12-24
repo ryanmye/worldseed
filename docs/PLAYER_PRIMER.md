@@ -203,7 +203,7 @@ Changelog:
   (for good, when it is over, with the wars its friends bring), that you lose more than you win, and in how many of ten neither side gains; the danger to the capital is told in a word (some, a real, a great, every danger): that it falls **before the war is
   over**. A captain's temperament and hired men now change a war, and the option says by how much.
 - v32 (2026-12-25, lane/v8a; **link version 8**; an older link keeps its own cards and rules; v31 is another lane's): **every war of yours that lasts over a year** gets a card of
-  its own while it runs; **quiet years** end after about eight: what goes on in the world comes to you (section 6, "Quiet years"); a realm ruled from behind the throne asks **other things** as
+  its own while it runs; past a year of revenue the treasury borrows for a war only on your word (**Borrow** on the war's card); a rival asks for one town twice at most, then looks at another or arms; your own towns taken back are no conquest; a realm ruled from behind the throne asks **other things** as
   its state changes (section 6b); the stories at the door are worded by the world and the kind of house; a cold war's crisis starts no war of yours unasked while Authority is 60 or more. All links:
   leaving in a year with two matters keeps the first answer, and Continue comes back to the second.
 
@@ -726,16 +726,9 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
   **Borrow for the war** (Borrow) stands on the card when the chest holds under half a year: without it, or a loan of the empty chest's card, the treasury runs up no more than about a year's revenue of debt, and then
   the war is fought with what there is. Your own towns, lost in a civil war or a rising and taken back, no longer count for Lord of the whole land.
 
-### Quiet years (link version 8 and later; seat/quiet.ts, ui/seat/throne/tidings.ts)
+### Quiet years (held back)
 
-- When about eight years have passed without a card, the court brings what concerns the realm most just then (Tidings; the title is the matter). Each has a last answer that leaves it be, and costs little to leave:
-  **The truce with X ends in 801** (from that year either may march), **X and Y at war** (one of them your neighbour, and glad of a friend), **A new ruler in X**, **X is 19** (a child of the house of an age to
-  marry: two courts, each with its army and the chance that it agrees), **X's first council** (your own new ruler), **X has outgrown the capital**, **X is restless** (how near it is to a rising, in per cent),
-  **A sickness at X** (abroad, not yet with you), **X has no walls** (the border town a neighbour would come for), **Silver, and nobody to spend it on** (after six quiet years, when the chest holds four years or more and Authority is 55 or more: press a claim, begin a great work, drill the levies, open the chest to the lords), **Land that nobody holds** (send settlers) or **The edge of the map** (send explorers).
-- **The rival** does not ask for one town for ever: a town asked for twice in 60 years is let be, and the rival looks at another, or stops asking and arms the sooner. Its cards of asking come 20 years apart.
-- The answers are orders you know: **Offer X a marriage** (Offer a match; a quarter of a year's revenue, whether or not they agree), **Offer X an alliance** (Seek an ally), **Wall X** (Garrison the town), **Gifts for the
-  lords and the towns** (Placate them), **Move the court to X**, **Quarantine the ports**. Every chance shown is the one the order acts by.
-- The same matter does not come twice in 45 years (25 when there is nothing else), and a kind that came lately gives way to another. A routine card due soon after one of these is left to the court instead.
+- The cards of quiet years (Tidings) are written but switched off (presets.ts QUIET_YEARS): no link shows them yet. Some fifteen years or more can still pass without a card.
 
 ### Throne stories (link version 5 and later; sim/history/seat/stories)
 
