@@ -3,4 +3,4 @@
 - Baseline survey done; before shots taken.
 - Edited: seat card rows, timeline two lines, story strip, sheet moves the view, battle replay sheet, landing order, phoneGuide, first 500 years first on a phone.
 - 08:22 server restart: servers and gates killed, nothing lost. Remaining: gates (runs/w7/gates/log), inline landscape replay shot, desktop shots from the built dist, scripts/phone-layout.mjs.
-- Next: build, take after shots (phone, 375x667, landscape, desktop), layout tests, primer v17, merge origin/main, gates, push lane/w7.
+- DONE: all fixes, after shots, layout tests, primer v17, G0 (realistic, off, v2) OK, trial merge with lane/w5 checked. Handed back to the merge agent.

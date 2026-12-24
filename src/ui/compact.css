@@ -715,9 +715,12 @@ html.compact .battle-map.bm-inline .bm-bar button {
   height: 44px;
   font-size: 16px;
 }
-html.compact .bm-bar .bm-scrub {
+/* (the scrubber, or the track lane W5 wraps it in with the turning point's mark, on a row of its own) */
+html.compact .bm-bar > :is(.bm-scrub, .bm-track) {
   order: -1;
   flex: 1 0 100%;
+}
+html.compact .bm-bar .bm-scrub {
   height: 32px;
   margin: 0;
 }
