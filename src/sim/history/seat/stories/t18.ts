@@ -91,7 +91,7 @@ export const story: StoryDef = {
       options: {
         [K.StoryEntrust]: { label: 'Sign the blank sheet', likely: `${X} swears, and the nine stand together behind the throne. Some day ${me} will find out what was promised.`, came: () => `${me} signed at the bottom, ${X} blew on the ink, folded the sheet very small, and went in to swear` },
         [K.StoryBuy]: { label: 'Send all nine the same rich present instead', likely: 'Nobody can say that one vote was worth more than another. All nine learn that a vote is worth something.', came: (ok) => ok ? `nine carts went out, all alike; eight electors sent thanks, and ${X} sent the cart back` : 'nine presents were promised, the treasury could not find them, and nine electors were insulted together' },
-        [K.StoryGuard]: { label: `Be crowned without ${X}’s oath`, likely: `${me} owes nobody anything. The crown pays for a guard at the door, the towns pay for the guard, and one chair in the hall stays empty.`, came: () => `${me} was crowned before eight electors and a great many guards, and ${X} watched it from a window across the square` },
+        [K.StoryGuard]: { label: `Be crowned without ${X}’s oath`, likely: `${me} owes nobody anything. The crown pays for a guard at the door, the towns pay for the guard, and one chair in the hall stays empty.`, came: () => w.pick(7, [`${me} was crowned before eight electors and a great many guards, and ${X} watched it from a window across the square`, `the feast was laid for nine, ${me} sat down with eight, and the dogs had the ninth dinner`]) },
       },
     }
     if (stage === 1 && a[2] === K.StoryEntrust) return {
@@ -110,7 +110,7 @@ export const story: StoryDef = {
     if (stage === 1 && a[2] === K.StoryBuy) return {
       title: 'The price of a pebble',
       situation: w.pick(3, [
-        `Eight of the nine electors of ${w.us} have written. They were very pleased with the present, five years ago. They wonder whether it was meant to be yearly. ${X}, who sent ${x.his} present back, came in person, and wants no money: only that ${me} should tell the other eight no, aloud, while ${x.he} is in the room.`,
+        `Eight of the nine electors of ${w.us} have written. They were very pleased with the present, the first time. They wonder whether it was meant to be yearly. ${X}, who sent ${x.his} present back, came in person, and wants no money: only that ${me} should tell the other eight no, aloud, while ${x.he} is in the room.`,
         `An elector’s son was married last month, and there was a gap left in the row of gifts, with a card in it that said “The Crown”. Eight of them are at it now. The ninth, ${X}, has never kept a present. “You taught them that,” ${x.he} told ${me}. “You could still teach them something else.”`,
       ]),
       options: {
@@ -122,8 +122,8 @@ export const story: StoryDef = {
     if (stage === 1) return {
       title: `The empty chair: ${X}`,
       situation: w.pick(4, [
-        `${X} has still not sworn. Twice a year ${x.he} sits in ${x.his} own hall, at a table with nine chairs, and waits to see who comes. For four years nobody did. This spring three of the chairs were taken, and one of the three had brought a pebble.`,
-        `The oath is five words long, and ${X} has now not said them for five years. Children in ${w.capital} dare each other to ask ${x.him} why. Lately ${x.he} has been giving the reason to anyone who asks, at supper, and there are more suppers than there were. Three of the electors have been to several.`,
+        `${X} has still not sworn. Twice a year ${x.he} sits in ${x.his} own hall, at a table with nine chairs, and waits to see who comes. At first nobody did. This spring three of the chairs were taken, and one of the three had brought a pebble.`,
+        `The oath is five words long, and ${X} has still not said them. Children in ${w.capital} dare each other to ask ${x.him} why. Lately ${x.he} has been giving the reason to anyone who asks, at supper, and there are more suppers than there were. Three of the electors have been to several.`,
       ]),
       options: {
         [K.StoryBreak]: { label: `Arrest ${X} for keeping a second court`, likely: `An elector in chains frightens the other eight, which has its uses. If ${x.he} is warned, they may all come to ${x.his} table at once.`, came: (ok) => ok ? `${X} was taken from the head of ${x.his} own table, and the guests were asked to finish their supper` : `somebody warned ${X}, and when the guard came all nine chairs were full` },
@@ -176,7 +176,8 @@ export const story: StoryDef = {
               : `The electors argued for two days and then chose the same house again. ${X} dropped ${x.his} pebble last, as before, and this time asked for nothing.`
       case OUT.Seized: return `There was no counting of pebbles after ${me}. One of the family took the crown of ${w.us} without waiting to be asked, and the cups stayed on their shelf.${free ? ` “I always said that it was given,” said ${X}. “I did not say that everybody knew.”` : ` ${me} had shown them that an elector could be done without.`}`
       case OUT.NoVote: return `The next crown of ${w.us} was handed down without a vote. The law had changed while ${me} was looking the other way, or perhaps while ${w.he} was not. ${free ? `${X} keeps the ninth pebble in ${x.his} pocket, and turns it over when ${x.he} talks.` : 'It was easier than anybody had expected. There had only been eight of them left to ask.'}`
-      case End.Swept: return kept
+      case End.Swept: if (run.cards.some((c) => c.failed && c.key === K.StoryBreak)) return `The guard that ${me} sent for ${X} had found nine full chairs and turned round. ${me} had been given the crown of ${w.us} by one pebble, and had it for ${n}. When it went to another house ${X} had no oath to break, having never sworn one.`
+        return kept
         ? `The crown of ${w.us} went to another house after ${n}, and nobody of ${me}’s blood had asked for it. ${me} had signed that before ${w.he} knew what it said, and had kept it afterwards, when ${w.he} did.`
         : first === K.StoryEntrust ? a[3] === DID.Nothing ? `The crown of ${w.us} went to another house after ${n}. ${X} still had the sheet with ${me}’s name at the bottom, and nothing on it. ${cap1(x.he)} never did say what ${x.he} would have written.` : `The crown of ${w.us} went to another house after ${n}. The sheet with ${me}’s name on it was found to have been right about that, whoever had written it.`
           : first === K.StoryBuy ? `The crown of ${w.us} went to another house after ${n}. ${me} had taught the electors that it could be bought, and somebody else had been listening.`

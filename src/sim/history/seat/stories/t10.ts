@@ -201,7 +201,8 @@ export const story: StoryDef = {
       case OUT.Heir: return `${me} had worn ${it} for ${n}, and at the end of it ${w.kin(a[5], a[6] === 1)} took it up at once, with both hands. ${X} was a witness to that too.`
       case OUT.Better: return `${me} ${a[11] ? 'fell' : 'died'} after ${n}, and the crown went to the next head in better order than it had come: ${lower(mended(a[1], a[12], true))}. ${cap1(first)}. But this time there was somebody who wanted it.`
       case OUT.Bitter: return `${me} wore it for ${n}, and ${a[11] ? 'did not end quietly' : 'died tired'}. Nothing that was wrong with the crown of ${w.us} in ${run.start} had been put right, and ${first}. ${X} looked at the account book again, and again was the first to kneel.`
-      case End.Swept: return `The crown of ${w.us} passed out of the house ${n} after ${me} had taken it in ${run.start}, the bad year. ${cap1(first)}. ${X} was the first to kneel to whoever held it next; ${x.he} had had the practice.`
+      case End.Swept: if (run.cards.some((c) => c.failed) && run.cards[run.cards.length - 1].key === K.StoryBreak) return `${X} had once knelt first for a crown that ${x.he} did not want yet. In the end ${me} sent for ${x.him} one day too late, and lost it ${n} after picking it up. ${cap1(x.he)} did not kneel that time.`
+        return `The crown of ${w.us} passed out of the house ${n} after ${me} had taken it in ${run.start}, the bad year. ${cap1(first)}. ${X} was the first to kneel to whoever held it next; ${x.he} had had the practice.`
     }
     return `${X} grew old waiting for the crown to be worth having, and one winter stopped coming to look at it. ${me} never found out whether ${x.he} had meant it.`
   },
