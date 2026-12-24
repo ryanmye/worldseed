@@ -440,7 +440,7 @@ function newWorldLanguage(url?: URL) {
   else setUrlParam('lang', v)
   newWorldVersion(url)
 }
-/** A new world: the current link version (v=2, presets.ts LINK_VERSION); an old link's legacy 'off' preset is dropped with it. */
+/** A new world: the current link version (presets.ts LINK_VERSION); an old link's legacy 'off' preset is dropped with it. */
 function newWorldVersion(url?: URL) {
   if (url) url.searchParams.set('v', String(LINK_VERSION))
   else setUrlParam('v', String(LINK_VERSION))

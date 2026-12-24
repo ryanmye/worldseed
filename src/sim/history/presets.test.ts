@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { generateWorld } from '../index.ts'
 import { simulateHistory } from './index.ts'
 import { hashValue } from '../../historyCache.ts'
-import { G0_OFF_GOLDENS, G0_V2_GOLDENS, G0_YEARS, hashBase } from '../../hashBase.ts'
+import { G0_OFF_GOLDENS, G0_V2_GOLDENS, G0_V3_GOLDENS, G0_YEARS, hashBase } from '../../hashBase.ts'
 import {
   expandPreset, LINK_VERSION, PRESET_DEFAULT, presetOptionsFromParams, presetParams, PRESETS, PRESET_SWITCHES, PRESET_URL_KEYS,
 } from './presets.ts'
@@ -25,7 +25,9 @@ describe('presets', () => {
     const e = expandPreset({ preset: 'realistic' })
     for (const k of REALISTIC_ON) expect(e[k], k).toBe(true)
     for (const k of ['families', 'coldWars', 'warRestraint', 'absentee', 'causes'] as const) expect(e[k], k).toBeUndefined()
-    expect(presetParams({ preset: 'realistic' })).toEqual({ dxFeedback: true, battleNeutral: false, battleTerms: { height: true, mud: true, frozen: true, relief: true, defect: true, recall: true } })
+    expect(presetParams({ preset: 'realistic' })).toEqual({ dxFeedback: true, battleNeutral: false, battleTerms: { height: true, mud: true, frozen: true, relief: true, defect: true, recall: true, musters: true } })
+    // round 4: link version 3's expansion stays reachable for old links
+    expect(presetParams({ preset: 'realistic', presetVersion: 3 })).toEqual({ dxFeedback: true, battleNeutral: false, battleTerms: { height: true, mud: true, frozen: true, relief: true, defect: true, recall: true } })
     // lane R5: link version 2's expansion stays reachable for old links
     expect(presetParams({ preset: 'realistic', presetVersion: 2 })).toEqual({ dxFeedback: true, battleNeutral: false, battleTerms: { height: true, mud: true, frozen: true } })
   })
@@ -33,7 +35,8 @@ describe('presets', () => {
   it('dramatic: every switch on; off: every switch off, no params', () => {
     const d = expandPreset({ preset: 'dramatic' })
     for (const k of PRESET_SWITCHES) expect(d[k], k).toBe(true)
-    expect(presetParams({ preset: 'dramatic' })).toEqual({ dxFeedback: true, battleNeutral: false, battleTerms: { season: true, height: true, mud: true, frozen: true, relief: true, defect: true, recall: true, rainCap: true, traits: true } })
+    expect(presetParams({ preset: 'dramatic' })).toEqual({ dxFeedback: true, battleNeutral: false, battleTerms: { season: true, height: true, mud: true, frozen: true, relief: true, defect: true, recall: true, rainCap: true, traits: true, musters: true } })
+    expect(presetParams({ preset: 'dramatic', presetVersion: 3 })).toEqual({ dxFeedback: true, battleNeutral: false, battleTerms: { season: true, height: true, mud: true, frozen: true, relief: true, defect: true, recall: true, rainCap: true, traits: true } })
     expect(presetParams({ preset: 'dramatic', presetVersion: 2 })).toEqual({ dxFeedback: true, battleNeutral: false, battleTerms: { season: true, height: true, mud: true, frozen: true } })
     const o = expandPreset({ preset: 'off' })
     for (const k of PRESET_SWITCHES) expect(o[k], k).toBe(false)
@@ -56,28 +59,32 @@ describe('presets', () => {
     expect(expandPreset(e)).toEqual(e)
   })
 
-  it('URL: a link without v is version 1 (preset off); v=3 without preset is the default (written as none); v=2 keeps its version', () => {
+  it('URL: a link without v is version 1 (preset off); v=4 without preset is the default (written as none); v=2 and v=3 keep their version', () => {
     const P = (q: string) => presetOptionsFromParams(new URLSearchParams(q))
-    expect(LINK_VERSION).toBe(3)
+    expect(LINK_VERSION).toBe(4)
     expect(P('seed=7')).toEqual({ preset: 'off' })
     expect(P('seed=7&seat=polity:0:700&o=1000:explore:5:12345')).toEqual({ preset: 'off' })
-    expect(P('seed=7&v=3')).toEqual({})
-    expect(P('seed=7&v=3&preset=realistic')).toEqual({})
+    expect(P('seed=7&v=4')).toEqual({})
+    expect(P('seed=7&v=4&preset=realistic')).toEqual({})
     expect(P('seed=7&preset=realistic')).toEqual({})
-    expect(P('seed=7&v=3&preset=dramatic&battles=0&causes=1')).toEqual({ preset: 'dramatic', battles: false, causes: true })
-    expect(P('seed=7&v=3&preset=off')).toEqual({ preset: 'off' })
+    expect(P('seed=7&v=4&preset=dramatic&battles=0&causes=1')).toEqual({ preset: 'dramatic', battles: false, causes: true })
+    expect(P('seed=7&v=4&preset=off')).toEqual({ preset: 'off' })
     // lane R5: a v=2 link (deployed) replays link version 2's expansion
     expect(P('seed=7&v=2')).toEqual({ presetVersion: 2 })
     expect(P('seed=7&v=2&preset=dramatic&battles=0')).toEqual({ preset: 'dramatic', battles: false, presetVersion: 2 })
     expect(P('seed=7&v=2&preset=off')).toEqual({ preset: 'off' })
+    // round 4: a v=3 link replays link version 3's
+    expect(P('seed=7&v=3')).toEqual({ presetVersion: 3 })
+    expect(P('seed=7&v=3&preset=dramatic')).toEqual({ preset: 'dramatic', presetVersion: 3 })
+    expect(P('seed=7&v=3&preset=off')).toEqual({ preset: 'off' })
     expect(P('seed=7&causes=1')).toEqual({ preset: 'off', causes: true }) // (an old causal-explorer link)
-    expect(P('v=3&preset=chaos&finance=yes')).toEqual({})
+    expect(P('v=4&preset=chaos&finance=yes')).toEqual({})
     expect(P('v=2&preset=chaos&finance=yes')).toEqual({ presetVersion: 2 })
     expect(PRESET_URL_KEYS).toContain('v')
   })
 
   it('URL round trip: a share or seat link built from the page address keeps v and the preset keys', () => {
-    for (const q of ['seed=61343&v=2&preset=dramatic&disasters=0&lang=1', 'seed=61343', 'seed=61343&v=2', 'seed=61343&v=3']) {
+    for (const q of ['seed=61343&v=2&preset=dramatic&disasters=0&lang=1', 'seed=61343', 'seed=61343&v=2', 'seed=61343&v=3', 'seed=61343&v=4']) {
       const page = new URL('https://x.test/?' + q)
       const seatLink = new URL(page.href)
       seatLink.searchParams.set('seat', 'polity:0:700') // (what the seat controller and the share buttons do)
@@ -100,10 +107,17 @@ describe('presets', () => {
     expect(hashBase(simulateHistory(generateWorld(1), opts))).toBe(G0_OFF_GOLDENS[1]) // 923881e7cd3fe59b, recorded on 8cabf09
   }, 600_000)
 
-  it('lane R5: a v=2 link replays its old history under LINK_VERSION 3: seed 1 at 2000 y is the v=2 realistic G0 hash', () => {
+  it('lane R5: a v=2 link replays its old history under the current LINK_VERSION: seed 1 at 2000 y is the v=2 realistic G0 hash', () => {
     PRESET_DEFAULT.name = 'realistic'
     const opts: HistoryOptions = { years: G0_YEARS, ...presetOptionsFromParams(new URLSearchParams('seed=1&v=2&lang=1')) }
     expect(opts.presetVersion).toBe(2)
     expect(hashBase(simulateHistory(generateWorld(1), opts))).toBe(G0_V2_GOLDENS[1]) // 5e7f05d8ff3ef465, the realistic golden before lane R5
+  }, 900_000)
+
+  it('round 4: a v=3 link replays its old history under LINK_VERSION 4: seed 1 at 2000 y is the v=3 realistic G0 hash', () => {
+    PRESET_DEFAULT.name = 'realistic'
+    const opts: HistoryOptions = { years: G0_YEARS, ...presetOptionsFromParams(new URLSearchParams('seed=1&v=3&lang=1')) }
+    expect(opts.presetVersion).toBe(3)
+    expect(hashBase(simulateHistory(generateWorld(1), opts))).toBe(G0_V3_GOLDENS[1]) // bc1be4071318f058, the realistic golden before round 4
   }, 900_000)
 })

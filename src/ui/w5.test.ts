@@ -1,10 +1,10 @@
 // lane W5 (AI play-test 4): temperaments told, one name and a distinct colour for the relief, a defection that names the sides,
-// the losers' numbers, the replay's turning point; the `musters` term is in no preset.
+// the losers' numbers, the replay's turning point; the `musters` term (both presets from link version 4).
 import { beforeAll, describe, expect, it } from 'vitest'
 import { generateWorld, simulateHistory } from '../sim/index.ts'
 import { BattleCourse, BattleFactor, BattleKind, CommanderTrait, EventType } from '../contract.ts'
 import type { History, World } from '../contract.ts'
-import { PRESET_PARAMS } from '../sim/history/presets.ts'
+import { PRESET_PARAMS, presetParams } from '../sim/history/presets.ts'
 import { BATTLE, BATTLE_TERMS } from '../sim/history/battles/params.ts'
 import { musterOf } from '../sim/history/battles/system.ts'
 import { NUMBERS, RELIEF_MIN_DELTA_E, battleSummary, battleTurn, captainWords, chanceWords, decidingRows, describeBattle, describeBattleEvent, factorClause, factorNoun, reliefColour, reliefLeft, reliefName, sideColours, temperClauses, turnClause, worstDeltaE } from './battleFormat.ts'
@@ -41,16 +41,20 @@ describe('lane W5: pure pieces', () => {
     for (const [x, y] of [[r, g], k]) expect(worstDeltaE(rgb(x), rgb(y))).toBeGreaterThanOrEqual(25)
     expect(reliefColour('#ffd21f', '#4a7fd6', '#1f1f1f')).toBe('#ffd21f')
   })
-  it('musters: set by no preset; without it the display clamps, with it a share of the people and no 5,000', () => {
+  it('musters: set by both presets from link version 4, not by older links; without it the display clamps, with it a share of the people and no 5,000', () => {
     expect(BATTLE_TERMS.musters).toBe(false)
-    for (const p of Object.values(PRESET_PARAMS)) expect(p.battleTerms?.musters).toBeUndefined()
+    for (const p of ['realistic', 'dramatic'] as const) {
+      expect(PRESET_PARAMS[p].battleTerms?.musters, p).toBe(true)
+      for (const v of [2, 3]) expect(presetParams({ preset: p, presetVersion: v }).battleTerms?.musters, `${p} v${v}`).toBeUndefined()
+    }
+    expect(PRESET_PARAMS.off.battleTerms).toBeUndefined()
     const ps = { pMass: [700, 200000], pPop: [7500, 90000] } as unknown as Parameters<typeof musterOf>[0]
     expect([musterOf(ps, 0, 1, false), musterOf(ps, 1, 1, false)]).toEqual([50, 5000])
     expect(musterOf(ps, 0, 1, true)).toBeCloseTo(BATTLE.musterFloor * 7500, 9)
     expect(musterOf(ps, 1, 1, true)).toBeCloseTo(10000, 9)
   })
   it('musters changes the recorded sizes and nothing else', () => {
-    const run = (musters: boolean) => { const saved = BATTLE_TERMS.musters; BATTLE_TERMS.musters = musters; try { return simulateHistory(generateWorld(1), { years: 1400, preset: 'dramatic' }) } finally { BATTLE_TERMS.musters = saved } }
+    const run = (musters: boolean) => { const saved = BATTLE_TERMS.musters; BATTLE_TERMS.musters = musters; try { return simulateHistory(generateWorld(1), { years: 1400, preset: 'dramatic', presetVersion: 3 }) } finally { BATTLE_TERMS.musters = saved } }
     const a = run(false), b = run(true)
     expect(b.population).toEqual(a.population)
     expect(b.wars).toEqual(a.wars)

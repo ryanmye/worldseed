@@ -117,13 +117,12 @@ export function openingCard(
 
 /**
  * lane W1: a free town on the border (link version 4; orders/march.ts): when no neighbour gave an Opening this year, the realm is at
- * peace, fresh and settled, and `cool` years have passed since the last such card or Opening: the known free town of SEAT.marchPop
+ * peace, fresh and settled, `coolOpen` years have passed since the last Opening and `cool` since the last such card: the known free town of SEAT.marchPop
  * people or more that the levies would most profit from marching on (its people times the chance), at a power ratio of at least
  * SEAT.marchAdv. A realm that borders no other realm (seed 61343's Tidu, for centuries) had no lever of war at all.
  */
-export function freeTownCard(s: HistoryState, st: SeatState, ps: PolityState, p: number, cool: number, known: (v: number) => boolean, cards: LeverCard[]): void {
-  const last = Math.max(st.lastKind[DecisionKind.Opening], st.lastKind[DecisionKind.FreeTown])
-  if (s.seatRules < WAR_HONESTY_V || s.year - last < cool || cards.some((c) => c.kind === DecisionKind.Opening) || ps.pWars[p] > 0 || ps.pExh[p] >= SEAT.claimExh || unsettled(s, ps, p)) return
+export function freeTownCard(s: HistoryState, st: SeatState, ps: PolityState, p: number, coolOpen: number, cool: number, known: (v: number) => boolean, cards: LeverCard[]): void {
+  if (s.seatRules < WAR_HONESTY_V || s.year - st.lastKind[DecisionKind.Opening] < coolOpen || s.year - st.lastKind[DecisionKind.FreeTown] < cool || cards.some((c) => c.kind === DecisionKind.Opening) || ps.pWars[p] > 0 || ps.pExh[p] >= SEAT.claimExh || unsettled(s, ps, p)) return
   let best = -1, bw = 0
   const seen = new Set<number>()
   for (const u of s.living) {

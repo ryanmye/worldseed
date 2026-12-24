@@ -36,7 +36,7 @@ cool[DecisionKind.ColdWar] = 30
 cool[DecisionKind.Houses] = 20
 cool[DecisionKind.Patronage] = 40 // lane N3c
 cool[DecisionKind.Recall] = 10 // lane R5
-cool[DecisionKind.FreeTown] = 20 // lane W1 (as Opening; watch.ts coolOf)
+cool[DecisionKind.FreeTown] = 40 // lane W1 (20 there: 12 to 19 of these cards in 300 years; raised at the round-4 merge)
 
 export const SEAT = {
   // at most maxCards decisions a year (by PRIORITY), none within minGap years of the last one unless urgent
@@ -157,6 +157,8 @@ export const SEAT = {
   // with Unify as the first ambition, Opening's cooldown is openCoolUnify instead of cool[Opening]
   openAdvState: 1.25,
   openCoolUnify: 10,
+  // the free town's cooldown with Unify as the first ambition (lane W1; 10 there, raised at the round-4 merge)
+  freeTownCoolUnify: 20,
   // ---- lane R2 (throne war levers; seat/levers.ts) ----
   // Opening, a claim to press: no neighbour we overmatch at the border, but one with at most 1/claimPop of our people that holds
   // its border at advantage >= claimAdv (war is possible, and hard: the card says so), the realm at peace and its exhaustion
