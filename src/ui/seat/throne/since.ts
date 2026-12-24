@@ -67,7 +67,7 @@ export function sinceOf(m: CardModel, watched: Watched | null): Since {
   let words = 0
   for (const x of items) {
     if (x.names?.length && x.names.every((t) => out.now.some((y) => `${y.title ?? ''} ${y.text}`.includes(t)))) { out.more.push(x.item); continue } // lane v8b: (the town of the goal is named above)
-    if (short && out.now.length > 0 && !(x.names && / left us /.test(x.item.text)) && words + wordsOf(x.item.title ?? '') + wordsOf(x.item.text) > SHORT_WORDS) { out.more.push(x.folded && x.item.text === '' ? x.folded : x.item); continue }
+    if (short && out.now.length > 0 && !x.names && words + wordsOf(x.item.title ?? '') + wordsOf(x.item.text) > SHORT_WORDS) { out.more.push(x.folded && x.item.text === '' ? x.folded : x.item); continue }
     words += wordsOf(x.item.title ?? '') + wordsOf(x.item.text)
     const folded = x.item.title !== undefined && x.item.text === ''
     if (out.now.length < most && (x.n <= room || (out.now.length === 0 && !x.folded))) {
