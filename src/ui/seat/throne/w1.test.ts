@@ -91,8 +91,10 @@ describe('war honesty (lane W1)', () => {
     expect(m.situation).toMatch(/Slozios, its ally/)
     expect(m.options[0].note).toMatch(/Slozios, its ally, .*Together they would be.*next to our capital.*end of the realm/)
     expect(m.options[0].stakes.risk).toBe('grave')
-    const now = run(WAR_HONESTY_V, 715)
+    const now = run(WAR_HONESTY_V, 706)
     const N = now.seat!.decisions
-    for (let d = 0; d < N.count; d++) if (N.kind[d] === DecisionKind.Opening) expect(N.subject[d]).not.toBe(2)
+    // (from 709 Slozios is a third of our strength, and the same war is a fair one: the card may come then)
+    expect(N.year[0]).toBe(701)
+    for (let d = 0; d < N.count && N.year[d] < 705; d++) expect(N.kind[d]).not.toBe(DecisionKind.Opening)
   }, 900_000)
 })
