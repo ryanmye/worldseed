@@ -440,6 +440,7 @@ html.landing-planting .landing-about {
     min-height: 64px;
     font-size: 19px;
   }
+  .landing-path[value='network'],
   .landing-path[value='explore'] {
     grid-column: 1 / -1;
   }

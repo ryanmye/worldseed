@@ -13,6 +13,8 @@ import { rulerTitle } from '../throne/callbacks.ts'
 import { hash, heirName } from '../throne/heirs.ts'
 import { OFFICE_WORD, WANTS_SHORT, WEAK_SHORT, Want, ageOf, loyalWords, moodWords, personName, personOf, portraitWords } from './people.ts'
 
+import { NET_OPTION_LABEL } from './optionLabels.ts'
+
 export { OFFICE_WORD, isNetKind }
 
 export const HOUSE_WORD: readonly string[] = ['tavern', 'gaming house', 'wine house', 'music house']
@@ -20,19 +22,6 @@ export const HOUSE_WORD: readonly string[] = ['tavern', 'gaming house', 'wine ho
 export const OFFICE_DOES: readonly string[] = [
   'raids are half as likely, and our people are easier to get out', 'we draw a third less notice', 'coin from the crown’s purse every year', 'our people keep their places longer', 'the palace guard looks away: a ruler is easier to remove',
 ]
-/** The button word of each option key (the card names the town, the person, the price). */
-export const NET_OPTION_LABEL: Record<number, string> = {
-  [K.OpenHouse]: 'Open a house', [K.OpenAbroad]: 'Open a house abroad', [K.PlaceInformer]: 'Place an informer at court', [K.BuyOfficial]: 'Offer them a purse',
-  [K.RemoveRuler]: 'Have the ruler removed', [K.LieLow]: 'Lie low', [K.Bide]: 'Bide our time', [K.BuySilence]: 'Buy silence', [K.CloseHouse]: 'Close a house',
-  [K.SellWord]: 'Sell the word', [K.KeepWord]: 'Keep it to ourselves', [K.UseWord]: 'Use it: look over the court', [K.PutForward]: 'Put our own forward',
-  [K.LetOfficeGo]: 'Let the office go', [K.PayInformer]: 'Pay them', [K.DropInformer]: 'Let them go', [K.PullWar]: 'Lead the realm to war',
-  [K.PullPeace]: 'Have the realm make peace', [K.PullCalm]: 'Calm the towns', [K.PullLevy]: 'Raise a levy, and take our share', [K.DropOfficial]: 'Stop an official’s stipend',
-  [K.LookOver]: 'Look over the officials', [K.TurnTo]: 'Turn to another realm', [K.EmptyRooms]: 'Empty its back rooms', [K.SaveThem]: 'Get them out', [K.CutLoose]: 'Cut them loose',
-  [K.MindFamily]: 'Look after their family', [K.PromiseThem]: 'Promise it', [K.RefuseThem]: 'Refuse', [K.SendAway]: 'Send them away for a while', [K.HoldThem]: 'Hold them to it',
-  [K.GiveMaster]: 'Give them a master', [K.Flee]: 'Leave the realm', [K.PullHeir]: 'Name the heir', [K.CoverTraces]: 'Cover our traces', [K.FillCourt]: 'Fill the court while it grieves',
-  [K.StandBehind]: 'Stand behind the new ruler', [K.KeepAway]: 'Keep away from the palace', [K.TakeSpoils]: 'Take our share of the spoils', [K.LeaveSpoils]: 'Leave the spoils to the realm',
-  [K.SendForThem]: 'Send for those who got away', [K.GoHome]: 'Go home', [K.MakeLife]: 'Make a life here', [K.NoOne]: 'None of them', [K.Approach]: 'Get to know an official', [K.OfferWant]: 'Offer them what they want', [K.LeanOn]: 'Lean on their weakness',
-}
 
 const pct = (x: number): string => oddsPct(x)
 const n0 = (x: number): string => { const r = Math.round(x); return (r === 0 ? 0 : r).toLocaleString('en-US') }
