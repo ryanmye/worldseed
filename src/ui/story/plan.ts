@@ -58,6 +58,8 @@ export interface StoryPlan {
   beatEntry: Int32Array
   beatYear: Float64Array
   beatScore: Float32Array
+  /** lane W3: a realm's plan: per beat its importance as a turning point (realmTurns.ts TurnWeight: 0 ordinary, 2 major, 3 the realm's crown lost). */
+  beatTurn?: Uint8Array
   /** Years to the nearest beat of higher S0·N; Infinity for the top one. */
   beatProminence: Float32Array
   beatCell: Int32Array

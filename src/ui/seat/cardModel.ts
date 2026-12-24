@@ -11,6 +11,7 @@ import type { OptionTint } from './seatFormat.ts'
 // lane N3 (throne slice): stakes, callbacks, news and the HUD (src/ui/seat/throne/*; N1's new-system cards keep their own modules)
 import { stakesOf, wallsNoop, type Stakes } from './throne/stakes.ts'
 import { callbacksAt, realmNews } from './throne/callbacks.ts'
+import { warEnds } from './throne/warEnd.ts' // lane W3
 import { hudModel, type HudModel } from './throne/hudModel.ts'
 import { ambitionLine } from './throne/ambition.ts'
 
@@ -51,6 +52,8 @@ export interface CardModel {
   callbacks: { d: number; text: string }[]
   /** lane N3: the realm's news since the previous card (successions, reigns ended, wars ended). */
   news: string[]
+  /** lane W3: the realm's wars that ended since the previous card, told whole (throne/warEnd.ts); d: the player's decision behind it (-1). */
+  warEnds: { year: number; result: 'won' | 'lost' | 'drawn'; title: string; text: string; d: number }[]
   /** lane N3: the throne HUD at this decision (meters, hazards, 50-year odds). */
   hud: HudModel | null
   /** lane N3: the declared ambition and how it stands ('' none). */
@@ -116,9 +119,11 @@ export function decisionCardModel(h: History, d: number, n: number, total: numbe
   // (lane N3d: decision 2 of 2 does not tell the same news again: the first card of the year has it)
   const first = n <= 1
   const callbacks = first ? callbacksAt(h, D.year[d], since).map((c) => ({ d: c.d, text: c.text })) : []
-  const news = first && D.polity[d] >= 0 ? realmNews(h, D.polity[d], since, D.year[d]).map((x) => x.text) : []
+  const news = first && D.polity[d] >= 0 ? realmNews(h, D.polity[d], since, D.year[d], false).map((x) => x.text) : []
+  const ends = first && D.polity[d] >= 0 ? warEnds(h, D.polity[d], since, D.year[d]) : { full: [], rest: [] }
+  news.push(...ends.rest)
   return {
-    callbacks, news, hud: hudModel(h, d, D.year[d]), ambition: ambitionLine(h, D.year[d]),
+    callbacks, news, warEnds: ends.full.map((r) => ({ year: r.year, result: r.result, title: r.title, text: r.text, d: r.d })), hud: hudModel(h, d, D.year[d]), ambition: ambitionLine(h, D.year[d]),
     d,
     title: decisionTitle(h, d),
     sub: `${D.year[d]}${total > 1 ? ` · decision ${n} of ${total}` : ''}`,

@@ -94,7 +94,7 @@ Changelog:
   in proportion to the armies (5,000 against 650 shows about 8 blocks to 1). "Decided by: fortune" when the victors had
   less than 15 chances in 100 before the day's luck. Commanders may have a temperament (bold, cautious, cunning, beloved),
   shown beside their name in the battle summary.
-- v17 (2026-12-24, round 4, lanes w4, w5, w6 together; no new control):
+- v17 (2026-12-24, round 4, lanes w3 to w6 together; no new control):
   - Battles (w5): the replay closes in on the armies as they advance, and stops on **the turning point** (told in a line
     across the field, played slowly, marked by a small arrow over the scrubber); a bar on top shows the men standing; terrain
     and weather are drawn on the field itself. A relief has a colour apart from both sides and a hatch, is counted, and is
@@ -106,6 +106,13 @@ Changelog:
     **Reigns** in Your throne.
   - Card text (w4): the masons' card gives the sum its badge names; the war-chest card says whose word began the war (yours,
     or the court's after you left it to them); a calamity left to others says whom the survivors will thank.
+  - Endings (w3): **how a war ended** is told whole at the top of "Since the last
+    card" (won, lost, even or nothing won; the towns lost, won and won back by name; tribute or vassalage; who led, who fell;
+    the dead; and the choice of yours it goes back to), on the dashboard's feed, in the reign's summary and on "The seat is
+    lost". It is a report, never a card. **A common enemy: X** names the rival, and its button the friend. Following a realm,
+    its turning points (a default, a throne seized, a civil war, the capital's fall, a bow to an overlord, a crown passing to
+    another realm's ruler, its end) are always beats, told from its side; the hand-over says why ("The story passes to
+    Soldelem, which inherited its crown"). Keep an old great power alive opens in the year its first card is the warning.
 
 ## 1. Starting a world
 
@@ -116,7 +123,7 @@ Changelog:
   primary button; `Enter` in a field picks it) starts the world with Follow the story on. **Rule a kingdom** opens the
   throne link below (seed 61343, `seat=polity:0:700`) in **Dramatic**, unless you picked a preset on the page first (main.ts
   onPath, lane N3). **Keep an old great power alive** (lane N3) opens the second curated throne: lane N3b, seed 1's Uhulaun
-  from 1080 (`seed=1&seat=polity:1:1080`, Dramatic), a realm of nearly six centuries, a vassal whose overlord is about to
+  from 1094 (`seed=1&seat=polity:1:1094`, Dramatic; 1080 before v17), a realm of nearly six centuries, a vassal whose overlord is about to
   take it whole: its first card is the warning (onboardPolicy.ts OLD_POWER_START; seed 7's Thotakor from 995 no longer
   lives to its year since the battles merge). **Explore freely** starts the world with
   Follow off: you turn the globe yourself while history plays.
@@ -216,9 +223,11 @@ Changelog:
   a **Meanwhile** caption, without a flight. The camera stays on the realm (its capital, or the event's town, in daylight);
   quiet stretches fast-forward more gently (2.5×). The timeline shows a **realm chip** with the realm's name: its **×**,
   or `Esc` once nothing else is open (Esc first closes a popup, the Why panel, a replay or a selected town; the realm's
-  own card in Factions stays), follows the whole world again. A throne seized, a default, a civil war, a
-  partition, a bow to an overlord, the capital lost and the realm's end are told at every speed. When the realm ends, that is told first, then the story passes to its successor (the conqueror, the
-  state that kept the capital, or its largest heir) and the chip says so ("The story passes to X"); with none, Follow goes
+  own card in Factions stays), follows the whole world again. A throne seized, a default, a civil war, a partition, a bow to
+  an overlord, the capital lost and the realm's end are told at every speed. When the realm ends, that is told first; once its
+  caption has shown the story passes to its successor (the conqueror, the crown that inherited or absorbed it, the state that
+  holds its old capital, or its largest heir), and the chip says so and why ("The story passes to X, which inherited its
+  crown"); with none, Follow goes
   back to the world. While following a realm the chronicle lists only its entries (**Only <realm>** above the list; untick
   it for the whole world: your choice stands until another realm is followed), Factions shows the realm's card (the panel
   scrolls to it, below the list; any other row can still be clicked), and the drama strip shows the realm's own peaks. Share links
@@ -302,7 +311,8 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
     recovers a fiftieth of what is lost each year and a tenth with each decision you take, so the next card may read a
     little higher than 72 − 8).
   - **Since the last card** (a gold-edged box, lane N3 ui/seat/throne/callbacks.ts): the realm's news (who died and how, who
-    takes the throne, aged what, "known as Aru before the crown"; wars ended), **"Because you…"** lines that tell what came of
+    takes the throne, aged what, "known as Aru before the crown"), **how each war that ended came out** first of all (lane W3, throne/warEnd.ts: "The war with
+    Kiwuna is lost (881–888, 7 years). Dengi and Laiku are lost to them. … It began when you chose to strike in 880."), **"Because you…"** lines that tell what came of
     your earlier choices (a match made or refused, an heir crowned or dead first, walls raised, peace made), your ambition,
     and the **odds the realm stands 50 years** with ▲/▼ since the last card. When the odds moved by 10 points or more, a
     line says which hazard moved them most, the way they went ("Why the odds fell (75% → 42%): mostly the chance of a
@@ -364,7 +374,7 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
     - **Fallen in battle: King X** (your ruler died in a war; a child "was killed in the fighting"): Sue for peace (with the
       strongest enemy at war) / Placate them / Fight on (Endure when the war is over).
   - Alliance made: Honour it / Renounce it
-  - Alliance sought: Seek an ally / Decline
+  - Alliance sought (**A common enemy: X**, lane W3: X is the rival that threatens you both): Seek an alliance with <the friend> / Decline
   - Overlord: Pay / Defy. **Becoming a vassal or tributary can come with no card** (play-test #3: "Tidu bows to Rise" in
     the chronicle only; the first Overlord card came two years later); read the chronicle with **Only <realm>** and the
     dashboard's feed. The absorption warning below needs most of 80 years of vassalage: a small realm (a chiefdom) can

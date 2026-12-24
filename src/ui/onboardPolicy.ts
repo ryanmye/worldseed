@@ -38,14 +38,16 @@ export const PLAY_PATHS: readonly PlayPathSpec[] = [
  */
 export const THRONE_START = { seed: 61343, seat: 'polity:0:700' }
 /**
- * lane N3: "Keep an old great power alive" (ui-additions, owner-approved). lane N3b: seed 1's Uhulaun from 1080 (Dramatic),
+ * lane N3: "Keep an old great power alive" (ui-additions, owner-approved). lane N3b: seed 1's Uhulaun (Dramatic),
  * founded in 510, a vassal of Glakul whose overlord could take it whole within a few years (the looming Overlord card is its
- * first card). Seed 7's Thotakor from 995 (lane N3) was lost to the N5 battles merge: in the Dramatic history it is conquered
+ * first card). Lane W3: from 1094, was 1080: since the battles merge (R5) Glakul stands near enough to take it only from 1095, so
+ * the seat from 1080 met the plain Overlord card first and the warning 15 years in (AI play-test #4). Links made before keep
+ * their own year (seat= names it). Seed 7's Thotakor from 995 (lane N3) was lost to the N5 battles merge: in the Dramatic history it is conquered
  * in 981, so that seat was dead at its year (0 cards). The bots (runs/n3b/oldcand): cautious and greedy survive 300 years 4
  * of 7, random 2 of 4, a court left to decide (always-defer) falls in 85 years. n3b.test.ts checks the seat is alive at its
  * year with its first card, so a merge that changes the Dramatic history fails there first.
  */
-export const OLD_POWER_START = { seed: 1, seat: 'polity:1:1080' }
+export const OLD_POWER_START = { seed: 1, seat: 'polity:1:1094' }
 
 /** The address of the Rule a kingdom path (keeps `keep` parameters of the page, e.g. preset=). */
 export function throneUrl(from: URL, keep: readonly string[] = ['preset', 'lang']): URL {

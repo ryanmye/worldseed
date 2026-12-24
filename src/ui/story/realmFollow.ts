@@ -22,6 +22,7 @@
 
 import { CITY_POPULATION, EventType, type History } from '../../contract.ts'
 import { capitalAt, eventPolities, polityAtYear, polityLives, type PolitiesData } from '../politiesData.ts'
+import { findTurns, turnWeight, whyPasses, withTurns, type SuccessorWhy } from './realmTurns.ts' // lane W3
 import { createDramaCtx, DramaCat, dramaRule, DramaScale, eventScore, reachOf, storyKind, type DramaCtx, type NotableIndex, type StaticDrama } from './drama.ts'
 import { buildStoryPlan, STORY, type StoryPlan, type StoryTune } from './plan.ts'
 import type { PacingTune } from './director.ts'
@@ -204,14 +205,20 @@ export interface RealmStory {
   /** The year the realm ended (Infinity: it lives to the end of the run) and its successor (null: none). */
   endYear: number
   successor: Successor | null
+  /** lane W3: per entry, the turning point it is (realmTurns.ts TurnKind, 0 none: always a beat) and its importance (TurnWeight 0-3). */
+  turnKind: Uint8Array
+  turn: Uint8Array
 }
 
 export const EntryKindR = { Realm: 0, Small: 1, Meanwhile: 2 } as const
 
 export interface Successor {
   polity: number
-  /** conquered: it took the capital; capital: it kept the capital (a breakaway, a rump); heir: the largest heir state. */
-  why: 'conquered' | 'capital' | 'heir'
+  /**
+   * lane W3, by the realm's recorded end: conquered; inherited (a personal union merged); absorbed; reunified. Else capital: it holds
+   * the old capital (a breakaway, a rump); heir: the largest heir state.
+   */
+  why: SuccessorWhy
 }
 
 /** The realm `p`'s story over history `ix.history` (`world`: the world's drama and plan, for the meanwhile entries). */
@@ -355,14 +362,21 @@ export function buildRealmStory(ix: NotableIndex, p: number, world: { drama: Sta
   const told = greatTold(great)
   const must = new Uint8Array(E)
   great.forEach((g, i) => { if (told[i]) must[g.n] = 1; else minor[g.n] = 1 }) // (one of the same story told already: small news)
-  const plan = buildStoryPlan(sd, years, { until: Math.min(end, h.years), tune: REALM_STORY, must, minor, gaps: REALM_GAPS })
+  // lane W3: the realm's turning points are always beats (realmTurns.ts), never small news; of the great events in a turning point's year only it must be told
+  const turnKind = findTurns(h, pd, p, Array.from(sd.rep, (i, n) => (i >= 0 && kind[n] !== EntryKindR.Meanwhile ? h.events[i] : null)))
+  const turnYears = new Set<number>()
+  for (let n = 0; n < E; n++) if (turnKind[n]) turnYears.add(years[n])
+  for (let n = 0; n < E; n++) {
+    if (turnKind[n]) { must[n] = 1; minor[n] = 0 } else if (turnYears.has(years[n])) must[n] = 0
+  }
+  const plan = withTurns(buildStoryPlan(sd, years, { until: Math.min(end, h.years), tune: REALM_STORY, must, minor, gaps: REALM_GAPS }), turnKind, sd, years)
   // the chronicle's realm filter: the world entries holding a realm event, and those the drama gives the realm
   const ce = new Set<number>()
   for (const r of ev) if (entryOf[r.i] >= 0) ce.add(entryOf[r.i])
   if (world) for (let k = 0; k < world.drama.polA.length; k++) if (world.drama.polA[k] === p || world.drama.polB[k] === p) ce.add(k)
   for (const i of pd.eventsOf[p] ?? []) if (entryOf[i] >= 0) ce.add(entryOf[i])
   const chronicleEntries = Int32Array.from([...ce].sort((a, b) => a - b))
-  return { polity: p, years, drama: sd, plan, kind, worldEntry, chronicleEntries, endYear: end, successor: successorOf(h, pd, p) }
+  return { polity: p, years, drama: sd, plan, kind, worldEntry, chronicleEntries, endYear: end, successor: successorOf(h, pd, p), turnKind, turn: turnKind.map(turnWeight) }
 }
 
 /** Who the story passes to when realm `p` ends: the realm holding its last capital after (its conqueror, or the breakaway
@@ -376,7 +390,7 @@ export function successorOf(h: History, pd: PolitiesData, p: number): Successor 
     for (const yy of [y + 1, y + 5, y + 12]) {
       if (yy > h.years) break
       const q = polityAtYear(pd, cap, yy)
-      if (q >= 0 && q !== p && polityLives(pd, q, yy)) return { polity: q, why: x.endCause === 1 ? 'conquered' : 'capital' }
+      if (q >= 0 && q !== p && polityLives(pd, q, yy)) return { polity: q, why: whyPasses(h, pd, p, q, x.endCause === 1 ? 'conquered' : 'capital') }
     }
   }
   let best = -1, bestPop = 0
@@ -389,7 +403,7 @@ export function successorOf(h: History, pd: PolitiesData, p: number): Successor 
     }
     if (pop > bestPop) { bestPop = pop; best = c }
   }
-  return best >= 0 ? { polity: best, why: 'heir' } : null
+  return best >= 0 ? { polity: best, why: whyPasses(h, pd, p, best, 'heir') } : null
 }
 
 /** follow=realm:auto (the start page's "or follow one realm"): the realm defaultRealm picks once the history is in. */

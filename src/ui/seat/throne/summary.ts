@@ -7,6 +7,7 @@ import { reignFacts, rulerEpithet } from '../../sagas/epithets.ts'
 import { optionLabel, decisionTitle } from '../seatFormat.ts'
 import { callbacksAt, choiceClause, nYears, ordersOfDecisions, rulerTitle } from './callbacks.ts'
 import { crownedAs } from './heirs.ts'
+import { warsEnded } from './warEnd.ts' // lane W3
 
 export interface ReignSummary {
   ruler: number
@@ -132,6 +133,9 @@ export function reignSummary(h: History, r: Ruler, year: number): ReignSummary {
   else lines.push('No matter of this reign came to you.')
   // (lane N3d: each line its own sentence, capitalised: the play-test's ". you chose…")
   if (came.length) lines.push(`What came of it: ${came.map((c, i) => { const t = c.text.replace(/^Because /, '').replace(/^(you left it to [^:]*?), they chose/, '$1, and they chose'); return i === 0 ? t : t.charAt(0).toUpperCase() + t.slice(1) }).join(' ')}`)
+  // lane W3: the reign's wars and what each came to
+  const wars = warsEnded(h, r.polity, r.acceded - 1, end)
+  if (wars.length) lines.push(`${wars.length > 1 ? 'Its wars' : 'Its war'}: ${wars.slice(0, 4).map((w) => w.brief).join('. ').replace(/\. the/g, '. The')}${wars.length > 4 ? `. And ${wars.length - 4} more` : ''}.`)
   return { ruler: r.id, title: `${rulerTitle(r)}${epithet ? ` ${epithet}` : ''}`, epithet, lines, callbacks: came.map((c) => c.d), year: end }
 }
 

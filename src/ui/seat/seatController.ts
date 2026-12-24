@@ -7,6 +7,7 @@ import { decisionOrders, encodeSeat } from '../../contract.ts'
 import type { History, Order, SeatOptions } from '../../contract.ts'
 import type { DecisionCard } from './decisionCard.ts'
 import { seatEndWords, seatWords } from './seatFormat.ts'
+import { lastWar } from './throne/warEnd.ts' // lane W3
 import { reignSummary } from './throne/summary.ts' // lane N3: the reign's end told
 import { SeatKind } from '../../contract.ts'
 
@@ -135,7 +136,7 @@ export function createSeatController(deps: SeatControllerDeps): SeatController {
         clearWait()
         if (lost) {
           const end = h.events.filter((e) => e.type === 272).pop()
-          card.message('The seat is lost', `In ${h.seat?.lostYear ?? h.years} ${seatEndWords(h, end?.extra ?? 0)}: so ends the story of ${seatWords(h)}.`, [
+          card.message('The seat is lost', `In ${h.seat?.lostYear ?? h.years} ${seatEndWords(h, end?.extra ?? 0)}: so ends the story of ${seatWords(h)}.${lastWar(h)}`, [
             { label: 'Watch on', run: () => api.stop() },
           ])
           return
