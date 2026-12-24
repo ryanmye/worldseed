@@ -4,7 +4,6 @@ import { DEFER_OPTIONS, DecisionKind as DK, SeatOptionKey as K } from '../../../
 import type { History } from '../../../contract.ts'
 import { otherWord, polityWord, subjectWord, townWord } from '../seatFormat.ts'
 import { isStoryKind } from '../stories.ts'
-import { deciderName } from '../decider.ts'
 
 type Lines = readonly string[]
 /** Per kind of card, then per option: {them} the subject, {at} the place, {us} the realm, {cap} the capital. `any`: the option on any other card. */
@@ -36,7 +35,7 @@ const ON: Partial<Record<number, Partial<Record<number, Lines>>>> = {
     [K.Strike]: ['The road to {them} fills with wagons. Farmers along it bury their silver.'],
   },
   [DK.FreeTown]: {
-    [K.MarchOn]: ['The levies go out by the {them} road, singing for the first mile.', 'In {them} the bell rings, and they drive the cattle inside.'],
+    [K.MarchOn]: ['The levies go out by the {them} road, singing for the first mile.', 'In {them} the bell rings, and they drive the cattle inside.', 'By noon the road to {them} is dust from end to end.'],
     [K.Grant]: ['A clerk, two masons and a chest of silver set out for {them}. The council there puts on its good coats.', 'The charter is read aloud in the square of {them}. An old woman asks to hear the part about taxes again.'],
     [K.StayOut]: ['The carter from {them} comes on market day as usual, and is charged the usual toll.', 'In {them} they never learn how close it was.'],
   },
@@ -100,7 +99,7 @@ const ON: Partial<Record<number, Partial<Record<number, Lines>>>> = {
 }
 const ANY: Partial<Record<number, Lines>> = {
   [K.Strike]: ['The horns sound at first light. By noon the road to the border is dust from end to end.', 'You put your seal to one page, and ten thousand people change their plans.', 'The smiths of {cap} are paid double, and every one of them knows why.'],
-  [K.MarchOn]: ['The levies go out by the south gate, singing for the first mile.'],
+  [K.MarchOn]: ['The levies go out by the south gate, singing for the first mile.', 'Every cart in {cap} is wanted for the army, and every carter has a bad back.', 'The captains kiss their children and quarrel about the order of march.'],
   [K.Placate]: ['Carts leave the treasury by the back gate, and by evening the loud are quieter.'],
   [K.Purge]: ['Before dawn there are boots on the stairs, and doors that do not open again.'],
   [K.Levy]: ['The tax-gatherers go out in pairs this year.', 'In every market the talk stops when the crown’s scales are carried in.'],
@@ -121,10 +120,10 @@ const ANY: Partial<Record<number, Lines>> = {
   [K.Stay]: ['The explorers tell it all once more in the tavern, and someone buys them a drink.'],
   [K.Reclaim]: ['You walk into the council unannounced and sit down in your own chair. It has been moved a little to one side.'],
   // the rival (his cards tell the rest themselves)
-  [K.PayRival]: ['A chest goes over the border by night. In the morning everyone knows what was in it.'],
+  [K.PayRival]: ['A chest goes over the border by night. In the morning everyone knows what was in it.', 'Four mules leave by the north gate, walking the way mules walk under silver.', 'The steward asks which purse it should come from. All of them, you say.', 'You sign, and the envoys count it twice in front of you, moving their lips.', 'The coin goes out in flour barrels, so that the town need not see it. The town sees it.'],
   [K.YieldTown]: ['Our garrison marches out with its drums silent. The people stand in their doorways and do not wave.'],
-  [K.Reprisal]: ['Thirty riders leave after dark, with rags round the hooves.'],
-  [K.Refuse]: ['The envoys are given back their gifts, still wrapped.'],
+  [K.Reprisal]: ['Thirty riders leave after dark, with rags round the hooves.', 'The captain asks how much smoke you want. Enough to be seen from their walls, you say.', 'Horses are led out by the kitchen gate, and the cook is told he saw nothing.', 'There is no moon tonight. Somebody checked.'],
+  [K.Refuse]: ['The envoys are given back their gifts, still wrapped.', 'Their letter goes into the fire, and the envoys are shown the way to the stables.', 'You say one word, and the interpreter does not need to translate it.'],
   [K.OfferMatch]: ['A painter is sent for, and told to be kind about the nose.'],
   [K.Crush]: ['Soldiers move in, two to a house. The bakers are told to bake for them first.'],
   [K.Endure]: ['You go on with the day’s petitions: a wall, a well, two brothers and a cow. The clerks take courage from it.', 'You say that you will think about it, and everyone in the room knows what that means.'],
@@ -140,7 +139,7 @@ const ANY: Partial<Record<number, Lines>> = {
   [K.AimMonument]: ['You climb the hill above the city, and stay up there a long time looking at the place where nothing is.'],
 }
 const STORY: Lines = ['Nobody in the room speaks for a moment. Then everybody has somewhere to be.', 'The scribe writes it down, looks at it, and sprinkles the sand.', 'By nightfall it has been told in every kitchen in {cap}, a little differently in each.', 'You hear your own words repeated in the corridor, by someone who was not in the room.']
-const LEFT: Lines = ['You leave the room, and behind the door {body} go on talking.', 'You go hunting. When you come back, {body} have settled it.', 'You nod, and {body} reach for the seal without looking up.']
+const LEFT: Lines = ['You leave the room, and the talk goes on behind the door without you.', 'You go hunting. When you come back, it is settled.', 'You nod, and someone else reaches for the seal.', 'The clerk looks at you, and then at the others, and writes down what the others say.']
 
 /** The line for option `option` (DEFER_OPTIONS.defer: left to others) of decision d. Always the same for the same card and choice. */
 export function reactionLine(h: History, d: number, option: number): string {
@@ -149,11 +148,11 @@ export function reactionLine(h: History, d: number, option: number): string {
   const story = isStoryKind(D.kind[d])
   const key = option === DEFER_OPTIONS.defer ? -1 : option === DEFER_OPTIONS.reclaim ? K.Reclaim : D.optKey[D.optStart[d] + option]
   const lines = key < 0 ? LEFT : ON[D.kind[d]]?.[key] ?? (story ? STORY : ANY[key]) ?? STORY
-  // (a kind's second card does not read as its first)
+  // (the same answer given again does not read as the first)
   let n = 0
-  for (let e = 0; e < d; e++) if (D.kind[e] === D.kind[d]) n++
+  for (let e = 0; e < d; e++) if (D.deferred?.[e] === 1 ? key < 0 : D.chosen[e] >= 0 && key >= 0 && (story ? isStoryKind(D.kind[e]) : D.optKey[D.optStart[e] + D.chosen[e]] === key)) n++
   const them = D.kind[d] === DK.Rival || D.kind[d] === DK.Ambition || story ? '' : subjectWord(h, D.kind[d], D.subject[d], y, p)
-  const vars: Record<string, string> = { them: them || otherWord(h, D.subject[d], p), us: p >= 0 ? polityWord(h, p) : 'the realm', at: townWord(h, D.place[d], y), cap: capital >= 0 ? townWord(h, capital, y) : 'the capital', body: deciderName(h, h.seat!.seat, y).replace(/^your /, 'the ') }
+  const vars: Record<string, string> = { them: them || otherWord(h, D.subject[d], p), us: p >= 0 ? polityWord(h, p) : 'the realm', at: townWord(h, D.place[d], y), cap: capital >= 0 ? townWord(h, capital, y) : 'the capital' }
   const t = lines[n % lines.length].replace(/\{(\w+)\}/g, (_, k: string) => vars[k] ?? '')
   return t[0].toUpperCase() + t.slice(1)
 }

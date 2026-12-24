@@ -4,6 +4,7 @@
 import { DecisionKind, OrderKind, OrderStatus, SeatOptionKey, StructureType } from '../../../contract.ts'
 import type { History } from '../../../contract.ts'
 import { ordersOfDecisions } from './callbacks.ts'
+import { charters } from './memory.ts' // lane Y3
 
 const cap = (t: string) => (t ? t[0].toUpperCase() + t.slice(1) : t)
 const round = (x: number) => (x >= 1000 ? Math.round(x / 100) * 100 : Math.max(10, Math.round(x / 10) * 10)).toLocaleString('en-US')
@@ -33,6 +34,14 @@ function gain(h: History, town: number, p: number, year: number, n0: number): st
   return n >= 40 ? ['It would hardly change what we are: a small town more, and its tolls.', `We rule ${round(realm)} people already; its own would be lost among them.`, 'It is a small prize: some fields, and a few more taxes.'][n0 % 3] : `It would bring one more for every ${n <= 1 ? 'one' : n} people we rule.`
 }
 
+const townTook = (h: History, e: number): boolean => charters(h).some((c) => c.d === e && c.yes)
+/** Decision e's answer was a march on `town`. */
+function marched(h: History, e: number, town: number): boolean {
+  const D = h.seat!.decisions, o = D.optStart[e] + D.chosen[e]
+  for (let j = D.orderStart[o]; j < D.orderStart[o + 1]; j++) if (D.orderKind[j] === OrderKind.March && D.orderTarget[j] === town) return true
+  return false
+}
+
 /** The card's situation; `name` the town, `us` the realm. */
 export function freeTownWords(h: History, d: number, name: string, us: string): string {
   const D = h.seat!.decisions, y = D.year[d], town = D.subject[d], p = D.polity[d], Name = cap(name)
@@ -45,7 +54,7 @@ export function freeTownWords(h: History, d: number, name: string, us: string): 
     if (D.polity[e] !== p) continue
     const about = D.kind[e] === DecisionKind.FreeTown
     if (about) n++
-    if (D.subject[e] === town && D.chosen[e] >= 0 && (about || D.kind[e] === DecisionKind.Revolt)) last = e
+    if (D.subject[e] === town && D.chosen[e] >= 0 && (about || D.kind[e] === DecisionKind.Revolt || marched(h, e, town))) last = e // (lane Y3: or a march on it from the rival's card)
   }
   const guard = walls ? ['It has walls, and no realm behind them.', 'Its walls are its only ally.'][n % 2] : ['It has no walls, and no realm would come to its aid.', 'No wall stands round it, and no crown behind it.', 'It has neither walls nor allies.'][n % 3]
   const tail = [gain(h, town, p, y, n), guard].filter(Boolean).join(' ')
@@ -56,6 +65,7 @@ export function freeTownWords(h: History, d: number, name: string, us: string): 
     if (key === SeatOptionKey.MarchOn && k !== undefined) return took
       ? `${Name} fell to our levies in ${h.orderOutcomes![k].year}, and has since slipped the crown again: it governs itself, ${people}. ${tail} The captains know the way.`
       : `Our levies were beaten before ${name} in ${h.orderOutcomes?.[k]?.year ?? when + 1}. It still pays no crown, ${people} at our border, and the men who came home want to go back. ${tail}`
+    if (key === SeatOptionKey.Grant) return `We offered ${name} a charter in ${when}. ${townTook(h, last) ? 'It signed, and has slipped the crown since' : 'Its council kept half the silver and sent the parchment back'}: it governs itself, ${people}. ${tail}`
     if (D.kind[last] === DecisionKind.FreeTown) return `We looked at ${name} in ${when} and left it in peace. It still governs itself at our border, ${people}. ${tail} The war party asks what we are waiting for.`
     return `${Name} rose against ${us} in ${when}, and has governed itself since: ${people} who paid us taxes once. ${tail}`
   }

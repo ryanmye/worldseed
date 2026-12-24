@@ -7,7 +7,7 @@ import type { HistoryState } from '../state.ts'
 import { ORDERS } from './params.ts'
 import { SEAT } from '../seat/params.ts' // seat: the court kinds' tunables
 import type { OrdersState } from './state.ts'
-import { BARGAIN, CHOICES_V } from '../seat/choices6.ts' // lane Y3
+import { BARGAIN, CHOICES_V } from '../seat/bargainParams.ts' // lane Y3
 
 /** Chord between cells a and b on the unit sphere. */
 export function chordCells(s: HistoryState, a: number, b: number): number {

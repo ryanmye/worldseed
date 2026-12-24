@@ -15,6 +15,7 @@ import type { HistoryState } from '../state.ts'
 import { logEvent } from '../state.ts'
 import type { PolityState } from '../polity/state.ts'
 import { setPolity } from '../polity/state.ts'
+import { atWar } from '../polity/formation.ts'
 import { ally } from '../polity/bonds.ts'
 import { relIdx, relationOf } from '../polity/relations.ts'
 import { repFactor } from '../polity/oaths.ts'
@@ -29,39 +30,7 @@ import { ORDERS } from '../orders/params.ts'
 import { WALLS } from '../polity/params.ts'
 import { SEAT } from './params.ts'
 import type { SeatState } from './state.ts'
-import { RIVAL_V } from '../presets.ts'
-
-/** The first link version with these rules. */
-export const CHOICES_V = RIVAL_V
-
-export const BARGAIN = {
-  // prices, in years of the crown's ordinary revenue: the lords' oath to a named heir, a dowry, seed and teachers, a free town's charter
-  oath: 0.25, dowry: 0.25, seed: 0.25, charter: 1,
-  /** A price is asked only of a treasury that holds it this many times over. */
-  spare: 1.15,
-  /** A free town takes the crown's charter with chance charterBase + charterFear x the chance a march would have; refused, half the silver stays there. */
-  charterBase: 0.3, charterFear: 0.35, charterLost: 0.5,
-  /** Provinces let go: the quarrel with the new realm is quietened to this share, at this much deference (Authority). */
-  letGo: 0.3, letGoDefer: 0.4,
-  /** Disaster, nothing sent: the stricken town's unrest rises. */
-  forgotten: 0.15,
-  /** An alliance asked for: the chance they swear with a rival in common, or with none; less for the rivalry between us. */
-  askShared: 0.8, askAlone: 0.15, askCold: 0.9, askMin: 0.05,
-  /** Tribute for peace is taken each year with this chance (a plea for peace alone: ORDERS.peaceChance): it costs, so it works. */
-  submit: 0.7,
-  /** The masons ask once, half way: this much of a year's revenue, or this share of the treasury if more. */
-  asks: 1, askCost: 1.5, askShare: 0.4,
-  /** A yearly chance of a coup from which gold for the army or a beaten general's recall is worth a thought. */
-  coup: 0.008,
-  /** A war of our own word needs no card about its cost while the treasury holds this many years of revenue. */
-  chest: 3,
-  /** A rising of less than this share of the realm's people, put down, is the governors' business; provinces rising again within riseAgain years a matter only from riseShare. */
-  smallTown: 0.03, riseAgain: 12, riseShare: 0.04,
-  /** A free town left in peace comes back to the table after this many years. */
-  townAgain: 40,
-  /** The levy is offered after a lost battle from a treasury below this. */
-  poor: 1,
-} as const
+import { BARGAIN, CHOICES_V, charterChance } from './bargainParams.ts'
 
 const K = SeatOptionKey, OK = OrderKind, DK = DecisionKind
 type Order = [number, number, number]
@@ -75,8 +44,6 @@ export function affords(s: HistoryState, p: number, x: number): boolean {
 }
 const spend = (s: HistoryState, p: number, x: number): boolean => s.fin === null || p >= s.fin.pcap || !(s.fin.revOrd[p] > 0) || finSpend(s, p, x * s.fin.revOrd[p], 'other')
 
-/** The chance a free town at power ratio r takes the crown's charter. */
-export const charterChance = (march: number): number => BARGAIN.charterBase + BARGAIN.charterFear * march
 
 /** The realm the two would swear against: at least as large as each, a rival of both (-1 none). */
 function shared(ps: PolityState, p: number, x: number): number {
@@ -129,7 +96,7 @@ export function weighCards(s: HistoryState, st: SeatState, ps: PolityState, p: n
     only((o) => !o.orders.some((x) => (x[0] === OK.Placate && (!gift || (paid && !calms))) || (x[0] === OK.Purge && purged)))
     switch (c.kind) {
       case DK.Crisis: // (a disputed throne or a regency had one answer: pay)
-        if (info < 1000 && R !== null && !purged && !c.options.some((o) => o.key === K.Purge)) c.options.splice(Math.max(0, c.options.findIndex((o) => o.orders.length === 0)), 0, purge)
+        if (info < 1000 && R !== null && !purged && (coup >= BARGAIN.stir || s.year - R.rAcc[R.cur[p]] < 2) && !c.options.some((o) => o.key === K.Purge)) c.options.splice(Math.max(0, c.options.findIndex((o) => o.orders.length === 0)), 0, purge)
         break
       case DK.Heir: {
         // the law's heir a child and another grown, or another the ruler's own child and the law's not: a real question; else only whether to pay for the oath
@@ -143,7 +110,8 @@ export function weighCards(s: HistoryState, st: SeatState, ps: PolityState, p: n
       case DK.Crop: if (amb !== AmbitionKind.Riches || !affords(s, p, BARGAIN.seed)) drop(); break
       case DK.Idea: if ((amb !== AmbitionKind.Riches && amb !== AmbitionKind.Monument) || !affords(s, p, BARGAIN.seed)) drop(); break
       case DK.WarChest: // (the war the player has just chosen is no news; what it will be paid with is, when the chest is thin)
-        if (info === 1 && years >= BARGAIN.chest && ordered(s, p, c.subject)) drop()
+        // (lane Y1's finding: and never for a war already over, or an enemy that is no more: seed 61343, 826)
+        if (!atWar(ps, p, c.subject) || ps.pEnded[c.subject] >= 0 || (info === 1 && years >= BARGAIN.chest && ordered(s, p, c.subject))) drop()
         break
       case DK.Battle:
         only((o) => (o.key !== K.Levy || !(years >= BARGAIN.poor)) && ((o.key !== K.RecallGeneral && o.key !== K.RewardArmy) || coup >= BARGAIN.coup))
@@ -152,7 +120,8 @@ export function weighCards(s: HistoryState, st: SeatState, ps: PolityState, p: n
         only((o) => o.key !== K.Levy || !gift)
         break
       case DK.Revolt: {
-        if ((info === 0 || info === 1) && shareOf(s, ps, p, c.subject) < BARGAIN.smallTown) { drop(); break }
+        const share = shareOf(s, ps, p, c.subject)
+        if (((info === 0 || info === 1) && share < BARGAIN.smallTown) || (info === 2 && share < BARGAIN.hamlet)) { drop(); break }
         if (info === 3) {
           const d = lastOf(st, DK.Revolt, (x) => st.dInfo[x] === 3)
           if (d >= 0 && s.year - st.dYear[d] < BARGAIN.riseAgain && shareOf(s, ps, p, c.subject) < BARGAIN.riseShare) { drop(); break }

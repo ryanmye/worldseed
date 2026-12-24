@@ -15,7 +15,7 @@ import { STORY_RISK } from '../../../sim/history/seat/stories/params.ts' // lane
 import { rivalOption } from './rival.ts' // lane Y2
 import { aimOption } from './ambition.ts' // lane Y2
 import { bargain, weighed } from './bargain.ts' // lane Y3
-import { BARGAIN } from '../../../sim/history/seat/choices6.ts' // lane Y3
+import { BARGAIN } from '../../../sim/history/seat/bargainParams.ts' // lane Y3
 import { FoeRole } from '../../../sim/history/seat/foes.ts'
 import { atOurGates, fightRisk, foeRows, marchRisk, seekAllyLikely, sideOf, warGravity } from './warWords.ts' // lane W1
 import { spokenNameAt } from '../../../sim/names/spoken.ts'

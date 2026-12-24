@@ -27,7 +27,7 @@ import { K as SLOTS } from '../religion/state.ts'
 import { finRevOrd, finSpend } from '../finance/hooks.ts'
 import { SEAT } from '../seat/params.ts'
 import type { OrdersState } from './state.ts'
-import { BARGAIN, CHOICES_V } from '../seat/choices6.ts' // lane Y3
+import { BARGAIN, CHOICES_V } from '../seat/bargainParams.ts' // lane Y3
 
 const KD = LandmarkKind
 const I_WRITING = IDEA_INDEX.get('writing') ?? -1

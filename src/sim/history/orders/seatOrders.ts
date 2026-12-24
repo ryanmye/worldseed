@@ -45,7 +45,8 @@ import type { OrdersState } from './state.ts'
 import { freeTown, marchFront, seatMarch } from './march.ts' // lane W1
 import { WAR_HONESTY_V } from '../presets.ts' // lane W1
 import { seatAllyCall } from './allyCall.ts' // lane W1
-import { CHOICES_V, answerNow } from '../seat/choices6.ts' // lane Y3
+import { answerNow } from '../seat/choices6.ts' // lane Y3
+import { CHOICES_V } from '../seat/bargainParams.ts' // lane Y3
 import { cardOrder } from './strike.ts' // lane Y3
 import { commissionCheck, commissionGive } from './commission.ts'
 import { recallCandidate, recallGeneral } from '../battles/recall.ts' // lane R5

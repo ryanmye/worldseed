@@ -59,7 +59,8 @@ import { rivalCard, rivalShown } from './rival.ts' // lane Y2
 import { ambitionCard } from './goals.ts' // lane Y2
 import { strikeBlocked } from '../orders/strike.ts' // lane Y2
 import { recallCandidate } from '../battles/recall.ts' // lane R5
-import { CHOICES_V, askChance, weighCards } from './choices6.ts' // lane Y3
+import { askChance, weighCards } from './choices6.ts' // lane Y3
+import { CHOICES_V } from './bargainParams.ts' // lane Y3
 import { storyPass, storyShown, type StoryAsk } from './stories/director.ts' // lane ts0: throne stories
 import { STORY_DIVISIVE, STORY_RISK, isStoryKind, yieldsToStory } from './stories/params.ts' // lane ts0
 /** lane N3c: the masons' ask (Patronage, info >= 16) comes whatever the gap, cooldown or deference: unanswered, the work stops. */
