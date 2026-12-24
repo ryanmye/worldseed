@@ -123,7 +123,10 @@ export function noteRuler(v: StoryView, run: StoryRun, at: number): void {
   run.data[at + 1] = same ? 0 : v.R.rFemale[v.r]
 }
 export const rulerNow = (w: StoryWords, a: readonly number[], at: number): { name: string; he: string; him: string; his: string } =>
-  a[at] ? { name: w.kin(a[at], a[at + 1] === 1), ...w.pronouns(a[at + 1] === 1) } : { name: w.name, he: w.he, him: w.him, his: w.his }
+  a[at] ? { name: w.crowned(a[at], a[at + 1] === 1), ...w.pronouns(a[at + 1] === 1) } : { name: w.name, he: w.he, him: w.him, his: w.his }
+
+/** Someone of the house whom the cards called by the given name, once crowned: "Aru, crowned as Tika," (the name alone when it is the same). */
+export const asCrowned = (w: StoryWords, born: number, female: boolean): string => { const k = w.kin(born, female), c = w.crowned(born, female); return k === c ? k : `${k}, crowned as ${c},` }
 
 /** The ruler before, as the cards name them; one of the same name as the ruler now is told apart. */
 export const former = (w: StoryWords): string => (!w.before || w.before.split(' ')[1] === w.name ? `the last ${/^Queen/.test(w.before) ? 'queen' : 'king'}` : w.before)

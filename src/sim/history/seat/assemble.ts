@@ -38,6 +38,7 @@ export function assembleSeat(st: SeatState, orders: readonly Order[], years: num
     },
     ambitionYear: Int32Array.from(st.ambitionYear),
     lostYear: st.lostYear,
+    ...(st.ambitionAt !== null ? { ambitionAt: Int32Array.from({ length: nY }, (_, i) => st.ambitionAt![i] ?? 0) } : {}), // merge r5 (absent before link version 5)
     ...(st.stories !== null ? { stories: copyStories(st.stories) } : {}), // lane ts0 (absent before link version 5)
   }
 }

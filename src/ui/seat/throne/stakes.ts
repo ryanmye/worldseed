@@ -12,7 +12,8 @@ import { heirOf, heirPhrase, heirsAt } from './heirs.ts'
 import { hiddenLikely, oldCourt } from './hiddenText.ts' // lane R1
 import { isStoryKind, storyAuthority, storyOdds, storyOption } from '../stories.ts' // lane ts0
 import { STORY_RISK } from '../../../sim/history/seat/stories/params.ts' // lane ts0
-import { foeRows, seekAllyLikely, warGravity } from './warWords.ts' // lane W1
+import { FoeRole } from '../../../sim/history/seat/foes.ts'
+import { atOurGates, fightRisk, foeRows, marchRisk, seekAllyLikely, sideOf, warGravity } from './warWords.ts' // lane W1
 import { spokenNameAt } from '../../../sim/names/spoken.ts'
 import { WALLS } from '../../../sim/history/polity/params.ts' // lane R4: walls only for a town with the people
 import { ORDERS } from '../../../sim/history/orders/params.ts'
@@ -184,6 +185,10 @@ export function stakesOf(h: History, d: number, option: number): Stakes {
   let risk = riskWord(key)
   // (lane W1: a war's risk is that of everyone it would be fought against, not one word for every Strike)
   if (!court && D.orderKind[D.orderStart[o]] === OrderKind.War) { const g = warGravity(foeRows(h, d)); if (g === 'grave') risk = 'grave'; else if (g === 'light') risk = 'some' }
+  // (merge r5: a march's risk is the captains' own reckoning, and fighting on a war declared on us that of the enemy's strength, not one word for every such card)
+  const town = key === K.MarchOn ? foeRows(h, d).find((f) => f.role === FoeRole.Town) : undefined
+  if (town) risk = marchRisk(town.join)
+  if (key === K.FightOn && D.kind[d] === DecisionKind.WarOnUs) { const x = sideOf(foeRows(h, d)); if (Number.isFinite(x)) risk = fightRisk(x, atOurGates(foeRows(h, d)) !== undefined) }
   if (key === K.Commission && !court && r0) { // (lane N3c; lane R4: the years left and the asks left as the court can reckon them)
     const kind = (D.info?.[d] ?? -1) % 16
     if (!ask) odds = workOdds(r0, kind, -1, SEAT.overrunAsks)

@@ -15,7 +15,8 @@ import { claimAdvOf } from '../../sim/history/seat/levers.ts' // lane R2: the cl
 import { allyCallWords, cardsBefore, matchWords, claimWords, defaultWords, disasterMemory, disasterWords, masonsAskNo, patronageWords, regencyWords, risingWords, variantOf } from './throne/variants.ts' // lanes R2, W4
 import { reignAt } from './throne/heirs.ts'
 import { hiddenLabel, hiddenSituation, hiddenTitle, oldCourt } from './throne/hiddenText.ts' // lane R1
-import { isStoryKind, storyDeed, storyOption, storySituation, storyTitle } from './stories.ts' // lane ts0
+import { freeTownWords } from './throne/freeTown.ts' // merge r5
+import { isStoryKind, storyAt, storyDeed, storyOption, storySituation, storyTitle } from './stories.ts' // lane ts0
 import { friendsWords, weakWords, matchedClaimWords, openingTitle, openingWords, seekAllyLabel, warOnUsWords, warOptionWords, marchWords } from './throne/warWords.ts' // lane W1
 import { FIN } from '../../sim/history/finance/params.ts' // lane R4: the Credit card's reasons
 
@@ -150,11 +151,6 @@ function battleSide(h: History, b: number, us: number): [boolean, number, number
   return [B.winner[b] === (a ? 0 : 1), a ? B.menA[b] : B.menD[b], a ? B.menD[b] : B.menA[b], B.dead[b]]
 }
 const roundMen = (x: number) => (Math.round(x / (x >= 1000 ? 100 : 10)) * (x >= 1000 ? 100 : 10)).toLocaleString('en-US')
-/** lane W1: the people of settlement id at `year` (snapshot). */
-function townPopAt(h: History, id: number, year: number): number {
-  const S = h.settlements.length, q = Math.max(0, Math.min(h.snapshotCount - 1, Math.floor(year / h.snapshotInterval)))
-  return id >= 0 && id < S ? h.population[q * S + id] : 0
-}
 /** The polity holding settlement id at `year` (snapshot), -1. */
 function polityIdAt(h: History, id: number, year: number): number {
   if (id < 0 || id >= h.settlements.length || !h.polity) return -1
@@ -413,7 +409,7 @@ export function decisionSituation(h: History, d: number): string {
     case DecisionKind.ColdWar: return `${capFirst(name)} and ${us} arm and watch each other. Neither dares the first blow, but every court must choose a side.`
     case DecisionKind.Houses: return `${capFirst(name)} of ${at} has put its money behind a side in our civil war.`
     case DecisionKind.Recall: return `${capFirst(name)} has beaten the enemy again and again, and his army stands near ${at}, within reach of the enemy’s capital. At court they whisper that a man so loved by the soldiers could take more than the enemy’s crown.` // lane R5
-    case DecisionKind.FreeTown: return `${capFirst(name)} pays no crown: it stands at our border and governs itself, some ${roundMen(townPopAt(h, subj, y))} people. No realm would come to its aid. The war party says it should be ours.` // lane W1
+    case DecisionKind.FreeTown: return freeTownWords(h, d, name, us) // lane W1; merge r5: what is known of it, and of last time
     case DecisionKind.Patronage: {
       // lane N3c: what the masons would raise, and what it costs; or (info >= 16) the masons ask for more half-way
       const kind = D.info?.[d] ?? -1
@@ -805,6 +801,17 @@ export function crisisPurgeAt(h: History, p: number, year: number): boolean {
 }
 /** lane W4: whose friends that purge broke: "the old house", or "the old ruler" when the throne stayed in the house. */
 export const purgedCourt = (h: History, p: number, year: number): string => { const d = crisisPurge(h, p, year); return d >= 0 ? oldCourt(h, d) : 'the old house' }
+/** Merge r5: whether realm p's purge of `year` was of a general: any but one a throne story ordered whose card was not about a captain (T2, T12, T15 are). */
+function purgeOfGeneral(h: History, p: number, year: number): boolean {
+  const D = h.seat?.decisions
+  if (!D) return true
+  for (let d = 0; d < D.count; d++) {
+    if (D.polity[d] !== p || !isStoryKind(D.kind[d]) || D.chosen[d] < 0 || (D.year[d] !== year - 1 && D.year[d] !== year)) continue
+    const o = D.optStart[d] + D.chosen[d]
+    for (let k = D.orderStart[o]; k < D.orderStart[o + 1]; k++) if (D.orderKind[k] === OrderKind.Purge) return [2, 12, 15].includes(storyAt(h, d)?.def.id ?? -1)
+  }
+  return true
+}
 function crisisPurge(h: History, p: number, year: number): number {
   const D = h.seat?.decisions
   if (!D) return -1
@@ -832,6 +839,8 @@ export function describeSeatEvent(h: History, e: { year: number; type: number; s
     case 276: {
       // (lane R4: the purge of a usurper's old court is not of "the general")
       if (crisisPurgeAt(h, e.value, e.year)) return (e.extra ?? 0) === 1 ? `The ruler of ${polityWord(h, e.value)} moved against ${purgedCourt(h, e.value, e.year)}’s friends at court, who seem to have struck first` : `The ruler of ${polityWord(h, e.value)} breaks ${purgedCourt(h, e.value, e.year)}’s friends at court`
+      // (merge r5: a story's purge is of whoever the card was about: a general only in the captains' stories)
+      if (!purgeOfGeneral(h, e.value, e.year)) return (e.extra ?? 0) === 1 ? `The ruler of ${polityWord(h, e.value)} moved against a rival at court, whose friends seem to have struck first` : `The ruler of ${polityWord(h, e.value)} breaks a rival at court`
       return (e.extra ?? 0) === 1 ? `The ruler of ${polityWord(h, e.value)} moved against the general, who seems to have struck first` : `The ruler of ${polityWord(h, e.value)} purges a too-popular general`
     }
     case 277: return `${capFirst(polityAt(h, e.settlement, e.year))} renounces its ${(e.extra ?? 0) % 16 === 2 ? 'alliance' : (e.extra ?? 0) % 16 === 3 ? 'marriage tie' : 'bond'} with ${polityWord(h, e.value)}`

@@ -11,7 +11,7 @@ import type { HistoryState } from '../state.ts'
 import type { PolityState } from '../polity/state.ts'
 import type { SeatState } from './state.ts'
 import { seatAmbitions } from './ambitions.ts'
-import { DEFER_OPTIONS, OrderKind } from '../../../contract.ts'
+import { AmbitionKind, DEFER_OPTIONS, OrderKind } from '../../../contract.ts'
 import { DeferenceCause, addDeference, deferBlame, deferenceTaken, reclaimPower } from '../rulers/deference.ts'
 import { deferCost } from './params.ts'
 import { storyChoice, storySeatLost } from './stories/choices.ts' // lane ts0
@@ -132,4 +132,5 @@ export function seatYear(s: HistoryState, st: SeatState): void {
   if (h >= 0 || p < 0) st.house = h // (a throne empty for a year keeps the house it had)
   st.polityAt.push(p); st.peopleAt.push(st.people)
   seatAmbitions(s, st)
+  if (st.ambitionAt !== null) st.ambitionAt[s.year - st.opts.from] = st.opts.ambitions?.[0] === AmbitionKind.Unify ? st.townsTaken : st.opts.ambitions?.[0] === AmbitionKind.Riches ? st.ambitionRun[0] : 0 // merge r5
 }

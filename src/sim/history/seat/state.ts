@@ -71,6 +71,8 @@ export interface SeatState {
   /** lane N3b (Unify): towns taken in the realm's wars since the seat was taken, the events counted so far, and the realm's
    * share of its landmass at the first year judged (-1 not yet). */
   townsTaken: number
+  /** Merge r5: per year from opts.from, how far the first ambition has come (SeatHistory.ambitionAt); null before link version 5. */
+  ambitionAt: number[] | null
   /** lane N3b (Unify): the player chose a war option on a card (Strike, Fight on, Join the war, Avenge it, Call the bluff). */
   warChoice: boolean
   ambSeen: number
@@ -87,7 +89,7 @@ export function createSeatState(opts: SeatOptions, rules = 0): SeatState {
     taken: false, lostYear: -1, polity: -1, people: -1, house: -1, polityAt: [], peopleAt: [],
     dYear: [], dKind: [], dPolity: [], dSubject: [], dPlace: [], optStart: [0], optKey: [], orderStart: [0], orderKind: [], orderActor: [], orderTarget: [], dDiv: [], dCourt: [], dInfo: [], hud: [], heirStart: [0], heirBorn: [], heirFlags: [], foeStart: [0], foePolity: [], foeRole: [], foeStrength: [], foeJoin: [], foeNear: [], heirReign: -1, heirLaw: -1, chSeen: 0,
     newRows: 0, lastCard: -1000000, lastKind: new Int32Array(DECISION_KIND_COUNT).fill(-1000000), epidemics: new Set(), evSeen: 0,
-    ambitionYear: amb.map(() => -1), ambitionRun: amb.map(() => 0), townsTaken: 0, warChoice: false, ambSeen: 0, share0: -1, stories: rules >= STORIES_V ? createStories() : null,
+    ambitionYear: amb.map(() => -1), ambitionRun: amb.map(() => 0), townsTaken: 0, warChoice: false, ambSeen: 0, share0: -1, ambitionAt: rules >= STORIES_V ? [] : null, stories: rules >= STORIES_V ? createStories() : null,
   }
 }
 

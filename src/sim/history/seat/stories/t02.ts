@@ -12,6 +12,7 @@
 // (birth year, 0 none), 5 a woman, 6 cards whose answer was read, 7 the first answer (HOW), 8 the second (HOW), 9 battles fought at the
 // arrest, 10 the new ruler is the kinsman, 11 the kinsman is the law's own heir
 import { CommanderFate as Fate, AccessionHow, DecisionKind, EventType, OrderKind, SeatOptionKey as K } from '../../../../contract.ts'
+import { asCrowned } from './blood.ts'
 import { cap1, famed, fateOf, heirsNow, lawHeir, toppled } from './court.ts'
 import { End, type CardWords, type StoryDef, type StoryOption, type StoryRun, type StoryView, type StoryWords } from './types.ts'
 
@@ -155,7 +156,7 @@ export const story: StoryDef = {
     const a = run.data, g = who(w, a), x = g.x, me = w.name
     const account = a[7] === HOW.Paid ? `${cap1(g.he)} had been paid, and had signed for it.` : a[7] === HOW.Chair ? `The chair at the right hand was left empty for a month.` : a[7] === HOW.Wed ? `The betrothal was kept.` : `The account with the ribbon was found among ${g.his} papers, unpaid.`
     switch (out) {
-      case OUT.ChoseAgain: return `${g.y} has the throne of ${w.us}, and ${me} does not. ${x} held the palace gate and picked the day. ${a[7] === HOW.Laughed ? `At the feast ${g.he} passed ${g.y} a sheet of paper across the table, still laughing.` : `${cap1(g.he)} told the story that night with a different name in it, and hardly had to change anything else.`}`
+      case OUT.ChoseAgain: return `${asCrowned(w, a[2], a[3] === 1)} has the throne of ${w.us}, and ${me} does not. ${x} held the palace gate and picked the day. ${a[7] === HOW.Laughed ? `At the feast ${g.he} passed ${g.y} a sheet of paper across the table, still laughing.` : `${cap1(g.he)} told the story that night with a different name in it, and hardly had to change anything else.`}`
       case OUT.Kin: return `${me} lost the throne of ${w.us} to ${w.his} own family. ${x} ${a[8] === HOW.Broken ? `had no part in it, being under guard, and is said to have asked who held the gate` : `had not chosen the new ruler, and told the story of the crowning less often after that`}.`
       case OUT.Rose: return `${x} is in arms against ${w.us}. ${a[7] === HOW.Chair ? `The chair at the right hand had not been near enough.` : a[7] === HOW.Paid ? `The first thing ${g.he} did was to send the money back.` : a[7] === HOW.Wed ? `${cap1(g.he)} says it is for ${g.heir}’s sake. ${g.heir} has not been asked.` : `The account has been copied out and nailed to the doors of three towns.`} Having made one ruler, ${g.he} sees no reason to stop.`
       case OUT.Struck: return `${me} sent the guard to arrest ${x}, and the guard brought ${x} to the palace. There was a crowning within the year, and ${x} held the gate for it.`

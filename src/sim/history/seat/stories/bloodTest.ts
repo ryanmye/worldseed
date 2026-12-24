@@ -11,7 +11,7 @@ export function wordsAt(year: number, born: number, female = false, choice = 0):
   return {
     year, us: 'Tarsa', capital: 'Oru', ruler: female ? 'Queen Asha' : 'King Belo', name: female ? 'Asha' : 'Belo', female, age: year - born, before: choice === 1 ? (female ? 'Queen Asha II' : 'King Belo') : 'King Vask', ...(female ? SHE : HE),
     pronouns: (f) => (f ? SHE : HE), kin: (b, f) => NAMES[(b * 3 + (f ? 1 : 0)) % 5], stranger: (s, f) => NAMES[5 + ((s * 3 + (f ? 1 : 0)) % 5)],
-    realm: (q) => `Realm${q}`, town: (t) => `Town${t}`, general: () => 'Hesk', pick: (_s, xs) => xs[choice % xs.length],
+    crowned: (b, f) => (choice === 1 ? 'Orsolo' : NAMES[(b * 3 + (f ? 1 : 0)) % 5]), realm: (q) => `Realm${q}`, town: (t) => `Town${t}`, general: () => 'Hesk', pick: (_s, xs) => xs[choice % xs.length],
   }
 }
 

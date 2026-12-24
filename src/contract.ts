@@ -3653,6 +3653,8 @@ export interface SeatHistory {
   decisions: SeatDecisions
   /** Per AmbitionKind asked (seat.ambitions, in order): the year fulfilled, -1 not (yet). */
   ambitionYear: Int32Array
+  /** Merge r5: per year from seat.from, how far the first ambition had come (link version 5 and later; absent in older links): Unify the towns that count, Riches the years running as the richest realm, 0 for the others. */
+  ambitionAt?: Int32Array
   /** The year the seat was lost, -1 while held. */
   lostYear: number
   /** lane ts0: the throne's stories so far, in the order they began (link version 5 and later; absent in older links). */

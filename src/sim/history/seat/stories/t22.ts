@@ -12,7 +12,7 @@
 // 5 the kin a woman, 6 the kin's kinship, 7 course (PATH), 8 cards read, 9 year of the death, 10 towns the realm held then,
 // 11 the new ruler's birth year, 12 a woman, 13 the succession was contested, 14 towns held at the end, 15 the quartermaster a woman
 import { DecisionKind, SeatOptionKey as K } from '../../../../contract.ts'
-import { ADULT, Kin, cap1, contestedNow, designate, fresh, keyAt, kinWord, lastCard, lawful, levy, living, members, num, placate, purge, townsWon, years } from './blood.ts'
+import { ADULT, Kin, asCrowned, cap1, contestedNow, designate, fresh, keyAt, kinWord, lastCard, lawful, levy, living, members, num, placate, purge, townsWon, years } from './blood.ts'
 import { End, type CardWords, type OptionWords, type StoryDef, type StoryOption, type StoryRun, type StoryWords } from './types.ts'
 
 const TOWNS = 3, AGE = 36, MID = 4, HOLD = 5, SMALL = 10
@@ -36,7 +36,7 @@ function cast(w: StoryWords, a: readonly number[]) {
     Q, q, c, n,
     C: a[0] ? w.kin(a[0], a[1] === 1) : '', cAge: w.year - a[0],
     G: a[4] ? w.kin(a[4], a[5] === 1) : '', gWord: kinWord(a[6], a[5] === 1), g: w.pronouns(a[5] === 1),
-    N: a[11] ? w.kin(a[11], a[12] === 1) : '', nAge: w.year - a[11],
+    N: a[11] ? w.crowned(a[11], a[12] === 1) : '', nAge: w.year - a[11],
   }
 }
 
@@ -132,7 +132,7 @@ export const story: StoryDef = {
       }
     }
     if (stage === 1) return this1(w, a)
-    const course = a[7] === PATH.Child ? (N === C ? `${N}, to whom the captains once swore,` : `The captains swore to ${C}, but it is ${N} who`) : a[7] === PATH.Kin ? (N === G ? `${N} was named for this, and` : `${G} was named for this, but it is ${N} who`) : a[7] === PATH.Shared ? `The captains came in from their provinces with their own guards. ${N}` : `Nobody was ever named. ${N}`
+    const course = a[7] === PATH.Child ? (a[11] === a[0] && a[12] === a[1] ? `${asCrowned(w, a[0], a[1] === 1).replace(/,$/, '')}, to whom the captains once swore,` : `The captains swore to ${C}, but it is ${N} who`) : a[7] === PATH.Kin ? (a[11] === a[4] && a[12] === a[5] ? `${asCrowned(w, a[4], a[5] === 1)} was named for this, and` : `${G} was named for this, but it is ${N} who`) : a[7] === PATH.Shared ? `The captains came in from their provinces with their own guards. ${N}` : `Nobody was ever named. ${N}`
     return {
       title: `The empty chair: ${who} is dead`,
       situation: w.pick(3, [

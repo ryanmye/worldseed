@@ -85,8 +85,10 @@ export interface StoryWords {
   him: string
   his: string
   pronouns(female: boolean): { he: string; him: string; his: string }
-  /** The house's member born in `born`, by name (the name the heirs' cards use). */
-  kin(born: number, female: boolean): string
+  /** The house's member born in `born`, by the given name (the one the heirs' cards use); `house`: of another house than the story's (an exile's). */
+  kin(born: number, female: boolean, house?: number): string
+  /** What everyone calls them at `year`: the crowned name once they are on the throne (as the dashboard and the news say it), else the given name. */
+  crowned(born: number, female: boolean): string
   /** A name of the realm's own sort for someone outside the house, always the same for the same salt. */
   stranger(salt: number, female?: boolean): string
   realm(q: number): string

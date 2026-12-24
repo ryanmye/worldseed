@@ -115,7 +115,7 @@ export const AMBITION_STANCE: Record<number, Stance> = {
     [K.Commission]: -2, // (v5: two years of revenue sunk in stone)
     [K.MarchOn]: -1, // (v12)
     [K.RecallVictor]: 1, // (v11: the war ends sooner)
-    [K.StoryWait]: 1, [K.StoryShare]: 1, [K.StoryGuard]: -1, [K.StoryBuy]: -2, [K.StoryMarch]: -2, // (v13: the throne stories)
+    [K.StoryEntrust]: 2, [K.StoryWait]: 1, [K.StoryShare]: 1, [K.StoryGuard]: -1, [K.StoryBuy]: -2, [K.StoryMarch]: -2, // (v13: the throne stories)
   }),
   [AmbitionKind.Union]: stance({
     [K.OfferMatch]: 4, [K.Arrange]: 4, [K.Honour]: 1, [K.NameHeir]: 1, [K.LawDecides]: 1, [K.Strike]: 1, [K.SeekAlly]: 1,

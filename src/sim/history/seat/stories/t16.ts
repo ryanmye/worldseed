@@ -31,7 +31,7 @@ function readAnswer(run: StoryRun): void {
 function cast(w: StoryWords, a: readonly number[]) {
   const girl = a[1] === 1, k = a[2]
   const up = k === Kin.Nibling ? Kin.ParentSib : k === Kin.ParentSib ? Kin.Nibling : k
-  return { C: w.kin(a[0], girl), c: w.pronouns(girl), age: w.year - a[0], tie: kinWord(k, girl), up: kinWord(up, w.female), who: w.name, N: a[8] ? w.kin(a[8], a[9] === 1) : '', girl }
+  return { C: w.kin(a[0], girl), c: w.pronouns(girl), age: w.year - a[0], tie: kinWord(k, girl), up: kinWord(up, w.female), who: w.name, N: a[8] ? w.crowned(a[8], a[9] === 1) : '', girl }
 }
 
 export const story: StoryDef = {
@@ -132,7 +132,7 @@ export const story: StoryDef = {
     const said = a[7] === GROWN.Named || (a[3] === FATE.Promised && a[7] !== GROWN.Border)
     switch (out) {
       case OUT.Returned: return said
-        ? `${who} kept ${w.his} word, though ${w.he} had to die to do it. ${C} was crowned with the great crown, and had the small one put in ${who}’s grave. ${watch ? `The list of the nineteen who had heard the oath was found later among ${c.his} papers, each name ticked.` : `People said it was a strange thing to weep so long for an ${up === 'aunt' || up === 'uncle' ? up : 'old thief'}.`}`
+        ? `${who} kept ${w.his} word, though ${w.he} had to die to do it. ${C} was crowned with the great crown${w.crowned(a[0], girl) === C ? '' : ` as ${w.crowned(a[0], girl)}`}, and had the small one put in ${who}’s grave. ${watch ? `The list of the nineteen who had heard the oath was found later among ${c.his} papers, each name ticked.` : `People said it was a strange thing to weep so long for an ${up === 'aunt' || up === 'uncle' ? up : 'old thief'}.`}`
         : a[7] === GROWN.Border
           ? `They had put ${C} over the river, and when ${who} died they had to send someone after ${c.him}. ${cap1(c.he)} came back on the same horse. ${cap1(c.he)} had never sold it, ${c.he} said, because ${c.he} had always meant to return it.`
           : `Nobody had ever promised ${C} anything. ${who} died, and the lords looked round the table, and there ${c.he} was, two places from the chair. ${cap1(c.he)} had been ${num(Math.max(1, a[10] - a[0]))} when it was taken, ${a[7] === GROWN.NotYet ? `had asked for it once, and been told not yet.` : `and had never once said that it was ${own(c)}.`}`

@@ -1,14 +1,14 @@
 // Throne stories (lane ts0): the words of the story cards, their outcome lines, endings and epitaphs, from History.seat.stories and
 // each story's own file (sim/history/seat/stories/tNN.ts). DOM-free: the decision screen, the dashboard's feed, the reign's
 // summary and the bots read the same lines. A story's file never reads the History: it gets the names here (StoryWords).
-import { OrderKind } from '../../contract.ts'
+import { OrderKind, SeatOptionKey } from '../../contract.ts'
 import type { History, SeatStory } from '../../contract.ts'
 import { SEAT } from '../../sim/history/seat/params.ts'
 import { storyOf } from '../../sim/history/seat/stories/index.ts'
 import { isStoryKind } from '../../sim/history/seat/stories/params.ts'
 import type { CardWords, OptionWords, StoryDef, StoryWords } from '../../sim/history/seat/stories/types.ts'
 import { HUD, hudRowOf, oddsOfRow } from './throne/hudModel.ts'
-import { hash, heirName, syllables } from './throne/heirs.ts'
+import { calledAt, hash, heirName, syllables } from './throne/heirs.ts'
 import { otherWord, townWord } from './seatFormat.ts'
 
 export { isStoryKind }
@@ -29,12 +29,26 @@ export function storyWords(h: History, run: SeatStory, year: number): StoryWords
     year, us: otherWord(h, run.polity, run.polity), capital: townWord(h, cap, year),
     ruler: r ? title(r) : 'the ruler', name: r?.name ?? 'the ruler', female: f, age: r ? year - r.born : 0, before: pred ? title(pred) : '',
     ...(f ? SHE : HE), pronouns: (x) => (x ? SHE : HE),
-    kin: (born, female) => heirName(h, run.house, born, female),
+    kin: (born, female, house = run.house) => heirName(h, house, born, female),
+    crowned: (born, female) => calledAt(h, run.house, born, female, year),
     stranger: (salt, female = false) => strangerName(h, run, salt, female),
     realm: (q) => otherWord(h, q, run.polity), town: (id) => townWord(h, id, year),
     general: (c) => (h.commanders && c >= 0 && c < h.commanders.count && h.commanders.name[c]) || 'the general',
     pick: (salt, xs) => xs[hash(run.start, run.reign, salt) % xs.length],
   }
+}
+
+/**
+ * Merge r5: someone from outside taken into house `dynasty` by a story (T5's exile, T11's claimant: OrderKind.ExileHome) keeps, among the
+ * heirs, the name the story gave them (null: not one).
+ */
+export function homeName(h: History, dynasty: number, born: number, female: boolean): string | null {
+  for (const run of h.seat?.stories ?? []) {
+    const a = run.data
+    if ((run.id !== 5 && run.id !== 11) || run.house !== dynasty || a[1] !== born || (a[2] === 1) !== female || !run.cards.some((c) => c.key === SeatOptionKey.StoryWed && !c.failed)) continue
+    return run.id === 5 ? heirName(h, a[14], born, female) : strangerName(h, run, born * 5 + 13, female)
+  }
+  return null
 }
 
 /** A name for someone the record does not name, made from the names of the realm's rulers up to the story's start: the same at every pause. */

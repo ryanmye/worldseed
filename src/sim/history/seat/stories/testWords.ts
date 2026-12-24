@@ -5,5 +5,5 @@ import type { StoryWords } from './types.ts'
 export const plainWords: StoryWords = {
   year: 800, us: 'Tarsa', capital: 'Oru', ruler: 'Queen Asha', name: 'Asha', female: true, age: 9, before: 'King Belo', he: 'she', him: 'her', his: 'her',
   pronouns: (f) => (f ? { he: 'she', him: 'her', his: 'her' } : { he: 'he', him: 'him', his: 'his' }),
-  kin: () => 'Tarn', stranger: () => 'Odo', realm: () => 'Vosk', town: () => 'Rilko', general: () => 'Hesk', pick: (_s, xs) => xs[0],
+  kin: () => 'Tarn', crowned: () => 'Tarn', stranger: () => 'Odo', realm: () => 'Vosk', town: () => 'Rilko', general: () => 'Hesk', pick: (_s, xs) => xs[0],
 }

@@ -1,7 +1,7 @@
 // T5, the exile: an heir of the house that was driven out, at a neighbour's court.
 //
 // Trigger   a new house took the throne (usurper or conqueror) FROM..TO years ago, and an heir of the old one got away (rulers/claimants.ts).
-// The other person is the exile, who goes by another name abroad, and wants either the throne or only to come home (data 5): what they
+// The other person is the exile, by the name the old house gave them (data 14 is that house), who wants either the throne or only to come home (data 5): what they
 // took with them, in the opening card, shows which.
 // 0 The empty bed            write that they may come home / watch the roads / announce that they are dead
 // 1 A letter                 the exile is grown: bring them home (a marriage) / meet them in arms / send gold / no answer
@@ -9,7 +9,7 @@
 // Payoff    beaten, or crowned by force (the order's own draw: the only way an exile can win), or home, and perhaps an heir.
 //
 // data: 0 the row of the claimants, 1 birth year, 2 a woman, 3 kinship to the last ruler of the old house, 4 the neighbour, 5 wants the throne, 6 course (SAID),
-// 7 cards read, 8 the year the house was driven out, 9 what became of them (FATE), 10 the year of it, 11-12 the ruler now (noteRuler), 13 the neighbour's gold taken
+// 7 cards read, 8 the year the house was driven out, 9 what became of them (FATE), 10 the year of it, 11-12 the ruler now (noteRuler), 13 our gold taken, 14 the old house
 import { DecisionKind, OrderKind, SeatOptionKey as K } from '../../../../contract.ts'
 import { claimOpen } from '../../rulers/claimants.ts'
 import { ADULT, Kin, cap1, former, fresh, kinOf, kinWord, lastCard, levy, noteRuler, num, own, placate, purge, rulerNow, shelter, years } from './blood.ts'
@@ -33,7 +33,7 @@ function readAnswer(v: StoryView, run: StoryRun): void {
 
 function cast(w: StoryWords, a: readonly number[]) {
   const f = a[2] === 1
-  return { E: w.stranger(a[1] * 3 + 11, f), e: w.pronouns(f), age: w.year - a[1], tie: kinWord(a[3], f), Q: w.realm(a[4]), now: rulerNow(w, a, 11), old: former(w), f }
+  return { E: w.kin(a[1], f, a[14]), e: w.pronouns(f), age: w.year - a[1], tie: kinWord(a[3], f), Q: w.realm(a[4]), now: rulerNow(w, a, 11), old: former(w), f }
 }
 
 const home = (v: StoryView, row: number): StoryOption => ({ key: K.StoryWed, orders: [[OrderKind.ExileHome, v.p, row]], effects: [['defer', 0.8]] })
@@ -56,7 +56,7 @@ export const story: StoryDef = {
     if (q < 0) return null
     const x = X[best]
     return {
-      data: [best, x.born, x.female, kinOf(v, x.reign, x.parent), q, (x.born + x.reign) % 2, 0, 0, x.year, 0, 0, 0, 0, 0],
+      data: [best, x.born, x.female, kinOf(v, x.reign, x.parent), q, (x.born + x.reign) % 2, 0, 0, x.year, 0, 0, 0, 0, 0, x.house],
       card: { stage: 0, options: [
         { key: K.StorySpare, orders: placate(v) },
         { key: K.StoryGuard, orders: levy(v) },
@@ -97,7 +97,7 @@ export const story: StoryDef = {
       return {
         title: `The empty bed: ${old}’s ${tie}`,
         situation: w.pick(1, [
-          `When the palace at ${w.capital} changed hands, one bed was found empty and still warm. It took the new household a year to learn whose guest its owner is now: ${old}’s ${tie}, aged ${num(age)}, lives at the court of ${Q}, and is called ${E} there, which is not the name ${e.he} was born with. ${took}`,
+          `When the palace at ${w.capital} changed hands, one bed was found empty and still warm. It took the new household a year to learn whose guest its owner is now: ${E}, ${old}’s ${tie}, aged ${num(age)}, lives at the court of ${Q}. ${took}`,
           `An envoy of ${Q} mentioned it over the fruit, as if it were nothing. A ${age < ADULT ? 'child' : f ? 'young woman' : 'young man'} called ${E}, ${num(age)} years old, eats at his ruler’s table, and is teaching the pages to dance as they danced at ${w.capital} under ${old}. ${w.name} asked whose ${age < ADULT ? 'child' : 'kin'} that might be. “${old}’s ${tie},” said the envoy. ${took}`,
         ]),
         options: {
@@ -117,7 +117,7 @@ export const story: StoryDef = {
         `${me} found it on the desk, among the others, with nobody able to say how it got there. ${E}, ${num(age)} years old, sends greetings from ${Q}. ${said} ${crown ? `“I dream of the great stair,” it ended. “I am always going up.”` : `“I dream of the back stair,” it ended, “the one by the kitchen that creaks. Has it been mended?”`}`,
       ]),
       options: {
-        [K.StoryWed]: { label: `Bring ${E} home, and marry ${e.him} into the family`, likely: `Two houses in one, and no more letters. The old house’s friends come in by the same door, and will want their places back. ${cap1(e.he)} would stand among the heirs: what was taken from ${e.him} could come back to ${e.him}, or to nobody.`, came: () => `${E} came in by the front gate and was married within the month, under both names, and that night somebody heard the back stair creak` },
+        [K.StoryWed]: { label: `Bring ${E} home, and marry ${e.him} into the family`, likely: `Two houses in one, and no more letters. The old house’s friends come in by the same door, and will want their places back. ${cap1(e.he)} would stand among the heirs: what was taken from ${e.him} could come back to ${e.him}, or to nobody.`, came: () => `${E} came in by the front gate and was married within the month, under both houses’ colours, and that night somebody heard the back stair creak` },
         [K.StoryMarch]: { label: `Cross the border and settle it, before ${e.he} is ready`, likely: `${Q} has lent ${e.him} soldiers, though perhaps not many yet. If they lose, it is over. If they win, they will not stop at the border.`, came: (ok) => ok ? `they met at a ford in the rain, and ${E}’s side broke before noon` : `they met at a ford in the rain, and by evening the road to ${w.capital} was open` },
         [K.StoryBuy]: { label: `Send gold, every year, for as long as ${e.he} stays there`, likely: `A pension for being nobody. What ${e.he} does with it depends on what ${e.he} wants.`, came: (ok) => !ok ? `the first year’s gold could not be found, and an apology was sent instead` : crown ? `the gold was received with thanks, and there were new saddles in ${Q} that spring` : `the gold came back untouched, with a basket of pears from ${Q}, and a note that they were not as good` },
         [K.StoryWait]: { label: 'Leave it on the desk', likely: `No answer is also an answer. ${cap1(e.he)} has waited ${years(Math.max(1, w.year - a[8]))}, and has learned how.`, came: () => `the letter stayed on the desk until the next spring cleaning, and ${me} could have said every word of it by heart` },
@@ -138,8 +138,8 @@ export const story: StoryDef = {
     return {
       title: `The gate: ${E} is back`,
       situation: w.pick(3, [
-        `The guard at the orchard gate has sent to ask what to do. There is a ${f ? 'woman' : 'man'} of ${num(age)} there, alone, with bad shoes, who says ${e.he} is called ${E}. ${cap1(e.he)} has walked from ${Q}. ${cap1(e.he)} asked for nothing, but ${e.he} has a key, and it fits. ${a[6] === SAID.Dead ? `The guard would not have troubled ${me}, only that the ${f ? 'woman' : 'man'} has stopped at the gravestone and is reading it.` : a[6] === SAID.Welcome ? `${cap1(e.he)} has a letter, too, in ${w.name}’s hand.` : `${cap1(e.he)} walked past eleven watched ferries, and nobody knew ${e.him} from the drawing.`}`,
-        `${me} was told at breakfast that there was somebody in the orchard. It was ${old}’s ${tie}, who has been ${E} for so long that ${e.he} gave that name. ${cap1(e.he)} is ${num(age)}, and had come over the wall from ${Q} with no sword and no friends. ${cap1(e.he)} was picking up the windfalls and putting them in a row, as they used to do it here. The cook, who is old, had already gone out to ${e.him}.`,
+        `The guard at the orchard gate has sent to ask what to do. There is a ${f ? 'woman' : 'man'} of ${num(age)} there, alone, with bad shoes, who says ${e.he} is ${E}. ${cap1(e.he)} has walked from ${Q}. ${cap1(e.he)} asked for nothing, but ${e.he} has a key, and it fits. ${a[6] === SAID.Dead ? `The guard would not have troubled ${me}, only that the ${f ? 'woman' : 'man'} has stopped at the gravestone and is reading it.` : a[6] === SAID.Welcome ? `${cap1(e.he)} has a letter, too, in ${w.name}’s hand.` : `${cap1(e.he)} walked past eleven watched ferries, and nobody knew ${e.him} from the drawing.`}`,
+        `${me} was told at breakfast that there was somebody in the orchard. It was ${E}, ${old}’s ${tie}, whom nobody there had seen since the night the palace changed hands. ${cap1(e.he)} is ${num(age)}, and had come over the wall from ${Q} with no sword and no friends. ${cap1(e.he)} was picking up the windfalls and putting them in a row, as they used to do it here. The cook, who is old, had already gone out to ${e.him}.`,
       ]),
       options: {
         [K.StoryWed]: { label: `Let ${e.him} in, and into the family`, likely: `${cap1(e.he)} would be one of the house, and one of its heirs. The lords will think it a mad thing to do, and tell their children about it.`, came: () => `${me} went down to the orchard; they came back together, with the pears, and there was a wedding before the next ones ripened` },
@@ -156,7 +156,7 @@ export const story: StoryDef = {
       case OUT.Home: return crown
         ? `${E} has lived at ${w.capital} ${years(Math.max(1, run.end - a[10]))} now, one of the family. ${cap1(e.he)} never speaks of the throne. ${cap1(e.he)} knows, to the penny, what every town in ${w.us} pays, and ${me} has found that it is a useful thing to have at one’s elbow, and slept no better for it.`
         : `${E} has been home ${years(Math.max(1, run.end - a[10]))}. ${dead ? `The gravestone was taken up and used for the orchard step. ` : ''}The pear tree against the south wall is ${e.his} business now and nobody else’s. In ${Q} they still keep a room for ${e.him}, in case; ${e.he} has never asked if it is aired.`
-      case OUT.Crowned: return `${cap1(old)}’s ${tie} is on the throne of ${w.us}. Nobody fought for it. ${E}, who had been driven out of this house, was married back into it, and waited${crown ? ' with an account book' : ''}, and has now simply inherited what was taken. The old servants cried at the crowning, and the new ones did not know why.`
+      case OUT.Crowned: return `${cap1(old)}’s ${tie} is on the throne of ${w.us}${w.crowned(a[1], a[2] === 1) === E ? '' : `, as ${w.crowned(a[1], a[2] === 1)}`}. Nobody fought for it. ${E}, who had been driven out of this house, was married back into it, and waited${crown ? ' with an account book' : ''}, and has now simply inherited what was taken. The old servants cried at the crowning, and the new ones did not know why.`
       case OUT.Paid: return `The pension to ${Q} is entered every year under “pears”. ${E} has never touched it. ${cap1(e.he)} sends the basket back each autumn with a better sort in it, and ${me} has begun to plant the pips.`
       case OUT.Winter: return `${E} went back to ${Q} with the snow, and the soldiers were lent to somebody else the next year. There will not be another army. But three lords of ${w.us} know now how it feels to be asked, and ${me} knows which three.`
       case OUT.Shut: return `Nobody saw ${E} again. ${cap1(e.he)} did not go back to ${Q}. In the autumn a row of windfalls was found along the outside of the orchard wall, laid out in order of size, and ${me} gave instructions that they should be left there.`
@@ -185,6 +185,6 @@ export const story: StoryDef = {
     return ''
   },
 
-  primer: '**The exile.** The house that lost the throne had an heir who got away, and lives at a hostile neighbour’s court under another name. Write that they may come home, watch the roads, or give out that they are dead: each is remembered. When they are grown a letter comes. Bring them home by a marriage and they join the heirs, and may one day inherit; meet them in arms, and one battle settles it for good, either way: lose, and the old house has the throne again. What the exile took with them on the first card shows whether they want the crown or only to come home. Gold sent to the first kind buys saddles.',
+  primer: '**The exile.** The house that lost the throne had an heir who got away, and lives at a hostile neighbour’s court. Write that they may come home, watch the roads, or give out that they are dead: each is remembered. When they are grown a letter comes. Bring them home by a marriage and they join the heirs, and may one day inherit; meet them in arms, and one battle settles it for good, either way: lose, and the old house has the throne again. What the exile took with them on the first card shows whether they want the crown or only to come home. Gold sent to the first kind buys saddles.',
   persona: 'Cautious writes a welcome, sends gold, and holds the bridges. Aggressive watches the roads and marches, at the risk of the throne. Greedy for Endure brings the exile home: no battle, and another heir. Greedy for Union takes the marriage. Never march when the realm is in crisis or the neighbour is much the larger.',
 }

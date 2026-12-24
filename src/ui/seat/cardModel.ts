@@ -13,6 +13,7 @@ import { stakesOf, wallsNoop, type Stakes } from './throne/stakes.ts'
 import { callbacksAt, realmNews } from './throne/callbacks.ts'
 import { warEnds } from './throne/warEnd.ts' // lane W3
 import { hudModel, type HudModel } from './throne/hudModel.ts'
+import { smallTownWords } from './throne/freeTown.ts' // merge r5
 import { ambitionLine } from './throne/ambition.ts'
 
 export interface CardOptionModel {
@@ -90,6 +91,11 @@ export function deferHint(h: History, d: number): string {
     const label = dead >= 5000 || struck >= 5 ? 'A great calamity' : dead >= 500 || struck >= 2 ? 'A calamity' : dead >= 10 ? 'A disaster' : 'A local disaster'
     // (lane W4, play-test #4: "A great calamity (some 460 dead, 5 towns struck): little authority is lost by leaving it")
     return `${label}${toll ? ` (${toll})` : ''}: ${dead >= 500 || struck >= 2 ? 'leave it, and the survivors will thank those who acted, not you.' : cost}`
+  }
+  // (merge r5: "A grave matter" of a rising in a place of 76 people: a town's rising is as grave as its share of the realm)
+  if (grave && (D.kind[d] === DecisionKind.Revolt || D.kind[d] === DecisionKind.Commune)) {
+    const small = smallTownWords(h, D.subject[d], D.polity[d], D.year[d])
+    if (small) return `${small}: ${cost}`
   }
   return grave ? `A grave matter: ${cost}` : `Routine business: ${cost}`
 }

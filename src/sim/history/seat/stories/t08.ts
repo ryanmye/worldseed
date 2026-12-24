@@ -14,6 +14,7 @@ import { DecisionKind, OrderKind, SeatOptionKey as K } from '../../../../contrac
 import { RULERS } from '../../rulers/params.ts'
 import { allied } from '../../polity/bonds.ts'
 import { atWar } from '../../polity/formation.ts'
+import { asCrowned } from './blood.ts'
 import { cap1, heirsNow, nameOther } from './court.ts'
 import { End, type CardWords, type StoryDef, type StoryRun, type StoryView, type StoryWords } from './types.ts'
 
@@ -148,7 +149,7 @@ export const story: StoryDef = {
       case OUT.NoTreaty: return `No answer to the treaty ever came from ${g.q}. ${c} watched the post for a year, and then stopped. ${letters}`
       case OUT.Brother: return `${c}’s brother has married a merchant’s daughter in ${w.us}, and speaks of ${g.q} as “over there”. The lords have stopped counting. ${letters}`
       case OUT.Terms: return `${c} never asked for anything again. ${cap1(g.he)} was at supper every evening, and the terms of the marriage were kept to the letter, on both sides. ${letters}`
-      case OUT.Crowned: return `${g.sp} has the throne of ${w.us}, and ${c}, who came from ${g.q} with a cold and two hounds, sits beside it. ${a[7] === FIRST.Opened ? `The first thing ${g.he} asked to see was the office behind the kitchens. ${cap1(g.he)} thanked the clerks for their trouble.` : a[7] === FIRST.Placed ? `Half the palace has been ${g.his} friend for years.` : a[7] === FIRST.Promised ? `The falconer has been sent for.` : `${g.clerk} still carries the letters to the post himself, sealed.`}`
+      case OUT.Crowned: return `${asCrowned(w, a[4], a[5] === 1)} has the throne of ${w.us}, and ${c}, who came from ${g.q} with a cold and two hounds, sits beside it. ${a[7] === FIRST.Opened ? `The first thing ${g.he} asked to see was the office behind the kitchens. ${cap1(g.he)} thanked the clerks for their trouble.` : a[7] === FIRST.Placed ? `Half the palace has been ${g.his} friend for years.` : a[7] === FIRST.Promised ? `The falconer has been sent for.` : `${g.clerk} still carries the letters to the post himself, sealed.`}`
       case OUT.NewReign: return `${w.ruler} no longer rules in ${w.us}, and the new court has its own ideas about ${c}. ${a[8] === LAST.None ? `${cap1(g.he)} wrote home about it, and the letter went out with the rest.` : `${cap1(g.he)} moved to a smaller room, which still has a view of the garden.`} ${letters}`
       case OUT.Widowed: return `${g.sp} is dead, and there is nothing now to keep ${c} in ${w.us} except that ${g.he} has lived there. ${cap1(g.q)} sent an escort to bring ${g.him} back. ${a[7] === FIRST.Opened ? `${cap1(g.he)} was packed before it arrived.` : `${cap1(g.he)} gave the escort supper, and sent it home with a letter.`}`
       case OUT.Untied: return `The house ${c} came from no longer counts for anything in ${g.q}, and the marriage ties ${w.us} to nobody. The letters come back now, unopened by anyone. ${a[7] === FIRST.Opened ? `The copies behind the kitchens are the only ones there are, and ${me} had them sent up to ${g.him}.` : `${me} was seen sitting with ${g.him} while ${g.he} read one of the old ones aloud.`}`
