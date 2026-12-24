@@ -252,3 +252,24 @@ html:not(.compact) .side-column > .seat-dash { width: 320px; box-sizing: border-
 .seat-dash-reign p { margin: 3px 0 3px 28px; font-size: 12px; }
 .seat-dash-share, .seat-share { display: inline-block; margin: 2px 0 4px 28px; color: #9fc6ff; }
 .seat-msg .seat-share { margin: 4px 0; }
+
+/* lane Y2: the reign's ambition with its count, under the title of every card; what an option does for it; the rival in a line; the chip between cards */
+.seat-goal { display: inline-flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 13px; color: #b9d3ff; }
+.seat-goal-bar { flex: none; width: 72px; height: 6px; border-radius: 3px; background: rgba(185, 211, 255, 0.22); overflow: hidden; }
+.seat-goal-fill { display: block; height: 100%; background: #b9d3ff; }
+.seat-goal-count { color: #e4eeff; }
+.seat-opt-goal { display: block; font-size: 12px; line-height: 1.35; color: #b9d3ff; }
+.seat-rival { color: #ffb9a8; }
+.seat-compact .seat-goal { flex-wrap: wrap; justify-content: center; row-gap: 2px; font-size: 14px; }
+.seat-screen.seat-compact .seat-opt-goal { grid-area: 5 / 1 / auto / -1; font-size: 13px; }
+.seat-chip {
+  position: fixed; z-index: 30; left: 50%; top: 72px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; max-width: calc(100vw - 24px); min-height: 32px; padding: 0 12px; box-sizing: border-box;
+  background: rgba(12, 15, 23, 0.82); color: #e4eeff; border: 1px solid rgba(185, 211, 255, 0.3); border-radius: 999px; font: inherit; font-size: 13px; white-space: nowrap; cursor: pointer;
+}
+.seat-chip[hidden] { display: none; }
+.seat-chip-rival { color: #ffb9a8; overflow: hidden; text-overflow: ellipsis; }
+.seat-chip-goal + .seat-chip-rival::before { content: '·'; margin-right: 8px; color: #8b93a5; }
+html.compact .seat-chip { top: calc(var(--compact-top, 72px) + 6px); min-height: 36px; }
+.seat-dash-rival { margin: 6px 0; padding: 6px 8px; border-left: 3px solid #c9705c; background: rgba(60, 24, 18, 0.35); border-radius: 4px; font-size: 13px; line-height: 1.35; }
+.seat-dash-rival-deed { margin: 3px 0 0; color: #e9dcc4; font-size: 12px; }
+.seat-dash-goal { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; color: #b9d3ff; }

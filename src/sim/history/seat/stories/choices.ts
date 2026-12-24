@@ -26,7 +26,7 @@ export function storyChoice(s: HistoryState, st: SeatState, d: number, option: n
 }
 
 /** An order of decision d's option (given after its Choice record, in the same year) failed when it was given. */
-function failedNow(s: HistoryState, d: number): boolean {
+export function failedNow(s: HistoryState, d: number): boolean {
   const ox = s.orders
   if (ox === null) return false
   let on = false

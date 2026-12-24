@@ -9,7 +9,7 @@
 // two, not at war already and the realm not at WAR.maxWars. Otherwise it stays the nudge it was. The war is fought by the
 // war system's own rules (the defender's allies and protectors may join it: declare), so its risk is the war's.
 // A War order given by hand (the Nudge panel, no Choice before it) is unchanged, and a run with no orders never comes here.
-import { OrderKind } from '../../../contract.ts'
+import { OrderKind, OrderReason } from '../../../contract.ts'
 import type { HistoryState } from '../state.ts'
 import type { PolityState } from '../polity/state.ts'
 import { inCrisis, projAt } from '../polity/state.ts'
@@ -23,6 +23,7 @@ import { rulerWar } from '../rulers/system.ts'
 import { holyDrive, holyWarDeclared } from '../religion/system.ts'
 import { ORDERS } from './params.ts'
 import { SEAT } from '../seat/params.ts'
+import { RIVAL_V } from '../presets.ts' // lane Y2
 import type { OrdersState } from './state.ts'
 
 /** Order k was given by a seat card: a Choice order of the same year comes just before it (only its card's orders between). */
@@ -46,6 +47,22 @@ function bestFront(ps: PolityState, a: number, b: number, r: number): [number, n
   return [adv, front]
 }
 
+/**
+ * lane Y2: why a card's war of a on t could not be declared now (OrderReason.None: it could). The rules of seatStrike below. In links of
+ * version 6 and later no card offers a war this forbids, and one given all the same (a truce sworn, a border lost or an army broken in the
+ * year between the card and the order) fails at once with this reason, which the next card tells: until then it stayed "in force" as a
+ * nudge for 25 years (`slack`: an army a little less than the one the card was written for still marches),
+ * and a player who had read "War is declared at once" saw nothing happen (AI play-test #5, Rowotoda 1455).
+ */
+export function strikeBlocked(s: HistoryState, ps: PolityState, a: number, t: number, slack = 1): number {
+  const r = relIdx(ps, a, t), R = OrderReason
+  if (atWar(ps, a, t)) return R.AlreadyDone
+  if (r < 0 || ps.relEdges[r].length === 0) return R.NoBorder
+  if (s.year < ps.relTruce[r] || bound(ps, a, t)) return R.Truce
+  if (ps.pWars[a] >= WAR.maxWars) return R.Busy
+  return bestFront(ps, a, t, r)[0] < SEAT.strikeAdv * slack || bestFront(ps, t, a, r)[0] * slack >= SEAT.openRevWeak ? R.TooWeak : R.None
+}
+
 /** At give (ordersBegin): a card's War order a -> t is declared now when it can be. Returns true when it was. */
 export function seatStrike(s: HistoryState, ox: OrdersState, ps: PolityState, k: number): boolean {
   if (ox.kind[k] !== OrderKind.War || !cardOrder(ox, k)) return false
@@ -58,7 +75,7 @@ export function seatStrike(s: HistoryState, ox: OrdersState, ps: PolityState, k:
   // ours; otherwise the order stays the nudge it was)
   const [adv, front] = bestFront(ps, a, t, r)
   const [rev] = bestFront(ps, t, a, r)
-  if (adv < SEAT.strikeAdv || rev >= SEAT.openRevWeak) return false
+  if (s.seatRules < RIVAL_V && (adv < SEAT.strikeAdv || rev >= SEAT.openRevWeak)) return false // (lane Y2: later links are asked before, strikeBlocked)
   if (ps.why) {
     // (causes: the best front, as the declarations weigh it; the order's flag)
     const e = ps.pExh[a] > 1 ? 1 : ps.pExh[a]

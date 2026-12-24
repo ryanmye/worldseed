@@ -54,7 +54,7 @@ export function homeName(h: History, dynasty: number, born: number, female: bool
 }
 
 /** A name for someone the record does not name, made from the names of the realm's rulers up to the story's start: the same at every pause. */
-function strangerName(h: History, run: SeatStory, salt: number, female: boolean): string {
+export function strangerName(h: History, run: { start: number; house: number }, salt: number, female: boolean): string {
   const all = (h.rulers ?? []).filter((r) => r.acceded <= run.start && r.dynasty !== run.house)
   const own = (h.rulers ?? []).filter((r) => r.acceded <= run.start)
   const pool = (all.length >= 4 ? all : own).filter((r) => r.female === female || all.length < 20).map((r) => r.name)

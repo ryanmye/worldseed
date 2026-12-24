@@ -54,7 +54,10 @@ import { absorbCard, bowCard, hiddenCool, hiddenUrgent, plainOverlordInfo, risin
 import { commissionAfford, commissionOf, commissionPick, commissionTown, waitingCommission, askYear } from '../orders/commission.ts' // lane N3c
 import { FoeRole, doomed, foesOf, type Foe } from './foes.ts' // lane W1
 import { callChance, callableAlly } from '../orders/allyCall.ts' // lane W1
-import { WAR_HONESTY_V } from '../presets.ts' // lane W1
+import { RIVAL_V, WAR_HONESTY_V } from '../presets.ts' // lane W1, lane Y2
+import { rivalCard, rivalShown } from './rival.ts' // lane Y2
+import { ambitionCard } from './goals.ts' // lane Y2
+import { strikeBlocked } from '../orders/strike.ts' // lane Y2
 import { recallCandidate } from '../battles/recall.ts' // lane R5
 import { storyPass, storyShown, type StoryAsk } from './stories/director.ts' // lane ts0: throne stories
 import { STORY_DIVISIVE, STORY_RISK, isStoryKind, yieldsToStory } from './stories/params.ts' // lane ts0
@@ -70,11 +73,13 @@ export interface Card { kind: number; subject: number; place: number; options: O
 const RANK = new Int32Array(DECISION_KIND_COUNT).fill(99)
 PRIORITY.forEach((k, i) => { RANK[k] = i })
 /** lane R1: a card's place in the year's order: its kind's, but the absorption warning (Overlord info 7) after the rising that shrank the realm. */
-const rankOf = (c: Card): number => (c.story ? (c.story.card.replaces?.length ? RANK[c.story.card.replaces[0]] : RANK[DecisionKind.Overlord] + 0.5) : c.kind === DecisionKind.Overlord && c.info === 7 ? RANK[DecisionKind.Revolt] + 0.5 : RANK[c.kind])
+const rankOf = (c: Card): number => (c.kind === DecisionKind.Ambition ? -2 : c.kind === DecisionKind.Rival ? RANK[DecisionKind.Crisis] + 0.5 : c.story ? (c.story.card.replaces?.length ? RANK[c.story.card.replaces[0]] : RANK[DecisionKind.Overlord] + 0.5) : c.kind === DecisionKind.Overlord && c.info === 7 ? RANK[DecisionKind.Revolt] + 0.5 : RANK[c.kind])
 
 /** The options among `opts` whose orders all pass the check now (a court option, with none, always does). */
 function feasible(s: HistoryState, opts: Option[]): Option[] {
-  return opts.filter((o) => o.orders.every(([k, a, t]) => orderCheck(s, k, a, t) === OrderReason.None))
+  // (lane Y2, link version 6: nor is a war offered that could not be declared: a truce, a bond, no border, a hopeless one)
+  const no = (k: number, a: number, t: number) => k === OrderKind.War && s.seatRules >= RIVAL_V && s.pol !== null && strikeBlocked(s, s.pol, a, t) !== OrderReason.None
+  return opts.filter((o) => o.orders.every(([k, a, t]) => orderCheck(s, k, a, t) === OrderReason.None && !no(k, a, t)))
 }
 
 /** The people of polity q (its capital's), -1. */
@@ -828,6 +833,13 @@ export function seatWatch(s: HistoryState, st: SeatState): void {
       cards.push({ kind: ask.def.kind, subject: ask.def.id, place: ask.card.place ?? s.pol!.pCapital[st.polity], options: opts, story: ask })
     }
   }
+  // lane Y2 (link version 6): what the reign is for, and the rival's card; both come whatever the gap
+  if (s.pol !== null && st.polity >= 0) {
+    const a = ambitionCard(s, st, s.pol, st.polity)
+    if (a !== null) cards.push(a)
+    const r = cards.some((c) => c.kind === DecisionKind.WarOnUs) ? null : rivalCard(s, st, s.pol, st.polity, st.people)
+    if (r !== null) { for (let i = cards.length - 1; i >= 0; i--) if (rivalReplaces(cards[i], r)) cards.splice(i, 1); cards.push(r) }
+  }
   if (cards.length === 0) return
   // stable by priority (then the order found in)
   const order = cards.map((_, i) => i).sort((a, b) => rankOf(cards[a]) - rankOf(cards[b]) || a - b)
@@ -837,9 +849,10 @@ export function seatWatch(s: HistoryState, st: SeatState): void {
     const c = cards[i]
     if (c.kind === DecisionKind.Plague) { if (st.epidemics.has(c.subject)) continue; st.epidemics.add(c.subject) }
     if ((st.newRows >= SEAT.maxCards && !masons(c)) || seenKind.has(c.kind)) continue
+    const mine = c.kind === DecisionKind.Ambition || c.kind === DecisionKind.Rival // lane Y2: they keep their own time
     if (!masons(c) && s.year - st.lastKind[c.kind] < coolOf(st, c.kind, c.info)) continue
-    if (!masons(c) && !c.story && repeats(st, s.year, c)) continue // (lane N3: the same matter again within SEAT.repeatYears; the masons' second ask is a new one)
-    const urgent = c.story !== undefined || URGENT.indexOf(c.kind) >= 0 || (c.kind === DecisionKind.WarChest && c.info === 1) || masons(c) || hiddenUrgent(c.kind, c.info ?? -1) // (lane R1) // (lane N3d: a war of our own declaring; lane N3c: the masons' ask)
+    if (!masons(c) && !c.story && !mine && repeats(st, s.year, c)) continue // (lane N3: the same matter again within SEAT.repeatYears; the masons' second ask is a new one)
+    const urgent = mine || c.story !== undefined || URGENT.indexOf(c.kind) >= 0 || (c.kind === DecisionKind.WarChest && c.info === 1) || masons(c) || hiddenUrgent(c.kind, c.info ?? -1) // (lane R1) // (lane N3d: a war of our own declaring; lane N3c: the masons' ask)
     if (!urgent && s.year - st.lastCard < SEAT.minGap) continue
     if (!urgent && s.defer !== null && figureheadOf(s, st.polity)) continue // (rulers: deference: the deciding body rules; only urgent matters reach the throne)
     let opts = feasible(s, c.options)
@@ -849,13 +862,27 @@ export function seatWatch(s: HistoryState, st: SeatState): void {
     if (c.kind === DecisionKind.Patronage && !masons(c) && st.newRows > 0) continue // (lane N3c: only in a year with no other matter)
     // merge r5: a story's card stands in for an ordinary one: a routine matter now due is left to the court, and its cooldown begins again
     if (st.stories !== null && st.stories.owed > 0 && !urgent && yieldsToStory(c.kind, c.info ?? -1)) { st.stories.owed -= 1; st.lastKind[c.kind] = s.year; continue }
+    if (st.rival !== null && st.rival.owed > 0 && !urgent && yieldsToRival(st, c)) { st.rival.owed -= 1; st.lastKind[c.kind] = s.year; continue } // lane Y2: nor beside the rival's
     seenKind.add(c.kind)
     if (c.story) c.info = storyShown(s, st, c.story, st.dYear.length, opts.map((o) => o.key)) // lane ts0
+    if (c.kind === DecisionKind.Rival) rivalShown(s, st, st.dYear.length) // lane Y2
+    if (c.kind === DecisionKind.Ambition) st.goalAsked = s.year // lane Y2
     record(s, st, s.year, c, opts)
     st.newRows++
     if (c.kind !== DecisionKind.Patronage) blocking = true
   }
   if (blocking) st.lastCard = s.year // (lane N3c: the patronage card does not hold back the next matter)
+}
+
+/** lane Y2: ordinary cards of the same year the rival's own tells better: an opening, a match or spies' news of the same realm, a march on the same town. */
+const rivalReplaces = (c: Card, r: Card): boolean => c.subject === r.subject && (c.kind === DecisionKind.Opening || c.kind === DecisionKind.Match || c.kind === DecisionKind.Intelligence || c.kind === DecisionKind.FreeTown || c.kind === DecisionKind.ColdWar)
+/** lane Y2: the routine matters a rival's card stands in for: a story's (stories/params.ts), a free town, a match, and a crop or an idea unless the reign's ambition is won by them. */
+function yieldsToRival(st: SeatState, c: Card): boolean {
+  if (yieldsToStory(c.kind, c.info ?? -1)) return true
+  const a = st.opts.ambitions?.[0]
+  if (c.kind === DecisionKind.FreeTown) return a !== AmbitionKind.Unify
+  if (c.kind === DecisionKind.Match) return a !== AmbitionKind.Union
+  return (c.kind === DecisionKind.Crop || c.kind === DecisionKind.Idea) && a !== AmbitionKind.Riches && a !== AmbitionKind.Monument
 }
 
 /**
@@ -926,6 +953,7 @@ function record(s: HistoryState, st: SeatState, year: number, c: Card, opts: Opt
   // (lane R1: left the absorption warning, the court bows: Keep paying, or Endure before a neighbour)
   if (c.kind === DecisionKind.Overlord && c.info === 7) { const kp = opts.findIndex((o) => o.key === SeatOptionKey.KeepPaying || o.key === SeatOptionKey.Endure); if (kp >= 0) pick = kp }
   // (lane ts0: left a story's matter, the body that decides lets it be: the option without orders that takes nothing back)
+  if (c.kind === DecisionKind.Rival) pick = opts.length - 1 // (lane Y2: left the rival, the court waits: the option without orders)
   if (c.story) pick = Math.max(0, opts.findIndex((o) => o.orders.length === 0 && !c.story!.card.options.find((x) => x.key === o.key)?.effects?.some((e) => e[0] === 'reclaim')))
   st.dCourt.push(pick)
   st.lastKind[c.kind] = year

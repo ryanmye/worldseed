@@ -4,6 +4,7 @@ import type { Order, SeatHistory } from '../../../contract.ts'
 import type { SeatState } from './state.ts'
 import { copySeat } from './state.ts'
 import { copyStories } from './stories/director.ts' // lane ts0
+import { copyRivals } from './rival.ts' // lane Y2
 
 /** History.seat at `years`; `orders` the run's orders so far (the Choice records give `chosen`). */
 export function assembleSeat(st: SeatState, orders: readonly Order[], years: number): SeatHistory {
@@ -40,5 +41,7 @@ export function assembleSeat(st: SeatState, orders: readonly Order[], years: num
     lostYear: st.lostYear,
     ...(st.ambitionAt !== null ? { ambitionAt: Int32Array.from({ length: nY }, (_, i) => st.ambitionAt![i] ?? 0) } : {}), // merge r5 (absent before link version 5)
     ...(st.stories !== null ? { stories: copyStories(st.stories) } : {}), // lane ts0 (absent before link version 5)
+    ...(st.goals !== null ? { goals: st.goals.map((g) => ({ ...g })) } : {}), // lane Y2 (absent before link version 6)
+    ...(st.rival !== null ? { rivals: copyRivals(st.rival) } : {}), // lane Y2
   }
 }
