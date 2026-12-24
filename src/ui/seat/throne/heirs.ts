@@ -4,6 +4,7 @@
 // every time for the same heir (a hash of the house, the birth year and the sex), so a card, the dashboard and the reign
 // summary call the same child by the same name. When the heir takes the throne, the ruler's record has its own name, the
 // regnal name: the UI says "Aru, crowned as Tika" (historically common: a throne name). DOM-free.
+import { SeatOptionKey } from '../../../contract.ts'
 import type { History, Ruler } from '../../../contract.ts'
 import { homeName } from '../stories.ts'
 
@@ -141,6 +142,16 @@ function assignAll(h: History): void {
     for (let i = D.heirStart[d]; i < D.heirStart[d + 1]; i++) xs.push(i)
     xs.sort((a, b) => D.heirBorn![a] - D.heirBorn![b])
     for (const i of xs) heirName(h, r.dynasty, D.heirBorn[i], (D.heirFlags[i] & 1) !== 0)
+  }
+  // lane z3: a network's kinsmen, exiles and heirs at the table, in the order they were met (link version 7: a Network seat's rows name no realm of its own)
+  const N = h.seat?.network
+  if (N?.tales) {
+    const all: [number, number, number, number, number, boolean][] = []
+    N.people.forEach((x) => { if (x.source === 2 || x.source === 3) all.push([x.known, 0, x.id, x.ref, x.born, x.female]) })
+    N.tales.forEach((t, i) => { if (t.house >= 0) all.push([t.year, 1, i * 2, t.house, t.born, t.female], [t.year, 1, i * 2 + 1, t.house, t.born2, t.female2]) })
+    N.cards.forEach((c, i) => c.options.forEach((o, j) => { const r = c.reign >= 0 ? h.rulers?.[c.reign] : undefined; if (r && D!.optKey[D!.optStart[c.d] + j] === SeatOptionKey.PullHeir) all.push([D!.year[c.d], 2, i, r.dynasty, o.at, o.detail === 1]) }))
+    all.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2])
+    for (const [, , , house, born, female] of all) if (house >= 0) heirName(h, house, born, female)
   }
   // (rulers who were heirs before the seat: their given names come after)
   assigning.delete(h)

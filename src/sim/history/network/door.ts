@@ -74,7 +74,7 @@ const KEY_OF: Record<number, number> = { [NetWay.Purse]: K.BuyOfficial, [NetWay.
 export function season(s: HistoryState, nx: NetworkState, q: number, ids: readonly number[]): { options: SeasonOpt[]; all: NetAsk[] } {
   const all: NetAsk[] = [], options: SeasonOpt[] = []
   for (const id of ids) for (const w of waysOf(nx, nx.people[id])) all.push(askOf(s, nx, nx.people[id], w))
-  const most = OPEN.atOnce + (nx.open!.favour[q] >= s.year ? 1 : 0), seen = new Set<number>()
+  const most = (isOrder(nx) ? 1 : OPEN.atOnce) + (nx.open!.favour[q] >= s.year ? 1 : 0), seen = new Set<number>()
   for (const way of [NetWay.Purse, NetWay.Want, NetWay.Lean]) {
     const xs: NetAsk[] = []
     let left = nx.coin
@@ -226,10 +226,16 @@ export function doorOptions(t: NetTale, second: boolean): [number, number][] {
   }
   return []
 }
+/** The official a story is about is ours by now, or out of office: there is nothing left to tell. */
+const stale = (nx: NetworkState, t: NetTale): boolean => {
+  if (t.id !== T.General && t.id !== T.Letter && t.id !== T.Book) return false
+  const x = nx.people[t.who]
+  return (x.from >= 0 && x.to < 0) || holderOf(nx, t.polity, x.role) !== x.id
+}
 /** Whether answer `opt` of a story can be given now (its price aside). */
 export function doorOpen(s: HistoryState, nx: NetworkState, row: number, opt: number): boolean {
   const t = nx.open?.tales[row]
-  if (t === undefined || !livePolity(s.pol, t.polity) || (opt < 4 ? t.chose >= 0 : t.chose2 >= 0 || t.chose < 0) || !doorOptions(t, opt >= 4).some(([, k]) => k === opt)) return false
+  if (t === undefined || !livePolity(s.pol, t.polity) || stale(nx, t) || (opt < 4 ? t.chose >= 0 : t.chose2 >= 0 || t.chose < 0) || !doorOptions(t, opt >= 4).some(([, k]) => k === opt)) return false
   if (t.id === T.General && opt === 2) return livePolity(s.pol, t.foe)
   if (t.id === T.Letter && opt === 2) return t.who2 >= 0
   if ((t.id === T.Name || t.id === T.Watcher) && opt === 2) return nx.ear[t.polity] < 0
@@ -287,7 +293,7 @@ export function doorGive(s: HistoryState, nx: NetworkState, row: number, opt: nu
   const keep = (y: NetPerson): void => { nx.until[y.id] = Math.max(nx.until[y.id], year + OPEN.keepYears) }
   const friend = (y: NetPerson | null): void => { if (y !== null) { y.owes = year; keep(y); y.loyal = Math.min(1, y.loyal + 0.15) } }
   const enemy = (y: NetPerson | null): void => { if (y !== null) { y.refused = year; y.foe = year } }
-  const listens = (y: NetPerson | null, realm: number): void => { if (y !== null && nx.ear[realm] < 0) { y.role = EAR; y.polity = realm; hireEar(s, nx, realm, y.id); netLog(s, nx, NetLog.Informer, realm, y.id, 1) } }
+  const listens = (y: NetPerson | null, realm: number): void => { if (y !== null && nx.ear[realm] < 0) { y.role = EAR; if (y.polity !== realm) { y.home = y.polity; y.polity = realm } hireEar(s, nx, realm, y.id); netLog(s, nx, NetLog.Informer, realm, y.id, 1) } }
   const paper = (y: NetPerson | null): void => { if (y !== null) { y.paper = year; keep(y) } }
   netLog(s, nx, NetLog.Tale, q, row, opt * 2 + (well ? 1 : 0), d)
   switch (t.id * 8 + opt) {

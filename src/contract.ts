@@ -4057,6 +4057,8 @@ export interface NetPerson {
   foe?: number
   /** Their yearly pay over the usual one (a share, a small stipend). */
   pay?: number
+  /** The realm they were met in, when they serve us in another (their name is of it). */
+  home?: number
 }
 /** lane z3: one way of asking one official, as it stands now. */
 export interface NetAsk {

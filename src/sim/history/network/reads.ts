@@ -176,7 +176,7 @@ export function quote(s: HistoryState, nx: NetworkState, kind: number, target: n
       break
     case K.NetInformer:
       o.cost = NET.informer * m
-      o.yearly = -NET.informerYear
+      o.yearly = isOrder(nx) ? 0 : -NET.informerYear
       o.exposure = x + NET.xInformer
       break
     case K.NetTie: {
@@ -203,7 +203,7 @@ export function quote(s: HistoryState, nx: NetworkState, kind: number, target: n
       break
     case K.NetRecommend:
       o.cost = NET.tie * m * (1 + NET.tieMore * n) * NET.placeMul * cheap
-      o.yearly = live ? (lo === NetOffice.Treasurer ? NET.skim * m : 0) - NET.tieYear * m * (1 + NET.yearMore * n) : 0
+      o.yearly = live ? (lo === NetOffice.Treasurer ? NET.skim * m : 0) - (isOrder(nx) ? 0 : NET.tieYear * m * (1 + NET.yearMore * n)) : 0
       o.odds = clamp(NET.placeOdds - (hunts(s, nx, q) ? NET.tieHunter : 0) - NET.cutOdds * cutsNow(s, nx) + (nx.friend[q] >= 0 ? 0.15 : 0), 0.08, 0.93)
       o.exposure = x + NET.xPlace
       o.traced = x + NET.xPlace
@@ -268,7 +268,7 @@ export function quote(s: HistoryState, nx: NetworkState, kind: number, target: n
       else if (lo === NetAfterMode.StandBehind) o.cost = NET.standCost * m
       else if (lo === NetAfterMode.KeepAway) o.exposure = Math.max(0, x - NET.awayOff)
       else if (lo === NetAfterMode.Spoils) { o.gain = NET.spoils * m; o.exposure = x + 6 }
-      else if (lo === NetAfterMode.SendFor) { o.cost = NET.sendCost * m; o.yearly = -NET.informerYear }
+      else if (lo === NetAfterMode.SendFor) { o.cost = NET.sendCost * m; o.yearly = isOrder(nx) ? 0 : -NET.informerYear }
       break
   }
   return o

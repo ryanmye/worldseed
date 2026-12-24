@@ -1,6 +1,6 @@
 // network (lane z3, link version 7): the words of the first act (sim/history/network/door.ts): someone at the door, a season at court, what coin is for, what
 // kind of house it is. DOM-free. Same register as words.ts: the houses are places to drink, play, eat and hear music; figures are the card's own.
-import { NetOrigin, NetTaleId as T, NetWantKind as Want, NetWay, NetWeakKind as Weak, SeatOptionKey as K } from '../../../contract.ts'
+import { DecisionKind, NetOrigin, NetTaleId as T, NetWantKind as Want, NetWay, NetWeakKind as Weak, SeatOptionKey as K } from '../../../contract.ts'
 import type { History, NetAsk, NetCard, NetPerson, NetTale } from '../../../contract.ts'
 import { NET, OPEN } from '../../../sim/history/network/params.ts'
 import { polityWord, townWord } from '../seatFormat.ts'
@@ -134,7 +134,7 @@ export function doorNote(h: History, t: NetTale, n: number, o: Opt, c0: NetCard,
     case T.Letter * 8 + 2: return j(`${c.y} pays, and is in our debt. ${c.x} will hear of it, and be an enemy at court for as long as they serve.`, move)
     case T.Heirs * 8: return j(`Crowned one day, ${c.a} is a friend, and will not hunt us. If it is ${c.b}, they remember whose glass we filled.`)
     case T.Heirs * 8 + 1: return j(`Crowned one day, against the odds, ${c.b} is a friend, and will not hunt us. ${c.b} has cousins in the watch already.`, move, `If it is ${c.a}, they remember.`)
-    case T.Heirs * 8 + 2: return j(`${p(o.odds)} that it ends in singing: for ${OPEN.favourYears} years the court thinks well of us (officials ${n0(100 * OPEN.favour)} points likelier, three asked in a season). If not, it ends in the windows: ${bad}.`)
+    case T.Heirs * 8 + 2: return j(`${p(o.odds)} that it ends in singing: for ${OPEN.favourYears} years the court thinks well of us (officials ${n0(100 * OPEN.favour)} points likelier, one more asked in a season). If not, it ends in the windows: ${bad}.`)
     case T.Name * 8: return 'They sell the horses. It is what debts are for.'
     case T.Name * 8 + 1: return `Our doors are licensed under an old and honest name. For ${OPEN.frontYears} years our houses in ${c.q} draw two fifths less notice.`
     case T.Name * 8 + 2: return j(`They still dine at court twice a week, and are never asked why: an informer there, for no price.`, year0, move)
@@ -217,10 +217,12 @@ export const doorWait = (t: NetTale | null, second: boolean): string => {
 const alsoOf = (x: NetPerson): string => (x.owes !== undefined ? ', and owes us a kindness' : x.paper !== undefined ? ', and we have a paper on them' : x.foe !== undefined ? ', and speaks against us' : '')
 const WANT_IS = ['wants coin', 'wants to rise', 'wants safety', 'hates the throne', 'wants peace and quiet'], WEAK_IS = ['gambles', 'talks', 'is proud', 'has a family', 'has poor nerves', 'has no weakness we know of']
 export function seasonWords(h: History, c: NetCard, year: number, q: string): string {
+  const S = h.seat!.decisions, again = Array.from(S.kind).some((k, i) => i < c.d && k === DecisionKind.NetPick)
   const who = [...new Set((c.asks ?? []).map((a) => a.who))].map((id) => personOf(h, id)!).filter(Boolean)
   const all = who.map((x) => `${personName(h, x)} the ${OFFICE_WORD[x.role]}, ${ageOf(x, year)}${c.informer ? `, ${WANT_IS[x.want]} and ${WEAK_IS[x.weak]}` : ''}${alsoOf(x)}`)
   const how = isOrderHouse(h) ? 'Nobody here can be bought. We can promise what they want, or let them know what we know' : c.informer ? 'We can carry purses, promise what is wanted, or let them know what we know' : 'Without an informer at court we can only carry purses, and guess'
-  return `The court of ${q} has come to town for the season. ${how}: each suits some of them and offends others. Those asked together are asked in one way; one asked alone is likelier. ${all.join('. ')}.`
+  if (again) return `The court of ${q} is in town again.${isOrderHouse(h) && (c.favour ?? -1) >= year ? ' People still talk of our evening: two can be asked.' : (c.favour ?? -1) >= year ? ' People still talk of our evening: three can be asked.' : ''} ${all.join('. ')}.`
+  return `The court of ${q} has come to town for the season. ${how}: each suits some of them and offends others. ${isOrderHouse(h) ? 'An order grows one at a time' + ((c.favour ?? -1) >= year ? ', or two while people still talk of our evening' : '') : 'Those asked together are asked in one way; one asked alone is likelier'}. ${all.join('. ')}.`
 }
 const WAY_NOT = (x: NetPerson, a: NetAsk): string => (a.means ? '' : a.way === NetWay.Want ? (x.want === Want.Rank ? ' (we have nobody who could raise them)' : ' (we have no house abroad to send them to)') : x.weak === Weak.Debts ? ' (we have no gaming house here, and hold none of the debts)' : ' (we have no wine or music house here to hear them in)')
 export function seasonLabel(h: History, key: number, asks: readonly NetAsk[]): string {
@@ -236,9 +238,9 @@ export function seasonNote(h: History, key: number, o: Opt, c: NetCard): string 
   const asks = o.asks ?? [], x0 = asks.length === 1 ? personOf(h, asks[0].who) : null
   const each = asks.map((a) => { const x = personOf(h, a.who)!; return `${asks.length > 1 ? `${personName(h, x)} the ${OFFICE_WORD[x.role]}, ${marks(a.cost)}: ` : ''}${oddsPct(a.odds)} they take it${WAY_NOT(x, a)}.` })
   const wants = asks.map((a) => personOf(h, a.who)!.want)
-  const how = key === K.BuyOfficial ? 'A fair price, and no questions. The proud and the careful take it badly.'
-    : key === K.OfferWant ? `More ours for it.${wants.includes(Want.Coin) ? ' A share is cheap today, and nearly double pay every year.' : ''}${wants.includes(Want.Grudge) ? ' A grudge costs little, and is talked of.' : ''}`
-      : 'Cheap, and cold: they are the first to be afraid. Refused, they speak against us.'
+  const how = key === K.BuyOfficial ? 'A fair price, and no questions.'
+    : key === K.OfferWant ? `More ours for it.${wants.includes(Want.Coin) && !isOrderHouse(h) ? ' A share is cheap today, and nearly double pay every year.' : ''}${wants.includes(Want.Grudge) ? ' A grudge costs little, and is talked of.' : ''}`
+      : 'Cheap and cold: the first to be afraid, and an enemy if refused.'
   const y = o.yearly <= -0.5 ? `About ${marks(-o.yearly)} a year.` : o.yearly >= 0.5 ? `It brings about ${marks(o.yearly)} a year.` : ''
   const flow = c.income - c.upkeep + o.yearly, thin = flow < -0.5 ? `The purse would then lose ${marks(-flow)} a year.` : ''
   return [...each, how, x0 ? DOES[x0.role] : '', y, thin, `${asks.length > 1 ? 'Both or all refuse' : 'Refused'}: exposure ${exp(o.traced)}${o.traced >= NET.steps[c.stage] && c.stage < 4 ? ', and the hunt steps closer' : ''}.`].filter(Boolean).join(' ').replace('Both or all refuse', asks.length === 2 ? 'Both refuse' : 'All refuse')
@@ -247,15 +249,15 @@ const DOES = ['Raids would be half as likely.', 'We would draw a third less noti
 
 // ---------- what coin is for; what kind of house ----------
 
-const GIFTS = ['the new bridge', 'a well in the market', 'a roof for the school', 'the great bell', 'lamps along the quay', 'a clock for the gate']
+const GIFTS = ['the new bridge', 'a well in the market', 'a roof for the school', 'the great bell', 'lamps for the main street', 'a clock for the gate']
 export const hostLabel = (h: History, d: number, key: number, o: Opt, year: number): string => (key === K.GoodName ? `Pay for ${GIFTS[(h.seat!.seat.id + d) % GIFTS.length]} at ${townWord(h, o.at, year)}` : `Give a great evening at ${townWord(h, o.at, year)}`)
-export const hostNote = (c: NetCard, key: number, o: Opt, q: string): string => (key === K.GoodName
+export const hostNote = (c: NetCard, key: number, o: Opt, q: string, order: boolean): string => (key === K.GoodName
   ? `With our honest name on it, in small letters. For ${OPEN.frontYears} years our houses in ${q} draw two fifths less notice.`
-  : `Music, a whole ox, and everyone who matters seated beside someone who knows us. For ${OPEN.favourYears} years officials are ${n0(100 * OPEN.favour)} points likelier to say yes, and three can be asked in a season. Exposure ${exp(c.exposure)} → ${exp(o.exposure)}.`)
+  : `Music, a whole ox, and everyone who matters seated beside someone who knows us. For ${OPEN.favourYears} years officials are ${n0(100 * OPEN.favour)} points likelier to say yes, and ${order ? 'two' : 'three'} can be asked in a season. Exposure ${exp(c.exposure)} → ${exp(o.exposure)}.`)
 /** The purse draws eyes. */
 export const hoardWords = (c: NetCard): string => ((c.hoard ?? 0) >= 0.3 ? ` A purse of ${marks(c.coin)} is hard to hide: the talk of it adds about ${(c.hoard ?? 0).toFixed(1)} to exposure every year.` : '')
 export const foeWords = (c: NetCard, q: string): string => ((c.foes ?? 0) > 0 ? ` ${c.foes === 1 ? 'Someone' : 'More than one'} in office in ${q} speaks against us at every council.` : '')
 export const originLabel = (h: History, key: number, info: number): string => (key === K.OriginOrder ? `A hidden order of ${faithOf(h, info)}` : 'A merchant house, and nothing holier')
 export const originNote = (key: number): string => (key === K.OriginOrder
-  ? 'Nobody is paid, and nobody can be bought. Officials who join us cost nothing a year, but no purse will move them: only what they want most, or what we know. A quarter of what our houses take goes to the poor.'
+  ? 'Nobody is paid, and nobody can be bought. Those who join us cost nothing a year, but no purse will move them: only what they want most, or what we know. We grow by one a season, and a quarter of what our houses take goes to the poor.'
   : 'Coin opens doors. Officials can be bought with a purse, promised what they want, or leaned on; all of them are paid every year, so the houses come first.')

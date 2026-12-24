@@ -256,7 +256,7 @@ export function netSituation(h: History, d: number): string {
     case D.NetAftermath: {
       if (info >= NetDeed.War) return add(warWords(h, info - NetDeed.War, c.polity))
       if (info === NetDeed.HoldLost) return `We no longer hold ${q}. ${lostLately(h, c.polity, y)} The realm goes its own way again, and does not know that anything has changed.`
-      if (info === NetDeed.HoldWon) return add(`Four of the five great offices of ${q} answer to us: ${list(oursAt(h, c.polity, y).filter((p) => p.role < 5).map((p) => `${personName(h, p)} the ${OFFICE_WORD[p.role]}`))}. The crown is where it was, and so is the head under it. Nothing has changed, except who decides. It took ${y - h.seat!.seat.from} years; now it has to be kept for ${NET.ruleYears}, and an empty chair filled within ${num(NET.slipYears)}.`)
+      if (info === NetDeed.HoldWon) return add(`${bits(c.offices).length === NET_OFFICE_COUNT ? 'All' : 'Four of the'} five great offices of ${q} answer to us: ${list(oursAt(h, c.polity, y).filter((p) => p.role < 5).map((p) => `${personName(h, p)} the ${OFFICE_WORD[p.role]}`))}. The crown is where it was, and so is the head under it. Nothing has changed, except who decides. It took ${y - h.seat!.seat.from} years; now it has to be kept for ${NET.ruleYears}, and an empty chair filled within ${num(NET.slipYears)}.`)
       const target = struckAt(h, d), r0 = h.rulers?.[target]
       const age = rulerAge(h, c.reign, y), r = c.reign >= 0 ? h.rulers?.[c.reign] : undefined, old = r0 ? rulerOf(h, target) : r && r.predecessor >= 0 ? rulerOf(h, r.predecessor) : 'The ruler'
       if (info & 1) return add(`${old} of ${q} died suddenly, and the bells rang for three days. ${rulerOf(h, c.reign)}, ${age}, ${age < 16 ? 'a child, was carried to the throne with a council behind it' : age < 25 ? 'too young for the robe, has taken the oath' : 'has taken the oath'}. ${info & 2 ? 'And they know. Somebody said our name at the graveside, quite calmly.' : 'Some at court speak of a plot. Nobody speaks of us.'}`)
@@ -391,7 +391,7 @@ export function netOptionNote(h: History, d: number, option: number): string {
   if (o.asks) return seasonNote(h, key, o, c) // lane z3
   if (S.kind[d] === D.NetDoor) { const w = taleAt(h, S.info?.[d] ?? -1), n = doorNumber(S, d, option); return w && n >= 0 && key !== K.Bide ? doorNote(h, w, n, o, c, y) : doorWait(w, ((S.info?.[d] ?? 0) & 1) === 1) }
   switch (key) {
-    case K.GreatEvening: case K.GoodName: return hostNote(c, key, o, q)
+    case K.GreatEvening: case K.GoodName: return hostNote(c, key, o, q, networkOf(h)?.origin === 1)
     case K.OriginHouse: case K.OriginOrder: return originNote(key)
     case K.OpenHouse: return t(`${yearWords(o.yearly)}.`, `${move.replace(/\.$/, '')}, and a little more every year.`)
     case K.OpenAbroad: return `${yearWords(o.yearly)}, the cost of one realm more counted. Somewhere to live if ${q === 'no realm' ? 'this' : q} closes on us.`

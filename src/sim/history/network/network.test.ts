@@ -169,12 +169,14 @@ describe('the shadow network', () => {
     const o7: HistoryOptions = { ...opts, presetVersion: OPEN_V }, house = pickNetworkSeat(SEED, FROM, o7)
     const run = createHistoryRun(world(), { ...o7, seat: house }), given: Order[] = [], until = FROM + 60
     let checked = 0
+    const called = new Map<number, string>()
     while (run.year < until) {
       run.playSeat(until)
       const h = run.advanceTo(run.year), D = h.seat!.decisions, N = h.seat!.network!
       if (h.seat!.lostYear >= 0) break
       for (let d = 0; d < D.count; d++) if (D.year[d] === run.year) {
         const c = N.cards[d], keys = Array.from(D.optKey.subarray(D.optStart[d], D.optStart[d + 1])), m = decisionCardModel(h, d, 1, 1)
+        for (const x of N.people) { const n = personName(h, x); expect(n, `person ${x.id} in ${run.year}`).toBe(called.get(x.id) ?? n); called.set(x.id, n) } // (one name each, at every pause)
         if (d === 0) { expect(D.kind[d]).toBe(DecisionKind.NetOrigin); expect(keys).toContain(K.OriginHouse) }
         expect(D.kind[d]).not.toBe(DecisionKind.NetApproach)
         expect(keys.length).toBeLessThanOrEqual(6)
@@ -193,8 +195,8 @@ describe('the shadow network', () => {
         if (asked && asked.length > 1) {
           const at = (orders: Order[]) => simulateHistory(world(), { ...o7, seat: house, years: run.year + 1, orders }).seat!.network!
           const after = at(given), plain = at(given.slice(0, given.length - x.length))
-          const lost = plain.coin - after.coin, said = asked.reduce((a, y) => a + (after.people[y.who].from >= 0 ? y.cost : y.cost / 2), 0)
-          expect(Math.abs(lost - said), `the season of ${run.year}`).toBeLessThan(3 + 0.05 * c.coin) // (the year's own costs; half the purse comes back from those who refuse)
+          const lost = plain.coin - after.coin, said = asked.reduce((a, y) => a + (after.people[y.who].from >= 0 ? y.cost - y.yearly : y.cost / 2), 0)
+          expect(Math.abs(lost - said), `the season of ${run.year}`).toBeLessThan(4) // (the year's stipends counted; half the purse comes back from those who refuse)
           checked++
         }
       }

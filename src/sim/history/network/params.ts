@@ -87,8 +87,8 @@ export const OPEN_V = 7
 export const OPEN = {
   // someone comes to the door every doorEvery years (doorLater once a realm is ours), when no other card came for doorGap years; the back room every planEvery years
   doorFirst: 2, doorEvery: 3, doorLater: 11, doorGap: 1, planEvery: 6,
-  // a season at court: how many are asked at once (one more after a great evening), the years until the next one (it comes round by itself where we have an informer, the first one seasonFirst years after they are placed); asked alone, someone is likelier (aloneOdds)
-  atOnce: 2, seasonYears: 8, seasonFirst: 5, aloneOdds: 0.08, minOdds: 0.3,
+  // a season at court: how many are asked at once (one more after a great evening), the years until the next one (it comes round by itself where we have an informer, the first one seasonFirst years after they are placed; a word used brings it on, seasonWord years after the last); asked alone, someone is likelier (aloneOdds)
+  atOnce: 2, seasonYears: 8, seasonFirst: 5, seasonWord: 5, aloneOdds: 0.08, minOdds: 0.3,
   // consent: base with an informer, without one; by what they want when a purse is offered [coin, rank, safety, grudge, quiet]; by where they are weak
   base: 0.66, blind: 0.46, purseWant: [0.28, 0.02, -0.02, 0.04, -0.16] as readonly number[], purseDebts: 0.1, pursePride: -0.06,
   // what they want: with the means to give it, and without; coin is a share (cheap today, dear every year), a grudge costs little and is talked of, quiet is a small stipend
@@ -112,7 +112,7 @@ export const OPEN = {
   // the door's prices and odds (x the realm's size)
   kind: 6, xBack: 8, sellMap: 45, sellMapOdds: 0.6, xSellMap: 14, letterOdds: 0.7, xLetter: 7, sellLetter: 30, heir: 25, heirOther: 10, table: 8, tableOdds: 0.55, xTable: 6, debt: 30, forgiven: 85, singer: 35,
   buyStreet: 0.75, dealStreet: 10, taxOdds: 0.55, xTax: 9, trade: 4, tradeYears: 8, xWorkers: 2, book: 14, xCrown: 5, hide: 12, xOfficer: 8, watcher: 20, xWatcher: 14, feedOdds: 0.6, xFeed: 13, shown: 0.82, called: 0.88, abroadHalf: 0.5, xFavour: 15,
-  // a hidden order: nobody is paid and nobody is bought; the houses take less
+  // a hidden order: nobody is paid and nobody is bought; it grows by one a season (two after a great evening), and the houses take less
   alms: 0.75,
 } as const
 
