@@ -4,7 +4,7 @@ import { AccessionHow, BondKind, WarKind } from '../contract.ts'
 import type { History } from '../contract.ts'
 import { debtOf, judge, overlordAt, peopleOf, townsOf, type Goal, type Start } from './goals.ts'
 
-export const THEMES = ['child', 'debt', 'giant', 'last', 'stolen', 'yoke', 'lion'] as const
+export const THEMES = ['child', 'debt', 'giant', 'last', 'yoke', 'lion'] as const
 export type Theme = (typeof THEMES)[number]
 export interface Found extends Start {
   theme: Theme
@@ -14,10 +14,10 @@ export interface Found extends Start {
   fate: string
 }
 
-export const SPAN: Record<Theme, number> = { child: 60, debt: 60, giant: 80, last: 100, stolen: 80, yoke: 80, lion: 60 }
+export const SPAN: Record<Theme, number> = { child: 60, debt: 60, giant: 80, last: 100, yoke: 80, lion: 60 }
 
 /** Does the start still offer what its theme promises? The facts, or null. Reads nothing after `from`. */
-export function promise(h: History, theme: Theme, p: number, from: number, city = -1): Record<string, number> | null {
+export function promise(h: History, theme: Theme, p: number, from: number): Record<string, number> | null {
   const P = h.polities?.[p]
   if (!P || P.foundedYear >= from || (P.endedYear >= 0 && P.endedYear <= from)) return null
   const towns = townsOf(h, p, from), people = peopleOf(h, p, from), lord = overlordAt(h, p, from)
@@ -48,16 +48,6 @@ export function promise(h: History, theme: Theme, p: number, from: number, city 
       for (let y = Math.max(P.foundedYear, from - 200); y < from; y += h.snapshotInterval) { const n = townsOf(h, p, y); if (n > peak) { peak = n; peakY = y } }
       return towns >= 1 && towns <= 2 && peak >= 8 && base.age >= 16 ? { ...base, peak, peakYear: peakY } : null
     }
-    case 'stolen': {
-      // a capital taken from us in the last 40 years, still another realm's
-      const N = h.settlements.length, s = Math.floor(from / h.snapshotInterval)
-      for (let k = P.capitals.length - 2; k >= 0; k--) {
-        const c = P.capitals[k], lost = P.capitalYears[k + 1], q = h.polity[s * N + c]
-        if (lost > from || lost < from - 40 || q < 0 || q === p || (city >= 0 && c !== city)) continue
-        return towns >= 4 && lord < 0 && base.age >= 16 ? { ...base, city: c, lost, foe: q, times: Math.round((10 * peopleOf(h, q, from)) / people) / 10 } : null
-      }
-      return null
-    }
     case 'lion': {
       // a young and warlike ruler, new to the throne of a middling realm
       return base.age >= 16 && base.age <= 26 && r.warlike >= 0.6 && from - r.acceded <= 1 && r.how === AccessionHow.Inherited && towns >= 6 && towns <= 30 && lord < 0 ? base : null
@@ -78,7 +68,6 @@ export function goalOf(theme: Theme, f: Record<string, number>): Goal {
     case 'debt': return { kind: 'debt', need: 100 }
     case 'giant': return { kind: 'stand', need: Math.max(3, Math.ceil(f.towns / 2)) }
     case 'last': return { kind: 'regrow', need: 6 }
-    case 'stolen': return { kind: 'city', need: 1, city: f.city }
     case 'yoke': return { kind: 'free', need: 10 }
     case 'lion': return { kind: 'regrow', need: f.towns + Math.max(5, Math.ceil(f.towns / 2)) }
   }

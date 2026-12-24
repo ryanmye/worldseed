@@ -100,7 +100,7 @@ export function mountStart(hero: HTMLElement, form: HTMLElement, day: string | n
     const going = saves.list().find((g) => g.scn?.startsWith(`${key}.`) && !g.over && !g.result)
     const head = el('div', 'play-daily-head')
     head.append(el('span', 'play-eyebrow', key === today ? `Today’s throne · ${dayWords(key)}` : `The throne of ${dayWords(key)}`), ...(run > 0 ? [el('span', 'play-streak', `${run} ${run === 1 ? 'day' : 'days in a row'}`)] : []))
-    daily.append(head, el('strong', 'play-title', TITLE[p.theme]), el('p', 'play-hook', hook(p)), el('p', 'play-goal-words', goalWords(p.theme, p.span, p.goal, p.names.city)))
+    daily.append(head, el('strong', 'play-title', TITLE[p.theme]), el('p', 'play-hook', hook(p)), el('p', 'play-goal-words', goalWords(p.theme, p.span, p.goal)))
     if (r) daily.append(el('p', 'play-marks', r.marks), el('p', 'play-dim', `${r.line}${key === today ? ` Tomorrow: ${TITLE[dailyPick(nextDay(today), POOL).theme]}.` : ''}`))
     const d = difficulty(p.tests), foot = el('div', 'play-foot')
     foot.append(button(r ? 'play-small' : 'play-go', going ? 'Go on' : r ? 'Try it again' : 'Take the throne', () => go(going ? going.link : pickLink(p, key))), el('span', 'play-dim', `${d.word}: ${d.won} of ${d.of} test reigns won`))
@@ -118,7 +118,7 @@ export function mountStart(hero: HTMLElement, form: HTMLElement, day: string | n
   for (const p of SIX) {
     const li = el('li'), d = difficulty(p.tests), b = button('play-card', '', () => go(pickLink(p)))
     const words = el('span', 'play-words'), was = best(p)
-    words.append(el('strong', '', TITLE[p.theme]), el('span', 'play-hook', hook(p)), el('span', 'play-goal-words', goalWords(p.theme, p.span, p.goal, p.names.city)), el('span', 'play-dim', `${d.word}: ${d.won} of ${d.of} test reigns won${was ? ` · ${was}` : ''}`))
+    words.append(el('strong', '', TITLE[p.theme]), el('span', 'play-hook', hook(p)), el('span', 'play-goal-words', goalWords(p.theme, p.span, p.goal)), el('span', 'play-dim', `${d.word}: ${d.won} of ${d.of} test reigns won${was ? ` · ${was}` : ''}`))
     b.append(art('play-arms', realmArms(p.seed, p.polity, p.names.realm, 40)), words)
     li.append(b)
     list.append(li)

@@ -39,7 +39,7 @@ describe('the goals', () => {
     expect(judge(world({ debt: () => 5, events: [{ type: EventType.CrownDefault, year: 22, value: 0 }] }), g)).toMatchObject({ state: 'lost', why: 'default', year: 22 })
     expect(judge(world({ debt: () => 5, events: [{ type: EventType.CrownDefault, year: 22, value: 1 }] }), g)).toMatchObject({ state: 'lost', why: 'time', year: 60 })
   })
-  it('stand, free, regrow, city', () => {
+  it('stand, free, regrow', () => {
     expect(judge(world({}), start({ kind: 'stand', need: 2 })).state).toBe('won')
     expect(judge(world({}), start({ kind: 'stand', need: 3 }))).toMatchObject({ state: 'lost', why: 'time' })
     expect(judge(world({ bond: [30, -1] }), start({ kind: 'stand', need: 2 }))).toMatchObject({ state: 'lost', why: 'bowed', year: 30 })
@@ -47,7 +47,6 @@ describe('the goals', () => {
     expect(judge(world({ bond: [5, 55] }), start({ kind: 'free', need: 10 }))).toMatchObject({ state: 'lost', why: 'time', value: 6 })
     const grow = world({ towns: (y) => [0, y >= 40 ? 0 : 1, y >= 45 ? 0 : 1] })
     expect(judge(grow, start({ kind: 'regrow', need: 3 }))).toMatchObject({ state: 'won', year: 45, value: 3 })
-    expect(judge(grow, start({ kind: 'city', need: 1, city: 1 }))).toMatchObject({ state: 'won', year: 40 })
   })
   it('never reads past the year judged: a longer history gives the same answer', () => {
     const h = world({ house: (y) => (y < 35 ? 1 : 2), bond: [48, -1] })
@@ -66,7 +65,7 @@ describe('links', () => {
   })
   it('that make no sense are ordinary games', () => {
     const seat = '?seed=1&seat=polity:0:700'
-    for (const s of ['', 'child', 'child.child.60', 'child.nope.60.60', 'child.child.x.60', 'child.child.60.60.3', 'stolen.stolen.60.1', 'child.child.99999.60']) expect(attemptOf(`${seat}&scn=${s}`)).toBeNull()
+    for (const s of ['', 'child', 'child.child.60', 'child.nope.60.60', 'child.child.x.60', 'child.child.60.60.3', 'child.child.99999.60']) expect(attemptOf(`${seat}&scn=${s}`)).toBeNull()
     expect(attemptOf('?seed=1&scn=child.child.60.60')).toBeNull()
   })
 })
@@ -74,7 +73,7 @@ describe('links', () => {
 describe('the words', () => {
   it('leave no hole in any theme and any end', () => {
     for (const p of [...SIX, ...POOL]) {
-      for (const t of [hook(p), goalWords(p.theme, p.span, p.goal, p.names.city), TITLE[p.theme]]) { expect(t).not.toMatch(/undefined|NaN|null/); expect(t.length).toBeLessThan(170) }
+      for (const t of [hook(p), goalWords(p.theme, p.span, p.goal), TITLE[p.theme]]) { expect(t).not.toMatch(/undefined|NaN|null/); expect(t.length).toBeLessThan(170) }
     }
     for (const theme of THEMES) for (const v of [{ state: 'won' }, { state: 'open' }, ...(['seat', 'house', 'default', 'bowed', 'time'] as const).map((why) => ({ state: 'lost' as const, why }))]) {
       const V = { year: 40, value: v.state === 'won' ? 6 : 1, need: 6, score: 40, ...v } as Parameters<typeof ending>[2]

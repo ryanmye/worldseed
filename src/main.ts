@@ -79,6 +79,8 @@ import { LINK_VERSION, presetOptionsFromParams } from './sim/history/presets.ts'
 // cachecheck=1 (on a cache hit also simulate afresh and log whether the two are identical: slow, for checking)
 // seat=<kind:id:from[:amb=a.b]> (seat mode, contract.ts encodeSeat, e.g. seat=polity:12:800): the player holds a seat and
 // history pauses at each decision (ui/seat); with o= (the choices so far) a reload replays the same reign to its last pause.
+// scn=<id>.<theme>.<span>.<need> (lane sv, src/scenario/scenarios.ts): the throne is a start with a goal, shown and judged by ui/play/keeper.ts (it
+// changes nothing in the history); daily=<yyyy-mm-dd>: the start page with that day's throne (ui/play/boot.ts takes it out of the address)
 // o=<orders> (the player's nudges, contract.ts encodeOrders: `year:kind:actor[:target]` joined by `;`, e.g.
 // o=1000:explore:5:12345;1000:fortify:14): part of the world's history like the seed, so the link reproduces a nudged
 // world and its outcomes; written whenever the orders change (the Nudge panel, ui/nudgePanel.ts), cleared with a new seed

@@ -9,15 +9,15 @@ export interface Pick extends Start {
   /** The link version it was found and played in: its link pins it. */
   v: number
   facts: Record<string, number>
-  names: { realm: string; ruler: string; foe?: string; city?: string }
+  names: { realm: string; ruler: string; foe?: string }
   /** The test reigns: the scores (0..100; 100 won) of the bots that played it. */
   tests: number[]
 }
 
-export const KIND: Record<Theme, GoalKind> = { child: 'house', debt: 'debt', giant: 'stand', last: 'regrow', stolen: 'city', yoke: 'free', lion: 'regrow' }
+export const KIND: Record<Theme, GoalKind> = { child: 'house', debt: 'debt', giant: 'stand', last: 'regrow', yoke: 'free', lion: 'regrow' }
 
-/** scn=: `<id>.<theme>.<span>.<need>[.<town>]`; id is the theme for the six, the date for a daily. */
-export const encodeScn = (id: string, theme: Theme, span: number, g: Goal): string => `${id}.${theme}.${span}.${g.need}${g.city !== undefined ? `.${g.city}` : ''}`
+/** scn=: `<id>.<theme>.<span>.<need>`; id is the theme for the six, the date for a daily. */
+export const encodeScn = (id: string, theme: Theme, span: number, g: Goal): string => `${id}.${theme}.${span}.${g.need}`
 
 export interface Attempt extends Start { id: string; theme: Theme; daily: boolean }
 export const isDate = (x: string): boolean => /^\d{4}-\d\d-\d\d$/.test(x) && !Number.isNaN(Date.parse(`${x}T00:00:00Z`))
@@ -27,9 +27,8 @@ export function attemptOf(search: string): Attempt | null {
   const q = new URLSearchParams(search), seat = decodeSeat(q.get('seat') ?? ''), f = (q.get('scn') ?? '').split('.')
   const theme = THEMES.find((t) => t === f[1])
   const n = f.slice(2).map(Number)
-  if (!seat || seat.kind !== SeatKind.Polity || !theme || f.length < 4 || f.length > 5 || n.some((x) => !Number.isInteger(x) || x < 0) || !(n[0] >= 10 && n[0] <= 500) || n[1] < 1) return null
-  if ((theme === 'stolen') !== (n.length === 3)) return null
-  return { id: f[0], theme, daily: isDate(f[0]), seed: Number(q.get('seed')) || 0, polity: seat.id, from: seat.from, span: n[0], goal: { kind: KIND[theme], need: n[1], ...(n.length === 3 ? { city: n[2] } : {}) } }
+  if (!seat || seat.kind !== SeatKind.Polity || !theme || f.length !== 4 || n.some((x) => !Number.isInteger(x) || x < 0) || !(n[0] >= 10 && n[0] <= 500) || n[1] < 1) return null
+  return { id: f[0], theme, daily: isDate(f[0]), seed: Number(q.get('seed')) || 0, polity: seat.id, from: seat.from, span: n[0], goal: { kind: KIND[theme], need: n[1] } }
 }
 
 /** The start's address: an ordinary throne link with its goal. */
@@ -42,7 +41,7 @@ const n = (x: number, one: string, many = `${one}s`) => `${x} ${x === 1 ? one : 
 const big = (x: number) => (x >= 3 ? `${Math.round(x)} times` : x >= 1.8 ? 'twice' : x >= 1.3 ? 'half again' : 'about')
 
 export const TITLE: Record<Theme, string> = {
-  child: 'A child on the throne', debt: 'The empty treasury', giant: 'In the giant’s shadow', last: 'What is left of an empire', stolen: 'The stolen capital', yoke: 'Under the yoke', lion: 'The young lion',
+  child: 'A child on the throne', debt: 'The empty treasury', giant: 'In the giant’s shadow', last: 'What is left of an empire', yoke: 'Under the yoke', lion: 'The young lion',
 }
 /** The hook: one or two lines, only of what is so on the first day. */
 export function hook(p: Pick): string {
@@ -52,18 +51,16 @@ export function hook(p: Pick): string {
     case 'debt': return `${N.realm} owes ${n(Math.round(f.debt), 'year')} of everything the crown earns. The lenders have stopped smiling.`
     case 'giant': return `${N.foe} has ${big(f.times)} our people, and has marched on ${N.realm} before.`
     case 'last': return `In ${f.peakYear} ${N.realm} ruled ${f.peak} towns. Today it rules ${f.towns === 1 ? 'one' : 'two'}.`
-    case 'stolen': return `${N.foe} took ${N.city} in ${f.lost}. It was the capital of ${N.realm}, and the old kings lie buried there.`
     case 'yoke': return `${N.realm} has knelt to ${N.foe} since ${f.since}. Realms that kneel too long are swallowed whole.`
     case 'lion': return `${N.ruler} is ${f.age}, newly crowned, and already bored with ${f.towns} towns.`
   }
 }
-export function goalWords(theme: Theme, span: number, g: Goal, city = 'the old capital'): string {
+export function goalWords(theme: Theme, span: number, g: Goal): string {
   switch (theme) {
     case 'child': return `Keep the crown in the child’s family for ${span} years.`
     case 'debt': return `Pay it all back within ${span} years, and never default.`
     case 'giant': return `Kneel to nobody for ${span} years, and still hold ${g.need} towns.`
     case 'last': return `Rule ${g.need} towns again within ${span} years.`
-    case 'stolen': return `Take ${city} back within ${span} years.`
     case 'lion': return `Rule ${g.need} towns within ${span} years.`
     case 'yoke': return `Be free for ${g.need} years running, within ${span} years.`
   }
@@ -84,7 +81,6 @@ export function progress(theme: Theme, s: Start, v: Verdict): string {
     case 'giant': return `Unbowed: ${v.value} of ${v.need} years`
     case 'debt': return `Debt paid: ${v.value}% · ${left}`
     case 'last': case 'lion': return `${v.value} of ${v.need} towns · ${left}`
-    case 'stolen': return `The old capital: not ours yet · ${left}`
     case 'yoke': return `${v.value > 0 ? `Free for ${v.value} of ${v.need} years` : 'Still kneeling'} · ${left}`
   }
 }
@@ -100,7 +96,6 @@ export function ending(theme: Theme, s: Start, v: Verdict): { head: string; text
       case 'giant': return { head: 'It never knelt', text: `${s.span} years beside the giant, and no lord above yours.` }
       case 'last': return { head: 'An empire again, almost', text: `${v.value} towns fly your colours in ${v.year}.${soon}` }
       case 'lion': return { head: 'They remember the name', text: `${v.value} towns under one crown in ${v.year}.${soon}` }
-      case 'stolen': return { head: 'Home', text: `In ${v.year} your banner went up over the old capital.${soon}` }
       case 'yoke': return { head: 'No lord above you', text: `${v.need} years free. By ${v.year} the young have never seen tribute carried out of the gate.${soon}` }
     }
   }
@@ -113,7 +108,6 @@ export function ending(theme: Theme, s: Start, v: Verdict): { head: string; text
     case 'giant': return v.why === 'bowed' ? { head: 'You knelt', text: `${held} of ${s.span} years unbowed. In ${v.year} the realm took a lord above its own.` } : { head: 'Free, and very small', text: `Nobody’s vassal after ${s.span} years, but fewer than ${s.goal.need} towns are left to be proud of it.` }
     case 'last': return { head: 'The map did not change back', text: `${v.value} of ${v.need} towns after ${s.span} years.` }
     case 'lion': return { head: 'The lion grew old', text: `${n(v.value, 'town')} after ${s.span} years, and ${v.need} were wanted.` }
-    case 'stolen': return { head: 'The capital is still theirs', text: `${s.span} years, and another realm’s banner still flies over it.` }
     case 'yoke': return { head: 'Still on your knees', text: v.value > 0 ? `Free for ${n(v.value, 'year')} at the end, and ${v.need} were asked.` : `${s.span} years, and the tribute still goes out of the gate.` }
   }
 }

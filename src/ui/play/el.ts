@@ -10,11 +10,13 @@ export function button(cls: string, text: string, run: () => void): HTMLButtonEl
   b.addEventListener('click', run)
   return b
 }
-/** Our own generated SVG (heraldry.ts; it takes no text of the player's). */
+let arts = 0
+/** Our own generated SVG (heraldry.ts; it takes no text of the player's). Its ids are made this copy's own: a clip path shared with a hidden twin clips nothing. */
 export function art(cls: string, svg: string): HTMLElement {
   const e = el('span', cls)
   e.setAttribute('aria-hidden', 'true')
-  e.innerHTML = svg
+  const k = ++arts
+  e.innerHTML = svg.replace(/( id="|url\(#)(\w+)/g, `$1$2-${k}`)
   return e
 }
 /** Share a text (the share sheet), or copy it; says on the button what happened. */

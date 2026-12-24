@@ -1,9 +1,10 @@
 // Scenarios, by script (src/scenario). Each step appends to a file as it goes, and skips what is there, so a stopped run goes on.
 //   run:  node --import ./scripts/css-register.mjs --experimental-strip-types --no-warnings scripts/scenarios.ts <step> ...
 //   find --seeds 1,42 [--out cand.jsonl]                starts in the histories of these seeds (one simulation a seed, about 15-30 s)
-//   candidates [--per 8]                                 the ones worth trying, one a line
-//   try <seed:polity:from:theme[:city]>... [--out tries.jsonl] [--bots cautious,...]   the bots play a start
+//   candidates [--per 8]                                the ones worth trying, one a line
+//   try <seed:polity:from:theme>... [--out tries.jsonl] [--bots cautious,...]   the bots play a start
 //   write                                                src/scenario/picks.ts from the tries (favourites.txt first)
+//   check                                                every pick still offers what its words say
 // For a new link version: find, candidates, try, write, then npx vitest run src/scenario.
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { SeatKind } from '../src/contract.ts'
@@ -15,7 +16,7 @@ import { LINK_VERSION } from '../src/sim/history/presets.ts'
 import { findStarts, goalOf, promise, SPAN, THEMES, type Theme } from '../src/scenario/finder.ts'
 import { judge, type Start } from '../src/scenario/goals.ts'
 import type { Pick } from '../src/scenario/scenarios.ts'
-import { polityWord, townWord } from '../src/ui/seat/seatFormat.ts'
+import { polityWord } from '../src/ui/seat/seatFormat.ts'
 import { rulerTitle } from '../src/ui/seat/throne/callbacks.ts'
 import { reignAt } from '../src/ui/seat/throne/heirs.ts'
 import type { History } from '../src/contract.ts'
@@ -29,7 +30,7 @@ export const BOTS = ['cautious', 'aggressive', 'greedy:0', 'greedy:1', 'greedy:3
 
 function namesAt(h: History, p: number, y: number, f: Record<string, number>): Pick['names'] {
   const r = reignAt(h, p, y)
-  return { realm: polityWord(h, p), ruler: r ? rulerTitle(r) : 'The ruler', ...(f.foe !== undefined ? { foe: polityWord(h, f.foe) } : {}), ...(f.city !== undefined ? { city: townWord(h, f.city, y) } : {}) }
+  return { realm: polityWord(h, p), ruler: r ? rulerTitle(r) : 'The ruler', ...(f.foe !== undefined ? { foe: polityWord(h, f.foe) } : {}) }
 }
 interface Try { start: string; bot: string; score: number; state: string; cards: number; facts: Record<string, number>; names: Pick['names'] }
 /** Written by hand, best first: taken for the six while they still offer their theme and can be won and lost. */
@@ -51,14 +52,14 @@ if (step === 'find') {
   const done = new Set(lines(out).map((x) => `${x.start}|${x.bot}`))
   const bots = arg('bots', BOTS.join(',')).split(',')
   for (const spec of argv.filter((x) => /^\d+:\d+:\d+:/.test(x))) {
-    const [seed, polity, from, theme, c] = spec.split(':')
+    const [seed, polity, from, theme] = spec.split(':')
     let start: Start | null = null
     for (const bot of bots) {
       if (done.has(`${spec}|${bot}`)) continue
       const [id, k] = bot.split('#'), { persona } = personaOf(id)
       const span = SPAN[theme as Theme]
       const r = await runBot({ seed: +seed, seat: { kind: SeatKind.Polity, id: +polity, from: +from }, persona, span, historyOptions: opts, rngSeed: k ? +k * 7919 + +seed : undefined })
-      const facts = promise(r.history, theme as Theme, +polity, +from, c ? +c : -1)
+      const facts = promise(r.history, theme as Theme, +polity, +from)
       if (!facts) { console.log(spec, 'does not offer', theme); break }
       start ??= { seed: +seed, polity: +polity, from: +from, span, goal: goalOf(theme as Theme, facts) }
       const v = judge(r.history, start)
@@ -69,13 +70,14 @@ if (step === 'find') {
 } else if (step === 'candidates') {
   // the starts worth the bots' time: early ones (a phone waits for the years before them), a theme spread over many worlds
   const per = Number(arg('per', '8')), before = Number(arg('before', '1150')), out: string[] = []
-  const all = lines(arg('in', `${RUNS}/cand-v${LINK_VERSION}.jsonl`)).flatMap((x) => x.found as { theme: Theme; seed: number; polity: number; from: number; facts: Record<string, number>; fate: string }[])
+  const all = lines(arg('in', `${RUNS}/cand-v${LINK_VERSION}.jsonl`)).flatMap((x) => (x.found ?? []) as { theme: Theme; seed: number; polity: number; from: number; facts: Record<string, number>; fate: string }[])
   for (const t of THEMES) {
     const seen = new Map<number, number>()
-    // (a start that goes wrong with nobody on the throne first: there is something to do)
-    const c = all.filter((x) => x.theme === t && x.from <= before && x.facts.towns >= (t === 'last' ? 1 : 5)).sort((a, b) => Number(b.fate.startsWith('lost')) - Number(a.fate.startsWith('lost')) || a.from - b.from)
+    // (first the starts that go wrong with nobody on the throne, but not at once: there is something to do, and time to do it)
+    const worth = (x: { fate: string; from: number }) => (!x.fate.startsWith('lost') ? 1 : Number(x.fate.split('@')[1]) - x.from >= 8 ? 0 : 2)
+    const c = all.filter((x) => x.theme === t && x.from <= before && x.facts.towns >= (t === 'last' ? 1 : 5)).sort((a, b) => worth(a) - worth(b) || a.from - b.from)
     let k = 0
-    for (const x of c) { if ((seen.get(x.seed) ?? 0) >= 2 || k >= per) continue; seen.set(x.seed, (seen.get(x.seed) ?? 0) + 1); k++; out.push([x.seed, x.polity, x.from, t, ...(x.facts.city !== undefined ? [x.facts.city] : [])].join(':')) }
+    for (const x of c) { if ((seen.get(x.seed) ?? 0) >= 2 || k >= per) continue; seen.set(x.seed, (seen.get(x.seed) ?? 0) + 1); k++; out.push([x.seed, x.polity, x.from, t].join(':')) }
   }
   console.log(out.join('\n'))
 } else if (step === 'write') {
@@ -95,5 +97,10 @@ if (step === 'find') {
   const pool = fit.filter((x) => !taken.has(x.spec)).sort((a, b) => (a.spec < b.spec ? -1 : 1)).map((x) => x.p)
   const row = (p: Pick) => `  ${JSON.stringify(p)},`
   writeFileSync(new URL('../src/scenario/picks.ts', import.meta.url), `// Written by scripts/scenarios.ts write (link version ${LINK_VERSION}): do not edit. The six on the start page, and the daily's pool.\nimport type { Pick } from './scenarios.ts'\n\nexport const SIX: readonly Pick[] = [\n${six.filter((x) => !!x).map((x) => row(x!.p)).join('\n')}\n]\nexport const POOL: readonly Pick[] = [\n${pool.map(row).join('\n')}\n]\n`)
+} else if (step === 'check') {
+  const { SIX, POOL } = await import('../src/scenario/picks.ts'), { broken } = await import('../src/scenario/check.ts')
+  let bad = 0
+  for (const p of [...SIX, ...POOL]) { const x = broken(p); if (x) bad++; console.log(x ? 'BROKEN' : 'ok    ', p.theme, `${p.seed}:${p.polity}:${p.from}`, x) }
+  process.exit(bad ? 1 : 0)
 }
 process.exit(0)

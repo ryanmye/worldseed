@@ -8,14 +8,11 @@ export type GoalKind =
   | 'debt' // the crown's debts paid (under DEBT_PAID years of revenue) without a default or a refusal
   | 'stand' // unbowed at the end year: alive, never another's vassal or tributary, with at least `need` towns
   | 'regrow' // `need` towns at once
-  | 'city' // town `city` held
   | 'free' // no overlord for `need` years running
 
 export interface Goal {
   kind: GoalKind
   need: number
-  /** city: the town. */
-  city?: number
 }
 export interface Start {
   seed: number
@@ -123,12 +120,6 @@ export function judge(h: History, s: Start, at = h.years): Verdict {
         if (y % I !== 0) break
         best = townsOf(h, p, y)
         if (best >= need) return out('won', y, best, 100)
-        break
-      }
-      case 'city': {
-        if (y % I !== 0) break
-        const N = h.settlements.length, q = Math.min(h.snapshotCount - 1, y / I)
-        if (h.polity[q * N + g.city!] === p) return out('won', y, 1, 100)
         break
       }
       case 'free': {
