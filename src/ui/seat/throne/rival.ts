@@ -79,7 +79,7 @@ function whyWords(h: History, x: SeatRival, w: Who, year: number): string {
     case W.OldWar: return `Our last war with ${w.place} ended in ${y} and settled nothing.`
     case W.Oath: return `In ${y} we broke our word to ${w.place}. ${cap(w.he)} ${w.plural ? 'have' : 'has'} not forgiven it.`
     case W.Kin: return `${cap(w.he)} ${w.plural ? 'are' : 'is'} of our own house, and ${w.plural ? 'think' : 'thinks'} our crown would sit better on ${w.his} head.`
-    case W.Refused: return `In ${y} we would not marry into ${w.his} house. ${cap(w.he)} took it as it was meant.`
+    case W.Refused: return `In ${y} we would not marry into ${w.his} house, and it was taken as it was meant.`
     case W.Faith: { const f = h.faiths?.[x.whyAt]?.name; return `${w.place} follows ${f ?? 'another faith'} and we do not; ${w.his} priests call our border towns lost souls.` }
     case W.Free: return `${w.place} has never bowed to a crown, ours least of all.`
     case W.RoseFree: return `${w.place} rose against us in ${y} and has ruled itself ever since.`
@@ -215,8 +215,9 @@ export function rivalShort(h: History, year: number): string {
 export function rivalWarWords(h: History, q: number, year: number): string {
   const x = rivalNow(h, year)
   if (!x || x.kind !== Kd.Realm || x.polity !== q || !x.log.some((l) => l.act === A.War && l.year === year) || !x.log.some((l) => l.act === A.Muster && l.year < year && l.year >= year - 3)) return '' // (one that comes as another's ally comes for no town)
-  const w = rivalWho(h, x, year), no = x.log.filter((l) => l.act === A.Refused && l.year < year).pop(), want = x.want >= 0 ? townWord(h, x.want, year) : ''
-  return want ? `${cap(w.short)} has come for ${want}${no ? `, which you would not give ${w.him} in ${deedYear(no)}` : ''}. If ${w.he} ${w.plural ? 'take' : 'takes'} it ${w.he} will go home content; our capital is not what ${w.he} came for. If ${want} holds for two summers, ${w.he} will go home without it. ${x.hold >= 0 ? `The captains give ${want} ${chanceWords(x.hold)}.` : ''}` : `${cap(w.short)} has come for tribute, and will go home when we pay it.`
+  // (merge v6, AI play-test #6: a refusal is told of the ruler who was refused, not of the heir who came)
+  const w = rivalWho(h, x, year), no = x.log.filter((l) => l.act === A.Refused && l.year < year).pop(), then = no ? leaderAt(h, x, no.year) : null, want = x.want >= 0 ? townWord(h, x.want, year) : ''
+  return want ? `${cap(w.short)} has come for ${want}${no ? `, which you would not give ${then && then.heirs !== leaderAt(h, x, year).heirs ? rivalWho(h, x, no.year).short : w.him} in ${deedYear(no)}` : ''}. If ${w.he} ${w.plural ? 'take' : 'takes'} it ${w.he} will go home content; our capital is not what ${w.he} came for. If ${want} holds for two summers, ${w.he} will go home without it. ${x.hold >= 0 ? `The captains give ${want} ${chanceWords(x.hold)}.` : ''}` : `${cap(w.short)} has come for tribute, and will go home when we pay it.`
 }
 
 // --- The card ----------------------------------------------------------------------------------------------------------------
@@ -281,7 +282,7 @@ export function rivalSituation(h: History, d: number): string | null {
   }
   if (c.stage === St.Heir) return `${cap(w.short)}${w.plural ? '' : `, ${age},`} has the ${c.kind === Kd.Realm ? 'crown' : 'keys'} of ${w.place} now, and the quarrel with us came with ${c.kind === Kd.Realm ? 'it' : 'them'}. ${past} But a new ruler has other worries, and may be glad to be rid of an old one. It will never be cheaper to end this.`.replace(/\s+/g, ' ')
   const paid = x.log.some((l) => l.act === A.Paid && l.year < y)
-  return `${cap(w.short)}’s envoys are back, with less courtesy${paid ? ` and a longer bill` : ''}. ${past} ${want ? `${cap(w.he)} still ${w.plural ? 'want' : 'wants'} ${want}` : `${cap(w.he)} still ${w.plural ? 'want' : 'wants'} our coin`}${x.log.some((l) => l.year < y && l.act === A.Refused) ? `, and our no has only made ${w.him} angrier` : ''}.`.replace(/\s+/g, ' ')
+  return `${cap(w.short)}’s envoys are back, with less courtesy${paid ? ` and a longer bill` : ''}. ${past} ${want ? `${cap(w.he)} still ${w.plural ? 'want' : 'wants'} ${want}` : `${cap(w.he)} still ${w.plural ? 'want' : 'wants'} our coin`}${x.log.some((l) => l.year < y && l.act === A.Refused && leaderAt(h, x, l.year).heirs === leaderAt(h, x, y).heirs) ? `, and our no has only made ${w.him} angrier` : ''}.`.replace(/\s+/g, ' ')
 }
 /** Its army beside ours. */
 const armyWords = (r: number): string => (r < 0.15 ? 'a fraction of ours' : r < 0.42 ? 'a third the size of ours' : r < 0.6 ? 'half the size of ours' : r < 0.85 ? 'smaller than ours' : r < 1.2 ? 'as strong as ours' : `${r.toFixed(1)} times the strength of ours`)
