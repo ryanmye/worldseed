@@ -42,6 +42,8 @@ export interface SceneView {
 /** How long the flight and its caption stand before the field opens, and the place alone when no battle is on record (ms). */
 const FLY_S = 1.5, FLY_MS = 2600, PLACE_MS = 3200
 const FLY_DIST = 1.75
+/** The field never stands longer than this (ms), however slowly a device draws it. */
+const FIELD_MAX_MS = 16000
 /** A tap this soon after the scene, or its result, comes up was meant for what was there before (ms). */
 const GUARD_MS = 400
 /** Years before the event that the map shows until the result. */
@@ -143,6 +145,7 @@ export function createSceneView(parent: HTMLElement, stage: SceneStage): SceneVi
       if (!live || at !== 'fly') return
       if (s.battle < 0) { result(); return }
       to('field')
+      later(FIELD_MAX_MS, result)
       stage.openBattle(s.battle, { scene: { host: field, us: s.p, fall: sceneFall(h, s), onEnd: () => later(700, result) } })
     }
     later(s.battle >= 0 ? FLY_MS : PLACE_MS, battle)

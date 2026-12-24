@@ -247,6 +247,8 @@ export function sceneWords(h: History, s: WarScene, to: number): SceneWords {
     const n = `${roundMen(ours)}${ships ? ' of our ships' : ' of our men'}`, m = `perhaps ${roundMen(theirs)}${ships ? '' : ` of ${other}`}`
     before = cr ? `${cr} leads some ${n} against ${m}${ships ? ` of ${other}` : ''}.` : `Some ${n} stand against ${m}${ships ? ` of ${other}` : ''}.`
   }
+  // (what is at stake, when it is a throne's own town)
+  if (b < 0 || B.kind[b] !== BattleKind.Relief) { if (capitalBefore(h, p, year) === s.place) before += ` ${place} is our capital.`; else if (capitalBefore(h, foe, year) === s.place) before += ` ${place} is their capital.` }
   // ---- the result ----
   const rows: SceneRow[] = []
   const minor = r ? year - r.born < 16 : false

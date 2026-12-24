@@ -539,7 +539,7 @@ export function createBattleMap(deps: BattleMapDeps): BattleMap {
     if (!playing || !tl) return
     const fps = deps.fps ? deps.fps() : 30
     if (now - last >= 1000 / fps - 1) {
-      const dt = last > 0 ? Math.min(0.25, (now - last) / 1000) : 0
+      const dt = last > 0 ? Math.min(cut ? 1 : 0.25, (now - last) / 1000) : 0
       last = now
       t += dt * (cut ? cut.rate(t) : SPEEDS[si] * (still() ? 1 : rateAt(tl, t))) // (lane W5: the turning point plays slowly)
       if (cut && t >= cut.to) { // lane Y1: the scene's minutes are over; who fell is told on the field, and its result follows
