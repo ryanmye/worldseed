@@ -85,6 +85,8 @@ const BADGE: Record<number, (need: number) => string> = {
   [AmbitionKind.Endure]: (n) => `${n} years`, [AmbitionKind.Unify]: (n) => `${n} towns`, [AmbitionKind.Riches]: (n) => `${n} years`,
   [AmbitionKind.Faith]: () => 'A holy city', [AmbitionKind.Union]: () => '2 thrones', [AmbitionKind.Monument]: () => '1 great work',
 }
+/** An ambition's line in the dashboard's list ("Lord of the whole land: 8 towns"; '' in links before version 6). */
+export const aimLabel = (h: History, kind: number): string => { const g = h.seat?.goals?.[kind]; return g ? `${GOALS[kind].name}: ${BADGE[kind](g.need)}` : '' }
 /** The option of the Ambition card that takes ambition `kind`: its button and what it takes. */
 export function aimOption(h: History, d: number, option: number): { label: string; note: string; kind: number; badge: string } | null {
   const S = h.seat!, D = S.decisions
