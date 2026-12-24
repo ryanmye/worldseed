@@ -19,6 +19,7 @@ import { reignAt } from './throne/heirs.ts'
 import { hiddenLabel, hiddenSituation, hiddenTitle, oldCourt } from './throne/hiddenText.ts' // lane R1
 import { freeTownWords } from './throne/freeTown.ts' // merge r5
 import { rivalDeed, rivalOption, rivalSituation, rivalTitle, rivalWarWords, rivalWho } from './throne/rival.ts' // lane Y2
+import { tidingLabel, tidingSituation, tidingTitle } from './throne/tidings.ts' // lane v8a
 import { steerOption, steerSituation, steerTitle } from './throne/steer.ts' // lane Z1
 import { bindAt, reckonOption, reckonSituation, reckonTitle, sumBadge, warCostBadge } from './throne/bind.ts' // lane Z2
 import { BIND } from '../../sim/history/seat/bindParams.ts' // lane Z2
@@ -143,6 +144,7 @@ export function subjectWord(h: History, kind: number, subject: number, year: num
     case DecisionKind.FreeTown: return townWord(h, subject, year) // lane W1
     case DecisionKind.Ambition: return '' // lane Y2
     case DecisionKind.Reckoning: return '' // lane Z2
+    case DecisionKind.Tidings: return '' // lane v8a
     case DecisionKind.Rival: return '' // lane Y2 (a realm or a town: throne/rival.ts names them)
     case DecisionKind.Patronage: return townWord(h, subject, year) // lane N3c: the town the work would rise in
     case DecisionKind.Recall: return h.commanders && subject >= 0 && subject < h.commanders.count ? `the general ${h.commanders.name[subject] || 'of the army'}` : 'the general' // lane R5
@@ -187,7 +189,7 @@ export function decisionTitle(h: History, d: number): string {
   const info = D.info?.[d] ?? -1
   if (isNetKind(D.kind[d])) return netTitle(h, d) // lane sn0
   if (D.kind[d] === DecisionKind.Ambition) return (D.info?.[d] ?? 0) > 0 ? 'What will your house do next?' : 'What will this reign be for?' // lane Y2
-  const told = storyTitle(h, d) ?? rivalTitle(h, d) ?? steerTitle(h, d) ?? reckonTitle(h, d) // lane Z1; lane ts0, lane Y2
+  const told = tidingTitle(h, d) ?? storyTitle(h, d) ?? rivalTitle(h, d) ?? steerTitle(h, d) ?? reckonTitle(h, d) // lane Z1; lane ts0, lane Y2
   if (told !== null) return told
   const hidden = hiddenTitle(h, d) // lane R1
   if (hidden !== null) return hidden
@@ -346,7 +348,7 @@ function situationNow(h: History, d: number): string {
   const name = subjectWord(h, k, subj, y, D.polity[d])
   if (isNetKind(k)) return netSituation(h, d) // lane sn0
   if (k === DecisionKind.Ambition) return ambitionSituation(h, d) // lane Y2
-  const told = storySituation(h, d) ?? rivalSituation(h, d) ?? steerSituation(h, d) ?? reckonSituation(h, d) // lane Z1; lane ts0, lane Y2
+  const told = tidingSituation(h, d) ?? storySituation(h, d) ?? rivalSituation(h, d) ?? steerSituation(h, d) ?? reckonSituation(h, d) // lane Z1; lane ts0, lane Y2
   if (told !== null) return told
   const hidden = hiddenSituation(h, d) // lane R1
   if (hidden !== null) return hidden
@@ -539,6 +541,8 @@ export function optionLabel(h: History, d: number, option: number): string {
   if (told !== null) return told.label
   const mine = rivalOption(h, d, option) ?? aimOption(h, d, option) ?? steerOption(h, d, option) ?? reckonOption(h, d, option) // lane Y2, lane Z1, lane Z2
   if (mine !== null) return mine.label
+  const quiet = tidingLabel(h, d, D.optKey[o], D.orderStart[o] < D.orderStart[o + 1] ? D.orderTarget[D.orderStart[o]] : -1) // lane v8a
+  if (quiet !== null) return quiet
   const hidden = hiddenLabel(h, d, option) // lane R1: the ally, the enemy named
   if (hidden !== null) return hidden
   const asked = seekAllyLabel(h, d, option) // lane W1: the ally by name
@@ -857,6 +861,7 @@ Object.assign(CHOICE_PHRASES, {
   [DecisionKind.Ambition]: Object.fromEntries([K.AimEndure, K.AimUnify, K.AimFaith, K.AimRiches, K.AimUnion, K.AimMonument].map((k) => [k, ['{year}: the court of {us} is said to have set itself one great aim.', '{us} chose what it would be remembered for.']])),
   [DecisionKind.Reckoning]: Object.fromEntries([K.OpenChest, K.ArmLevies, K.Commission, K.TakeLoan, K.Levy, K.PayLenders, K.GiveCustoms, K.RepudiateDebts, K.GrantRights, K.Placate, K.FaceDown, K.Purge, K.Endure, K.Retrench].map((k) => [k, RECKON_PHRASE[k]])), // lane Z2
   [DecisionKind.WarTurn]: Object.fromEntries([K.PressOn, K.SeekTerms, K.ChangeCaptain, K.HoldLine, K.HireMen, K.RansomOurs, K.SellTheirs].map((k) => [k, ['{year}: the court of {us} is recorded giving orders for its war with {them}.', '{us} took its war with {them} in hand.']])), // lane Z1
+  [DecisionKind.Tidings]: Object.fromEntries([K.OfferMatch, K.SeekAlly, K.Crush, K.Fortify, K.Placate, K.Levy, K.MoveCourt, K.Quarantine, K.Stay, K.StayOut, K.Ignore].map((k) => [k, ['{year}: in a quiet year the court of {us} is recorded giving an order.', '{us} used a quiet year.']])), // lane v8a
   [DecisionKind.Rival]: Object.fromEntries([K.YieldTown, K.PayRival, K.OfferMatch, K.Refuse, K.Reprisal, K.Fortify, K.Crush, K.Levy, K.SeekAlly, K.Strike, K.MarchOn, K.Placate, K.Endure].map((k) => [k, ['{year}: the court of {us} is recorded giving its rival an answer.', '{us} answered its rival.']])),
 })
 

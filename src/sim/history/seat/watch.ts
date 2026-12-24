@@ -63,6 +63,7 @@ import { strikeBlocked } from '../orders/strike.ts' // lane Y2
 import { recallCandidate } from '../battles/recall.ts' // lane R5
 import { answerChance, weighCards } from './choices6.ts' // lane Y3
 import { CHOICES_V } from './bargainParams.ts' // lane Y3
+import { QUIET, quietCard, quietShown } from './quiet.ts' // lane v8a
 import { bindCourt, bindShown, heirWorth, reckonCard } from './bind.ts' // lane Z2
 import { BIND } from './bindParams.ts' // lane Z2
 import { storyPass, storyShown, type StoryAsk } from './stories/director.ts' // lane ts0: throne stories
@@ -831,6 +832,18 @@ function frontierBeyond(s: HistoryState, k: number, c: number): number {
  */
 export function seatWatch(s: HistoryState, st: SeatState): void {
   if (st.opts.kind === SeatKind.Network) { if (st.net !== null) networkWatch(s, st, st.net); else st.newRows = 0; return } // lane sn0
+  watchYear(s, st)
+  // lane v8a (link version 8): years with nothing to decide: what goes on in the world, if it concerns the realm (seat/quiet.ts)
+  if (st.quiet === null || st.newRows > 0 || s.year <= st.opts.from || st.lostYear >= 0 || s.pol === null || st.polity < 0) return
+  const c = quietCard(s, st, s.pol, st.polity)
+  if (c === null) return
+  const d = st.dYear.length
+  record(s, st, s.year, c, c.options)
+  quietShown(st, d)
+  st.newRows = 1
+  st.lastCard = s.year
+}
+function watchYear(s: HistoryState, st: SeatState): void {
   st.newRows = 0
   const from = st.evSeen
   st.evSeen = s.events.length
@@ -878,6 +891,7 @@ export function seatWatch(s: HistoryState, st: SeatState): void {
   const rank = (c: Card): number => (whole && c.kind === DecisionKind.Rival ? Math.max(rankOf(c), rankOf(whole) + 0.1) : rankOf(c))
   const order = cards.map((_, i) => i).sort((a, b) => rank(cards[a]) - rank(cards[b]) || a - b)
   const seenKind = new Set<number>()
+  const room = st.quiet !== null && st.dYear.length > 0 && s.year - st.dYear[st.dYear.length - 1] >= QUIET.room // lane v8a: nothing stands in for a card after some quiet years
   let blocking = false
   for (const i of order) {
     const c = cards[i]
@@ -896,10 +910,10 @@ export function seatWatch(s: HistoryState, st: SeatState): void {
     if (opts.length < 2 || opts.every((o) => o.orders.length > 0) || opts.length > 8) continue
     if (c.kind === DecisionKind.Patronage && !masons(c) && st.newRows > 0) continue // (lane N3c: only in a year with no other matter)
     // merge r5: a story's card stands in for an ordinary one: a routine matter now due is left to the court, and its cooldown begins again
-    if (st.stories !== null && st.stories.owed >= 1 && !urgent && yieldsToStory(c.kind, c.info ?? -1, st.opts.ambitions?.[0] ?? -1)) { st.stories.owed -= 1; st.lastKind[c.kind] = s.year; continue }
-    if (st.rival !== null && st.rival.owed > 0 && (!urgent || warNoise(s, st, c)) && yieldsToRival(st, c)) { st.rival.owed -= 1; st.lastKind[c.kind] = s.year; continue } // lane Y2: nor beside the rival's
-    if (s.steer !== null && s.steer.owed > 0 && c.kind !== DecisionKind.WarTurn && !urgent && yieldsToRival(st, c)) { s.steer.owed -= 1; st.lastKind[c.kind] = s.year; continue } // lane Z1: nor beside the war's
-    if (s.bind !== null && s.bind.owed > 0 && c.kind !== DecisionKind.Reckoning && !urgent && (yieldsToRival(st, c) || c.kind === DecisionKind.General || (c.kind === DecisionKind.Opening && (st.opts.ambitions?.[0] ?? -1) !== AmbitionKind.Unify))) { s.bind.owed -= 1; st.lastKind[c.kind] = s.year; continue } // lane Z2: nor beside the reckoning
+    if (!room && st.stories !== null && st.stories.owed >= 1 && !urgent && yieldsToStory(c.kind, c.info ?? -1, st.opts.ambitions?.[0] ?? -1)) { st.stories.owed -= 1; st.lastKind[c.kind] = s.year; continue }
+    if (!room && st.rival !== null && st.rival.owed > 0 && (!urgent || warNoise(s, st, c)) && yieldsToRival(st, c)) { st.rival.owed -= 1; st.lastKind[c.kind] = s.year; continue } // lane Y2: nor beside the rival's
+    if (!room && s.steer !== null && s.steer.owed > 0 && c.kind !== DecisionKind.WarTurn && !urgent && yieldsToRival(st, c)) { s.steer.owed -= 1; st.lastKind[c.kind] = s.year; continue } // lane Z1: nor beside the war's
+    if (!room && s.bind !== null && s.bind.owed > 0 && c.kind !== DecisionKind.Reckoning && !urgent && (yieldsToRival(st, c) || c.kind === DecisionKind.General || (c.kind === DecisionKind.Opening && (st.opts.ambitions?.[0] ?? -1) !== AmbitionKind.Unify))) { s.bind.owed -= 1; st.lastKind[c.kind] = s.year; continue } // lane Z2: nor beside the reckoning
     seenKind.add(c.kind)
     if (c.story) c.info = storyShown(s, st, c.story, st.dYear.length, opts.map((o) => o.key)) // lane ts0
     if (c.kind === DecisionKind.Rival) rivalShown(s, st, st.dYear.length) // lane Y2
@@ -1015,6 +1029,7 @@ function record(s: HistoryState, st: SeatState, year: number, c: Card, opts: Opt
   let pick = 0
   for (let i = 1; i < opts.length; i++) if (riskOf(opts[i].key) < riskOf(opts[pick].key)) pick = i
   if (c.kind === DecisionKind.WarTurn) pick = steerCourt(s, opts) // lane Z1
+  if (c.kind === DecisionKind.Tidings) pick = opts.length - 1 // lane v8a: left a matter of quiet years, the court lets it be
   if (c.kind === DecisionKind.Reckoning) pick = bindCourt(opts, c.info ?? -1) // lane Z2
   // (lane N3b: left the looming Overlord card, the court bows and pays on: the realm's end is the deferral's, not the court's daring)
   if (c.kind === DecisionKind.Overlord && c.info === 1) { const kp = opts.findIndex((o) => o.key === SeatOptionKey.KeepPaying); if (kp >= 0) pick = kp }

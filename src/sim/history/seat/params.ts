@@ -38,6 +38,7 @@ cool[DecisionKind.Patronage] = 40 // lane N3c
 cool[DecisionKind.Recall] = 10 // lane R5
 cool[DecisionKind.WarTurn] = 0 // lane Z1 (seat/steer.ts keeps its own time)
 cool[DecisionKind.Reckoning] = 0 // lane Z2 (seat/bind.ts keeps its own time)
+cool[DecisionKind.Tidings] = 0 // lane v8a (seat/quiet.ts keeps its own time)
 cool[DecisionKind.Ambition] = 0; cool[DecisionKind.Rival] = 0 // lane Y2 (seat/goals.ts, seat/rival.ts keep their own time)
 cool[DecisionKind.FreeTown] = 40 // lane W1 (20 there: 12 to 19 of these cards in 300 years; raised at the round-4 merge)
 
@@ -298,6 +299,7 @@ export const DIVISIVE: readonly number[] = (() => {
   t[DecisionKind.Ambition] = 0; t[DecisionKind.Rival] = 0.5 // lane Y2
   t[DecisionKind.WarTurn] = 0.5 // lane Z1
   t[DecisionKind.Reckoning] = 0.6 // lane Z2
+  t[DecisionKind.Tidings] = 0.2 // lane v8a
   t[DecisionKind.Recall] = 0.7 // lane R5: the army against the court
   return t
 })()

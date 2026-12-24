@@ -18,6 +18,7 @@ import { otherWord, townWord } from '../seatFormat.ts'
 import { townBeside } from './freeTown.ts'
 import { townPolity } from './callbacks.ts'
 import { isStoryKind } from '../stories.ts'
+import { tidingAt, tidingLeft } from './tidings.ts' // lane v8a
 import { bindAt, paidBefore, promiseWords } from './bind.ts' // lane Z2
 import { BIND, oathOf, overLawOf } from '../../../sim/history/seat/bindParams.ts' // lane Z2
 
@@ -176,6 +177,20 @@ export function bargain(h: History, d: number, option: number): Bargain | null {
       if (key === K.Honour || key === K.Placate) return own ? null : { win: `${kind === DK.General ? 'He is given land and a seat near yours, and his officers silver. ' : ''}${danger ? `${coupLine}.` : 'He has less reason to listen to his friends.'}`, price: `${pays(lords)}${again}` }
       if (key === K.Purge) return purgeOf('he')
       if (key === K.Ignore) return { win: `${unspent}, and a good general stays with the army.`, price: `The men go on saying his name. A coup stands at ${yearly(c.now)}.` }
+      return null
+    }
+    case DK.Tidings: { // lane v8a: the shared orders in a quiet year
+      const x = tidingAt(h, d), town = x ? townWord(h, x.town, y) : at
+      if (!x) return null
+      if (own) return { win: `${unspent}.`, price: tidingLeft(h, d) }
+      if (key === K.SeekAlly) return askAlly(target(OrderKind.Ally))
+      if (key === K.OfferMatch) return { win: `Our house and that of ${name(target(OrderKind.Marry))} joined, if they agree: allies come more easily, and when their line fails ours may claim the crown.`, price: `A dowry, ${revenueWords(BARGAIN.dowry)}, whether or not they say yes.${chest} It gives their line the same claim on ours.` }
+      if (key === K.Placate) return { win: `${calm}.`, price: pays(SEAT.placateR) }
+      if (key === K.Levy) return levy('')
+      if (key === K.Crush) return { win: `Walls and a garrison at ${town}: harder to take, for a neighbour or for rebels.`, price: 'Its people carry the stones, for years, and say what they think of it.' }
+      if (key === K.Fortify) return { win: 'Walls at the capital: harder to take, whoever comes.', price: 'Years of labour, and nothing for the towns outside them.' }
+      if (key === K.MoveCourt) return { win: `The realm is ruled from its largest town, if the ruler can be brought to go.`, price: 'The old capital is a capital no more, and some of the borders are further away.' }
+      if (key === K.Quarantine) return { win: 'Fewer ships bring it in, and our ports may never see it.', price: 'The harbours stand still, and the merchants with them.' }
       return null
     }
     case DK.Match:

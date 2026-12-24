@@ -15,6 +15,7 @@ import { isStoryKind, storyCame, storyEndings } from '../stories.ts' // lane ts0
 import { warsEnded } from './warEnd.ts' // lane W3
 import { charters } from './memory.ts' // lane Y3
 import { rivalCame, rivalEndings, rivalNews } from './rival.ts' // lane Y2
+import { tidingCame } from './tidings.ts' // lane v8a
 import { steerAt, steerCame } from './steer.ts' // lane Z1
 import { reckonCame } from './bind.ts' // lane Z2
 
@@ -198,6 +199,11 @@ export function callbacksAt(h: History, year: number, since: number, span = 25, 
     if (D.kind[d] !== DecisionKind.WarTurn || D.year[d] >= year || D.year[d] + 1 <= since || D.deferred?.[d] === 1) continue
     const came = steerCame(h, d, year)
     if (came) out.push({ d, year: D.year[d] + 1, text: `Because ${choiceClause(h, d)}: ${came}.` })
+  }
+  if (h.seat?.tidings) for (let d = 0; d < D.count; d++) { // lane v8a: a matter of quiet years
+    if (D.kind[d] !== DecisionKind.Tidings || D.year[d] >= year || D.year[d] < year - span || D.deferred?.[d] === 1 || out.some((c) => c.d === d)) continue
+    const came = tidingCame(h, d, year)
+    if (came && !tidingCame(h, d, since)) out.push({ d, year: D.year[d] + 1, text: `Because ${choiceClause(h, d)}: ${came}.` })
   }
   if (h.seat?.binds) for (let d = 0; d < D.count; d++) { // lane Z2: the crown's reckonings, and the orders to go home
     if (D.year[d] >= year || D.year[d] + 1 <= since || D.deferred?.[d] === 1 || out.some((c) => c.d === d && D.kind[d] !== DecisionKind.Reckoning)) continue

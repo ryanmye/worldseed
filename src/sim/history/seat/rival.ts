@@ -197,7 +197,7 @@ export const rivalSwept = (s: HistoryState, st: SeatState): void => { if (st.riv
 // --- Who it is ---------------------------------------------------------------------------------------------------------------
 
 /** The town of ours q's border weighs on most (its people times q's power there over ours), never the capital; -1 none. */
-function borderTown(s: HistoryState, ps: PolityState, p: number, q: number): number {
+export function borderTown(s: HistoryState, ps: PolityState, p: number, q: number): number {
   const r = relIdx(ps, p, q)
   if (r < 0) return -1
   const e = ps.relEdges[r]

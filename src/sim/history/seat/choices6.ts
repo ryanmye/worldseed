@@ -188,6 +188,7 @@ export function choiceEffects(s: HistoryState, st: SeatState, d: number, o: numb
   const key = st.optKey[st.optStart[d] + o], v = st.dSubject[d]
   switch (st.dKind[d]) {
     case DK.Heir: if (key === K.NameHeir && !failed && (s.bind === null || st.orderTarget[st.orderStart[st.optStart[d] + o]] === st.dInfo[d])) spend(s, p, s.bind !== null ? oathNow(s, p) : BARGAIN.oath); return // (lane Z2: an heir against the law is named on the crown's word, not for gifts)
+    case DK.Tidings: if (key === K.OfferMatch && !failed) spend(s, p, BARGAIN.dowry); return // lane v8a
     case DK.Match: if (key === K.Arrange && !failed) spend(s, p, BARGAIN.dowry); return
     case DK.Crop: if (key === K.TakeUp && !failed) spend(s, p, BARGAIN.seed); return
     case DK.Idea: if (key === K.Seek && !failed) spend(s, p, BARGAIN.seed); return

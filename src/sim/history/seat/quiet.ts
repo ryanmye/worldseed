@@ -1,0 +1,155 @@
+// seat: lane v8a, quiet years (link version 8, QUIET_V). AI play-test #7: "13 to 16 years without a card, four times". Quiet years were quiet because
+// the ordinary cards wait for their own events and their cooldowns; the world went on all the same. When the throne has been asked nothing for some
+// years, the court brings the thing that concerns the realm most just now, out of what the state holds (TidingWhy): a truce about to run out, two
+// neighbours at war, a new crown next door, an heir of an age to marry and who would have them, a town grown larger than the capital, a town near
+// rising, a sickness abroad, a border town without a wall, our own new ruler's first years. Each is asked with options that do something (orders the
+// throne already has) and one that leaves it be; the same matter is not brought twice in a lifetime, and the same kind waits its turn behind the others.
+//
+// Pure reads: nothing is drawn and no event is pushed. The rows are History.seat.tidings, absent before link version 8 and for a shadow network.
+import { DecisionKind, EventType, OrderKind, OrderReason, SeatOptionKey as K, TidingWhy as W } from '../../../contract.ts'
+import type { SeatTiding } from '../../../contract.ts'
+import type { HistoryState } from '../state.ts'
+import type { PolityState } from '../polity/state.ts'
+import { UNREST, WALLS } from '../polity/params.ts'
+import { bound } from '../polity/policy.ts'
+import { allied } from '../polity/bonds.ts'
+import { atWar } from '../polity/formation.ts'
+import { RULERS } from '../rulers/params.ts'
+import { tied } from '../rulers/marriage.ts'
+import { believedMass } from '../beliefs/system.ts'
+import { ORDERS } from '../orders/params.ts'
+import { orderCheck } from '../orders/system.ts'
+import { polityOrder } from '../orders/hooks.ts'
+import { affords } from './choices6.ts'
+import { BARGAIN } from './bargainParams.ts'
+import { SEAT } from './params.ts'
+import { borderTown } from './rival.ts'
+import type { SeatState } from './state.ts'
+import { contacted, type Card, type Option } from './watch.ts'
+
+export const QUIET = {
+  /** Years without a card after which a fresh matter is brought, and after which any is. */
+  fresh: 6, any: 7,
+  /** After this many, no routine matter is left to the court to make room for another (watch.ts, `owed`). */
+  room: 4,
+  /** Years before the same matter comes again, and in which a kind already brought gives way (by `turn` each time). */
+  again: 45, lately: 60, turn: 2.5,
+  /** A truce told this many years before its end; a neighbours' war, a new crown, our own new reign, a sickness this many years old at most. */
+  truce: 3, war: 5, crown: 4, reign: 5, sick: 3,
+  /** The heir's age. */
+  heir: [16, 24] as readonly number[],
+  /** A town this much larger than the capital; unrest at this share of the line where towns rise. */
+  outgrown: 1.15, restless: 0.45,
+} as const
+
+export interface QuietState { runs: SeatTiding[]; ask: SeatTiding | null }
+export const createQuiet = (): QuietState => ({ runs: [], ask: null })
+export const copyTidings = (Q: QuietState): SeatTiding[] => Q.runs.map((x) => ({ ...x }))
+
+interface Found { x: SeatTiding; score: number; fresh: boolean; options: Option[] }
+
+/** The matter the court would bring this year (null: none, or the throne was asked lately). */
+export function quietCard(s: HistoryState, st: SeatState, ps: PolityState, p: number): Card | null {
+  const Q = st.quiet, since = s.year - (st.dYear.length > 0 ? st.dYear[st.dYear.length - 1] : st.opts.from)
+  if (Q === null || since < QUIET.fresh || ps.pEnded[p] >= 0) return null
+  Q.ask = null
+  const k = st.people, cap = ps.pCapital[p], R = s.rul, y = s.year
+  const found: Found[] = []
+  const ok = (o: Option): boolean => o.orders.every(([kd, a, t]) => orderCheck(s, kd, a, t) === OrderReason.None)
+  const add = (why: number, score: number, fresh: boolean, d: Partial<SeatTiding>, options: (Option | false)[], own: number = K.StayOut) => {
+    const x: SeatTiding = { d: -1, year: y, why: why as SeatTiding['why'], foe: -1, other: -1, town: cap, n: 0, born: -1, female: false, strength: 0, ...d }
+    // (the same matter in living memory; a kind brought lately gives way to one that was not)
+    if (Q.runs.some((r) => r.why === why && y - r.year < QUIET.again && (why === W.Restless || why === W.Walls || why === W.Outgrown || why === W.Sickness ? r.town === x.town : why === W.OwnReign || why === W.HeirGrown ? r.born === x.born : r.foe === x.foe))) return
+    const opts = options.filter((o): o is Option => o !== false && ok(o)).slice(0, 3)
+    if (opts.length === 0) return
+    const lately = Q.runs.filter((r) => r.why === why && y - r.year < QUIET.lately).length
+    found.push({ x, score: score - QUIET.turn * lately, fresh, options: [...opts, { key: own, orders: [] }] })
+  }
+  const ask = (q: number): Option => ({ key: K.SeekAlly, orders: [[OrderKind.Ally, p, q]] })
+  const wed = (q: number): Option | false => affords(s, p, BARGAIN.dowry) && R !== null && !tied(R, p, q) && { key: K.OfferMatch, orders: [[OrderKind.Marry, p, q]] }
+  const wall = (v: number): Option | false => v >= 0 && ps.walls[v] <= 0 && s.pop[v] >= ORDERS.fortifyPop * WALLS.pop && { key: v === cap ? K.Fortify : K.Crush, orders: [[OrderKind.Fortify, v, -1]] }
+  const gold: Option | false = affords(s, p, SEAT.placateR) && (s.orders === null || polityOrder(s.orders, OrderKind.Placate, p) < 0) && { key: K.Placate, orders: [[OrderKind.Placate, p, -1]] }
+  const levy: Option | false = (s.orders === null || polityOrder(s.orders, OrderKind.Levy, p) < 0) && { key: K.Levy, orders: [[OrderKind.Levy, p, -1]] }
+  const might = (q: number): number => believedMass(s, ps, p, q) / (ps.pMass[p] + 1e-9)
+
+  // the neighbours we know, the stronger first
+  const near: { q: number; r: number; m: number }[] = []
+  for (let r = 0; r < ps.relA.length; r++) {
+    const a = ps.relA[r], b = ps.relB[r]
+    if ((a !== p && b !== p) || ps.relEdges[r].length === 0) continue
+    const q = a === p ? b : a
+    if (ps.pEnded[q] < 0 && contacted(s, ps, k, q)) near.push({ q, r, m: might(q) })
+  }
+  near.sort((a, b) => b.m - a.m || a.q - b.q)
+
+  for (const { q, r, m } of near) {
+    if (atWar(ps, p, q)) continue
+    const v = borderTown(s, ps, p, q)
+    // a truce that runs out
+    const left = ps.relTruce[r] - y
+    if (left >= 0 && left <= QUIET.truce && ps.relLastWar[r] > 0 && !bound(ps, p, q)) add(W.Truce, 9, true, { foe: q, town: v, n: ps.relTruce[r], strength: m }, [wed(q), ask(q), wall(v)])
+    // a new crown next door
+    const c = R !== null && q < R.pcap ? R.cur[q] : -1
+    if (c >= 0 && y - R!.rAcc[c] <= QUIET.crown && y > R!.rAcc[c]) add(W.NewCrown, 6 + Math.min(1.5, m), true, { foe: q, other: c, n: R!.rAcc[c], strength: m }, [wed(q), ask(q), m >= 0.6 && wall(v)])
+  }
+  // two neighbours at each other's throats
+  for (const w of ps.activeWars) {
+    const a = ps.wAtt[w], b = ps.wDef[w], i = near.findIndex((z) => z.q === b), j = near.findIndex((z) => z.q === a)
+    if (a === p || b === p || (i < 0 && j < 0) || !contacted(s, ps, k, a) || !contacted(s, ps, k, b) || y - ps.wStart[w] > QUIET.war || y <= ps.wStart[w] || ps.pEnded[a] >= 0 || ps.pEnded[b] >= 0) continue
+    // (the one struck asks for friends; else the one on our border)
+    const q = i >= 0 ? b : a, foe = q === a ? b : a
+    if (atWar(ps, p, q) || atWar(ps, p, foe)) continue
+    add(W.TheirWar, 7.5 + (i >= 0 && j >= 0 ? 0.5 : 0), true, { foe: q, other: foe, n: ps.wStart[w], town: borderTown(s, ps, p, q), strength: might(foe) }, [!allied(ps, p, foe) && ask(q), wall(borderTown(s, ps, p, q)), levy])
+  }
+  if (R !== null && p < R.pcap && R.cur[p] >= 0 && R.rDyn[R.cur[p]] >= 0) {
+    const r = R.cur[p]
+    // a child of the house of an age to marry, and two courts that could be asked
+    let who = -1
+    for (let j = 0; j < R.hN[p]; j++) {
+      const i = p * RULERS.heirs + j, age = y - R.hBorn[i]
+      if (R.hDeath[i] > y && R.hChild[i] === 1 && age >= QUIET.heir[0] && age <= QUIET.heir[1] && (who < 0 || R.hBorn[i] < R.hBorn[who])) who = i
+    }
+    if (who >= 0) {
+      const xs = near.filter((z) => !atWar(ps, p, z.q) && wed(z.q) !== false && ok(wed(z.q) as Option))
+      if (xs.length > 0) add(W.HeirGrown, 6.5 + (xs.length > 1 ? 1 : 0), true, { foe: xs[0].q, other: xs.length > 1 ? xs[1].q : -1, born: R.hBorn[who], female: R.hFemale[who] === 1, strength: xs[0].m }, xs.slice(0, 2).map((z) => wed(z.q)))
+    }
+    // our own new ruler, whom nobody has asked for anything yet
+    if (y - R.rAcc[r] <= QUIET.reign && y > R.rAcc[r]) add(W.OwnReign, 5, true, { born: R.rBorn[r], other: r, n: R.rAcc[r] }, [gold, levy, near.length > 0 && !atWar(ps, p, near[0].q) && wed(near[0].q)])
+  }
+  // the towns
+  let big = -1, hot = -1
+  for (const v of s.living) {
+    if (ps.polity[v] !== p || s.outpost[v] || v === cap) continue
+    if (big < 0 || s.pop[v] > s.pop[big]) big = v
+    if (s.pop[v] >= SEAT_TOWN && (hot < 0 || ps.unrest[v] > ps.unrest[hot])) hot = v
+  }
+  if (cap >= 0 && big >= 0 && s.pop[big] >= QUIET.outgrown * s.pop[cap]) add(W.Outgrown, 6, false, { town: big, n: s.pop[big] }, [{ key: K.MoveCourt, orders: [[OrderKind.Seat, p, big]] }, wall(cap)], K.Stay)
+  if (hot >= 0 && ps.unrest[hot] >= QUIET.restless * UNREST.revolt) add(W.Restless, 5.5, false, { town: hot, n: ps.unrest[hot] / UNREST.revolt }, [gold, wall(hot)], K.Ignore)
+  // a sickness in the lands we know, not yet in ours
+  for (let e = s.events.length - 1; e >= 0 && y - s.events[e].year <= QUIET.sick; e--) {
+    const x = s.events[e], v = x.settlement
+    if ((x.type !== EventType.GreatEpidemic && x.type !== EventType.CityStricken) || st.epidemics.has(x.value) || v < 0 || s.abandoned[v] >= 0 || ps.polity[v] === p || s.know.known[k * s.terrain.cellCount + s.cell[v]] < 0) continue
+    const ports = s.living.filter((id) => ps.polity[id] === p && s.port[id] >= 0 && !s.outpost[id] && orderCheck(s, OrderKind.Quarantine, id, -1) === OrderReason.None).sort((a, b) => s.pop[b] - s.pop[a] || a - b).slice(0, SEAT.plagueQuarantine)
+    if (ports.length > 0) add(W.Sickness, 8, true, { town: v, other: x.value, n: x.year }, [{ key: K.Quarantine, orders: ports.map((id) => [OrderKind.Quarantine, id, -1]) }], K.Ignore)
+    break
+  }
+  // a border town with nothing round it, on the side of the strongest neighbour
+  for (const { q, m } of near) {
+    const v = bound(ps, p, q) ? -1 : borderTown(s, ps, p, q)
+    if (v >= 0 && wall(v) !== false) { add(W.Walls, 4 + Math.min(1, m), false, { foe: q, town: v, n: s.pop[v], strength: m }, [wall(v), wed(q), ask(q)]); break }
+  }
+  let best: Found | null = null
+  for (const f of found) if ((f.fresh || since >= QUIET.any) && (best === null || f.score > best.score)) best = f
+  if (best === null) return null
+  Q.ask = best.x
+  return { kind: DecisionKind.Tidings, subject: best.x.foe >= 0 ? best.x.foe : best.x.town, place: best.x.town >= 0 ? best.x.town : cap, info: Q.runs.length, options: best.options }
+}
+/** A town worth the throne's word (people). */
+const SEAT_TOWN = 200
+
+/** The matter was put to the throne as decision d. */
+export function quietShown(st: SeatState, d: number): void {
+  const Q = st.quiet!
+  Q.runs.push({ ...Q.ask!, d })
+  Q.ask = null
+}

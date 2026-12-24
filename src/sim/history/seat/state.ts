@@ -7,6 +7,8 @@ import { createStories, type StoryState } from './stories/director.ts' // lane t
 import { STORIES_V } from './stories/params.ts' // lane ts0
 import type { RivalState } from './rival.ts' // lane Y2
 import { RIVAL_V } from '../presets.ts' // lane Y2
+import { createQuiet, type QuietState } from './quiet.ts' // lane v8a
+import { QUIET_V } from '../presets.ts' // lane v8a
 import type { NetworkState } from '../network/state.ts' // lane sn0
 import type { LandmarksState } from '../landmarks/state.ts'
 
@@ -94,6 +96,8 @@ export interface SeatState {
   rival: RivalState | null
   /** lane sn0: the shadow network (a Network seat from link version 6), else null. */
   net: NetworkState | null
+  /** lane v8a: what is brought to the throne in quiet years (null before link version 8, and for a network). */
+  quiet: QuietState | null
 }
 
 /** `rules`: the link version of the run's throne rules (presets.ts seatRulesOf). */
@@ -105,7 +109,7 @@ export function createSeatState(opts: SeatOptions, rules = 0, net: NetworkState 
     dYear: [], dKind: [], dPolity: [], dSubject: [], dPlace: [], optStart: [0], optKey: [], orderStart: [0], orderKind: [], orderActor: [], orderTarget: [], dDiv: [], dCourt: [], dInfo: [], hud: [], heirStart: [0], heirBorn: [], heirFlags: [], foeStart: [0], foePolity: [], foeRole: [], foeStrength: [], foeJoin: [], foeNear: [], foeCost: [], foeWin: [], heirReign: -1, heirLaw: -1, chSeen: 0,
     newRows: 0, lastCard: -1000000, lastKind: new Int32Array(DECISION_KIND_COUNT).fill(-1000000), epidemics: new Set(), evSeen: 0,
     ambitionYear: amb.map(() => -1), ambitionRun: amb.map(() => 0), townsTaken: 0, warChoice: false, ambSeen: 0, share0: -1, ambitionAt: rules >= STORIES_V && opts.kind !== SeatKind.Network ? [] : null, stories: rules >= STORIES_V && opts.kind !== SeatKind.Network ? createStories() : null, net,
-    goals: rules >= RIVAL_V && opts.kind !== SeatKind.Network ? [] : null, goalAsked: -1, goalFrom: opts.from, wonTowns: new Set(), houseSince: opts.from, rival: null,
+    goals: rules >= RIVAL_V && opts.kind !== SeatKind.Network ? [] : null, goalAsked: -1, goalFrom: opts.from, wonTowns: new Set(), houseSince: opts.from, rival: null, quiet: rules >= QUIET_V && opts.kind !== SeatKind.Network ? createQuiet() : null,
   }
 }
 
