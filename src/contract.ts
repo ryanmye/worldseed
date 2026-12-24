@@ -3790,6 +3790,8 @@ export interface SeatRival {
   /** Its last war on us: the chance, reckoned when it was declared, that the town it wants holds; and the points of Authority that holding it gave back. */
   hold: number
   gain: number
+  /** Held: the ransom its captives brought us, in years of our revenue (0 none). */
+  ransom: number
   /** Everything that happened between us: year, RivalAct, the town, a number. */
   log: { year: number; act: RivalAct; town: number; n: number }[]
   /** Its cards: the decision row, the stage, the option key taken (-1 not yet), whether its order failed, the year, what it cost then in years of revenue, the chance it comes (Muster) or that our own raid would succeed (the others), the chance a match is agreed, the ruler then. */

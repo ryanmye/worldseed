@@ -66,8 +66,8 @@ export const RIVAL = {
   towns: 2, hold: 2, levies: 0.8,
   /** The town it wants made ready, in the fighting there (rivalStand): walled or ditched and garrisoned, the levies called up (and the share of the capital's strength they bring to a far town), an ally in the field. What the works cost (years of revenue), and the years until they are stone. */
   standWalls: 2, standLevies: 1.6, levyMarch: 0.5, standFriend: 1.2, works: 0.5, stone: 2,
-  /** Held: the neighbours' rivalry with us, our towns' unrest and the others' hold on the throne (deference) times these; its army's exhaustion; the years added before anyone tries us again. */
-  heldRival: 0.75, heldUnrest: 0.8, heldAuthority: 0.6, heldWorn: 0.3, heldRest: 10,
+  /** Held: the neighbours' rivalry with us, our towns' unrest and the others' hold on the throne (deference) times these; its army's exhaustion; the years added before anyone tries us again; the ransom of its captives, in years of its own revenue. */
+  heldRival: 0.75, heldUnrest: 0.8, heldAuthority: 0.6, heldWorn: 0.3, heldRest: 10, heldRansom: 0.5,
   /** What it asks for peace: years of the crown's revenue, more each time; without finance this share of the capital's wealth a year of it. A dowry's and a crowning gift's share. */
   price: 1.25, again: 0.75, share: 0.12, dowry: 0.5, gift: 0.5,
   /** A dowry softens the old anger (the pair's rivalry times this) before their court answers; a match is offered from this chance on. An heir of the first years always takes the quarrel up. */
@@ -295,7 +295,7 @@ function rise(s: HistoryState, st: SeatState, ps: PolityState, p: number): void 
   const born = ruler >= 0 ? R!.rBorn[ruler] : s.year - 28 - Math.floor(T.rng.next() * 18)
   const run: SeatRival = {
     kind: x.kind as SeatRival['kind'], us: p, polity: x.polity, town: x.town, ruler, born, female: ruler >= 0 ? R!.rFemale[ruler] === 1 : T.rng.next() < 0.3, heirs: 0,
-    start: s.year, end: -1, outcome: 0, why: x.why as SeatRival['why'], whyYear: x.whyYear, whyAt: x.whyAt, want: x.want, strength: x.strength, hold: -1, gain: 0, log: [], cards: [],
+    start: s.year, end: -1, outcome: 0, why: x.why as SeatRival['why'], whyYear: x.whyYear, whyAt: x.whyAt, want: x.want, strength: x.strength, hold: -1, gain: 0, ransom: 0, log: [], cards: [],
   }
   T.runs.push(run)
   T.cur = run
@@ -465,6 +465,8 @@ function held(s: HistoryState, ps: PolityState, T: RivalState, x: SeatRival): vo
   const was = Math.min(1, deferenceOf(s, p) / SEAT.deferFull)
   if (was > 0) deferenceRelease(s, p, RIVAL.heldAuthority)
   x.gain = Math.round((was - Math.min(1, deferenceOf(s, p) / SEAT.deferFull)) * 100)
+  const cap = ps.pCapital[p], coin = ps.pEnded[q] < 0 && cap >= 0 ? sum(s, ps, q, RIVAL.heldRansom) : 0, year = sum(s, ps, p, 1)
+  if (coin > 0 && pay(s, ps, q, cap, RIVAL.heldRansom)) x.ransom = year > 0 ? coin / year : 0
   note(s, T, A.Held, x.want, wr >= 0.3 ? who : -1)
   finish(s, T, E.Held)
   T.nextRise += RIVAL.heldRest
