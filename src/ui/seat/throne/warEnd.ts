@@ -3,10 +3,10 @@
 // the player's own choice that led to it. DOM-free: the card's "Since the last card" box, the dashboard's feed, the reign's
 // summary, "The seat is lost" and the bots read the same report. It is read from the History as recorded (wars, their Conquered
 // events, bonds, battles, commanders, rulers, decisions); there is no card of its own, since nothing is left to decide.
-import { BondKind, CommanderFate, EventType, OrderKind, ReignEnd, SeatOptionKey, WarKind } from '../../../contract.ts'
+import { BondKind, CommanderFate, DecisionKind, EventType, OrderKind, ReignEnd, SeatOptionKey, WarKind } from '../../../contract.ts'
 import type { History } from '../../../contract.ts'
 import { otherWord, townWord } from '../seatFormat.ts'
-import { termsSentence } from './steer.ts' // lane Z1
+import { steerAt, termsSentence } from './steer.ts' // lane Z1
 import { choiceClause, nYears, ordersOfDecisions, rulerTitle } from './callbacks.ts'
 
 export type WarResult = 'won' | 'lost' | 'drawn'
@@ -156,6 +156,19 @@ export function choiceBehind(h: History, p: number, w: number, foe: number): { d
   return null
 }
 
+/** The cards about a war with their enemy as the subject. */
+const WAR_CARDS: ReadonlySet<number> = new Set([DecisionKind.WarOnUs, DecisionKind.Battle, DecisionKind.WarChest, DecisionKind.General])
+/** Merge v7 (link version 7): a card about war w was put to the player while it lasted (true before, and in a civil war, whose cards name no war). */
+function asked(h: History, p: number, w: number, foe: number): boolean {
+  const D = h.seat?.decisions, W = h.wars
+  if (!D || !h.seat!.binds || W.kind[w] === WarKind.CivilWar) return true
+  for (let d = 0; d < D.count; d++) {
+    if (D.polity[d] !== p || D.year[d] < W.startYear[w] || D.year[d] > W.endYear[w]) continue
+    const x = steerAt(h, d)
+    if (x ? x.war === w : D.subject[d] === foe && WAR_CARDS.has(D.kind[d]) && !(D.kind[d] === DecisionKind.WarChest && W.attacker[w] === p)) return true
+  }
+  return false
+}
 /** How war w of realm p ended (null: still fought, or not p's). */
 export function warReport(h: History, p: number, w: number): WarReport | null {
   const W = h.wars
@@ -219,6 +232,7 @@ export function warReport(h: History, p: number, w: number): WarReport | null {
   }
   const signed = termsSentence(h, w) // lane Z1
   if (signed) s.push(signed)
+  else if (!asked(h, p, w, foe)) s.push(W.attacker[w] === p ? 'Your captains fought it and your court made the peace: it was over before it came before you again.' : 'It was over before it came before you: the captains fought it, and the court made the peace.')
   if (W.dead[w] >= 10) s.push(`Some ${round(W.dead[w])} died, both sides counted.`)
   const ch = choiceBehind(h, p, w, foe)
   if (ch) s.push(ch.text)

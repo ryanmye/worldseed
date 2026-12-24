@@ -121,11 +121,13 @@ export function reckonSituation(h: History, d: number): string | null {
 
 export interface ReckonOption { label: string; win: string; price: string; risk: string; badge: string; tag: string; tint: OptionTint }
 
+/** "Authority +14", or no more than is missing (merge v7, AI play-test: "+14" at 97). */
+const gains = (x: SeatBind, n: number): string => { const left = Math.round(100 - x.authority); return left >= n ? `Authority +${n}` : left < 1 ? 'Authority stays at the full' : `Authority +${left}, to the full` }
 /** The option that orders the lords home, on whatever card it stands. */
 export function faceOption(x: SeatBind, league: boolean, quarrel = true): ReckonOption {
   return {
     label: 'Order them home', tag: 'Command', tint: 'court', badge: `Authority ${Math.round(x.authority)}`,
-    win: `${cap(chanceWords(x.face))} that they obey: Authority +${BIND.faced}${league ? ', and the league is over' : quarrel ? ', and the quarrel is over' : ''}. It costs no coin, and a coup is less likely for ${BIND.faceYears} years.`,
+    win: `${cap(chanceWords(x.face))} that they obey: ${gains(x, BIND.faced)}${league ? ', and the league is over' : quarrel ? ', and the quarrel is over' : ''}. It costs no coin, and a coup is less likely for ${BIND.faceYears} years.`,
     price: `If they do not, Authority −${BIND.defied}. ${league ? 'And they come the sooner.' : quarrel ? 'And it drags on two years more.' : 'And everyone has seen it.'}`,
     risk: x.face >= 0.75 ? 'low' : x.face >= 0.55 ? 'some' : 'high',
   }
@@ -138,7 +140,7 @@ export function reckonOption(h: History, d: number, option: number): ReckonOptio
   if (!x) return null
   const info = infoOf(h, d), league = info === Rw.League
   switch (key) {
-    case K.OpenChest: return { label: 'Open the chest to the lords', win: `Authority +${BIND.openGain}, and a coup two fifths less likely for ${BIND.openYears} years. They were given it, and did not have to ask.`, price: `${cap(revenueWords(BIND.open))}. It goes in lands, offices and a very long dinner.`, risk: 'low', badge: sumBadge(BIND.open), tag: 'Coin', tint: 'coin' }
+    case K.OpenChest: return { label: 'Open the chest to the lords', win: `${gains(x, BIND.openGain)}, and a coup two fifths less likely for ${BIND.openYears} years. They were given it, and did not have to ask.`, price: `${cap(revenueWords(BIND.open))}. It goes in lands, offices and a very long dinner.`, risk: 'low', badge: sumBadge(BIND.open), tag: 'Coin', tint: 'coin' }
     case K.ArmLevies: return { label: 'Arm and drill the levies', win: `The army is ${pc(BIND.armMass - 1)} stronger for ${BIND.armYears} years. It holds at home and abroad.`, price: `${cap(revenueWords(BIND.arm))}. Spears rust, and in ${BIND.armYears} years it is spent.`, risk: 'low', badge: sumBadge(BIND.arm), tag: 'War', tint: 'war' }
     case K.Commission: { const [lo, hi] = commissionBuild(x.work), t = D.orderTarget[D.orderStart[o]]; return { label: `Build ${workWord(x.work)} at ${townWord(h, t, D.year[d])}`, win: `${x.work === LandmarkKind.Monument ? 'Your victory in stone' : 'Your name on a great work'}, and Authority +${BIND.work} when it stands. It takes ${lo} to ${hi} years.`, price: `${cap(revenueWords(SEAT.commissionDown))} now, and more every year it is building. That is ${pc(SEAT.commissionYearly)} of a year’s each year, and one large bill half way. A war can end it unfinished.`, risk: 'some', badge: `${sumBadge(SEAT.commissionDown)}…`, tag: 'Works', tint: 'works' } }
     case K.TakeLoan: return { label: 'Borrow from the lenders', win: `${cap(revenueWords(BIND.loan))}, in the chest by spring.`, price: `${cap(revenueWords(BIND.owed))} back in ${BIND.loanYears} years, on a day written down. A crown that does not pay loses Authority ${BIND.refused} and gets no loan for a generation.`, risk: 'some', badge: sumBadge(BIND.loan, '+'), tag: 'Coin', tint: 'coin' }

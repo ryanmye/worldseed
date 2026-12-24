@@ -111,10 +111,11 @@ export function bargain(h: History, d: number, option: number): Bargain | null {
       const lawHeir = law >= 0 ? heirOf(h, d, law) : null
       // lane Z2: what is said of each of them; a poor ruler is a danger to the throne for as long as he sits on it
       const said = (born: number): string => { if (!z) return ''; for (let i = D.heirStart![d]; i < D.heirStart![d + 1]; i++) if (D.heirBorn![i] === born) return promiseWords(z.promise[i - D.heirStart![d]] ?? 0, y - born, D.heirFlags![i] & 1 ? 'she' : 'he', D.heirFlags![i] & 1 ? 'her' : 'him'); return '' }
+      const poor = (born: number): boolean => { if (z) for (let i = D.heirStart![d]; i < D.heirStart![d + 1]; i++) if (D.heirBorn![i] === born) return (z.promise[i - D.heirStart![d]] ?? 0) <= BIND.slow && said(born) !== ''; return false } // (merge v7: the one reason to pass the law's heir over comes first)
       if (key === K.NameHeir && !own) {
         const born = target(OrderKind.Designate), x = heirOf(h, d, born), n = x?.name ?? 'the heir'
         if (born === law) return z
-          ? { win: `A disputed succession falls from ${pct(now)} to ${pct(now * SEAT.designateLaw)}, and the new ruler keeps ${BIND.heir - BIND.sworn} Authority more. ${said(law)}`.trimEnd(), price: `Lords swear for gifts: ${revenueWords(oathOf(z.price))}.${chest}` }
+          ? { win: `A disputed succession falls from ${pct(now)} to ${pct(now * SEAT.designateLaw)}, and the new ruler keeps ${BIND.heir - BIND.sworn} Authority more. ${poor(law) ? 'But a poor ruler is weaker in war, and likelier to be overthrown.' : said(law)}`.trimEnd(), price: `${poor(law) ? `${said(law)} ` : ''}Lords swear for gifts: ${revenueWords(oathOf(z.price))}.${chest}` }
           : { win: `The lords swear to ${n} while you live: the chance of a disputed succession falls from ${pct(now)} to ${pct(now * SEAT.designateLaw)}.${y - born < 16 ? ` ${n} is ${y - born}, and would need regents if you died soon.` : ''}`, price: six ? `Lords swear for gifts: ${revenueWords(BARGAIN.oath)}.${chest}` : 'The others of the house are passed over, and know it.' }
         const grown = lawHeir !== null && y - law < 16 && y - born >= 16
         const why = grown ? `${n} is ${y - born} and could rule tomorrow. The law’s heir, ${lawHeir!.name}, is ${y - law}, and a child on the throne means regents.` : x?.child ? `Your own child on the throne, not a cousin the law prefers.` : `${n}, whom you trust, and not the one the law picks.`

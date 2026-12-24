@@ -20,6 +20,7 @@ describe('the short card', () => {
     expect(c.now).toMatch(/^The quarrel ends today\..*Authority −12/)
     expect(c.more).toMatch(/^They will remember/)
     expect(cut('One. Two words here. Three more words here.', 3).now).toBe('One.')
+    expect(cut('Ollos is weak. They are few, and know it well enough by now. Their towns stand next to our capital: if it falls, it could be the end of the realm.', 10).now).toMatch(/^Ollos is weak\. Their towns/)
   })
 })
 

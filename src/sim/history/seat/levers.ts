@@ -63,6 +63,8 @@ function protectedBy(ps: PolityState, q: number, p: number, mul: number): boolea
  * The Opening card as a state lever (lane N3's, every 5 years; lane R2: every year past the cooldown, and the claim to press).
  * `cool` is the kind's cooldown for this seat (watch.ts coolOf); `contacted`, `borderAdvantage`, `allyAgainst` are watch.ts's.
  */
+/** The story of the consort (stories/t08.ts): its first figure is the other realm. */
+const CONSORT = 8
 export function openingCard(
   s: HistoryState, st: SeatState, ps: PolityState, p: number, cool: number,
   contacted: (q: number) => boolean, borderAdvantage: (a: number, b: number) => number, allyAgainst: (q: number) => number, cards: LeverCard[],
@@ -79,6 +81,7 @@ export function openingCard(
     // (lane R2, the bots: a target that overmatches us at some front of its own, or whose protector, its overlord or an ally,
     // is larger than we are, is no opening: seed 61343's Tidu struck a "claim" and lost its capital the same year; seed 1's
     // old power struck a "weak" neighbour and was gone the next)
+    if (s.bind !== null && st.stories?.runs.some((r) => r.id === CONSORT && r.end < 0 && r.data[0] === q)) continue // (merge v7, link version 7: not the realm whose child has just married into our house, while that story runs)
     const adv = borderAdvantage(p, q), rev = borderAdvantage(q, p)
     if (s.seatRules >= WAR_HONESTY_V) {
       // (lane W1: armies, not people, and everyone likely to come: the old test let seed 1234's Slozios through (0.7 of our people,
