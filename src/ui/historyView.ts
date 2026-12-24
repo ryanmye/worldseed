@@ -349,6 +349,8 @@ export function createHistoryView(deps: HistoryViewDeps, initial: InitialHistory
    * the address keeps its year and play, and following waits. */
   const holdingYear = () => interim !== null && interim.year !== null && !timeline.playing && Math.abs(timeline.year - interim.shownYear) < 1e-6
   let linkOpening = false
+  /** lane Y4: how far the run under way has got (the worker's progress). */
+  let simYear = 0
   /** Simulation milliseconds per simulated year (for the prefetch lead), from the last run. */
   let simMsPerYear = 0.6
   let lastSwap: SwapStats | null = null
@@ -615,6 +617,7 @@ export function createHistoryView(deps: HistoryViewDeps, initial: InitialHistory
     holding: () => holdingYear(),
     partial: () => interim !== null && (index?.history.years ?? 0) < interim.target, // lane Y4: the prologue waits for the longer run
     lowerPanels: lowerSheet, // lane Y4: a phone's watching opens on the world, not on a table
+    simYear: () => simYear,
     prologue: new URLSearchParams(window.location.search).get('prologue') !== '0' && !new URLSearchParams(window.location.search).has('year'),
     play: () => { timeline.play(); requestRender(); deps.wake() }, // n4c: wake the frame loop (it sleeps while paused)
     contextHost: deps.right, // ui-additions 2: the story's battle as the context panel
@@ -1514,6 +1517,7 @@ export function createHistoryView(deps: HistoryViewDeps, initial: InitialHistory
       else pendingCompare = orders
     },
     setSimProgress(years: number, target: number, label?: string | null) {
+      simYear = years
       if (label === null) return timeline.setProgress(null, null)
       const frac = target > 0 ? Math.min(1, years / target) : null
       timeline.setProgress(label ?? (index ? extendLabel(target) : `Simulating ${formatInt(target)} years…`), frac)

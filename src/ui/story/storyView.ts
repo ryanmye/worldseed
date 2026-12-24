@@ -89,6 +89,8 @@ export interface StoryViewDeps {
   initialRealm?: number | null
   /** lane Y4: the history shown is the early part of a longer run still being simulated. */
   partial?(): boolean
+  /** lane Y4: the year the run under way has reached. */
+  simYear?(): number
   /** lane Y4: whether the world's story may open with its prologue (prologue=0 in the address: every year from 0). */
   prologue?: boolean
   /** lane Y4: lowers a phone's sheet to its grip. */
@@ -951,6 +953,9 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
     s.t += wall
     const at = prologueYear(s.p, s.k, s.t, s.a)
     if (at.over) { proNext(); return }
+    // (every line of the part told, and the first war not in yet: how far the telling has got, as it goes)
+    const reached = deps.simYear?.() ?? 0
+    if (s.p.war < 0 && s.k === s.p.lines.length - 1 && s.t > PROLOGUE.partSeconds && reached > (history?.years ?? 0)) card.retell(`The chroniclers have reached year ${reached}`, 'They write on to the first war, and the story goes on from there.')
     const step = Math.max(0, at.year - s.year)
     s.year = at.year
     // (the timeline's own rate follows, for the map's pulses; the year itself is set)
