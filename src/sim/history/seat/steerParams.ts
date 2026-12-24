@@ -13,7 +13,8 @@ export const STEER = {
   /** No side asks for a town of more than this share of the other's people if it can have another. */
   askShare: 0.2,
   /** The line: the defence of the towns behind it, the share of a war-year's wear, its years, the chance a year that the enemy goes home; what may be given up (share of the people) and from what danger on. */
-  line: 1.6, lineWear: 0.5, lineYears: 8, quit: 0.2, beyondShare: 0.2, beyondFrom: 0.38,
+  // (1.6, 0.2 and two towns at first: in the same four wars as pressing on it cost twice the towns, runs/z1/line.log)
+  line: 2.4, lineWear: 0.5, lineYears: 8, quit: 0.3, beyondShare: 0.2, beyondFrom: 0.38,
   /** Hired men: years of revenue, how many years they stay, how much stronger we are. */
   hire: 1, hireYears: 3, hired: 1.3,
   /** A captive: years of our revenue. */

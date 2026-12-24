@@ -656,8 +656,8 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
   next fields, the wear on both sides, the towns taken. They sign more readily when worn, late in a war, and when a captive goes home with it.
 - **Give the army to X** (Change the captain): a named person with an age, a record and a temperament. Bold: the men stand longer and die in greater numbers. Cautious:
   picks the ground, is seldom surprised, saves the men. Cunning: surprises the enemy. Beloved: the men stand longest, and mind if he is sent away.
-- **Hold the line, and give up X** (Hold the line): X is theirs at once; behind the line your towns are 60% harder to take, the war wears you half as much, you attack
-  no more (up to 8 years), and each quiet year they may go home (2 in 10).
+- **Hold the line, and give up X** (Hold the line): X is theirs at once; behind the line your towns are more than twice as hard to take (the card gives the chance that
+  the next one falls), the war wears you half as much, you attack no more (up to 8 years), and each quiet year they may go home (3 in 10).
 - **Hire soldiers**: a year's revenue, 30% stronger for 3 years. **Buy X back** (Buy our captain back) and **Sell X back to them** (Sell their captain back): half a year's revenue.
 - **Press on**: nothing changes. Its risk word is the danger to the next town and to the capital.
 

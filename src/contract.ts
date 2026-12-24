@@ -3869,8 +3869,8 @@ export interface SeatSteer {
   peril: number; next: number; gate: number
   /** What they would sign now: the kind, the town it names (-1), silver in years of our revenue, the chance they do; `all`: their friends in the field sign with them; `home`: a captive of ours goes home with it (-1). Null: no talking (a civil war). */
   terms: { kind: TermsKind; town: number; price: number; chance: number; all: boolean; home: number } | null
-  /** The towns beyond the line, given up if we hold it; and the chance a year that the enemy then goes home. */
-  beyond: number[]; quits: number
+  /** The town beyond the line, given up if we hold it; the chance a year that the next one falls behind it; and that the enemy, a quiet year long, goes home. */
+  beyond: number[]; behind: number; quits: number
   /** What hiring costs, a captive's price (years of our revenue; 0 not offered), and the captive (-1). */
   hire: number; ransom: number; captive: number
   /** The option taken (SeatOptionKey, -1 not yet), the commander chosen (-1), and whether it came off (undefined: not known yet, or nothing to fail). */

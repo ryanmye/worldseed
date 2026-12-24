@@ -363,12 +363,13 @@ function rowOf(s: HistoryState, ps: PolityState, T: SteerState, w: number, p: nu
   }
   const theirs = captive >= 0 && bs!.cPolity[captive] === q
   const beyond: number[] = []
+  let behind = 0
   if ((s.rival === null || s.rival.war !== w) && ps.wKind[w] !== WarKind.CivilWar && (T.hold.get(w) ?? -1) < s.year) {
-    let share = 0, left = ps.pMembers[p]
     const xs: [number, number][] = []
     for (const v of s.living) if (ps.polity[v] === p && v !== ps.pCapital[p] && !s.outpost[v]) { const c = win(strikeOn(s, ps, q, p, v, null)); if (c >= STEER.beyondFrom) xs.push([v, c]) }
     xs.sort((a, b) => b[1] - a[1] || a[0] - b[0])
-    for (const [v] of xs) if (beyond.length < 2 && left > 3 && share + s.pop[v] / ps.pPop[p] <= STEER.beyondShare) { beyond.push(v); share += s.pop[v] / ps.pPop[p]; left-- }
+    for (const [v] of xs) if (beyond.length < 1 && ps.pMembers[p] > 3 && s.pop[v] / ps.pPop[p] <= STEER.beyondShare) beyond.push(v)
+    for (const v of s.living) if (ps.polity[v] === p && !beyond.includes(v) && !s.outpost[v]) behind = Math.max(behind, win(strikeOn(s, ps, q, p, v, null) / STEER.line))
   }
   const E = (x: number) => Math.min(1, ps.pExh[x])
   const R = finRevOrd(s, p)
@@ -380,7 +381,7 @@ function rowOf(s: HistoryState, ps: PolityState, T: SteerState, w: number, p: nu
     men: mu ? musterOf(ps, p, 1, true) : 0, foeMen: mu ? musterOf(ps, q, 1, true) * (believedMass(s, ps, p, q) / (ps.pMass[q] + 1e-9)) : 0,
     worn: E(p), foeWorn: E(q), captain, belief: 1 / (1 + Math.exp(-lg)), field, peril: theyCome ? pl : 0, next: theyCome ? next : -1, gate: theyCome && next === ps.pCapital[p] ? pl : gateDanger(s, ps, q, p, true),
     terms: termsOf(s, ps, w, p, q, swayOf(ps, p, q, ro, rt, lost.length, won.length), theirs ? captive : -1),
-    beyond, quits: STEER.quit, hire: R > 0 && s.fin!.treas[p] >= 1.15 * STEER.hire * R && T.hired < s.year ? STEER.hire : 0,
+    beyond, behind, quits: STEER.quit, hire: R > 0 && s.fin!.treas[p] >= 1.15 * STEER.hire * R && T.hired < s.year ? STEER.hire : 0,
     ransom: captive >= 0 && R > 0 && (theirs ? s.fin!.treas[q] >= 0.5 * STEER.ransom * R : s.fin!.treas[p] >= 1.1 * STEER.ransom * R) ? STEER.ransom : 0, captive, key: -1, pick: -1,
   }
 }
