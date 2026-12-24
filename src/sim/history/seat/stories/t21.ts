@@ -16,7 +16,7 @@ import { cap1, nameOther, secondTown, toppled } from './court.ts'
 import { emp, psi } from '../../society/api.ts'
 import { End, type CardWords, type StoryDef, type StoryOption, type StoryRun, type StoryView, type StoryWords } from './types.ts'
 
-const ABLE = 1.05, PRESS = 1.2, AFTER = 4, HOLD = 6
+const ABLE = 1.05, PRESS = 1.5, AFTER = 4, HOLD = 6
 const FIRST = { None: 0, Measured: 1, Quiet: 2, Home: 3 } as const
 const LAST = { None: 0, Stood: 1, Arrested: 2, Settled: 3, Tried: 4, Unpaid: 5 } as const
 export const OUT = { Stood: 1, Arrested: 2, Settled: 3, Tried: 4, Unpaid: 5, DiedBefore: 6, DiedAfter: 7, Struck: 8, Toppled: 9 } as const
@@ -40,7 +40,7 @@ function who(w: StoryWords, a: readonly number[]) {
 }
 
 export const story: StoryDef = {
-  id: 21, key: 'reformer', kind: DecisionKind.StoryCaptain, ready: true, drama: 5, cool: 100, maxYears: 40,
+  id: 21, key: 'reformer', kind: DecisionKind.StoryCaptain, ready: true, drama: 5, cool: 120, maxYears: 40,
 
   begin(v) {
     const age = v.year - v.R.rBorn[v.r], since = v.year - v.R.rAcc[v.r]
@@ -115,15 +115,15 @@ export const story: StoryDef = {
     const lake = a[5] === LAST.Stood || a[5] === LAST.Arrested
     switch (out) {
       case OUT.Stood: return `The tax roll of ${w.us} is true, or as true as a cord and a stubborn woman can make it. The village near ${town} no longer pays for the lake. Its people sent ${me} a fish. ${c} is measuring the roads.${thin}`
-      case OUT.Arrested: return `Lord ${h} has not been seen at court since his arrest, and the great houses of ${w.us} pay for every field, and hate it. The lake near ${town} is off the roll. ${c} finished the work, and asked ${me} whether Lord ${h}’s accounts might be sent to him, because there was one figure she had wrong.${thin}`
+      case OUT.Arrested: return `Lord ${h} has not been seen at court since his arrest, and the great houses of ${w.us} pay for every field, and hate it. The lake near ${town} is off the roll. ${c} finished the work, and asked ${me} whether Lord ${h}’s accounts might be sent to the prisoner for checking, because there was one figure she was not sure of.${thin}`
       case OUT.Settled: return `Half the tax roll of ${w.us} is true. ${c} keeps the archive, and has put the other half on a separate shelf, with a label. The great houses paid for three years and then began to forget again. The village near ${town} still pays for its lake.${thin}`
       case OUT.Tried: return `${c} was sent home to ${town} without her cord. The great houses paid what they had promised, once. The village paid for its forty fields under the lake, and in the evenings she taught its children to tie knots at equal distances.${thin}`
       case OUT.Unpaid: return `The measuring stopped, and nobody ever said that it had. The map of ${w.us} hangs in the council hall, two thirds of it drawn. Lord ${h} is said to find the blank part restful.${thin}`
       case OUT.DiedBefore: return `${w.ruler} died before the map was finished. ${a[4] === FIRST.Measured ? `${c} heard the bells from the middle of somebody’s field, wrote down the number she had reached, and went on.` : `Lord ${h} came to the burial. The last piece of the map arrived the week after, by a cart that was passing.`}`
       case OUT.DiedAfter: return `${w.ruler} is dead, and the great houses of ${w.us} have asked the new reign about the roll before asking about the crown. ${lake ? `It turns out to be hard to put forty fields back into a lake once everyone has seen them come out.` : `${c}’s map was looked for, so that it could be lost, and could not be found.`}${thin}`
-      case OUT.Struck: return `Lord ${h} heard of his arrest from the man who was sent to make it. The household horse put ${me} off the throne of ${w.us}, and the great houses burned the roll in the courtyard. ${c} had made a copy.`
+      case OUT.Struck: return `Lord ${h} heard of his arrest from the man who was sent to make it. The household horse put ${me} off the throne of ${w.us}, and the great houses burned the roll in the courtyard. ${c} had a copy, in knots.`
       case OUT.Toppled: return `${me} was put off the throne of ${w.us} by ${w.his} own kin, and the great houses did not lift a hand. ${lake ? `“We were never asked,” said the one who had been asked most often.` : `They had been given everything they wanted, and could think of nothing to be grateful for.`}`
-      case End.Swept: return `The house of ${me} is gone from the throne of ${w.us}, and the new one has asked to see the tax roll. ${a[5] === LAST.Stood || a[5] === LAST.Arrested ? `It is in good order. ${c} brought it herself.` : `Lord ${h} brought it, and explained the lake.`}`
+      case End.Swept: return run.cards[run.cards.length - 1]?.failed && run.cards[run.cards.length - 1].key === K.StoryBreak ? `The household horse was faster than the order to arrest Lord ${h}, and the house of ${me} has lost the throne of ${w.us} over a tax roll. The new roll is very short. ${c} had made a copy of the old one.` : `The house of ${me} is gone from the throne of ${w.us}, and the new one has asked to see the tax roll. ${a[5] === LAST.Stood || a[5] === LAST.Arrested ? `It is in good order. ${c} brought it herself.` : `Lord ${h} brought it, and explained the lake.`}`
     }
     return `Nobody ever decided about the roll. The lake near ${town} went on paying, Lord ${h} went on forgetting, and ${c} went on measuring ${w.us}, a field at a time, for nobody.`
   },
