@@ -2,7 +2,7 @@
 // throne's watcher for a Network seat. Pure reads of the world: it draws nothing and pushes no event; it records the decision row and the
 // figures the card shows (NetCard). Every option's order has passed the orders' own check, so it can be paid for and done. Fog: a realm
 // is only named when the network has a house, an official or an informer there, or its people have met it.
-import { DecisionKind as D, NetDeed, NetLog, NetMood, NetStage, NetWay, NetWordKind, OrderKind as O, OrderReason, SeatOptionKey as K, type NetAsk, type NetCard } from '../../../contract.ts'
+import { DecisionKind as D, NetDeed, NetLog, NetMood, NetPull, NetStage, NetWay, NetWordKind, OrderKind as O, OrderReason, SeatOptionKey as K, type NetAsk, type NetCard } from '../../../contract.ts'
 import type { HistoryState } from '../state.ts'
 import type { SeatState } from '../seat/state.ts'
 import { HUD_N, hudRow } from '../seat/hud.ts'
@@ -13,7 +13,9 @@ import { atWar } from '../polity/formation.ts'
 import { relIdx } from '../polity/relations.ts'
 import { bound } from '../polity/policy.ts'
 import { projAt, type PolityState } from '../polity/state.ts'
-import { WAR } from '../polity/params.ts'
+import { UNREST, WAR } from '../polity/params.ts'
+import { callableAlly } from '../orders/allyCall.ts' // lane z3
+import { commissionAfford, commissionOf, commissionTown } from '../orders/commission.ts' // lane z3
 import { heirEligible, pickHeir } from '../rulers/hazards.ts'
 import { NET, OPEN, NET_PRIORITY, NET_RISK } from './params.ts'
 import { doorShut, holderOf, ours } from './people.ts'
@@ -21,7 +23,7 @@ import { courting, isNetOrder } from './acts.ts'
 import { broke } from './system.ts'
 import { doorOptions, evening, foes, hoard, orderFaith, season } from './door.ts' // lane z3
 import type { NetworkState } from './state.ts'
-import { attempts, bestHouse, books, controls, countBits, exposureNext, housesIn, livePolity, officesIn, quote, raidChance, realmOf, removable, takings, temperOf, worldWealth } from './reads.ts'
+import { attempts, bestHouse, books, controls, countBits, exposureNext, housesIn, livePolity, officesIn, payIn, quote, raidChance, sizeOf, realmOf, removable, takings, temperOf, worldWealth } from './reads.ts'
 
 type Ord = [number, number, number]
 /** An option: its key, its orders (kind, actor, target), the figures of which order the card quotes (-1 the first), its object and detail. */
@@ -98,9 +100,21 @@ function pulls(s: HistoryState, nx: NetworkState, ps: PolityState, q: number, pe
     for (let k = 0; k < R.hN[q]; k++) { const i = q * RULERS.heirs + k; if (k !== first && heirEligible(R, i, R.cognatic[law] === 1, s.year) && s.year - R.hBorn[i] >= 16 && (pick < 0 || R.hBorn[i] > R.hBorn[pick])) pick = i }
     if (pick >= 0) out.push({ key: K.PullHeir, orders: [[O.Designate, q, R.hBorn[pick]], hand(4)], quote: 1, at: R.hBorn[pick], detail: R.hFemale[pick] })
   }
-  out.push({ key: K.PullCalm, orders: [[O.Placate, q, -1], hand(2)], quote: 1 })
-  out.push({ key: K.PullLevy, orders: [[O.Levy, q, -1], hand(3)], quote: 1 })
-  return out
+  const calm: Opt = { key: K.PullCalm, orders: [[O.Placate, q, -1], hand(2)], quote: 1 }, levy: Opt = { key: K.PullLevy, orders: [[O.Levy, q, -1], hand(3)], quote: 1 }
+  if (nx.open === null) return [...out, calm, levy]
+  // lane z3: what ruling offers follows what goes on there: an ally for a war, a great work from a full treasury, calm for the restive, a levy when the last is forgotten;
+  // what was done last time comes last
+  if (enemy >= 0) { const [ally] = callableAlly(s, ps, q, enemy, (x) => contacted(s, ps, people, x)); if (ally >= 0) out.push({ key: K.PullAlly, orders: [[O.Ally, q, ally], hand(NetPull.Ally)], quote: 1, at: ally, detail: enemy }) }
+  if (s.lm !== null && enemy < 0 && commissionOf(s, q) < 0 && commissionAfford(s, ps, q, 1)) { const t = commissionTown(s, ps, q); if (t >= 0) out.push({ key: K.PullBuild, orders: [[O.Commission, q, t], hand(NetPull.Build)], quote: 1, at: t }) }
+  let pop = 0, un = 0
+  for (const id of s.living) if (ps.polity[id] === q) { pop += s.pop[id]; un += s.pop[id] * ps.unrest[id] }
+  if (pop > 0 && un / pop / UNREST.revolt >= OPEN.calmFrom) out.push(calm)
+  const pulled = nx.log.filter((l) => l.kind === NetLog.Pulled && l.polity === q), lastOf = (m: number): number => pulled.reduce((a, l) => (l.a === m ? Math.max(a, l.year) : a), -1000)
+  if (s.year - lastOf(NetPull.Levy) >= OPEN.levyRest) out.push(levy)
+  if (out.length < 2 && !out.includes(calm)) out.push(calm)
+  const last = pulled.length > 0 ? pulled[pulled.length - 1].a : -1, mode = (o: Opt): number => o.orders[o.orders.length - 1][2] & 7
+  const list = feasible(s, out)
+  return [...list.filter((o) => mode(o) !== last), ...list.filter((o) => mode(o) === last)].slice(0, 4)
 }
 
 const say = (key: number, id: number, how: number): Opt => ({ key, orders: [net(O.NetWant, id * 8 + how)], who: id })
@@ -151,9 +165,10 @@ function asks(s: HistoryState, st: SeatState, nx: NetworkState): Ask[] {
         const all = open(nx, q), shut = all.filter((i) => doorShut(nx.people[i], s.year))
         if (o7 !== null) { // lane z3: a season at court: several asked at once
           const w = season(s, nx, q, all.filter((i) => !shut.includes(i)))
-          if (w.options.length < 2) break // (nothing to choose between yet: it waits)
-          out.push({ ...m, asks: w.all, options: [...w.options.map((x): Opt => ({ key: x.key, orders: x.asks.map((a) => net(O.NetTie, a.who * 8 + x.mode)), at: nx.people[x.asks[0].who].role, who: x.asks[0].who, asks: x.asks })), { key: K.NoOne, orders: [] }],
-            short: shut.map((i) => ({ ...approach(nx, i), why: 1, detail: nx.people[i].refused + NET.doorYears })) })
+          if (w.options.length === 0) break // (nobody we could ask yet: it waits)
+          const ord = (x: (typeof w.options)[number]): Opt => ({ key: x.key, orders: x.asks.map((a) => net(O.NetTie, a.who * 8 + x.mode)), at: nx.people[x.asks[0].who].role, who: x.asks[0].who, asks: x.asks })
+          out.push({ ...m, asks: w.all, options: [...w.options.map(ord), { key: K.NoOne, orders: [] }],
+            short: [...w.short.map((x) => ({ ...ord(x), why: 0 })), ...shut.map((i) => ({ ...approach(nx, i), why: 1, detail: nx.people[i].refused + NET.doorYears }))] })
           break
         }
         out.push({ ...m, options: [...all.filter((i) => !shut.includes(i)).map((i) => approach(nx, i)), { key: K.NoOne, orders: [] }],
@@ -275,7 +290,9 @@ function record(s: HistoryState, st: SeatState, nx: NetworkState, a: Ask, opts: 
   st.dDiv.push(0)
   // (the elders take the least risky course; when the crown knows, or one of ours is taken, doing nothing is not it)
   const act = (a.kind === D.NetCrackdown && a.info >= NetStage.Known) || a.kind === D.NetTaken
-  const skip = (i: number): boolean => act && opts[i].key === K.Bide && opts.length > 1
+  // (lane z3: an empty chair that would cost us the realm is filled)
+  const hold = nx.open !== null && a.kind === D.NetOffice && q >= 0 && countBits(officesIn(nx, q)) === NET.control - 1 && nx.held.some((h) => h.polity === q && h.to < 0)
+  const skip = (i: number): boolean => (act && opts[i].key === K.Bide && opts.length > 1) || (hold && opts[i].key !== K.PutForward && opts.some((o) => o.key === K.PutForward))
   let pick = opts.findIndex((_, i) => !skip(i))
   for (let i = pick + 1; i < opts.length; i++) if (!skip(i) && (NET_RISK[opts[i].key] ?? 0.5) < (NET_RISK[opts[pick].key] ?? 0.5)) pick = i
   st.dCourt.push(pick)
@@ -311,7 +328,7 @@ function record(s: HistoryState, st: SeatState, nx: NetworkState, a: Ask, opts: 
     friend: R !== null && q >= 0 && q < R.pcap && nx.friend[q] >= 0 && nx.friend[q] === R.cur[q], exile: q >= 0 ? nx.exile[q] : -1,
     attempts: attempts(s, nx, q), lastAttempt: q >= 0 && nx.strikes[q].length > 0 ? nx.strikes[q][nx.strikes[q].length - 1].year : -1, free: housesIn(s, nx, -1).length,
     others, houses: q >= 0 ? housesIn(s, nx, q).length : housesIn(s, nx).length,
-    ...(nx.open !== null ? { hoard: q >= 0 ? hoard(s, nx, q) : 0, favour: q >= 0 && nx.open.favour[q] >= year ? nx.open.favour[q] : -1, front: q >= 0 && nx.open.front[q] >= year ? nx.open.front[q] : -1, foes: q >= 0 ? foes(nx, q) : 0, ...(a.asks ? { asks: a.asks } : {}) } : {}), // lane z3
+    ...(nx.open !== null ? { hoard: q >= 0 ? hoard(s, nx, q) : 0, favour: q >= 0 && nx.open.favour[q] >= year ? nx.open.favour[q] : -1, front: q >= 0 && nx.open.front[q] >= year ? nx.open.front[q] : -1, ...(livePolity(ps, q) ? { size: sizeOf(ps, q), pay: payIn(s, nx, q) } : {}), foes: q >= 0 ? foes(nx, q) : 0, ...(a.asks ? { asks: a.asks } : {}) } : {}), // lane z3
     strike: ear && removable(s, q) >= 0 ? quote(s, nx, O.NetAssassinate, q).cost : -1,
     short: short.map((o) => ({ ...figures(o), key: o.key, why: o.why })),
     options: opts.map((o) => figures(o)),

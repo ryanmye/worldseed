@@ -10,7 +10,7 @@ import { topFamilyAt } from '../families/api.ts'
 import { finNeed } from '../finance/hooks.ts'
 import { NET, OPEN } from './params.ts'
 import { ensureNet, type NetworkState } from './state.ts'
-import { books, controls, exposureNext, fits, housesIn, hunts, livePolity, liveTown, officesIn, raidChance, realmOf, takings, temperOf, worldWealth } from './reads.ts'
+import { books, controls, payIn, sizeOf, exposureNext, fits, housesIn, hunts, livePolity, liveTown, officesIn, raidChance, realmOf, takings, temperOf, worldWealth } from './reads.ts'
 import { RULERS } from '../rulers/params.ts'
 import { backed, doorYear } from './door.ts' // lane z3
 import { closeHouse, exiled, losePerson, matter, netLog, openHouse, setStage } from './acts.ts'
@@ -166,6 +166,14 @@ function yearOf(s: HistoryState, nx: NetworkState, people: number, lastCard: num
   })
   nx.matters = nx.matters.filter((m) => m.until >= year && livePolity(ps, m.polity))
   if (nx.open !== null) { // lane z3
+    // (a season that waits its turn keeps the price it was promised at)
+    for (const m of nx.matters) if (m.kind === DecisionKind.NetPick && nx.cheap[m.polity] === year) nx.cheap[m.polity] = year + 1
+    // a realm of another size: everything there costs otherwise, and it is said
+    for (let q = 0; q < nx.exp.length; q++) if (livePolity(ps, q)) {
+      const size = sizeOf(ps, q), was = nx.open.size[q]
+      if (was >= 0 && was !== size && payIn(s, nx, q) > 0) netLog(s, nx, NetLog.Grown, q, size, Math.round(payIn(s, nx, q) * (1 - NET.tier[was] / NET.tier[size])))
+      nx.open.size[q] = size
+    }
     // the season comes round where we have an informer and houses, until every office is ours
     for (let q = 0; q < nx.exp.length; q++) if (livePolity(ps, q) && nx.ear[q] >= 0 && nx.exile[q] < 0 && housesIn(s, nx, q).length > 0 && !controls(nx, q) && !nx.matters.some((m) => m.kind === DecisionKind.NetPick && m.polity === q)) {
       const last = nx.open.seasonAt[q] ?? -1

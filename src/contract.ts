@@ -3789,6 +3789,8 @@ export const SeatOptionKey = {
   /** Give the town something with our name on it. */ GoodName: 116,
   /** The house is a merchant house. */ OriginHouse: 117,
   /** The house is a faith's hidden order. */ OriginOrder: 118,
+  /** From behind the throne: call an ally into the realm's war. */ PullAlly: 119,
+  /** From behind the throne: a great work, with our masons. */ PullBuild: 120,
 } as const
 export type SeatOptionKey = (typeof SeatOptionKey)[keyof typeof SeatOptionKey]
 
@@ -4119,6 +4121,7 @@ export const NetLog = {
   Hosted: 38, // a: 0 a great evening, 1 a gift to the town; b: the town
   BackedCrown: 39, // the heir we backed at the table (a: the reign, b: the tale) is crowned: a friend
   BackedLost: 40, // the other one is crowned (a: the reign, b: the tale)
+  Grown: 41, // the realm is of another size, and everything in it costs otherwise: a: its size now (0 chiefdom .. 2 empire), b: marks a year more (< 0 less)
 } as const
 /** The hunt in a realm, step by step. */
 export const NetStage = { Quiet: 0, Questions: 1, Watched: 2, Missing: 3, Known: 4 } as const
@@ -4217,7 +4220,7 @@ export interface NetTale {
   well2: boolean
 }
 /** What a captured realm was made to do (NetRacket's mode). */
-export const NetPull = { War: 0, Peace: 1, Calm: 2, Levy: 3, Heir: 4 } as const
+export const NetPull = { War: 0, Peace: 1, Calm: 2, Levy: 3, Heir: 4, /** lane z3 */ Ally: 5, Build: 6 } as const
 
 /** One card's figures: what the head of the network knew when it came, and what each option costs and risks. */
 export interface NetCard {
@@ -4268,8 +4271,11 @@ export interface NetCard {
   front?: number
   /** Officials there who speak against us. */
   foes?: number
+  /** The realm's size there (0 chiefdom .. 2 empire), and what our people in it cost a year. */
+  size?: number
+  pay?: number
   /** What we cannot do now, shown greyed: the option's key, its figures, and why: 0 the purse is too light, 1 the door is shut (until `detail`). */
-  short: { key: number; why: number; cost: number; gain: number; yearly: number; odds: number; trace: number; exposure: number; traced: number; at: number; detail: number; who: number; missed: number; back: number }[]
+  short: { asks?: NetAsk[]; key: number; why: number; cost: number; gain: number; yearly: number; odds: number; trace: number; exposure: number; traced: number; at: number; detail: number; who: number; missed: number; back: number }[]
 }
 
 export interface SeatNetwork {
