@@ -189,7 +189,8 @@ export const story: StoryDef = {
   ending(w, out, run) {
     const a = run.data, x = outsider(w, 10, a[0] === 1), me = w.name, X = x.name, n = years(run.end - run.start)
     const it = a[13] ? 'a broken crown' : 'a crown nobody wanted'
-    const first = a[3] === K.StoryShare ? `${X} still had the second set of keys` : a[3] === K.StoryGuard ? 'the towns still remembered who had made them pay twice' : 'some of the debts still had the old seal on them'
+    const did = run.cards[0]?.key ?? a[3]
+    const first = did === K.StoryShare ? `${X} still had the second set of keys` : did === K.StoryGuard ? 'the towns still remembered who had made them pay twice' : 'some of the debts still had the old seal on them'
     switch (out) {
       case OUT.Kept: return a[10] === K.StoryBuy
         ? `${X} never asked for the crown again. ${me} had a receipt for it, and was known to take it out and read it. ${cap1(it)} had turned out to have a price after all.`
