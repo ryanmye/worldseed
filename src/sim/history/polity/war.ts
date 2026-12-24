@@ -57,7 +57,7 @@ import { govWarMul } from '../government/hooks.ts' // governments:
 import { ORDERS } from '../orders/params.ts' // orders:
 import { madeReady, rivalFoiled, rivalPair, rivalSpares, rivalStand, type Ready } from '../seat/rival.ts' // lane Y2
 import { STEER } from '../seat/steerParams.ts' // lane Z1
-import { steerHolds, steerMight, steerWall } from '../seat/steer.ts' // lane Z1
+import { steerHand, steerHolds, steerMight, steerWall, steerWear } from '../seat/steer.ts' // lane Z1
 import { grievConquered, grudge, grudgeWarEnded, recordGrievance, strongestGrievance } from './grievances.ts' // oaths:
 import { put } from './grudgeState.ts' // oaths:
 import { breakExcess, breakFactor, joinChance, linkAlly, oathBroken, oathTruce, swearTruce } from './oaths.ts' // oaths:
@@ -320,7 +320,7 @@ function strike(s: HistoryState, ps: PolityState, p: number, q: number, u: numbe
   strikeD = projAt(ps, q, ps.dist[v]) * (cap ? WAR.capitalField : 1) * ps.defense[s.cell[v]] * (WAR.fieldWall ? wallFactor(ps, v, cap) : 1) + localOf(s, ps, v)
   if (ps.og !== null && ps.og.arms) { strikeA *= 1 + ARMS.proj * armsAgainst(ps, ps.og, p, q); strikeD *= 1 + ARMS.proj * armsAgainst(ps, ps.og, q, p) } // arms: the pair's arms on its fronts
   if (s.rival !== null) strikeD = strikeAs !== null ? madeReady(s, ps, q, v, strikeD, strikeAs) : rivalStand(s, ps, s.rival, p, q, v, strikeD) // lane Y2 (seated runs of link version 6): the town the rival wants, made ready for it
-  if (s.steer !== null) { strikeA *= steerMight(s.steer, s, p); strikeD *= steerMight(s.steer, s, q) * steerWall(s.steer, s, ps, p, q) } // lane Z1 (seated runs of link version 7): hired men, a line held
+  if (s.steer !== null) { const h = p === s.seatHeld || q === s.seatHeld ? steerHand(s.steer, s, ps, p, q, cap || ps.walls[v] > 0) : 1; strikeA *= steerMight(s.steer, s, p) * (p === s.seatHeld ? h : 1); strikeD *= steerMight(s.steer, s, q) * steerWall(s.steer, s, ps, p, q) * (q === s.seatHeld ? h : 1) } // lane Z1 (seated runs of link version 7): hired men, a line held
   return strikeA / (strikeD + 1e-9)
 }
 
@@ -546,6 +546,7 @@ function exhaust(s: HistoryState, ps: PolityState, p: number, dead: number): voi
   const fx = s.fin !== null ? finExhaust(s, p) : null // finance: unpaid soldiers (replaces the poor-capital term)
   if (fx !== null) e += fx
   else if (s.wealth[ps.pCapital[p]] < WAR.poorShare * ps.pMass[p]) e += WAR.poor
+  if (s.steer !== null && p === s.seatHeld) e = ps.pExh[p] + steerWear(s, ps, p) * (e - ps.pExh[p]) // lane Z1b
   if (s.steer !== null && p === s.seatHeld && ps.activeWars.some((w) => (ps.wAtt[w] === p || ps.wDef[w] === p) && steerHolds(s.steer!, s, w, p))) e = ps.pExh[p] + STEER.lineWear * (e - ps.pExh[p]) // lane Z1
   ps.pExh[p] = e
 }

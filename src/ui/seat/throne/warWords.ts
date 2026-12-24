@@ -67,7 +67,7 @@ export function gateWords(h: History, d: number): string {
   let c = -1
   if (P) for (let i = 0; i < P.capitals.length && P.capitalYears[i] <= y; i++) c = P.capitals[i]
   const walls = c >= 0 && (h.structures ?? []).some((x) => x.type === StructureType.Walls && x.settlement === c && x.builtYear <= y && (x.lostYear < 0 || x.lostYear > y))
-  return ` But ${otherWord(h, f.polity, p)} holds towns next to ${c >= 0 ? townWord(h, c, y) : 'our capital'}, our capital${walls ? '' : ', which has no walls'}: ${chanceWords(g)} each year of the war that they take it, and the country round it.`
+  return ` But ${otherWord(h, f.polity, p)} holds towns next to ${c >= 0 ? townWord(h, c, y) : 'our capital'}, our capital${walls ? '' : ', which has no walls'}: ${chanceWords(g)} that they take it, and the country round it, before the war is over.` // (lane Z1b: it was told as a yearly chance: of 54 realms attacked so, told 0.12 / 0.19 / 0.39 / 0.71, the capital fell in 0.20 / 0.38 / 0.52 / 0.80 of the wars, not of the years: runs/z1b/cal.jsonl)
 }
 
 /**
@@ -173,7 +173,7 @@ export function warOnUsWords(h: History, d: number): string {
   if (!t) return ''
   const a = rows.find((f) => f.role === FoeRole.OurAlly)
   const ask = a ? ` ${cap(otherWord(h, a.polity, D.polity[d]))}, ${strengthWords(a.strength)}, has its own quarrel with them and could be asked for help.` : ''
-  return `They are ${strengthWords(t.strength)}.${D.foeCost ? gateWords(h, d).replace(/^ But /, ' ').replace(/^ (.)/, (m) => m.toUpperCase()).replace(/each year of the war that they take it, and the country round it/, 'each year that they take it') : ''}${ask}` // (lane Z1: and what they could do to our capital)
+  return `They are ${strengthWords(t.strength)}.${D.foeCost ? gateWords(h, d).replace(/^ But /, ' ').replace(/^ (.)/, (m) => m.toUpperCase()).replace(', and the country round it,', '') : ''}${ask}` // (lane Z1: and what they could do to our capital)
 }
 
 /** Merge v7: ", eight years into a truce of thirty": the enemy of War is declared on us breaks the peace it swore ('' none; before link version 7 the card said nothing of it). */
