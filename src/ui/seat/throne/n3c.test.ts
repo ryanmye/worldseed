@@ -52,7 +52,7 @@ describe('patronage (lane N3c)', () => {
     expect(L.completedYear[r.product]).toBe(r.year)
     expect(monument(h)).toBe(true)
     // on the way the masons asked for more, and were paid (a second Commission, done the year it was given)
-    const ask = P.cards.find((c) => /masons at work on/.test(c.model.situation))
+    const ask = P.cards.find((c) => c.model.title.startsWith('The masons ask for more'))
     expect(ask?.model.options.map((x) => x.label)).toContain('Pay the masons')
     expect(cs.some((x) => x.k !== first!.k && x.r.status === OrderStatus.Fulfilled && x.r.year === x.o.year && x.r.product === r.product)).toBe(true)
     // the feed: begun, rising (at a year while it was building), and the "Because you…" line of its end

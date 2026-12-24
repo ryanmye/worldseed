@@ -17,8 +17,8 @@
 // Link version (URL `v=`): absent or 1, a link made before the presets (every switch off: preset 'off' unless the link names one);
 // 2, the presets as first deployed (no `preset=` is realistic); 3 (lane R5), the presets with the battles-fiction mechanics
 // (relief, defection, recall in victory; Dramatic also the rain cap and commanders' temperaments); 4 (round 4), the armies' sizes
-// without the display clamps (battle term musters, recorded sizes only) and the throne's war-honesty rules (WAR_HONESTY_V); 5, the throne stories (STORIES_V), nothing else. New
-// worlds write v=5. Every older version's expansion stays reachable (MASTER-PLAN addendum "link-version policy"): a v=2, v=3 or v=4
+// without the display clamps (battle term musters, recorded sizes only) and the throne's war-honesty rules (WAR_HONESTY_V); 5, the throne stories (STORIES_V), nothing else; 6, the throne's
+// ambition and rival (RIVAL_V), its weighed choices and the shadow network's seat (NETWORK_V): only seated runs differ. New worlds write v=6. Every older version's expansion stays reachable (MASTER-PLAN addendum "link-version policy"): a v=2 to v=5
 // link sets HistoryOptions.presetVersion, and the run takes that version's switches and params, so its history (and G0 hash) is the one it was shared with.
 
 import type { HistoryOptions, PresetName } from '../../contract.ts'
@@ -27,7 +27,7 @@ import type { BattleTerms } from './battles/params.ts'
 export const PRESET_NAMES: readonly PresetName[] = ['off', 'realistic', 'dramatic']
 
 /** The link version new worlds write (URL `v=`); a link without `v` is version 1 (preset 'off'). */
-export const LINK_VERSION = 5
+export const LINK_VERSION = 6
 /**
  * lane ts0, merge r5: link version 5 is version 4 with the throne stories (sim/history/seat/stories): the same presets and params, and
  * nothing in an unseated history changes (its G0 is version 4's). Older links have no stories and replay their cards as they were.
@@ -35,12 +35,11 @@ export const LINK_VERSION = 5
 export const STORIES_V = 5
 /**
  * lane Y2: link version 6 is version 5 with an ambition asked for on the first card, counted in sight, and the realm's rival (seat/goals.ts,
- * seat/rival.ts); a card's war that cannot be declared fails at once and is told. Only seated runs differ. Until LINK_VERSION is 6, a run asks for it with
- * presetVersion 6 (a link: v=6).
+ * seat/rival.ts); a card's war that cannot be declared fails at once and is told. Only seated runs differ.
  */
 export const RIVAL_V = 6
 /**
- * lane sn0: link version 6 is version 5 with the shadow network's seat (sim/history/network; `seat=network:<town>:<year>`). Until LINK_VERSION reaches it, `v=6` in the address or `presetVersion: 6` asks for it.
+ * lane sn0: link version 6 is version 5 with the shadow network's seat (sim/history/network; `seat=network:<town>:<year>`).
  */
 export const NETWORK_V = 6
 
@@ -112,14 +111,20 @@ const PRESET_PARAMS_V4: Readonly<Record<PresetName, PresetParams>> = {
   realistic: { dxFeedback: true, battleNeutral: false, battleTerms: { height: true, mud: true, frozen: true, ...R5_REALISTIC, musters: true } },
   dramatic: { dxFeedback: true, battleNeutral: false, battleTerms: { season: true, height: true, mud: true, frozen: true, ...R5_DRAMATIC, musters: true } },
 }
-/** The params of the current link version (LINK_VERSION 5: version 4's, unchanged). Mutable for harnesses (battleStats, the R5 probes). */
+/** The params of link version 5 (as deployed 2026-12-24: version 4's, with the throne stories; frozen: v=5 links replay with them). */
+const PRESET_PARAMS_V5: Readonly<Record<PresetName, PresetParams>> = {
+  off: {},
+  realistic: { dxFeedback: true, battleNeutral: false, battleTerms: { height: true, mud: true, frozen: true, ...R5_REALISTIC, musters: true } },
+  dramatic: { dxFeedback: true, battleNeutral: false, battleTerms: { season: true, height: true, mud: true, frozen: true, ...R5_DRAMATIC, musters: true } },
+}
+/** The params of the current link version (LINK_VERSION 6: version 4's, unchanged). Mutable for harnesses (battleStats, the R5 probes). */
 export const PRESET_PARAMS: Record<PresetName, PresetParams> = {
   off: {},
   realistic: { dxFeedback: true, battleNeutral: false, battleTerms: { height: true, mud: true, frozen: true, ...R5_REALISTIC, musters: true } },
   dramatic: { dxFeedback: true, battleNeutral: false, battleTerms: { season: true, height: true, mud: true, frozen: true, ...R5_DRAMATIC, musters: true } },
 }
 /** Older link versions' params (the switches, PRESETS, have not changed since version 2). */
-const PARAMS_BY_VERSION: Readonly<Record<number, Readonly<Record<PresetName, PresetParams>>>> = { 2: PRESET_PARAMS_V2, 3: PRESET_PARAMS_V3, 4: PRESET_PARAMS_V4 }
+const PARAMS_BY_VERSION: Readonly<Record<number, Readonly<Record<PresetName, PresetParams>>>> = { 2: PRESET_PARAMS_V2, 3: PRESET_PARAMS_V3, 4: PRESET_PARAMS_V4, 5: PRESET_PARAMS_V5 }
 
 /**
  * The preset of a run whose options name none. Mutable for harnesses and the test setup (src/test/setup.ts pins the unit
@@ -154,7 +159,7 @@ export function presetParams(o: HistoryOptions | undefined): PresetParams {
  * The preset and per-switch overrides a URL asks for: `v=` (link version), `preset=off|realistic|dramatic` and `<switch>=1|0`
  * for each PRESET_SWITCHES key (`causes=1` is the old causal-explorer flag, unchanged). A link without `v` (version 1, made before
  * the presets) and without `preset` is preset 'off'; with v>=2 no preset is realistic, written as none (the default), so a
- * current link's options are `{}`; an older version's (v=2 to v=4) carry `presetVersion`. Unknown values are ignored.
+ * current link's options are `{}`; an older version's (v=2 to v=5) carry `presetVersion`. Unknown values are ignored.
  */
 export function presetOptionsFromParams(params: URLSearchParams): Pick<HistoryOptions, 'preset' | 'presetVersion' | PresetSwitch> {
   const o: Pick<HistoryOptions, 'preset' | 'presetVersion' | PresetSwitch> = {}
@@ -162,7 +167,7 @@ export function presetOptionsFromParams(params: URLSearchParams): Pick<HistoryOp
   const v = Number.parseInt(params.get('v') ?? '1', 10)
   if (p === 'dramatic' || p === 'off') o.preset = p
   else if (p !== 'realistic' && !(v >= 2)) o.preset = 'off'
-  if (v >= 2 && v !== LINK_VERSION && v <= RIVAL_V && o.preset !== 'off') o.presetVersion = v // (lane R5: an older link replays its own version's expansion)
+  if (v >= 2 && v < LINK_VERSION && o.preset !== 'off') o.presetVersion = v // (lane R5: an older link replays its own version's expansion)
   for (const k of PRESET_SWITCHES) {
     const x = params.get(k)
     if (x === '1') o[k] = true

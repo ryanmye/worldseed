@@ -60,8 +60,9 @@ export const THRONE_START = { seed: 61343, seat: 'polity:0:700' }
  * in 981, so that seat was dead at its year (0 cards). The bots (runs/n3b/oldcand): cautious and greedy survive 300 years 4
  * of 7, random 2 of 4, a court left to decide (always-defer) falls in 85 years. n3b.test.ts checks the seat is alive at its
  * year with its first card, so a merge that changes the Dramatic history fails there first.
+ * Merge v6: the start names its own ambition (Endure: "can you save it?"), so no card asks for one before the warning.
  */
-export const OLD_POWER_START = { seed: 1, seat: 'polity:1:1094' }
+export const OLD_POWER_START = { seed: 1, seat: 'polity:1:1094:amb=0' }
 
 /** The address of the Rule a kingdom path (keeps `keep` parameters of the page, e.g. preset=). */
 export function throneUrl(from: URL, keep: readonly string[] = ['preset', 'lang']): URL {
