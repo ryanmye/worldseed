@@ -214,7 +214,7 @@ export function stakesOf(h: History, d: number, option: number): Stakes {
   // (merge r5: a march's risk is the captains' own reckoning, and fighting on a war declared on us that of the enemy's strength, not one word for every such card)
   const town = key === K.MarchOn ? foeRows(h, d).find((f) => f.role === FoeRole.Town) : undefined
   if (town) risk = marchRisk(town.join)
-  if (key === K.FightOn && D.kind[d] === DecisionKind.WarOnUs) { const x = sideOf(foeRows(h, d)); if (Number.isFinite(x)) risk = fightRisk(x, atOurGates(foeRows(h, d)) !== undefined) }
+  if (key === K.FightOn && D.kind[d] === DecisionKind.WarOnUs) { const x = sideOf(foeRows(h, d)); if (Number.isFinite(x)) risk = costRisk(foeRows(h, d)) || fightRisk(x, atOurGates(foeRows(h, d)) !== undefined) } // (merge v7: by the chance that it costs more than it wins, where that is told)
   if (key === K.Commission && !court && r0) { // (lane N3c; lane R4: the years left and the asks left as the court can reckon them)
     const kind = (D.info?.[d] ?? -1) % 16
     const most = asksOf(h)

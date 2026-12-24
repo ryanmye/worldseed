@@ -290,6 +290,8 @@ export function realmNews(h: History, p: number, from: number, to: number, wars 
   for (let e = 0; e < E.length; e++) {
     const x = E[e]
     if (x.year <= from || x.year > to) continue
+    // (merge v7: a default told where it happened: AI play-test, "debts not paid −15" and no word of any)
+    if (x.type === EventType.CrownDefault && x.value === p && S?.binds) out.push({ year: x.year, kind: 'loss', text: `${x.year}: the crown could not pay the interest on its war debts. The lenders have written off ${Math.round((x.extra ?? 0) * 100)}% and tell everyone.` })
     if (x.type === EventType.Revolt && x.other >= 0 && x.other === cap(x.year)) {
       let crushed = false
       for (let j = e + 1; j < E.length && E[j].year === x.year; j++) if (E[j].type === EventType.RevoltCrushed && E[j].settlement === x.settlement) { crushed = true; break }

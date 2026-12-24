@@ -1,7 +1,7 @@
 // lane Z2: what binds a crown (link version 7; sim/history/seat/bind.ts): the words of the reckoning cards (a full chest, an empty one, the
 // lenders' day, the lords' league), of the two ways to get a thing done (coin buys, Authority commands), and of what moved Authority. DOM-free;
 // everything is read from History.seat.binds, the crown as its own court reckoned it when the card was dealt.
-import { BindWhy as Y, DecisionKind, LandmarkKind, OrderStatus, ReckonWhy as Rw, SeatOptionKey as K } from '../../../contract.ts'
+import { BindWhy as Y, CoinWhy as Cw, DecisionKind, LandmarkKind, OrderStatus, RivalKind, ReckonWhy as Rw, SeatOptionKey as K } from '../../../contract.ts'
 import type { History, SeatBind } from '../../../contract.ts'
 import { BIND, leaguePriceOf, lordsCarry, oathOf, overLawOf } from '../../../sim/history/seat/bindParams.ts'
 import { FIN } from '../../../sim/history/finance/params.ts'
@@ -13,13 +13,16 @@ import { chanceWords } from './warWords.ts'
 import { revenueWords } from './bargain.ts'
 import { reignAt } from './heirs.ts'
 import { HUD, hudRowOf } from './hudModel.ts'
-import { rivalNow, rivalWho } from './rival.ts'
+import { rivalAt, rivalNow, rivalWho } from './rival.ts'
 
 const cap = (t: string) => (t ? t[0].toUpperCase() + t.slice(1) : t)
 const pc = (x: number) => `${Math.round(100 * x)}%`
 const yrs = (x: number) => { const t = x.toFixed(1).replace(/\.0$/, ''); return `${t} ${t === '1' ? 'year' : 'years'}` }
 /** "−1¼ yr" as the badges write a sum. */
 export const sumBadge = (x: number, sign = '−'): string => { const q = Math.round(x * 4) / 4, w = Math.floor(q), f = ['', '¼', '½', '¾'][Math.round((q - w) * 4)]; return `${sign}${w || !f ? w : ''}${f} yr revenue` }
+
+/** "−¾ yr revenue a year": what a war of ours takes from the chest each year it lasts (merge v7; finance/system.ts: a siege costs more, a war on us less). */
+export const warCostBadge = (ours: boolean): string => `${sumBadge(BIND.war * (ours ? FIN.warAtt : FIN.warDef)).replace(' revenue', '')} a year`
 
 /** What bound the crown at decision d (null: a link before version 7, or another seat). */
 export const bindAt = (h: History, d: number): SeatBind | null => h.seat?.binds?.[d] ?? null
@@ -36,6 +39,15 @@ export function movedWords(x: SeatBind): string {
   const xs = x.moved.slice().sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 3)
   return xs.map(([w, n]) => `${WHY[w]} ${n > 0 ? '+' : '−'}${Math.abs(n)}`).join(', ')
 }
+const COIN: Record<Cw, [string, string]> = { // (what fills it, what empties it)
+  [Cw.Taxes]: ['taxes', 'court and garrisons'], [Cw.War]: ['war', 'war'], [Cw.Interest]: ['interest', 'interest'], [Cw.Eaten]: ['the court', 'the court’s feasts'], [Cw.Repaid]: ['old debts', 'old debts repaid'],
+  [Cw.Credit]: ['borrowed for the war', 'debts'], [Cw.Paid]: ['paid to us', 'paid out'], [Cw.Loan]: ['the lenders’ loan', 'the lenders'],
+}
+/** "war −2.1, interest −0.4": what moved the chest since the last card, the greatest first, from a fifth of a year's revenue on ('' nothing). */
+export function spentWords(x: SeatBind): string {
+  const xs = x.spent.filter(([, n]) => Math.abs(n) >= 0.2).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 3)
+  return xs.map(([w, n]) => `${COIN[w][n > 0 ? 0 : 1]} ${n > 0 ? '+' : '−'}${Math.abs(n).toFixed(1)}`).join(', ')
+}
 /** What Authority does as it stands, for the meter's explanation. */
 export function authorityWhy(x: SeatBind, body: string): string {
   const now = [
@@ -50,6 +62,8 @@ export function authorityWhy(x: SeatBind, body: string): string {
 export function chestWhy(x: SeatBind, debt = 0): string {
   return `${x.chest < 0 ? 'The soldiers’ pay is behind.' : `The chest holds ${yrs(x.chest)} of revenue.`} The court eats a tenth of whatever lies above ${BIND.eatFrom} years, every year. A full chest makes the lords dearer${x.chest > BIND.hoard ? ', and is worth a throne: a coup is likelier while it stands above four' : ''}.${x.owed > 0 ? ` We owe ${yrs(x.owed)}, due in ${x.due}.` : ''}${debt >= OWES ? ` The crown’s ${x.owed > 0 ? 'other ' : ''}debts, most of them for its wars, stand at ${yrs(debt)} of revenue, and ask interest every year.` : ''}`
 }
+/** What walls against a rival cost, in years of revenue (seat/rival.ts RIVAL.works). */
+const WORKS = 0.5
 /** Debts worth a word, in years of revenue. */
 const OWES = 0.1
 /** The crown's debts at decision d beside the lenders' loan, in years of revenue (0 none known). */
@@ -155,6 +169,7 @@ export function tooDear(h: History, d: number): { key: number; label: string; ta
   const league = k === DecisionKind.Reckoning && infoOf(h, d) === Rw.League
   if ((k === DecisionKind.Crisis || league) && !has(K.Placate)) { const sum = (league ? leaguePriceOf(x.price) : x.price); if (x.chest < sum) return [row(K.Placate, 'Pay the lords', sum)] }
   if (k === DecisionKind.Reckoning && infoOf(h, d) === Rw.Due && !has(K.PayLenders)) return [row(K.PayLenders, 'Pay them', x.owed)]
+  if (k === DecisionKind.Rival && !has(K.Fortify) && x.chest < WORKS) { const r = rivalAt(h, d); if (r && r.c.want >= 0 && r.x.kind === RivalKind.Realm) return [{ ...row(K.Fortify, `Wall ${townWord(h, r.c.want, D.year[d])}`, WORKS), tag: 'Works', tint: 'works' }] }
   if (k === DecisionKind.FreeTown && !has(K.Grant) && x.chest < BIND.charter) return [row(K.Grant, 'Offer it a charter', BIND.charter)]
   return []
 }

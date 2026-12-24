@@ -32,8 +32,8 @@ import { WALLS } from '../polity/params.ts'
 import { SEAT } from './params.ts'
 import type { SeatState } from './state.ts'
 import { BARGAIN, CHOICES_V, charterChance } from './bargainParams.ts'
-import { authorityNow, heirWorth, lordsPrice, oathNow, paysLords } from './bind.ts' // lane Z2
-import { BIND } from './bindParams.ts' // lane Z2
+import { authorityNow, heirWorth, lordsPrice, oathNow } from './bind.ts' // lane Z2
+import { paysLords, BIND } from './bindParams.ts' // lane Z2
 
 const K = SeatOptionKey, OK = OrderKind, DK = DecisionKind
 type Order = [number, number, number]

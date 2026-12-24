@@ -2,7 +2,7 @@
 // (src/bots) reads exactly this, so a bot sees what the seat UI shows at that pause and nothing more (fun-harness rule:
 // the real seat interface, fog included; EVALUATION §4 Lane 2). Every field is a string or number the screen displays
 // (or, for `key`, the option's glyph, which the card draws from the key; `option`, the index the click sends).
-import { DEFER_OPTIONS, DecisionKind } from '../../contract.ts'
+import { DEFER_OPTIONS, DecisionKind, OrderKind } from '../../contract.ts'
 import type { History } from '../../contract.ts'
 import { SEAT, deferCost } from '../../sim/history/seat/params.ts'
 import { deciderButton, deciderName } from './decider.ts'
@@ -12,6 +12,7 @@ import type { OptionTint } from './seatFormat.ts'
 import { stakesOf, storyLeft, wallsNoop, type Stakes } from './throne/stakes.ts'
 import { callbacksAt, realmNews, type NewsItem } from './throne/callbacks.ts'
 import { warEnds } from './throne/warEnd.ts' // lane W3
+import { isStoryKind } from './stories.ts' // merge v7
 import { hudModel, type HudModel } from './throne/hudModel.ts'
 import { networkCardModel } from './network/model.ts' // lane sn0
 import { netCardAt, type NetPanel } from './network/words.ts' // lane sn0
@@ -19,7 +20,7 @@ import { smallTownWords } from './throne/freeTown.ts' // merge r5
 import { ambitionLine, ambitionParts, goalMove, goalNow } from './throne/ambition.ts'
 import { rivalLine, rivalShort } from './throne/rival.ts' // lane Y2
 import { steerStand, type WarStand } from './throne/steer.ts' // lane Z1
-import { authorityWhy, bindAt, chestShort, chestWhy, debtAt, movedWords, tooDear } from './throne/bind.ts' // lane Z2
+import { authorityWhy, bindAt, chestShort, chestWhy, debtAt, movedWords, spentWords, sumBadge, tooDear } from './throne/bind.ts' // lane Z2
 import { briefOf, type Brief } from './throne/brief.ts' // lane Z2
 
 /** lane sn0: a person's medallion on a network's card (throne/heraldry.ts portrait; `key` a stable id). */
@@ -94,7 +95,7 @@ export interface CardModel {
   /** lane Z2: what the card shows at once (the rest under Details), one entry per option in order (null: a network's card, shown whole). */
   brief: Brief | null
   /** lane Z2 (link version 7): the crown's chest beside the Authority meter: its words, its share of eight years, what it does; and what moved Authority since the last card. */
-  chest: { text: string; share: number; why: string } | null
+  chest: { text: string; share: number; why: string; /** Merge v7: what moved it since the last card ('' nothing). */ moved: string } | null
   /** lane Z1: how the war stands, on a card about one of our wars under way (null: another card). */
   war: WarStand | null
 }
@@ -104,7 +105,7 @@ function gambled(h: History, d: number, year: number): boolean {
   const D = h.seat!.decisions, o = D.chosen[d]
   if (D.year[d] !== year || o < 0 || D.deferred?.[d] === 1) return false
   const r = stakesOf(h, d, o).risk
-  return r === 'grave' || r === 'high'
+  return r === 'grave' || r === 'high' || isStoryKind(D.kind[d]) // (and what a story made of the answer)
 }
 
 /** The Authority meter of decision d (1 - deference / SEAT.deferFull, and the cost of a deferral, less for a divisive matter). */
@@ -189,9 +190,18 @@ export function decisionCardModel(h: History, d: number, n: number, total: numbe
   const g = D.kind[d] === DecisionKind.Ambition || chosen === D.year[d] ? null : goalNow(h, D.year[d]), g0 = g && prev >= 0 && chosen < prev ? goalNow(h, prev) : null
   const z = bindAt(h, d), situation = decisionSituation(h, d) // lane Z2
   const short = tooDear(h, d)
+  // (merge v7, AI play-test: a story's gold was offered by a crown with an empty chest: shown greyed, as every price that cannot be paid)
+  if (z && isStoryKind(D.kind[d])) for (let i = options.length - 1; i >= 0 && options.length > 1; i--) {
+    const x = options[i], o = D.optStart[d] + x.option
+    let gold = false
+    for (let j = D.orderStart[o]; j < D.orderStart[o + 1]; j++) if (D.orderKind[j] === OrderKind.Placate) gold = true
+    if (!gold || z.chest >= SEAT.placateR) continue
+    options.splice(i, 1)
+    short.unshift({ key: x.key, label: x.label, tag: x.tag, tint: x.tint, badge: sumBadge(SEAT.placateR), why: 'Too dear', note: `The chest holds ${z.chest < 0.05 ? 'nothing' : `${z.chest.toFixed(1)} of a year’s revenue`}.` })
+  }
   return {
     brief: briefOf(D.kind[d], situation, options.map((o) => ({ win: o.stakes.win, price: o.stakes.price, note: o.note }))),
-    chest: z ? { text: chestShort(z, debtAt(h, d)), share: Math.max(0, Math.min(1, z.chest / 8)), why: chestWhy(z, debtAt(h, d)) } : null,
+    chest: z ? { text: chestShort(z, debtAt(h, d)), share: Math.max(0, Math.min(1, z.chest / 8)), why: chestWhy(z, debtAt(h, d)), moved: spentWords(z) } : null,
     ...(short.length ? { short } : {}),
     callbacks, news, warEnds: ends.full.map((r) => ({ year: r.year, result: r.result, title: r.title, text: r.text, d: r.d, war: r.war })), hud: hudModel(h, d, D.year[d]), ambition: g === null && (D.kind[d] === DecisionKind.Ambition || chosen === D.year[d]) ? '' : ambitionLine(h, D.year[d]), newsItems, newsRest: ends.rest, ambitionShort: chosen === D.year[d] ? '' : ambitionParts(h, D.year[d]).line, ambitionMore: chosen === D.year[d] ? '' : ambitionParts(h, D.year[d]).more,
     goal: g ? { name: g.name, short: g.met >= 0 ? `done in ${g.met}` : g.short, share: Math.min(1, g.n / g.need), moved: g0 && g0.kind === g.kind ? g.n - g0.n : 0 } : null,

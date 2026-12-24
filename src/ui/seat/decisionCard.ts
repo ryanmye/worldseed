@@ -94,7 +94,7 @@ function chestMeter(c: NonNullable<CardModel['chest']>): HTMLElement {
   const bar = el('span', 'seat-authority-bar'), fill = el('span', 'seat-authority-fill')
   fill.style.width = `${Math.round(c.share * 100)}%`
   bar.append(fill)
-  box.append(el('span', 'seat-authority-label', `Chest ${c.text}`), bar, el('span', 'seat-authority-why', c.why))
+  box.append(el('span', 'seat-authority-label', `Chest ${c.text}`), bar, ...(c.moved ? [el('span', 'seat-authority-note', c.moved)] : []), el('span', 'seat-authority-why', c.why))
   box.addEventListener('click', () => box.classList.toggle('open'))
   return box
 }

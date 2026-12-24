@@ -2,7 +2,7 @@
 // them without the systems behind the rules. Design defaults, tuned on the bots (runs/z2). Prices are in years of the crown's ordinary
 // revenue, Authority in points of 100.
 
-import { OrderKind } from '../../../contract.ts'
+import { DecisionKind, OrderKind } from '../../../contract.ts'
 
 /** The first link version with these rules. */
 export const BIND_V = 7
@@ -85,3 +85,5 @@ export const oathOf = (price: number): number => Math.max(0.25, quarter(BIND.oat
 const LORDS_CARRY: readonly number[] = [OrderKind.War, OrderKind.March, OrderKind.Levy, OrderKind.Fortify, OrderKind.Reprisal]
 /** The orders of a card that the lords must carry out. */
 export const lordsCarry = (kind: number): boolean => LORDS_CARRY.includes(kind)
+/** The cards whose gold goes to the lords (or to towns that have learned from them); relief is grain, a story's and a rival's price is their own. */
+export const paysLords = (kind: number): boolean => kind === DecisionKind.Crisis || kind === DecisionKind.General || kind === DecisionKind.Houses || kind === DecisionKind.Revolt || kind === DecisionKind.Default || kind === DecisionKind.Reckoning
