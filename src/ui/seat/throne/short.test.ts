@@ -1,5 +1,4 @@
 // lane v8c: what a card shows at once is said once; the whole text waits under Details, and no chance, sum or danger that bears on the choice waits with it.
-import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { DecisionKind } from '../../../contract.ts'
 import { briefOf, sentences, wordsOf } from './brief.ts'
@@ -7,7 +6,8 @@ import { goalShortly, movedShortly, oddsShortly, saidByBadge, shortly, smallMove
 import { WAIT } from '../network/brief.ts'
 
 const one = (kind: number, o: { win?: string; price?: string; note?: string; badge?: string; court?: boolean }, situation = 'One.') => briefOf(kind, situation, [{ win: '', price: '', note: '', ...o }]).options[0]
-const file = (f: string) => readFileSync(new URL(f, import.meta.url), 'utf8')
+const raw = import.meta.glob(['./*.ts', '../seatFormat.ts', '../network/*.ts', '!./*.test.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>
+const file = (f: string): string => raw[f] ?? ''
 
 describe('the short card', () => {
   it('a war: both chances, what is lost, and our capital in danger stay; the captains’ counting goes', () => {

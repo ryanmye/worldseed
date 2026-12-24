@@ -11,6 +11,7 @@ import { isCompact } from '../compact.ts'
 import { decisionCardModel, type CardModel } from './cardModel.ts'
 import { glyphInner, optionGlyph } from './art/glyphs.ts'
 import { decisionScene, optionArt } from './art/scenes.ts'
+import { wordsOf } from './throne/brief.ts'
 import type { Brief, Cut } from './throne/brief.ts' // lane Z2
 import { sinceOf, type SinceItem, type Watched } from './throne/since.ts' // merge r6d
 import { portrait } from './throne/heraldry.ts' // lane sn0
@@ -159,7 +160,7 @@ export function createDecisionCard(parent: HTMLElement): DecisionCard {
         if (compact) banner.lastElementChild!.append(g)
         else banner.append(g)
       }
-      const sit = el('div', 'seat-situation')
+      const sit = el('div', `seat-situation${wordsOf(model.brief?.situation.now ?? model.situation) > 60 && !model.face ? ' seat-situation-long' : ''}`) // (lane v8c: a long story has no picture on a phone: its answers come up by two lines)
       sit.append(model.face ? svgHost('seat-scene-frame net-face', portrait(h.seat!.seat.id, model.face.key, model.face.female, model.face.age, model.face.crowned, 'var(--seat-line)', 84)) : svgHost('seat-scene-frame', decisionScene(D.kind[d], d)), situationText(model))
       // cards
       let court = -1
@@ -236,7 +237,7 @@ export function createDecisionCard(parent: HTMLElement): DecisionCard {
         more.append(lead ?? el('span', ''), word)
         more.addEventListener('click', () => set(rest.hidden !== false))
         since.append(more, rest)
-      } else if (lead) since.append(lead)
+      } else if (lead) { lead.classList.add('seat-detail'); since.append(lead) } // (lane v8c: the ambition’s name alone: its count is under the title)
       // lane Z1: how the war stands, in a glance
       if (model.war) {
         const w = el('div', 'seat-war')

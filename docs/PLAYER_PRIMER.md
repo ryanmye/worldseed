@@ -1,6 +1,6 @@
 # worldseed player primer
 
-Version: 31 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
+Version: 32 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
 this file, and nothing else, to learn how to play. Each item was checked against the code named beside it. A lane that
 changes the UI controls, the cards, the orders or the seat options updates this file and bumps the version (see
 _LANE_BRIEF.md "Bots and primer"). `src/bots/coverage.test.ts` fails when a keyboard shortcut or a decision kind is missing here.
@@ -206,6 +206,9 @@ Changelog:
   (that one battle, by the plain count: nothing is promised of the war). A town that joins or leaves the count of Lord of the whole land is named. A house that loses the throne is told so. A war won on lost
   fields says by what. The chest says when five years' tolls came in at once, and Press on says when the court will borrow. The odds give their reason beside the figure when they move by 5 points. An arrest that
   can cost the throne is **grave** on every card.
+- v32 (2026-12-25, lane/v8c, display only; no history, card or option changes): **shorter cards**, in the network too. Each thing is said once at first sight: a price that is only the badge's sum
+  stands on the badge, a rival's chance to march on the answer that waits for it, the odds of an option as "50-year odds: 42% → 36%", the greatest thing that moved the chest. The whole text is under **Details ▾**,
+  which a network's card now has as well (what the informer says of the throne, what each official costs, how a season at court works).
 
 ## 1. Starting a world
 
@@ -412,7 +415,7 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
     `.seat-screen` to appear rather than for a fixed time.
 - **The decision screen** (ui/seat/decisionCard.ts, cardModel.ts):
   - Title and year ("Revolt: Riaku", "705 · decision 1 of 2"), a short situation, and the **Authority** meter, with its
-    number ("Authority 72") and what leaving this matter costs now ("leaving it: −8 now": what the next year takes; it then
+    number ("Authority 72") and what leaving this matter costs now ("leaving it: −8 now", under Details; the court’s button says it too: what the next year takes; it then
     recovers a fiftieth of what is lost each year and a tenth with each decision you take, so the next card may read a
     little higher than 72 − 8).
   - **Since the last card** (a gold-edged box, lane N3 ui/seat/throne/callbacks.ts): the realm's news (who died and how, who
@@ -648,7 +651,7 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
 - **Heirs** from the age of 12 are spoken of: "quick, and the captains listen", or "slow", or "drinks". It is true: a poor ruler is weaker in war and likelier to be overthrown. Passing over the law's heir costs no silver but 8 Authority, and a disputed succession
   is likelier for it, less so for a crown that is feared. The succession card also comes when the law's heir is a poor one and another is much better.
 - **A free town's charter** costs three quarters of a year, is likelier at high Authority, and counts for Lord of the whole land.
-- **Short cards** (all links): a card shows the first sentences of its situation, and each option's first Gain and Price; **Details ▾** opens the rest, and stays open for the next cards. Stories are told whole.
+- **Short cards** (all links): a card shows the first sentences of its situation, and each option's first Gain and Price, said shorter than under **Details ▾**, which opens the whole text and stays open for the next cards. An option without a Price line costs what its badge says. What cannot be paid for is greyed with the reason; its terms are under Details. Every chance, risk, Authority cost and danger to the throne or the capital is on the card at once. A story's own text is told whole, and long story cards have no picture on a phone. A network's cards are cut the same way.
 
 ### Your ambition and your rival (link version 6 and later; seat/goals.ts, seat/rival.ts, ui/seat/throne/ambition.ts, rival.ts)
 

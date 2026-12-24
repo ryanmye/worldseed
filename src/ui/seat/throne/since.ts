@@ -19,7 +19,7 @@ const MAX_ITEMS = 4
 /** lane Z2: an ordinary card (not a story, nor the reign's first) shows what SHORT_WORDS hold, two things at most and one at least, and a war's report by its headline; the rest is a tap away. */
 const SHORT_ITEMS = 2, SHORT_WORDS = 18
 /** lane v8c: a card told whole (a story, a reign's first, a network's) has the most words of its own: what stands beside them is as short, and an ending longer than LONG_TOLD words shows its first TOLD. */
-const STORY_WORDS = 26, LONG_TOLD = 40, TOLD = 30
+const STORY_WORDS = 26, LONG_TOLD = 40, TOLD = 30, LONG_STORY = 60
 /** Characters a line holds on a phone, and the lines the screen has for the situation and this box together. */
 const COLS = 46, ROOM = 18, LEAST = 4, MOST = 10
 const lines = (t: string): number => Math.ceil(t.length / COLS)
@@ -40,7 +40,7 @@ const RANK: Record<NewsItem['kind'], number> = { reign: 3, succession: 3, loss: 
 const rulerIn = (t: string): string => /(?:King|Queen) \S+?(?: [IVX]+)?(?=[ ,(])/.exec(t)?.[0] ?? ''
 
 export function sinceOf(m: CardModel, watched: Watched | null): Since {
-  const short = m.brief !== undefined && m.brief !== null && !m.brief.whole, told0 = m.brief?.whole === true, tight = short || told0, most = tight ? SHORT_ITEMS : MAX_ITEMS
+  const short = m.brief !== undefined && m.brief !== null && !m.brief.whole, told0 = m.brief?.whole === true, tight = short || told0, most = told0 && wordsOf(m.situation) > LONG_STORY ? 1 : tight ? SHORT_ITEMS : MAX_ITEMS // (a long story: one thing beside it)
   const items: { rank: number; at: number; n: number; item: SinceItem; folded?: SinceItem; names?: string[] }[] = []
   const add = (rank: number, item: SinceItem, folded?: SinceItem, names?: string[]) => items.push({ rank, at: items.length, n: lines(item.text) + (item.title ? 1 : 0), item, folded, names })
   const told = `${m.title} ${m.situation}`
