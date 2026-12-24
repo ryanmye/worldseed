@@ -765,6 +765,7 @@ html.compact-landscape .battle-map > * {
 html.compact-landscape .battle-map > .bm-canvas {
   grid-column: 1;
   grid-row: 1 / span 8;
+  align-self: start;
   position: sticky;
   top: 0;
   width: auto;
@@ -781,6 +782,9 @@ html.compact-landscape body > .battle-map.bm-inline {
 html.compact-landscape .bm-inline .bm-bar button:is(:first-child, :nth-last-child(2)) {
   /* (the war's other battles: in the replay opened by hand) */
   display: none;
+}
+html.compact-landscape .battle-map.bm-inline .bm-bar button {
+  min-width: 44px;
 }
 html.compact-landscape .battle-map.bm-inline > .bm-canvas {
   height: calc(100dvh - var(--compact-bottom, 120px) - 30px);
