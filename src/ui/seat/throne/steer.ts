@@ -122,7 +122,7 @@ export function steerStand(h: History, d: number): WarStand | null {
       { label: 'Have taken', us: towns(x.won), them: towns(x.lost) },
       ...(x.men > 0 ? [{ label: 'Can field', us: `${num(x.men)} men`, them: `perhaps ${num(x.foeMen)}` }] : []),
       { label: 'Are worn', us: pc(x.worn), them: pc(x.foeWorn) },
-      ...(debt >= CREDIT ? [{ label: 'Owe', us: `${debt.toFixed(1)} years’ revenue`, them: 'not known' }] : []), // (merge v7: a war fought on credit says so)
+      ...(debt >= CREDIT ? [{ label: 'Owe', us: `${debt.toFixed(1)} yr revenue`, them: 'not known' }] : []), // (merge v7: a war fought on credit says so)
     ],
   }
 }
