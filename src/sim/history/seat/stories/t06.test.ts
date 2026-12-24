@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { SeatOptionKey as K } from '../../../../contract.ts'
 import { story } from './t06.ts'
-import { cardFlaws, endingFlaws, runOf, said, viewOf, wordsAt, type Fake } from './bloodTest.ts'
+import { after, cardFlaws, endingFlaws, runOf, said, viewOf, wordsAt, type Fake } from './bloodTest.ts'
 
 /** Two reigns cut short, then the brother of the last. */
 const realm = (year: number, x: Partial<Fake['reigns'][number]> = {}, end = -1): Fake => ({ year, reigns: [
@@ -27,10 +27,11 @@ describe('T6 the unlooked-for heir', () => {
     expect(keys(K.StoryTake)).toEqual([K.StorySpare, K.StoryRaise, K.StoryExile])
   })
   it('sixteen years on, or at the death, it says who was laughing at whom', () => {
-    expect(said(story.step(viewOf(realm(813)), run([[0, K.StoryWait, 797], [1, K.StoryWait, 800]])))).toBe('end 1')
-    expect(said(story.step(viewOf(realm(813)), run([[0, K.StoryWait, 797], [1, K.StoryTake, 800]])))).toBe('end 2')
+    const at = (year: number) => viewOf(realm(year))
+    expect(after(story, run([[0, K.StoryWait, 797], [1, K.StoryWait, 800]]), at, 813)).toBe('end 1')
+    expect(after(story, run([[0, K.StoryWait, 797], [1, K.StoryTake, 800]]), at, 813)).toBe('end 2')
     const fool = run([[0, K.StoryTake, 797], [2, K.StorySpare, 800]]); fool.data[6] = 0
-    expect(said(story.step(viewOf(realm(813)), fool))).toBe('end 3')
+    expect(after(story, fool, at, 813)).toBe('end 3')
     const dead = run([[0, K.StoryWait, 797], [1, K.StoryWait, 800]])
     expect(said(story.step(viewOf(realm(804, { cause: 4 }, 804)), dead))).toBe('end 4')
     expect(dead.data.slice(8, 10)).toEqual([7, 1])

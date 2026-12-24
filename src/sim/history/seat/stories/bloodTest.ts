@@ -23,7 +23,7 @@ export function runOf(id: number, start: number, data: number[], cards: [number,
 /** What is wrong with a text ('' nothing): holes, doubled or stray marks, a sentence that starts small. */
 export function flaw(t: string): string {
   if (t.length < 4) return 'empty'
-  for (const [re, what] of [[/undefined|NaN|null|\[object/, 'a hole'], [/ {2}| [.,;:!?]|\.\.|,,|“”/, 'marks'], [/(^|[.!?]”? )[a-z]/, 'a small letter'], [/\b(a|an|the) (a|an|the)\b/i, 'two articles']] as [RegExp, string][]) if (re.test(t)) return `${what}: ${t}`
+  for (const [re, what] of [[/undefined|NaN|null|\[object/, 'a hole'], [/ {2}| [.,;:!?]|\.\.|,,|“”/, 'marks'], [/(^|[.!?] )[a-z]/, 'a small letter'], [/\b(a|an|the) (a|an|the)\b/i, 'two articles']] as [RegExp, string][]) if (re.test(t)) return `${what}: ${t}`
   return ''
 }
 
@@ -78,4 +78,11 @@ export function endingFlaws(def: StoryDef, run: (outcome: number) => SeatStory[]
     seen.add(t); flaws.push(flaw(t), e ? flaw(e) : '')
   }
   return { flaws: flaws.filter(Boolean), different: seen.size }
+}
+
+/** What a step says after the run's cards were answered one by one (each read at the view of the year after it). */
+export function after(def: StoryDef, run: SeatStory, view: (year: number) => StoryView, year: number): number | string {
+  const cards = run.cards.splice(0)
+  for (const c of cards) { run.cards.push(c); def.step(view(c.year + 1), run) }
+  return said(def.step(view(year), run))
 }

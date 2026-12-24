@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { EventType, OrderKind, SeatOptionKey as K } from '../../../../contract.ts'
 import { story } from './t22.ts'
-import { cardFlaws, endingFlaws, runOf, said, viewOf, wordsAt, type Fake } from './bloodTest.ts'
+import { after, cardFlaws, endingFlaws, runOf, said, viewOf, wordsAt, type Fake } from './bloodTest.ts'
 
 const won = (n: number) => Array.from({ length: n }, (_, i) => ({ year: 790, type: EventType.Conquered, settlement: 2 + i, value: 0 }))
 const realm = (x: Partial<Fake> = {}): Fake => ({ year: 800, reigns: [{ born: 750, acc: 780 }], heirs: [{ born: 792, parent: 0 }, { born: 752 }], events: won(5), ...x })
@@ -26,17 +26,19 @@ describe('T22 the conqueror without a grown heir', () => {
     expect(next(K.StoryWait)).toEqual([K.StoryNameHeir, K.StoryEntrust, K.StoryWait])
   })
   it('a child who grows up in time ends it, differently if somebody else was named', () => {
-    expect(said(story.step(viewOf(realm({ year: 808 })), run([[0, K.StoryNameHeir, 800], [1, K.StoryWait, 804]])))).toBe('end 4')
-    expect(said(story.step(viewOf(realm({ year: 808 })), run([[0, K.StoryEntrust, 800], [1, K.StoryWait, 804]])))).toBe('end 5')
+    const at = (year: number) => viewOf(realm({ year }))
+    expect(after(story, run([[0, K.StoryNameHeir, 800], [1, K.StoryWait, 804]]), at, 808)).toBe('end 4')
+    expect(after(story, run([[0, K.StoryEntrust, 800], [1, K.StoryWait, 804]]), at, 808)).toBe('end 5')
+    expect(after(story, run([[0, K.StoryEntrust, 800], [1, K.StoryNameHeir, 804]]), at, 808)).toBe('end 4')
   })
   it('after the death the last card comes, and five years later the towns are counted', () => {
-    const after = (year: number, members: number) => viewOf(realm({ year, members, reigns: [{ born: 750, acc: 780, end: 803 }, { born: 792, acc: 803, parent: 0 }], heirs: [] }))
+    const dead = (year: number, members: number) => viewOf(realm({ year, members, reigns: [{ born: 750, acc: 780, end: 803 }, { born: 792, acc: 803, parent: 0 }], heirs: [] }))
     for (const [left, end] of [[12, 1], [10, 2], [6, 3]] as const) {
       const x = run([[0, K.StoryShare, 800]])
-      expect(said(story.step(after(803, 12), x))).toBe(2)
+      expect(said(story.step(dead(803, 12), x))).toBe(2)
       x.cards.push({ d: 1, stage: 2, key: K.StoryBuy, year: 803, data: [], effects: [] })
-      expect(story.step(after(806, 12), x)).toBe(null)
-      expect(said(story.step(after(808, left), x))).toBe(`end ${end}`)
+      expect(story.step(dead(806, 12), x)).toBe(null)
+      expect(said(story.step(dead(808, left), x))).toBe(`end ${end}`)
     }
   })
   it('has words for every stage, course, option and ending', () => {
