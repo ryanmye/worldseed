@@ -4,7 +4,7 @@
 - [x] 3 "A common enemy" names the rival (watch.ts info = the foe; hiddenText.ts)
 - [x] 4 old great power: first card the warning (onboardPolicy.ts: seat from 1094, was 1080)
 - [x] cards per reign before/after: identical (runs/w3/cmp.py against runs/llmpt4/bots); primer v17, personas v12
-- [ ] gates (runs/w3/t1.log, gates.log), merge origin/main, push
+- [x] gates: G0 (default, off, v2) OK, typecheck, build, 128 touched tests; origin/main still 8cd9a7f
 
 ## Merging with lane/w6 (realmFollow.ts, the one code conflict)
 Keep W3's `turnKind = findTurns(...)` and W6's `minor`, `great`, `must`; then

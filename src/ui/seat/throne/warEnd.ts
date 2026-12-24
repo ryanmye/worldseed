@@ -92,11 +92,31 @@ export function warResult(h: History, p: number, w: number): WarResult {
   return 'drawn'
 }
 
+/** The war of p's own that brought foe in: the one w joined in defence, or one p began on a realm bound to foe and still fought when foe declared (-1). */
+function warThatBrought(h: History, p: number, w: number, foe: number): number {
+  const W = h.wars, B = h.bonds, y = W.startYear[w]
+  if (W.attacker[w] === p) return -1
+  const j = W.ally?.[w] ?? -1
+  if (j >= 0 && W.attacker[j] === p) return j
+  for (let v = W.count - 1; v >= 0; v--) {
+    if (v === w || W.attacker[v] !== p || W.startYear[v] > y || (W.endYear[v] >= 0 && W.endYear[v] < y)) continue
+    const q = W.defender[v]
+    if (B) for (let i = 0; i < B.count; i++) if (((B.a[i] === q && B.b[i] === foe) || (B.a[i] === foe && B.b[i] === q)) && B.startYear[i] <= y && (B.endYear[i] < 0 || B.endYear[i] >= W.startYear[v])) return v
+  }
+  return -1
+}
+
 const WAR_KEYS: ReadonlySet<number> = new Set([SeatOptionKey.Strike, SeatOptionKey.JoinWar, SeatOptionKey.Avenge, SeatOptionKey.CallBluff])
 /** The player's choice behind war w: the war ordered, the overlord defied, the chance or the ally's call passed over, else the answer to its declaration. */
 function choiceBehind(h: History, p: number, w: number, foe: number): { d: number; text: string } | null {
   const D = h.seat?.decisions
   if (!D) return null
+  // (the protector of a realm the player struck: the strike is the choice behind this war too)
+  const own = warThatBrought(h, p, w, foe)
+  if (own >= 0) {
+    const q = h.wars.defender[own], c = choiceBehind(h, p, own, q)
+    if (c !== null && WAR_KEYS.has(D.optKey[D.optStart[c.d] + D.chosen[c.d]])) return { d: c.d, text: `${cap(otherWord(h, foe, p))} came in for ${otherWord(h, q, p)}, after ${choiceClause(h, c.d)}.` }
+  }
   const y0 = h.wars.startYear[w], y1 = h.wars.endYear[w]
   const byD = ordersOfDecisions(h)
   const said = (d: number) => choiceClause(h, d).replace(` (${otherWord(h, foe, p)})`, '') // (the report has named the enemy)

@@ -103,6 +103,16 @@ describe('how a war ended (lane W3)', () => {
     expect(warReport(mk(war, [{ ...strike, chosen: 1 }, fight]), 0, 0)!.text).toMatch(/When it was fought, you chose to fight on in 885\.$/)
     expect(warReport(mk(war, [{ ...strike, chosen: 1 }]), 0, 0)!.text).toMatch(/Before it, you chose to stay out in 880\.$/)
   })
+  it('a protector that came in for the realm the player struck: the strike is named', () => {
+    const hit: D = { ...strike, subject: 2, opts: [[K.Strike, [[OrderKind.War, 0, 2]]], [K.StayOut, []]] }
+    const fight: D = { kind: DecisionKind.WarOnUs, year: 881, subject: 1, opts: [[K.FightOn, []], [K.SuePeace, [[OrderKind.Peace, 0, 1]]]], chosen: 0 }
+    const wars = [{ att: 0, def: 2, from: 881, to: 883, outcome: WarOutcome.WhitePeace }, { att: 1, def: 0, from: 881, to: 883, outcome: WarOutcome.AttackerGains, falls: [[1, 882]] as [number, number][] }]
+    const h = mk(wars, [hit, fight], { bonds: { count: 1, kind: [BondKind.Vassal], a: [2], b: [1], startYear: [850], endYear: [-1], end: [0] } } as unknown as Partial<History>)
+    h.polities.push({ ...h.polities[1], id: 2, name: 'Vosk' })
+    const r = warReport(h, 0, 1)!
+    expect(r.text).toMatch(/Kiwuna came in for Vosk, after you chose to strike \(Vosk\) in 880\.$/)
+    expect(r.d).toBe(0)
+  })
   it('on the next card, once, and not in its news too; at most two told whole', () => {
     const later: D = { kind: DecisionKind.Crisis, year: 889, subject: 0, opts: [[K.Placate, [[OrderKind.Placate, 0, -1]]], [K.Endure, []]], chosen: 1 }
     const h = mk([{ att: 0, def: 1, from: 881, to: 888, outcome: WarOutcome.DefenderGains, falls: [[1, 884]] }], [strike, later])
