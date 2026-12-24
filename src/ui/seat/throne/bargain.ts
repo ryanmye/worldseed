@@ -188,6 +188,10 @@ export function bargain(h: History, d: number, option: number): Bargain | null {
         const q = target(OrderKind.Marry), two = q === x.other && x.why === TidingWhy.HeirGrown, m = two ? x.match2 : x.match, st = two ? x.strength2 : x.why === TidingWhy.HeirGrown ? x.strength : 0
         return { win: `${Cap(chanceWords(m))} that they agree.${st > 0 ? ` ${Cap(name(q))} is ${strengthWords(st)}.` : ''} The two houses are joined then: allies come more easily, and when their line fails ours may claim the crown.`, price: `A dowry, ${revenueWords(BARGAIN.dowry)}, whether or not they say yes.${chest} It gives their line the same claim on ours.` }
       }
+      if (key === K.Strike) return strike('War this year, on a day we choose and they do not: every town we take is a town of ours.')
+      if (key === K.Commission) { const [lo, hi] = commissionBuild(x.other); return { win: 'Your name on a great work, standing when your house is forgotten.', price: `${Cap(revenueWords(SEAT.commissionDown))} now, ${pct(SEAT.commissionYearly)} of a year’s every year for ${lo} to ${hi} years, and one large bill half way. A war can end it unfinished.` } }
+      if (key === K.ArmLevies) return { win: `The army is ${pct(BIND.armMass - 1)} stronger for ${BIND.armYears} years.`, price: `${Cap(revenueWords(BIND.arm))}. In ${BIND.armYears} years it is spent.` }
+      if (key === K.OpenChest) return { win: `Authority +${Math.round(Math.min(BIND.openGain, 100 - (z?.authority ?? 0)))}, and for ${BIND.openYears} years the danger of a coup is ${pct(1 - BIND.openCover)} less.`, price: `${Cap(revenueWords(BIND.open))}.` }
       if (key === K.Placate) return { win: `${calm}.`, price: pays(SEAT.placateR) }
       if (key === K.Levy) return levy('')
       if (key === K.Crush) return { win: `Walls and a garrison at ${town}: harder to take, for a neighbour or for rebels.`, price: 'Its people carry the stones, for years, and say what they think of it.' }

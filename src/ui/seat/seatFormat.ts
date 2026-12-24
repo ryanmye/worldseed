@@ -861,7 +861,7 @@ Object.assign(CHOICE_PHRASES, {
   [DecisionKind.Ambition]: Object.fromEntries([K.AimEndure, K.AimUnify, K.AimFaith, K.AimRiches, K.AimUnion, K.AimMonument].map((k) => [k, ['{year}: the court of {us} is said to have set itself one great aim.', '{us} chose what it would be remembered for.']])),
   [DecisionKind.Reckoning]: Object.fromEntries([K.OpenChest, K.ArmLevies, K.Commission, K.TakeLoan, K.Levy, K.PayLenders, K.GiveCustoms, K.RepudiateDebts, K.GrantRights, K.Placate, K.FaceDown, K.Purge, K.Endure, K.Retrench].map((k) => [k, RECKON_PHRASE[k]])), // lane Z2
   [DecisionKind.WarTurn]: Object.fromEntries([K.PressOn, K.SeekTerms, K.ChangeCaptain, K.HoldLine, K.HireMen, K.Borrow, K.RansomOurs, K.SellTheirs].map((k) => [k, ['{year}: the court of {us} is recorded giving orders for its war with {them}.', '{us} took its war with {them} in hand.']])), // lane Z1
-  [DecisionKind.Tidings]: Object.fromEntries([K.OfferMatch, K.SeekAlly, K.Crush, K.Fortify, K.Placate, K.Levy, K.MoveCourt, K.Quarantine, K.Settle, K.ExploreOn, K.Stay, K.StayOut, K.Ignore].map((k) => [k, ['{year}: in a quiet year the court of {us} is recorded giving an order.', '{us} used a quiet year.']])), // lane v8a
+  [DecisionKind.Tidings]: Object.fromEntries([K.OfferMatch, K.SeekAlly, K.Strike, K.Commission, K.ArmLevies, K.OpenChest, K.Crush, K.Fortify, K.Placate, K.Levy, K.MoveCourt, K.Quarantine, K.Settle, K.ExploreOn, K.Stay, K.StayOut, K.Ignore].map((k) => [k, ['{year}: in a quiet year the court of {us} is recorded giving an order.', '{us} used a quiet year.']])), // lane v8a
   [DecisionKind.Rival]: Object.fromEntries([K.YieldTown, K.PayRival, K.OfferMatch, K.Refuse, K.Reprisal, K.Fortify, K.Crush, K.Levy, K.SeekAlly, K.Strike, K.MarchOn, K.Placate, K.Endure].map((k) => [k, ['{year}: the court of {us} is recorded giving its rival an answer.', '{us} answered its rival.']])),
 })
 
@@ -1055,7 +1055,7 @@ export function optionMeta(h: History, d: number, option: number): { tag: string
   let badge = m[2]
   if (kind === OrderKind.Quarantine) badge = `${n} port${n > 1 ? 's' : ''}`
   if (kind === OrderKind.Repudiate && D.orderTarget[D.orderStart[o]] === D.orderActor[D.orderStart[o]]) badge = 'Credit'
-  if (kind === OrderKind.Commission && (D.info?.[d] ?? -1) >= 16) badge = askBadge(masonsAskYears(h, d)) // (lane R4: the masons' ask, not the commission's 2 years; lane W4: the sum the text names)
+  if (kind === OrderKind.Commission && D.kind[d] !== DecisionKind.Tidings && (D.info?.[d] ?? -1) >= 16) badge = askBadge(masonsAskYears(h, d)) // (lane R4: the masons' ask, not the commission's 2 years; lane W4: the sum the text names)
   const b = bindAt(h, d) // lane Z2 (link version 7): the badge is the price
   if (b && D.info) {
     const k = D.kind[d]
@@ -1063,6 +1063,7 @@ export function optionMeta(h: History, d: number, option: number): { tag: string
     if (kind === OrderKind.Placate) badge = sumBadge(paysLords(k) ? b.price : SEAT.placateR) // (merge v7: as the order takes it, seat/bind.ts bindPay: a story's price is its own)
     if (kind === OrderKind.Designate && isStoryKind(k)) badge = /Authority [−+]\d+/.exec(storyAuthority(h, d, option))?.[0] ?? m[2] // (merge v7: a story's own price; the law's is not taken there, seat/bind.ts bindChoice)
     else if (kind === OrderKind.Designate) badge = D.orderTarget[D.orderStart[o]] === D.info[d] ? sumBadge(oathOf(b.price)) : `Authority −${BIND.law}`
+    if (kind === OrderKind.Purse && D.kind[d] === DecisionKind.Tidings) badge = sumBadge(key === K.OpenChest ? BIND.open : BIND.arm) // lane v8a
     if (kind === OrderKind.Fortify && key === SeatOptionKey.Grant) badge = sumBadge(BIND.charter)
   }
   return { tag: m[0], tint: m[1], badge, key, court: false }

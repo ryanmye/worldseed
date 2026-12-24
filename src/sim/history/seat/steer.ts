@@ -322,7 +322,7 @@ export function steerYear(s: HistoryState, st: SeatState): void {
   }
   const bs = s.bat
   const note = (w: number, why: number, at: number, weight: number) => { const n = T.notes.get(w); if (!n || weight > n.weight) T.notes.set(w, { why, at, weight }) }
-  const mine = ps.activeWars.filter((w) => foeIn(ps, w, p) >= 0 && contacted(s, ps, st.people, foeIn(ps, w, p)))
+  const mine = ps.activeWars.filter((w) => foeIn(ps, w, p) >= 0 && (contacted(s, ps, st.people, foeIn(ps, w, p)) || (s.seatRules >= QUIET_V && ps.wKind[w] === WarKind.CivilWar))) // (lane v8a: whoever tears the realm is known to it)
   const live = new Set(mine)
   const pop = Math.max(1, ps.pPop[p])
   for (const w of mine) { if (!T.last.has(w)) T.last.set(w, ps.wStart[w]); if (!T.stir.has(w)) T.stir.set(w, ps.wStart[w]) }

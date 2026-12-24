@@ -6,7 +6,7 @@
 // throne already has) and one that leaves it be; the same matter is not brought twice in a lifetime, and the same kind waits its turn behind the others.
 //
 // Pure reads: nothing is drawn and no event is pushed. The rows are History.seat.tidings, absent before link version 8 and for a shadow network.
-import { DecisionKind, EventType, OrderKind, OrderReason, SeatOptionKey as K, TidingWhy as W } from '../../../contract.ts'
+import { PurseDeed, DecisionKind, EventType, OrderKind, OrderReason, SeatOptionKey as K, TidingWhy as W } from '../../../contract.ts'
 import type { SeatTiding } from '../../../contract.ts'
 import type { HistoryState } from '../state.ts'
 import type { PolityState } from '../polity/state.ts'
@@ -25,11 +25,17 @@ import { BARGAIN } from './bargainParams.ts'
 import { SEAT } from './params.ts'
 import { borderTown, matchChance } from './rival.ts'
 import type { SeatState } from './state.ts'
-import { contacted, frontierBeyond, type Card, type Option } from './watch.ts'
+import { chestOf, authorityNow } from './bind.ts'
+import { doomed, foesOf } from './foes.ts'
+import { strikeBlocked } from '../orders/strike.ts'
+import { commissionAfford, commissionOf, commissionPick, commissionTown } from '../orders/commission.ts'
+import { borderAdvantage, contacted, frontierBeyond, type Card, type Option } from './watch.ts'
 
 export const QUIET = {
   /** Years without a card after which a fresh matter is brought, and after which any is. */
   fresh: 8, any: 8,
+  /** A crown with silver and Authority to spare (years of revenue, points) is asked what to do with them sooner. */
+  idle: 6, chest: 3, authority: 55,
   /** Years a routine card keeps from the last one (SEAT.minGap before link version 8). */
   gap: 6,
   /** After this many, no routine matter is left to the court to make room for another (watch.ts, `owed`). */
@@ -54,7 +60,7 @@ interface Found { x: SeatTiding; score: number; fresh: boolean; options: Option[
 /** The matter the court would bring this year (null: none, or the throne was asked lately). */
 export function quietCard(s: HistoryState, st: SeatState, ps: PolityState, p: number): Card | null {
   const Q = st.quiet, since = s.year - (st.dYear.length > 0 ? st.dYear[st.dYear.length - 1] : st.opts.from)
-  if (Q === null || since < QUIET.fresh || ps.pEnded[p] >= 0) return null
+  if (Q === null || since < QUIET.idle || ps.pEnded[p] >= 0) return null
   Q.ask = null
   const late = since > QUIET.any, again = late ? QUIET.late : QUIET.again
   const k = st.people, cap = ps.pCapital[p], R = s.rul, y = s.year
@@ -66,7 +72,7 @@ export function quietCard(s: HistoryState, st: SeatState, ps: PolityState, p: nu
     if (why === W.HeirGrown && x.other >= 0) x.match2 = matchChance(s, ps, p, x.other, 1)
     if (why === W.OwnReign && near.length > 0) x.match = matchChance(s, ps, p, near[0].q, 1)
     // (the same matter in living memory; a kind brought lately gives way to one that was not)
-    if (Q.runs.some((r) => r.why === why && y - r.year < again && (why === W.Land ? r.other === x.other : why === W.Restless || why === W.Walls || why === W.Outgrown || why === W.Sickness ? r.town === x.town : why === W.OwnReign || why === W.HeirGrown ? r.born === x.born : r.foe === x.foe))) return
+    if (Q.runs.some((r) => r.why === why && y - r.year < again && (why === W.Idle ? y - r.year < QUIET.late : why === W.Land ? r.other === x.other : why === W.Restless || why === W.Walls || why === W.Outgrown || why === W.Sickness ? r.town === x.town : why === W.OwnReign || why === W.HeirGrown ? r.born === x.born : r.foe === x.foe))) return
     const opts = options.filter((o): o is Option => o !== false && ok(o)).slice(0, 3)
     if (opts.length === 0) return
     const lately = Q.runs.filter((r) => r.why === why && y - r.year < QUIET.lately).length
@@ -150,8 +156,22 @@ export function quietCard(s: HistoryState, st: SeatState, ps: PolityState, p: nu
     const site = freeLand(s, k, cap), far = late ? frontierBeyond(s, k, s.cell[cap]) : -1
     if (site >= 0 || far >= 0) add(W.Land, 4.6, false, { town: cap, other: site, n: site >= 0 ? Math.round(chordCells(s, s.cell[cap], site) / (1.12 / s.terrain.n)) : 0 }, [site >= 0 && { key: K.Settle, orders: [[OrderKind.Settle, k, site]] }, far >= 0 && { key: K.ExploreOn, orders: [[OrderKind.Explore, k, far]] }], K.Stay)
   }
+  // the largest town without a wall, whatever lies beside it
+  if (late && big >= 0) add(W.Walls, 3.5, false, { town: big, n: s.pop[big] }, [wall(big)])
+  // silver and the lords' ear, and nothing to do with either: a claim to press, a great work, the levies drilled
+  const chest = chestOf(s, p)
+  if (s.bind !== null && chest >= QUIET.chest && authorityNow(s, p) >= QUIET.authority && ps.pWars[p] === 0) {
+    let foe = -1, ca = 0
+    for (const { q } of near) {
+      const a = borderAdvantage(ps, p, q)
+      if (a > ca && a >= SEAT.claimAdv && !bound(ps, p, q) && !allied(ps, p, q) && strikeBlocked(s, ps, p, q) === OrderReason.None && !doomed(foesOf(s, ps, p, q, (z) => contacted(s, ps, k, z)))) { ca = a; foe = q }
+    }
+    const at = s.lm !== null && commissionOf(s, p) < 0 && commissionAfford(s, ps, p, 1) ? commissionTown(s, ps, p) : -1, kind = at >= 0 ? commissionPick(s, p, at) : -1
+    const purse = (key: number, deed: number): Option => ({ key, orders: [[OrderKind.Purse, p, deed]] })
+    add(W.Idle, 10, true, { foe, other: kind, town: at >= 0 ? at : cap, n: chest, strength: foe >= 0 ? might(foe) : 0 }, [foe >= 0 && { key: K.Strike, orders: [[OrderKind.War, p, foe]] }, kind >= 0 && { key: K.Commission, orders: [[OrderKind.Commission, p, at]] }, purse(K.ArmLevies, PurseDeed.ArmLevies), purse(K.OpenChest, PurseDeed.OpenChest)])
+  }
   let best: Found | null = null
-  for (const f of found) if ((f.fresh || since >= QUIET.any) && (best === null || f.score > best.score)) best = f
+  for (const f of found) if ((f.x.why === W.Idle || (f.fresh ? since >= QUIET.fresh : since >= QUIET.any)) && (best === null || f.score > best.score)) best = f
   if (best === null) return null
   Q.ask = best.x
   return { kind: DecisionKind.Tidings, subject: best.x.foe >= 0 ? best.x.foe : best.x.town, place: best.x.town >= 0 ? best.x.town : cap, info: Q.runs.length, options: best.options }
