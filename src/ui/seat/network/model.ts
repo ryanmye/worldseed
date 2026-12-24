@@ -49,12 +49,13 @@ export function networkCardModel(h: History, d: number, n: number, total: number
   for (let x = d - 1; x >= 0; x--) if (D.year[x] < D.year[d]) { prev = D.year[x]; break }
   const pickLabel = netOptionLabel(h, d, D.courtPick[d]) ?? 'Bide our time'
   const who = cardFace(h, d)
-  const hint = 'Routine business: the elders of the house are careful, and never daring.'
+  const grave = (D.kind[d] === DecisionKind.NetCrackdown && c.stage >= NetStage.Watched) || D.kind[d] === DecisionKind.NetTaken || D.kind[d] === DecisionKind.NetAftermath
+  const hint = grave ? 'A grave matter: the elders of the house will do the least that can be done.' : 'Routine business: the elders of the house are careful, and never daring.'
   return {
     d, title: netTitle(h, d), sub: `${D.year[d]}${total > 1 ? ` · decision ${n} of ${total}` : ''}`, year: D.year[d], situation: netSituation(h, d),
     authority: { value: 1, cost: 0, body: 'the elders of the house', why: '' },
     network: netPanel(h, d)!, options, ...(who ? { face: who } : {}),
     defer: { option: DEFER_OPTIONS.defer, words: 'Do nothing — let the elders of the house decide', pickLabel, hint, note: `They would choose: ${pickLabel}. ${hint}` },
-    place: D.place[d], callbacks: netCallbacks(h, prev, D.year[d]), news: netNews(h, prev, D.year[d]), warEnds: [], hud: null, ambition: '',
+    place: D.place[d], callbacks: netCallbacks(h, prev, D.year[d]), news: netNews(h, prev, D.year[d]).filter((t) => D.kind[d] !== DecisionKind.NetTaken || !t.endsWith('was taken.')), warEnds: [], hud: null, ambition: '',
   }
 }

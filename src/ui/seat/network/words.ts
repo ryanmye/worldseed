@@ -429,7 +429,7 @@ export function netPanel(h: History, d = -1): NetPanel | null {
     stage: c.stage, stageText: c.friend ? 'the throne is a friend' : STAGE_WORD[c.stage],
     offices: OFFICE_WORD.slice(0, 5).map((name, i) => { const x = mine.find((v) => v.role === i); return { name, ours: (c.offices & (1 << i)) !== 0, who: x ? personName(h, x) : '', mood: x ? moodWords(x) : '' } }),
     officesText: `${n} of 5${n >= NET.control ? ': we rule the realm' : ` (${NET.control} rule the realm)`}`,
-    houses: `${num(c.houses)} house${c.houses === 1 ? '' : 's'}${ear ? `; ${personName(h, ear)} listens at court${moodWords(ear) ? ` (${moodWords(ear)})` : ''}` : ''}${c.exile >= 0 ? `; shut out since ${c.exile}` : ''}`,
+    houses: `${num(c.houses)} house${c.houses === 1 ? '' : 's'}${ear ? `; ${personName(h, ear)}${ear.mood === NetMood.Taken ? ' is taken' : ` listens at court${moodWords(ear) ? ` (${moodWords(ear)})` : ''}`}` : ''}${c.exile >= 0 ? `; shut out since ${c.exile}` : ''}`,
     others: [...c.others.map((o) => `${realm(h, o.polity)}: exposure ${exp(o.exposure)}${o.stage > 0 ? `, ${STAGE_WORD[o.stage]}` : ''}; ${num(o.houses)} house${o.houses === 1 ? '' : 's'}, ${bits(o.offices).length} of 5 offices`), ...(c.free > 0 ? [`Under no crown: ${num(c.free)} house${c.free === 1 ? '' : 's'}`] : [])],
     low: c.low >= 0 ? `Lying low until ${c.low}.` : '',
   }
@@ -502,7 +502,7 @@ export function netCallbacks(h: History, since: number, year: number): { d: numb
 export function netNews(h: History, since: number, year: number): string[] {
   const N = networkOf(h)
   // (told once: the raid tells the house it shut, and what happened to a person tells that they are gone)
-  const twice = (l: SeatNetwork['log'][number]): boolean => (l.kind === NetLog.Closed && l.b === VenueEnd.Raided) || ((l.kind === NetLog.TieLost || l.kind === NetLog.Left) && (l.b === TieEnd.Betrayed || l.b === TieEnd.CutLoose || l.b === TieEnd.Given || (l.b === TieEnd.Purged)))
+  const twice = (l: SeatNetwork['log'][number]): boolean => (l.kind === NetLog.Closed && l.b === VenueEnd.Raided) || (l.kind === NetLog.Stage && l.a > l.b) || ((l.kind === NetLog.TieLost || l.kind === NetLog.Left) && (l.b === TieEnd.Betrayed || l.b === TieEnd.CutLoose || l.b === TieEnd.Given || (l.b === TieEnd.Purged)))
   return N ? N.log.filter((l) => l.d < 0 && !twice(l) && l.year > since && l.year <= year && l.kind !== NetLog.Opened && l.kind !== NetLog.Known && l.kind !== NetLog.Mood).map((l) => [l.year, logLine(h, l)] as const).filter(([, t]) => t !== '').map(([y, t]) => `${y}: ${t}.`) : []
 }
 

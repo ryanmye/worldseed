@@ -231,8 +231,11 @@ function record(s: HistoryState, st: SeatState, nx: NetworkState, a: Ask, opts: 
   st.heirStart.push(st.heirBorn.length)
   st.foeStart.push(st.foePolity.length)
   st.dDiv.push(0)
-  let pick = 0
-  for (let i = 1; i < opts.length; i++) if ((NET_RISK[opts[i].key] ?? 0.5) < (NET_RISK[opts[pick].key] ?? 0.5)) pick = i
+  // (the elders take the least risky course; when the crown knows, or one of ours is taken, doing nothing is not it)
+  const act = (a.kind === D.NetCrackdown && a.info >= NetStage.Known) || a.kind === D.NetTaken
+  const skip = (i: number): boolean => act && opts[i].key === K.Bide && opts.length > 1
+  let pick = opts.findIndex((_, i) => !skip(i))
+  for (let i = pick + 1; i < opts.length; i++) if (!skip(i) && (NET_RISK[opts[i].key] ?? 0.5) < (NET_RISK[opts[pick].key] ?? 0.5)) pick = i
   st.dCourt.push(pick)
   st.lastKind[a.kind] = year
   if (a.kind === D.NetSuccession) nx.wordAt[q] = year

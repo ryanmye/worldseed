@@ -19,8 +19,8 @@ export function personName(h: History, x: NetPerson): string {
   const got = m.get(x.id)
   if (got) return got
   const known = (h.rulers ?? []).filter((r) => r.acceded <= x.known)
-  const near = known.filter((r) => r.polity === x.polity && r.female === x.female), sex = known.filter((r) => r.female === x.female)
-  const pool = (near.length >= 5 ? near : sex.length >= 3 ? sex : known).map((r) => r.name)
+  const near = known.filter((r) => r.polity === x.polity && r.female === x.female), alike = known.filter((r) => r.female === x.female)
+  const pool = (near.length >= 5 ? near : alike.length >= 3 ? alike : known).map((r) => r.name)
   const taken = new Set([...known.map((r) => r.name.toLowerCase()), ...(h.seat?.network?.people ?? []).filter((y) => y.id < x.id && y.source === 0).map((y) => personName(h, y).toLowerCase())])
   let name = ''
   if (pool.length > 0) for (let t = 0; t < 60 && !name; t++) {
