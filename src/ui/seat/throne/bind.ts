@@ -106,7 +106,7 @@ export interface ReckonOption { label: string; win: string; price: string; risk:
 export function faceOption(x: SeatBind, league: boolean): ReckonOption {
   return {
     label: 'Order them home', tag: 'Command', tint: 'court', badge: `Authority ${Math.round(x.authority)}`,
-    win: `${cap(chanceWords(x.face))} that they obey${league ? ' and the league is over' : ', and the quarrel with it is over'}: Authority +${BIND.faced}. It costs no coin, and a coup is less likely for ${BIND.faceYears} years.`,
+    win: `${cap(chanceWords(x.face))} that they obey${league ? ' and the league is over' : ', and the quarrel is over'}: Authority +${BIND.faced}. It costs no coin, and a coup is less likely for ${BIND.faceYears} years.`,
     price: `If they do not, Authority −${BIND.defied}${league ? ', and they come the sooner' : ', and it drags on two years more'}.`,
     risk: x.face >= 0.75 ? 'low' : x.face >= 0.55 ? 'some' : 'high',
   }

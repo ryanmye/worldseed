@@ -38,6 +38,7 @@ export function revenueWords(x: number): string {
   if (Math.abs(q - 0.5) < 0.01) return 'half a year’s revenue'
   if (Math.abs(q - 0.75) < 0.01) return 'three quarters of a year’s revenue'
   if (Math.abs(q - 1) < 0.01) return 'a year’s revenue'
+  if (Math.abs(q - x) < 0.01) return `${Math.floor(q)}${['', '¼', '½', '¾'][Math.round((q % 1) * 4)]} years’ revenue`
   return `${x.toFixed(1).replace(/\.0$/, '')} years’ revenue`
 }
 
@@ -59,7 +60,8 @@ export function bargain(h: History, d: number, option: number): Bargain | null {
   const r = row, o = D.optStart[d] + option, key = D.optKey[o], own = D.orderStart[o] === D.orderStart[o + 1]
   const six = weighed(h)
   const T = r[HUD.Treasury]
-  const chest = Number.isFinite(T) ? (T < 0.05 ? ' The treasury is empty.' : ` The treasury holds ${T.toFixed(1)} ${T.toFixed(1) === '1.0' ? 'year' : 'years'} of it.`) : ''
+  const chest = bindAt(h, d) ? '' : Number.isFinite(T) ? // (lane Z2: the chest stands above the options)
+    (T < 0.05 ? ' The treasury is empty.' : ` The treasury holds ${T.toFixed(1)} ${T.toFixed(1) === '1.0' ? 'year' : 'years'} of it.`) : ''
   const z = bindAt(h, d) // lane Z2 (link version 7): what binds the crown
   const pays = (x: number, rest = '') => `${Cap(revenueWords(x))}${rest}.${chest}`
   const c = coups(r)

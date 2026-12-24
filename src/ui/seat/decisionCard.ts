@@ -182,7 +182,7 @@ export function createDecisionCard(parent: HTMLElement): DecisionCard {
         const head = el('span', 'seat-opt-head')
         head.append(el('span', 'seat-opt-num', String(order.length)), el('span', 'seat-opt-label', m.label))
         const risk = el('span', `seat-opt-risk risk-${m.stakes.risk}`, `Risk: ${m.stakes.risk}`)
-        b.append(badge, head, m.face ? svgHost('seat-opt-frame net-face', portrait(h.seat!.seat.id, m.face.key, m.face.female, m.face.age, false, 'var(--seat-line)', compact ? 42 : 96)) : svgHost('seat-opt-frame', optionArt(glyphInner(m.key), d * 8 + i)), el('span', 'seat-opt-tag', m.tag), bargainNote(m, model.brief?.options[order.length - 1]), ...(m.goal ? [el('span', 'seat-opt-goal', m.goal)] : []), risk, ...(m.stakes.odds ? [el('span', 'seat-opt-odds', compact ? m.stakes.odds.replace(/;.*\)$/, ')') : m.stakes.odds)] : []))
+        b.append(badge, head, m.face ? svgHost('seat-opt-frame net-face', portrait(h.seat!.seat.id, m.face.key, m.face.female, m.face.age, false, 'var(--seat-line)', compact ? 42 : 96)) : svgHost('seat-opt-frame', optionArt(glyphInner(m.key), d * 8 + i)), el('span', 'seat-opt-tag', m.tag), bargainNote(m, model.brief?.options[order.length - 1]), ...(m.goal ? [el('span', `seat-opt-goal${m.quiet?.goal ? ' seat-detail' : ''}`, m.goal)] : []), risk, ...(m.stakes.odds ? [el('span', `seat-opt-odds${m.quiet?.odds ? ' seat-detail' : ''}`, compact ? m.stakes.odds.replace(/;.*\)$/, ')') : m.stakes.odds)] : []))
         b.addEventListener('click', () => choose(i, true))
         row.append(b)
       }
@@ -251,7 +251,7 @@ export function createDecisionCard(parent: HTMLElement): DecisionCard {
         b.addEventListener('click', () => { longCard = !longCard; set() })
         return b
       }
-      screen.append(banner, sit, ...(since.childElementCount ? [since] : []), model.network ? networkPanel(model.network) : meters(model), ...(model.brief?.more ? [details()] : []), row)
+      screen.append(banner, sit, ...(since.childElementCount ? [since] : []), model.network ? networkPanel(model.network) : meters(model), ...(model.brief?.more || model.options.some((o) => (o.goal && o.quiet?.goal) || (o.stakes.odds && o.quiet?.odds)) ? [details()] : []), row)
       // the court's own course, Show me
       const actions = el('div', 'seat-actions')
       {

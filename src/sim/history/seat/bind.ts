@@ -276,6 +276,7 @@ export function bindYear(s: HistoryState, st: SeatState): void {
     }
   }
   if (unpaid(s, p)) shift(s, p, -BIND.unpaid, Y.Unpaid)
+  else if (s.defer !== null && deferenceOf(s, p) > 0) s.defer.value[p] *= BIND.year
   // a new ruler: the lords obey the crown, not yet the one who wears it
   if (R !== null && p < R.pcap && R.cur[p] !== B.reign) {
     const r = R.cur[p]

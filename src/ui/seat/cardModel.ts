@@ -45,6 +45,8 @@ export interface CardOptionModel {
   stakes: Stakes
   /** lane Y2: what it does for the ambition ("If the town falls, that makes 4 of 8 towns."; '' nothing). */
   goal: string
+  /** lane Z2: the ambition's line or the odds say little that is new here: they wait under Details. */
+  quiet?: { goal: boolean; odds: boolean }
 }
 
 export interface CardModel {
@@ -140,6 +142,8 @@ export function deferHint(h: History, d: number): string {
 }
 const roundDead = (x: number) => (x >= 1000 ? Math.round(x / 100) * 100 : x >= 100 ? Math.round(x / 10) * 10 : Math.round(x)).toLocaleString('en-US')
 
+/** lane Z2: an option's odds move by three points or more. */
+const oddsMove = (t: string): boolean => { const m = /: [<>]?(\d+)% → [<>]?(\d+)%/.exec(t); return m !== null && Math.abs(Number(m[1]) - Number(m[2])) >= 3 }
 /** The decision screen for decision d (`n` of `total` this year). */
 export function decisionCardModel(h: History, d: number, n: number, total: number): CardModel {
   if (netCardAt(h, d) !== null) return networkCardModel(h, d, n, total) // lane sn0
@@ -154,7 +158,7 @@ export function decisionCardModel(h: History, d: number, n: number, total: numbe
     // (lane N3: an option without orders says what happens, not "the court keeps its own counsel"; one with orders adds the likely outcome)
     const note = stakes.win ? stakes.likely : m.court ? // (lane Y3: what it can win and what it costs, throne/bargain.ts)
       stakes.likely : [optionExpects(h, d, i), stakes.likely].filter(Boolean).join(' ')
-    options.push({ option: i, key: m.key, label, tag: m.tag, tint: m.tint, badge: m.badge, note, court: m.court, stakes, goal: goalMove(h, d, i), aria: `${options.length + 1}. ${label}. ${m.tag}. ${note} Risk: ${stakes.risk}.${stakes.odds ? ` ${stakes.odds}.` : ''}${goalMove(h, d, i) ? ` Your ambition: ${goalMove(h, d, i)}` : ''}${m.badge ? ` (${m.badge})` : ''}` })
+    options.push({ option: i, key: m.key, label, tag: m.tag, tint: m.tint, badge: m.badge, note, court: m.court, stakes, goal: goalMove(h, d, i), quiet: { goal: !/\d+ of \d+ (?!years)/.test(goalMove(h, d, i)), odds: !oddsMove(stakes.odds) }, aria: `${options.length + 1}. ${label}. ${m.tag}. ${note} Risk: ${stakes.risk}.${stakes.odds ? ` ${stakes.odds}.` : ''}${goalMove(h, d, i) ? ` Your ambition: ${goalMove(h, d, i)}` : ''}${m.badge ? ` (${m.badge})` : ''}` })
   }
   const words = deciderButton(h, h.seat!.seat, D.year[d])
   const pickLabel = optionLabel(h, d, D.courtPick[d])
@@ -193,7 +197,7 @@ export function decisionCardModel(h: History, d: number, n: number, total: numbe
     war: steerStand(h, d),
     authority: authorityOf(h, d),
     options,
-    defer: { option: DEFER_OPTIONS.defer, words, pickLabel, hint, note: `They would choose: ${pickLabel}. ${hint}` },
+    defer: { option: DEFER_OPTIONS.defer, words, pickLabel, hint, note: `They would choose: ${pickLabel}. Authority −${Math.round(100 * Math.min(authorityOf(h, d).value, authorityOf(h, d).cost))}.` }, // (lane Z2: short; the button's own hint says how grave it is)
     place: D.place[d],
   }
 }

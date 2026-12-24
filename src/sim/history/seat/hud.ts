@@ -112,7 +112,7 @@ export function hudRow(s: HistoryState, p: number, out: number[], at: number): v
   const fin = s.fin
   if (fin !== null && p < fin.pcap) {
     const R0 = fin.revOrd[p], R = fin.rev[p]
-    out[at + HUD.Treasury] = R > 1e-9 ? fin.treas[p] / R : 0
+    out[at + HUD.Treasury] = s.bind !== null ? (R0 > 1e-9 ? fin.treas[p] / R0 : 0) : R > 1e-9 ? fin.treas[p] / R : 0 // (lane Z2, link version 7: in the years the prices are told in)
     out[at + HUD.Debt] = R0 > 1e-9 ? fin.debt[p] / R0 : fin.debt[p] > 0 ? 99 : 0
     const ds = R0 > 1e-9 ? fin.interest[p] / (FIN.dsBreak * R0) : fin.interest[p] > 0 ? 9 : 0
     out[at + HUD.DebtService] = ds
