@@ -113,7 +113,7 @@ export const AMBITION_STANCE: Record<number, Stance> = {
   [AmbitionKind.Riches]: stance({
     [K.AimRiches]: 9, [K.PayRival]: 1, [K.Reprisal]: 1, [K.YieldTown]: -3, // (lane Y2)
     [K.TakeUp]: 4, [K.Seek]: 3, [K.Settle]: 2, [K.ExploreOn]: 1, [K.Retrench]: 2, [K.Quarantine]: 2, [K.SuePeace]: 2, [K.StayOut]: 2,
-    [K.Pay]: 1, [K.Honour]: 1, [K.Arrange]: 1, [K.OfferMatch]: 1, [K.Levy]: 1, [K.Fortify]: 1, [K.Grant]: 1,
+    [K.Pay]: 1, [K.Honour]: 1, [K.Arrange]: 1, [K.OfferMatch]: 1, [K.Levy]: 1, [K.Fortify]: 1, [K.Grant]: 3,
     [K.Placate]: -1, [K.Borrow]: -1, [K.RepudiateDebts]: -2, [K.Strike]: -1, [K.FightOn]: -1, [K.Defy]: -1, [K.OfferTribute]: -2,
     [K.MoveCourt]: -1, [K.Ignore]: -1,
     [K.OfferTerms]: 2, [K.SendRelief]: 1, [K.JoinWar]: -1, [K.Avenge]: -1, [K.CallBluff]: -1, [K.RewardArmy]: -1,
@@ -198,6 +198,9 @@ export function authorityLeft(card: CardModel): number {
 /** v14: what an option costs in Authority, as its line says it (a story's "Authority −22."): twenty points weigh as much as one step of a stance. */
 const authorityCost = (o: CardModel['options'][number]): number => Number(/Authority −(\d+)/.exec(o.note)?.[1] ?? 0) / 2
 
+/** (lane Y3) The card says the gift buys no safety today ("No coup is near, so it buys nothing there"): a persona after safety keeps its coin. */
+const idle = (o: CardModel['options'][number]): boolean => /buys nothing there/.test(o.note)
+
 function make(id: PersonaId, goal: string, choose: Persona['choose']): Persona {
   return { id, goal, choose }
 }
@@ -206,7 +209,7 @@ export const PERSONAS: Record<PersonaId, (ambition?: number) => Persona> = {
   cautious: () => make('cautious',
     'Keep the realm safe and the throne secure. Lowest risk on every card (the court\'s risk table, the badges). Defers only routine matters, and only when the court would choose the same option and authority stays above 80.',
     (card) => {
-      const b = best(card, (o) => -risk(o.key) - (isWait(o) ? 0.05 : 0))
+      const b = best(card, (o) => -risk(o.key) - (isWait(o) ? 0.05 : 0) - (idle(o) ? 0.3 : 0))
       const pick = card.options.find((o) => o.option === b.i)!
       if (routine(card) && card.defer.pickLabel === pick.label && authorityLeft(card) >= 0.8) return { option: DEFER_OPTIONS.defer, why: `routine; the court would also ${pick.label}`, blind: noInfo(card), lever: true }
       return { option: b.i, why: `least risky: ${pick.label}`, blind: noInfo(card), lever: true }
@@ -238,7 +241,7 @@ export const PERSONAS: Record<PersonaId, (ambition?: number) => Persona> = {
     (card, mem) => {
       const st = AMBITION_STANCE[ambition] ?? AMBITION_STANCE[AmbitionKind.Unify]
       // (v12, lane W1: a war the card calls the realm's possible end is no lever for an ambition: the option's risk word, grave)
-      const want = (o: CardModel['options'][number]) => (st[o.key] > 0 && WAR_KEYS.has(o.key) && o.stakes.risk === 'grave' ? -1 : st[o.key])
+      const want = (o: CardModel['options'][number]) => (st[o.key] > 0 && WAR_KEYS.has(o.key) && o.stakes.risk === 'grave' ? -1 : idle(o) ? 0 : st[o.key])
       const b = best(card, (o) => want(o) * 10 - risk(o.key) - (isWait(o) ? 0.5 : 0) - authorityCost(o))
       const pick = card.options.find((o) => o.option === b.i)!
       const lever = card.options.some((o) => want(o) > 0)
