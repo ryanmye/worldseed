@@ -61,9 +61,9 @@ describe('the ambition and the rival', () => {
 
   it('an army at the border can be made ready for, each step told with what it does, and holding out ends the quarrel', () => {
     const PREP: readonly number[] = [SeatOptionKey.Fortify, SeatOptionKey.Levy, SeatOptionKey.SeekAlly]
-    const { h } = session(61343, 6, 900, (g, d, n) => {
+    const { h } = session(1, 6, 900, (g, d, n) => {
       const D = g.seat!.decisions, keys = Array.from(D.optKey.slice(D.optStart[d], D.optStart[d + 1]))
-      const at = D.kind[d] === DecisionKind.Rival ? keys.findIndex((k) => PREP.includes(k)) : -1
+      const at = D.kind[d] === DecisionKind.Rival && keys.includes(SeatOptionKey.Endure) ? keys.findIndex((k) => PREP.includes(k)) : -1
       return at >= 0 ? at : n - 1
     })
     const S = h.seat!, cards = S.rivals!.flatMap((x) => x.cards)
