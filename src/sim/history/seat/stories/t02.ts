@@ -63,7 +63,7 @@ function who(w: StoryWords, a: readonly number[]) {
 }
 
 export const story: StoryDef = {
-  id: 2, key: 'kingmaker', kind: DecisionKind.StoryCaptain, ready: true, drama: 7, cool: 60, maxYears: 40,
+  id: 2, key: 'kingmaker', kind: DecisionKind.StoryCaptain, ready: true, drama: 8, cool: 60, maxYears: 40,
 
   begin(v) {
     const B = v.s.bat, since = v.year - v.R.rAcc[v.r]

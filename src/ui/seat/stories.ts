@@ -53,12 +53,36 @@ export function homeName(h: History, dynasty: number, born: number, female: bool
   return null
 }
 
+const used = new WeakMap<History, Map<SeatStory, Set<string>>>()
+/**
+ * Merge r5: the names (lower case) the seat's earlier stories gave to people the record does not name, on the cards shown before `run`
+ * began, so that no two stories of a seat have an elector called Amo. Cards of a year already past do not change, so neither does a name.
+ */
+function usedBefore(h: History, run: SeatStory): Set<string> {
+  let m = used.get(h)
+  if (!m) used.set(h, (m = new Map()))
+  const got = m.get(run)
+  if (got) return got
+  const out = new Set<string>()
+  m.set(run, out)
+  for (const x of h.seat?.stories ?? []) {
+    if (x === run) break
+    const def = storyOf(x.id)
+    for (const c of def ? x.cards : []) if (c.year < run.start) {
+      // (only the strangers are wanted: no heir is named on the way, as heirs are named in order of first sight)
+      const w: StoryWords = { ...storyWords(h, x, c.year), kin: () => 'Kin', crowned: () => 'Kin', stranger: (salt, f = false) => { const n = strangerName(h, x, salt, f); out.add(n.toLowerCase()); return n } }
+      def!.card(w, c.stage, c.data)
+    }
+  }
+  return out
+}
+
 /** A name for someone the record does not name, made from the names of the realm's rulers up to the story's start: the same at every pause. */
 function strangerName(h: History, run: SeatStory, salt: number, female: boolean): string {
   const all = (h.rulers ?? []).filter((r) => r.acceded <= run.start && r.dynasty !== run.house)
   const own = (h.rulers ?? []).filter((r) => r.acceded <= run.start)
   const pool = (all.length >= 4 ? all : own).filter((r) => r.female === female || all.length < 20).map((r) => r.name)
-  const taken = new Set(own.map((r) => r.name.toLowerCase()))
+  const taken = new Set([...own.map((r) => r.name.toLowerCase()), ...usedBefore(h, run)])
   if (pool.length === 0) return female ? 'Ara' : 'Osu'
   for (let t = 0; t < 40; t++) {
     const x = hash(run.start, salt, (female ? 1 : 0) + t * 2)
@@ -109,7 +133,8 @@ function deferenceAfter(h: History, d: number, option: number): { was: number; n
 export function storyAuthority(h: History, d: number, option: number): string {
   const { was, now, reclaim } = deferenceAfter(h, d, option)
   const k = (x: number) => Math.min(1, x / SEAT.deferFull), n = Math.round((k(now) - k(was)) * 100)
-  if (reclaim) return n < 0 ? `Authority +${-n}, to the full.` : ''
+  // (merge r5: what taking the power back costs is said whatever it brings)
+  if (reclaim) return `${n < 0 ? `Authority +${-n}${now === 0 ? ', to the full' : ''}. ` : n > 0 ? `Authority −${n}. ` : ''}The throne is less safe for ${SEAT.reclaimYears === 10 ? 'ten' : SEAT.reclaimYears} years.`
   return n > 0 ? `Authority −${n}.` : n < 0 ? `Authority +${-n}.` : ''
 }
 

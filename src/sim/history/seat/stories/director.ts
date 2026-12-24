@@ -6,14 +6,15 @@
 // one a reign by a budget: PER_YEAR is earned a year (at most PURSE kept), a card costs 1, a card that replaces an ordinary one
 // costs nothing. A story needs START in hand to begin; once begun its essential cards may run the purse into debt, so a
 // story that opened is never left without its next act, and the debt keeps the next one away. A story's card stands in for an
-// ordinary one: the next routine matter (YIELDS) that would have come to the throne is left to the court instead (seat/watch.ts).
+// ordinary one (`stands` of them, as few are routine enough): the next routine matter (params.ts yieldsToStory) due at the throne is left to
+// the court instead (seat/watch.ts).
 import type { HistoryState } from '../../state.ts'
 import type { SeatState } from '../state.ts'
 import type { StoryCard, StoryDef, StoryRun, StoryView } from './types.ts'
 import { End } from './types.ts'
 import { STORIES } from './index.ts'
 
-export const STORY = { maxActive: 2, gap: 5, perYear: 1 / 30, purse: 2, start: 0.8, wait: 4, again: 4, owe: 3 } as const
+export const STORY = { maxActive: 2, gap: 5, perYear: 1 / 34, purse: 2, start: 0.8, wait: 4, again: 4, owe: 3, stands: 1.25 } as const
 
 export interface StoryState {
   runs: StoryRun[]
@@ -49,6 +50,9 @@ export function endStory(T: StoryState, i: number, year: number, outcome: number
   T.waiting = T.waiting.filter((x) => x[0] !== i)
 }
 
+/** How many times its `cool` a story waits after its n-th telling in a seat: 1, then 4, then 9. */
+const waits = (n: number): number => n * n
+
 /** The year's story card, or null; endings are recorded on the way (`defs`: the tests' own stories). */
 export function storyPass(s: HistoryState, st: SeatState, from: number, defs: readonly StoryDef[] = STORIES): StoryAsk | null {
   const T = st.stories
@@ -80,7 +84,7 @@ export function storyPass(s: HistoryState, st: SeatState, from: number, defs: re
   if (v === null || active >= STORY.maxActive || T.purse < STORY.start || s.year - T.last < STORY.gap) return null
   for (const def of defs) {
     // (merge r5: a story told before in this seat waits longer each time, and gives way to one not yet told)
-    if (!def.ready || s.year - (T.begun.get(def.id) ?? -1e6) < def.cool * (T.times.get(def.id) ?? 1) || T.runs.some((r) => r.id === def.id && r.end < 0)) continue
+    if (!def.ready || s.year - (T.begun.get(def.id) ?? -1e6) < def.cool * waits(T.times.get(def.id) ?? 1) || T.runs.some((r) => r.id === def.id && r.end < 0)) continue
     const b = def.begin(v)
     if (b !== null) asks.push({ def, run: -1, card: b.card, data: b.data })
   }
@@ -101,7 +105,7 @@ export function storyShown(s: HistoryState, st: SeatState, ask: StoryAsk, d: num
   }
   T.waiting = T.waiting.filter((x) => x[0] !== i)
   T.last = s.year
-  if (!ask.card.replaces?.length) { T.purse -= 1; T.owed = Math.min(STORY.owe, T.owed + 1) }
+  if (!ask.card.replaces?.length) { T.purse -= 1; T.owed = Math.min(STORY.owe, T.owed + STORY.stands) }
   const effects: StoryRun['cards'][number]['effects'] = []
   keys.forEach((k, o) => { for (const e of ask.card.options.find((x) => x.key === k)?.effects ?? []) effects.push([o, e]) })
   T.runs[i].cards.push({ d, stage: ask.card.stage, key: -1, year: s.year, data: T.runs[i].data.slice(), effects })

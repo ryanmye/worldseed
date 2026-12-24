@@ -49,7 +49,7 @@ function who(w: StoryWords, a: readonly number[]) {
 }
 
 export const story: StoryDef = {
-  id: 8, key: 'consort', kind: DecisionKind.StoryCourt, ready: true, drama: 7, cool: 40, maxYears: 40,
+  id: 8, key: 'consort', kind: DecisionKind.StoryCourt, ready: true, drama: 8, cool: 60, maxYears: 40,
 
   begin(v) {
     const R = v.R, age = v.year - R.rBorn[v.r]
