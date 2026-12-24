@@ -11,7 +11,7 @@ import type { BattleOpenOptions } from '../../battleMap.ts'
 import { holdFreeViewport } from '../../overlay.ts'
 import { isCompact, isCompactLandscape } from '../../compact.ts'
 import { loadFlag, saveFlag } from '../../panels.ts'
-import { sceneWords, type WarScene } from './scenes.ts'
+import { sceneFall, sceneWords, type WarScene } from './scenes.ts'
 import './scenes.css'
 
 const KEY = 'worldseed.scenes'
@@ -143,7 +143,7 @@ export function createSceneView(parent: HTMLElement, stage: SceneStage): SceneVi
       if (!live || at !== 'fly') return
       if (s.battle < 0) { result(); return }
       to('field')
-      stage.openBattle(s.battle, { scene: { host: field, us: s.p, onEnd: () => later(700, result) } })
+      stage.openBattle(s.battle, { scene: { host: field, us: s.p, fall: sceneFall(h, s), onEnd: () => later(700, result) } })
     }
     later(s.battle >= 0 ? FLY_MS : PLACE_MS, battle)
     root.onclick = () => { if (at !== 'result' && !guarded()) result() }

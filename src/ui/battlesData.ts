@@ -2,8 +2,8 @@
 // By war, by town fought for (the target), by commander; sieges grouped (the assaults of one war on one town in
 // successive years). Pure; no DOM.
 
-import { BattleKind, settlementNameAt } from '../contract.ts'
-import type { Battles, Commanders, History } from '../contract.ts'
+import { BattleKind, CommanderFate, settlementNameAt } from '../contract.ts'
+import type { Battles, Commanders, History, Ruler } from '../contract.ts'
 import { townNameSaid } from './languageData.ts'
 import { hasDrift } from '../sim/names/spoken.ts'
 
@@ -92,6 +92,21 @@ export function notableBattlesOfWar(h: History, w: number, max = 3): number[] {
   if (!bd) return []
   const rows = (bd.byWar.get(w) ?? []).filter((b) => bd.siegeOf[b] < 0 || bd.sieges[bd.siegeOf[b]].rows[bd.sieges[bd.siegeOf[b]].rows.length - 1] === b)
   return rows.slice().sort((a, b) => battleWeight(bd.B, b) - battleWeight(bd.B, a) || a - b).slice(0, max).sort((a, b) => a - b)
+}
+
+/** Lane Y1. The battle ruler r fell in: the one he led, else (a child, a ruler with the baggage) the year's hardest of his realm's lost ones; -1 none. */
+export function battleOfFall(h: History, r: Ruler): number {
+  const B = h.battles, C = h.commanders
+  if (!battlesOf(h)) return -1
+  for (let c = 0; c < C.count; c++) if (C.reign[c] === r.id && C.fate[c] === CommanderFate.Slain && C.fateBattle[c] >= 0 && B.year[C.fateBattle[c]] === r.ended) return C.fateBattle[c]
+  let best = -1
+  for (let b = 0; b < B.count; b++) {
+    if (B.year[b] !== r.ended || (B.attacker[b] !== r.polity && B.defender[b] !== r.polity)) continue
+    const lost = B.winner[b] === (B.attacker[b] === r.polity ? 1 : 0)
+    if (!lost) continue
+    if (best < 0 || B.menA[b] + B.menD[b] > B.menA[best] + B.menD[best]) best = b
+  }
+  return best
 }
 
 // ---------- n4c: one name form for a place at a year (play-test 2: "Tintemekea" vs "Tintemechea" in one card) ----------

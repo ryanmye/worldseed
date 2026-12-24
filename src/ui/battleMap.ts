@@ -36,7 +36,7 @@ export interface BattleOpenOptions {
   onReveal?: () => void
   /** Lane Y1: a throne scene (ui/seat/throne/sceneView.ts): the field alone in `host`, the decisive minutes, the seat's realm told as
    * "our men"; `onEnd` when they have played (the field stays until close). The timeline is left to the scene. */
-  scene?: { host: HTMLElement; us: number; onEnd(): void }
+  scene?: { host: HTMLElement; us: number; /** A ruler in it: his standard stands over his line, and goes down with `line` at the end if he falls ('' he lives). */ fall?: { ours: boolean; name: string; line: string } | null; onEnd(): void }
 }
 
 export interface BattleMap {
@@ -62,6 +62,8 @@ const FIG_MIN_W = 7
 const FIG_MIN_H = 12
 /** onboarding: an inline replay closes this many ms after its end. */
 const INLINE_LINGER_MS = 2500
+/** Lane Y1: how long the line of a ruler's fall stands at the end of a scene's replay (s). */
+const FALL_S = 2
 /** Lane Y1: under "reduce motion" a scene shows two stills, the armies met and the turning point, this long each (ms). */
 const STILLS_MS = [2600, 3600] as const
 
@@ -118,6 +120,8 @@ export function createBattleMap(deps: BattleMapDeps): BattleMap {
   // lane Y1: the scene being played, its cut of the day; whether the turning point has been seen
   let scene: BattleOpenOptions['scene'] | null = null, cut: Cut | null = null, revealed = true, onReveal: (() => void) | null = null
   let stills: number[] = []
+  /** How far the ruler's fall has been told (0 not yet .. 1). */
+  let fallen = 0
   /** A line of the replay from the seat's side: "the attackers" are our men or the enemy's. */
   const said = (text: string): string => {
     const h = deps.history()
@@ -443,7 +447,7 @@ export function createBattleMap(deps: BattleMapDeps): BattleMap {
       ctx.beginPath(); ctx.moveTo(sx(-0.4), sy(0)); ctx.lineTo(sx(-0.5), sy(0.07)); ctx.lineTo(sx(-0.5), sy(-0.07)); ctx.closePath(); ctx.fillStyle = colA; ctx.fill()
     }
     // lane W5: a moment of the day: the field darkens about it, a ring marks the place, its line stands over the field
-    const mo = momentAt(tl, t)
+    const mo = fallen > 0 ? null : momentAt(tl, t)
     if (mo) {
       const u = (t - mo.t) / MOMENT_S, fade = Math.min(1, u * 8, (1 - u) * 5)
       const X = sx(mo.x), Y = sy(mo.y)
@@ -465,6 +469,41 @@ export function createBattleMap(deps: BattleMapDeps): BattleMap {
       do ctx.font = `600 ${fs}px system-ui, sans-serif`; while (ctx.measureText(told).width > SIZE - 24 && --fs > 12)
       ctx.fillStyle = '#fff6e4'; ctx.fillText(told, SIZE / 2, top + (mo.pivot ? 43 : 26) * ui)
       ctx.globalAlpha = 1
+    }
+    // lane Y1: the ruler's standard over the middle of his line, until it goes down
+    if (scene?.fall) {
+      const f = scene.fall, side = (B.attacker[battle] === scene.us) === f.ours ? 0 : 1
+      const own = tl.blocks.map((q, i) => [q, i] as const).filter(([q]) => q.side === side && !q.group)
+      const mid = own[own.length >> 1]
+      if (mid) {
+        blockAt(h, tl, mid[1], t, pose)
+        const X = sx(pose.x), Y = sy(pose.y), up = still() ? (fallen > 0 ? 0 : 1) : 1 - Math.min(1, fallen * 3), H = 46 * ui
+        ctx.save()
+        ctx.translate(X, Y); ctx.rotate((side === 0 ? -1 : 1) * (1 - up) * 1.45)
+        ctx.strokeStyle = '#1a130a'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -H); ctx.stroke()
+        ctx.strokeStyle = '#f0d79a'; ctx.lineWidth = 2; ctx.stroke()
+        const d = side === 0 ? -1 : 1
+        ctx.fillStyle = side === 0 ? colA : colD
+        ctx.beginPath(); ctx.moveTo(0, -H); ctx.lineTo(d * 26 * ui, -H + 7 * ui); ctx.lineTo(0, -H + 15 * ui); ctx.closePath(); ctx.fill()
+        ctx.strokeStyle = '#f0d79a'; ctx.lineWidth = 1.5; ctx.stroke()
+        ctx.restore()
+        if (up > 0.5) {
+          ctx.font = `600 ${Math.round(12 * ui)}px system-ui, sans-serif`
+          ctx.strokeStyle = 'rgba(20,16,10,0.9)'; ctx.lineWidth = 3; ctx.strokeText(f.name, X, Y - H - 6)
+          ctx.fillStyle = '#ffe9b8'; ctx.fillText(f.name, X, Y - H - 6)
+        }
+      }
+      if (fallen > 0) {
+        const k = still() ? 1 : Math.min(1, fallen * 4), hh = 56 * ui, top = SIZE - hh - 18
+        ctx.fillStyle = `rgba(8,6,10,${(0.55 * k).toFixed(3)})`; ctx.fillRect(0, 0, SIZE, SIZE)
+        ctx.globalAlpha = k
+        ctx.fillStyle = 'rgba(14,12,18,0.92)'; ctx.fillRect(0, top, SIZE, hh)
+        ctx.fillStyle = '#e2806a'; ctx.fillRect(0, top, SIZE, 2)
+        let fs = Math.round(22 * ui)
+        do ctx.font = `700 ${fs}px system-ui, sans-serif`; while (ctx.measureText(f.line).width > SIZE - 24 && --fs > 12)
+        ctx.fillStyle = '#fff6e4'; ctx.fillText(f.line, SIZE / 2, top + hh / 2 + fs * 0.35)
+        ctx.globalAlpha = 1
+      }
     }
     // lane W5: the men standing on each side, as one bar (the relief's hatched, beside the side it came to)
     {
@@ -503,8 +542,13 @@ export function createBattleMap(deps: BattleMapDeps): BattleMap {
       const dt = last > 0 ? Math.min(0.25, (now - last) / 1000) : 0
       last = now
       t += dt * (cut ? cut.rate(t) : SPEEDS[si] * (still() ? 1 : rateAt(tl, t))) // (lane W5: the turning point plays slowly)
-      if (cut && t >= cut.to) { // lane Y1: the scene's minutes are over; the field stands behind its result
-        t = cut.to; playing = false; frame(); scene?.onEnd()
+      if (cut && t >= cut.to) { // lane Y1: the scene's minutes are over; who fell is told on the field, and its result follows
+        t = cut.to
+        if (scene?.fall?.line && fallen < 1) fallen = Math.min(1, fallen + dt / FALL_S)
+        else playing = false
+        frame()
+        if (playing) raf = requestAnimationFrame(tick)
+        else scene?.onEnd()
         return
       }
       if (t >= tl.seconds) {
@@ -632,12 +676,15 @@ export function createBattleMap(deps: BattleMapDeps): BattleMap {
       legend.appendChild(verdict)
       root.classList.remove('hidden')
       t = cut ? cut.from : 0
+      fallen = 0
       if (cut && still()) {
         // lane Y1, "reduce motion": the armies met, then the turning point, as stills
         const p = pivotOf(tl).t + 0.4
         setPlaying(false)
         frame()
-        stills = [window.setTimeout(() => { t = p; frame() }, STILLS_MS[0]), window.setTimeout(() => scene?.onEnd(), STILLS_MS[0] + STILLS_MS[1])]
+        const met = STILLS_MS[0], turned = met + STILLS_MS[1], fall = scene?.fall?.line ? 1000 * FALL_S : 0
+        stills = [window.setTimeout(() => { t = p; frame() }, met), window.setTimeout(() => scene?.onEnd(), turned + fall)]
+        if (fall) stills.push(window.setTimeout(() => { if (cut) { t = cut.to; fallen = 1; frame() } }, turned))
         return
       }
       frame()

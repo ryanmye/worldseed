@@ -14,9 +14,9 @@ html.scene-on :is(.overlay, .story-root, .seat-msg, .phone-guide) { visibility: 
 .ws-title { margin: 4px 0 6px; font-size: 24px; line-height: 1.2; font-weight: 700; text-wrap: balance; }
 .ws-before { margin: 0; color: var(--seat-ink-2); }
 .ws-field { display: none; }
-.war-scene[data-stage='field'] .ws-field { display: block; }
+.war-scene[data-stage='field'] .ws-field { display: block; margin: 0 -14px; }
 .war-scene[data-stage='field'] .ws-head { padding: 0; }
-.war-scene[data-stage='field'] .ws-title { font-size: 19px; margin: 2px 0; }
+.war-scene[data-stage='field'] .ws-title { font-size: 21px; margin: 3px 0; }
 .ws-skip {
   position: absolute; right: calc(var(--safe-r, 0px) + 14px); bottom: calc(var(--safe-b, 0px) + 14px); min-width: 84px; min-height: 44px; padding: 0 18px;
   background: var(--seat-panel); color: var(--seat-ink); border: 1px solid var(--seat-line); border-radius: 999px; font: inherit; font-weight: 600; cursor: pointer; touch-action: manipulation;
@@ -24,7 +24,7 @@ html.scene-on :is(.overlay, .story-root, .seat-msg, .phone-guide) { visibility: 
 /* the replay, only its field, its sides and its line */
 .battle-map.bm-scene, html.compact .battle-map.bm-scene, html.compact-landscape .battle-map.bm-scene {
   position: static; transform: none; display: flex; flex-direction: column; align-items: center; gap: 8px; box-sizing: border-box;
-  width: min(92vw, 560px, calc(100dvh - 250px)); height: auto; max-height: none; margin: 0 auto; padding: 0; overflow: visible; background: none; box-shadow: none; font-size: 14px;
+  width: min(100vw, 560px, calc(100dvh - 250px)); height: auto; max-height: none; margin: 0 auto; padding: 0; overflow: visible; background: none; box-shadow: none; font-size: 14px;
 }
 .battle-map.bm-scene > :is(.bm-title, .bm-sub, .bm-legend, .bm-bar, .bm-note) { display: none; }
 .battle-map.bm-scene > .bm-canvas, html.compact .battle-map.bm-scene > .bm-canvas, html.compact-landscape .battle-map.bm-scene > .bm-canvas { position: static; width: 100%; height: auto; align-self: center; }

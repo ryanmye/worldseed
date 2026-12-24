@@ -7,8 +7,8 @@
 // (0-100); the greatest (our ruler fallen, a capital taken) always pass, the rest must be worth it: a floor, a higher one soon
 // after another scene, and no more than PER_WAR of them in one war.
 import { BattleKind, CommanderFate, EventType, ReignEnd, WarKind } from '../../../contract.ts'
-import type { History, Ruler } from '../../../contract.ts'
-import { battlesOf } from '../../battlesData.ts'
+import type { History } from '../../../contract.ts'
+import { battleOfFall, battlesOf } from '../../battlesData.ts'
 import { battleTitle, battleTurn, captainWords, decidingShort, fromOurSide, roundMen, victorsChance } from '../../battleFormat.ts'
 import { otherWord, townWord } from '../seatFormat.ts'
 import { rulerTitle } from './callbacks.ts'
@@ -70,8 +70,9 @@ export function byYourWord(h: History, p: number, w: number): boolean {
 /** The score of battle b as a moment of its own, from p's side. */
 export function battleScore(h: History, b: number, p: number): number {
   const B = h.battles, men = B.menA[b] + B.menD[b]
-  if (B.kind[b] === BattleKind.Naval ? men < 40 : men < 1200) return 0 // (a skirmish is told in a line)
-  let s = 22 + (B.kind[b] === BattleKind.Naval ? 6 : Math.min(18, 6 * Math.log2(men / 1200)))
+  // (early hosts are a few hundred men, later ones tens of thousands: a skirmish is told in a line at any age)
+  if (B.kind[b] === BattleKind.Naval ? men < 12 : men < 150) return 0
+  let s = 22 + (B.kind[b] === BattleKind.Naval ? 6 : Math.min(18, 4 * Math.log2(men / 150)))
   const fell = B.winner[b] === 0 && B.kind[b] !== BattleKind.Relief
   if (fell) s += 6 + Math.min(14, 70 * shareOf(h, B.defender[b], B.target[b], B.year[b]))
   if (byYourWord(h, p, B.war[b])) s += 12
@@ -82,21 +83,6 @@ export function battleScore(h: History, b: number, p: number): number {
   if (us >= 0 && C.reign[us] >= 0) s += 8
   for (const c of [B.cmdA[b], B.cmdD[b]]) if (c >= 0 && C.fateBattle[c] === b && (C.fate[c] === CommanderFate.Slain || C.fate[c] === CommanderFate.Taken)) s += 6
   return Math.min(80, s)
-}
-
-/** The battle ruler r fell in: the one he led, else (a child, a ruler with the baggage) the year's hardest of his realm's lost ones; -1 none. */
-function battleOfFall(h: History, r: Ruler): number {
-  const B = h.battles, C = h.commanders
-  if (!battlesOf(h)) return -1
-  for (let c = 0; c < C.count; c++) if (C.reign[c] === r.id && C.fate[c] === CommanderFate.Slain && C.fateBattle[c] >= 0 && B.year[C.fateBattle[c]] === r.ended) return C.fateBattle[c]
-  let best = -1
-  for (let b = 0; b < B.count; b++) {
-    if (B.year[b] !== r.ended || (B.attacker[b] !== r.polity && B.defender[b] !== r.polity)) continue
-    const lost = B.winner[b] === (B.attacker[b] === r.polity ? 1 : 0)
-    if (!lost) continue
-    if (best < 0 || B.menA[b] + B.menD[b] > B.menA[best] + B.menD[best]) best = b
-  }
-  return best
 }
 
 /** Every moment of p's wars in (from, to], scored. */
@@ -196,6 +182,16 @@ export function sceneAt(h: History, year: number): WarScene | null {
 
 // ---------- the words ----------
 
+/** The ruler in scene s's battle, whose standard stands on the field: the one who falls (`line`, told when the day is over), else our own who
+ * leads and lives (`line` '': a standard gives nothing away); null: none. */
+export function sceneFall(h: History, s: WarScene): { ours: boolean; name: string; line: string } | null {
+  if (s.battle < 0) return null
+  const r = s.reign >= 0 ? h.rulers![s.reign] : null
+  if (r) return { ours: r.polity === s.p, name: rulerTitle(r), line: `${rulerTitle(r)} ${s.year - r.born < 16 || r.end === ReignEnd.Sack ? 'is killed' : 'has fallen'}` }
+  const B = h.battles, c = B.attacker[s.battle] === s.p ? B.cmdA[s.battle] : B.cmdD[s.battle], own = c >= 0 ? h.commanders.reign[c] : -1
+  return own >= 0 ? { ours: true, name: rulerTitle(h.rulers![own]), line: '' } : null
+}
+
 export interface SceneRow { label: string; text: string }
 export interface SceneWords {
   /** Before the turning point: nothing here says how it ends. */
@@ -207,6 +203,29 @@ export interface SceneWords {
 }
 const cap = (t: string) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : t)
 const stop = (t: string) => (/[.!?]$/.test(t) ? t : `${t}.`)
+
+/** What decided the day, from our side, to stand after "The Battle of X is won" (": the ford was held", ", though they had the numbers"; '' unknown). */
+function whyWords(h: History, b: number, usAtt: boolean, won: boolean, foe: string): string {
+  const why = decidingShort(h, b)
+  if (!why) return ''
+  const con = /^the (?:attackers|defenders) won, though (.*)$/.exec(why)
+  const said = fromOurSide(con ? con[1] : why, usAtt, foe)
+  // (the clause speaks of the victor's doing, or, after "though", of the beaten side's: "the enemy" is us when that side is his)
+  const his = con ? won : !won
+  return `${con ? ', though ' : ': '}${his && !said.includes('our men') ? said.replace(/the enemy unready/, 'us unready').replace(/outgeneralled the enemy/, 'outgeneralled us') : said}`
+}
+
+/** A war declared on us in the very year the player's own strike on another realm went out, by no bond on record: both facts, no cause claimed ('' none). */
+function sameYearStrike(h: History, p: number, w: number): string {
+  const W = h.wars
+  if (W.attacker[w] === p) return ''
+  for (let v = 0; v < W.count; v++) {
+    if (v === w || W.attacker[v] !== p || W.startYear[v] !== W.startYear[w] || !byYourWord(h, p, v)) continue
+    const c = choiceBehind(h, p, v, W.defender[v])!
+    return `${cap(c.text.replace(/^It began when /, '').replace(/\.$/, ''))}, and war with ${otherWord(h, W.defender[v], p)} followed; ${otherWord(h, foeOf(h, w, p), p)} declared war on us the same year.`
+  }
+  return ''
+}
 
 /** The words of scene s, told at the pause of `to`. */
 export function sceneWords(h: History, s: WarScene, to: number): SceneWords {
@@ -238,9 +257,8 @@ export function sceneWords(h: History, s: WarScene, to: number): SceneWords {
     : rep ? rep.title.replace(/ \([^)]*\)$/, '')
     : wonDay ? 'The day is ours' : 'The day is lost'
   if (b >= 0) {
-    const why = decidingShort(h, b), said = why ? fromOurSide(why, usAtt, `the men of ${other}`) : ''
-    const name = battleTitle(h, b)
-    rows.push({ label: 'The battle', text: stop(`${s.kind === 'battle' ? cap(name) : `${cap(name)} is ${wonDay ? 'won' : 'lost'}`}${said ? `: ${said}` : ''}`) })
+    const name = battleTitle(h, b), said = whyWords(h, b, usAtt, wonDay, `the men of ${other}`)
+    rows.push({ label: 'The battle', text: stop(`${s.kind === 'battle' ? cap(name) : `${cap(name)} is ${wonDay ? 'won' : 'lost'}`}${said}`) })
     const lost = (x: number, of: number) => (x < 1 ? 'none' : `some ${roundMen(x)} of ${roundMen(of)}`)
     const [la, ma, ld, md] = [B.lossA[b], B.menA[b], B.lossD[b], B.menD[b]]
     rows.push({ label: 'The cost', text: `We lost ${usAtt ? lost(la, ma) : lost(ld, md)}${ships ? ' ships' : ' men'}, they ${usAtt ? lost(ld, md) : lost(la, ma)}.` })
@@ -257,8 +275,11 @@ export function sceneWords(h: History, s: WarScene, to: number): SceneWords {
   if (fell.length) rows.push({ label: 'The fallen', text: fell.join(' ') })
   // what changed on the map: the towns that changed hands at that place and year, or over the war when it is over
   if (rep) {
-    const at = rep.brief.indexOf(': ')
-    rows.push({ label: 'The map', text: at >= 0 ? stop(cap(rep.brief.slice(at + 2))) : 'No town changed hands for good.' })
+    const some = (xs: number[]) => { const n = xs.slice(0, 3).map((t) => townWord(h, t, rep.year)); return xs.length > 3 ? `${n.slice(0, 2).join(', ')} and ${xs.length - 2} more towns` : n.length > 1 ? `${n.slice(0, -1).join(', ')} and ${n[n.length - 1]}` : n[0] }
+    const is = (xs: number[]) => (xs.length > 1 ? 'are' : 'is')
+    const bond = /By its terms ([^.]*)\./.exec(rep.text)?.[1] ?? ''
+    const xs = [rep.gained.length ? `${some(rep.gained)} ${is(rep.gained)} ours now.` : '', rep.lost.length ? `${some(rep.lost)} ${is(rep.lost)} lost to them.` : '', bond ? `${cap(bond)}.` : ''].filter(Boolean)
+    rows.push({ label: 'The map', text: xs.join(' ') || 'No town changed hands for good.' })
   } else {
     const took = h.events.filter((e) => e.type === EventType.Conquered && e.year === year && e.value === w).map((e) => e.settlement)
     const t = took.includes(s.place) ? s.place : -1
@@ -273,7 +294,8 @@ export function sceneWords(h: History, s: WarScene, to: number): SceneWords {
   else if (rep && s.kind !== 'warEnd') rows.push({ label: 'The war', text: `${rep.title}.` })
   else if (!rep && W.endYear[w] < 0) rows.push({ label: 'The war', text: `The ${civil ? 'civil war' : 'war'} with ${them} goes on.` })
   const ch = choiceBehind(h, p, w, foe)
-  if (ch) rows.push({ label: 'Your choice', text: ch.text })
+  const said = ch?.text ?? sameYearStrike(h, p, w)
+  if (said) rows.push({ label: 'Your choice', text: said })
   return {
     eyebrow: `${year} · ${civil ? 'civil war' : 'your war'} with ${them}`,
     title: b >= 0 ? cap(battleTitle(h, b)) : `The war with ${them}`,
