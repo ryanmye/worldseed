@@ -4319,6 +4319,8 @@ export interface SeatNetwork {
   cards: NetCard[]
   /** lane z3 (link version 7; absent before): who came to the door; what kind of house it is (NetOrigin), and the faith of a hidden order (-1). */
   tales?: NetTale[]
+  /** lane v8a (link version 8; absent before): a number of this world's own, by which its stories are worded. */
+  telling?: number
   origin?: number
   faith?: number
 }

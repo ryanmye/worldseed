@@ -192,7 +192,7 @@ import { BATTLES_ON } from './battles/params.ts'
 import { createNetwork, createOpen } from './network/state.ts' // lane sn0, z3
 import { OPEN_V } from './network/params.ts' // lane z3
 import { BIND_V } from './seat/bindParams.ts' // lane Z2
-import { NETWORK_V, RIVAL_V, STEER_V, expandPreset, presetParams, seatRulesOf } from './presets.ts'
+import { NETWORK_V, QUIET_V, RIVAL_V, STEER_V, expandPreset, presetParams, seatRulesOf } from './presets.ts'
 import { createBattles } from './battles/state.ts'
 import type { BattleDiag } from './battles/state.ts'
 // religion: faiths, conversion, state churches, schism, persecution, holy war (religion/).
@@ -620,6 +620,7 @@ export function createRunner(world: World, optionsIn?: HistoryOptions, probe?: (
   // lane sn0: a shadow network, only for a Network seat of link version 6 or later (its own stream)
   const net = options?.seat?.kind === SeatKind.Network && seatRulesOf(optionsIn) >= NETWORK_V ? createNetwork(options!.seat!.id, createRng(seed, 'history-network')) : null
   if (net !== null && seatRulesOf(optionsIn) >= OPEN_V) net.open = createOpen() // lane z3
+  if (net !== null && seatRulesOf(optionsIn) >= QUIET_V) net.telling = seedToU32(seed) // lane v8a
   s.net = net
   const seat: SeatState | null = options?.seat ? createSeatState(options.seat, seatRulesOf(optionsIn), net) : null
   s.seatRules = seatRulesOf(optionsIn) // lane W1

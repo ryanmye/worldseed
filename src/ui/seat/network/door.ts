@@ -7,7 +7,7 @@ import { polityWord, townWord } from '../seatFormat.ts'
 import { rulerTitle } from '../throne/callbacks.ts'
 import { oddsPct } from '../throne/hudModel.ts'
 import { hash, heirName } from '../throne/heirs.ts'
-import { HARES, OPENINGS, RETURNS, type Cast } from './openings.ts'
+import { DETAILS, HARES, LATER, OPENINGS, RETURNS, type Cast } from './openings.ts'
 import { ORDER_PRESS, ORDER_PROMISE, faithOf, isOrderHouse, orderSeason, orderSees } from './order.ts'
 import { OFFICE_WORD, ageOf, originWords, personName, personOf } from './people.ts'
 
@@ -24,8 +24,20 @@ export const taleAt = (h: History, info: number): NetTale | null => h.seat?.netw
 interface Players extends Cast { p: NetPerson | null; /** Which of the story's openings is told. */ v: number }
 /** One of three: other in another game (the town and the year it was founded), and other when the story is told again. */
 function opening(h: History, t: NetTale): number {
-  const all = h.seat?.network?.tales ?? [], i = all.indexOf(t), s = h.seat!.seat
-  return (hash(s.id + 3, s.from, t.id + 11) + all.slice(0, Math.max(0, i)).filter((x) => x.id === t.id).length) % 3
+  const all = h.seat?.network?.tales ?? [], i = all.indexOf(t)
+  return (telling(h, t) + all.slice(0, Math.max(0, i)).filter((x) => x.id === t.id).length) % 3
+}
+/** Where a story's wording begins: from link version 8 by the world and the kind of house as well, not the town and the year alone. */
+function telling(h: History, t: NetTale): number {
+  const s = h.seat!.seat, N = h.seat!.network
+  return N?.telling === undefined ? hash(s.id + 3, s.from, t.id + 11) : hash(hash(s.id + 3, N.telling, (N.origin ?? 0) + 5), s.from, t.id + 11)
+}
+/** lane v8a: the sentence that goes with the opening ('' in older links). */
+function detail(h: History, t: NetTale, second: boolean, c: Players): string {
+  const xs = (second ? LATER : DETAILS)[t.id]
+  if (h.seat!.network?.telling === undefined || xs === undefined) return ''
+  const all = h.seat!.network.tales ?? [], n = all.slice(0, Math.max(0, all.indexOf(t))).filter((x) => x.id === t.id).length
+  return ` ${xs[(Math.floor(telling(h, t) / 3) + n) % xs.length](c)}`
 }
 function cast(h: History, t: NetTale, year: number, reign = -1): Players {
   const p = personOf(h, t.who), p2 = personOf(h, t.who2), r = reign >= 0 ? h.rulers?.[reign] : undefined
@@ -58,7 +70,7 @@ export function doorTitle(h: History, t: NetTale, second: boolean, year: number)
   return 'Someone at the door'
 }
 
-export const doorWords = (h: History, t: NetTale, second: boolean, year: number, reign: number): string => storyWords(h, t, second, year, reign) + orderSees(h, t.id, second)
+export const doorWords = (h: History, t: NetTale, second: boolean, year: number, reign: number): string => storyWords(h, t, second, year, reign) + detail(h, t, second, cast(h, t, year, reign)) + orderSees(h, t.id, second)
 function storyWords(h: History, t: NetTale, second: boolean, year: number, reign: number): string {
   const c = cast(h, t, year, reign), who = c.p ? originWords(h, c.p) : ''
   const other = (second ? RETURNS : OPENINGS)[t.id] ?? [], n = c.v % (other.length + 1)

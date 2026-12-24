@@ -38,6 +38,8 @@
 // CW.calm * (1 - rho_a * rho_b) a year, so cold wars can thaw. RNG-free.
 // Phase 4 hook: ideological blocs (MIR) set the ideological flag and add CW.ideo to kappa (ideoOf; always 0 for now).
 
+import { lordsMarch } from '../seat/bind.ts' // lane v8a
+import { QUIET_V } from '../presets.ts' // lane v8a
 import { BondEnd, BondKind, ColdWarEnd, CrisisOutcome, EventType, GrievanceKind, PolityEnd, RivalryPart, WarKind, WarMotive } from '../../../contract.ts'
 import type { ColdWars, EventType as EventTypeT } from '../../../contract.ts'
 import type { Rng } from '../../rng.ts'
@@ -657,7 +659,9 @@ export function coldWarStep(s: HistoryState, ps: PolityState, cw: ColdWarState, 
       const l = cwLag(s, ps, a, b)
       const lagMul = 0.2 + (0.8 * l) / (l + X.lagHalf)
       const stander = ra >= rb ? a : b, other = stander === a ? b : a
-      const can = ps.relWar[r] < 0 && ps.pWars[stander] < WAR.maxWars && !bound(ps, a, b)
+      // (lane v8a, seated runs of link version 8: nor does the seat's court let a crisis become a war of its own while the throne's word counts, as polity/war.ts: it is talked out)
+      const asked = s.bind === null || s.seatRules < QUIET_V || lordsMarch(s, stander)
+      const can = ps.relWar[r] < 0 && ps.pWars[stander] < WAR.maxWars && !bound(ps, a, b) && asked
       const conq = !cw.rs ? 1 : at(cw.pConq, a, 0) === 1 || at(cw.pConq, b, 0) === 1 ? X.conquestEsc : at(cw.pRho, stander, 1) // (ruling D-CW1: a conquest power's crises go hot more often; else the stander's restraint)
       if (rng.next() < X.esc * lagMul * conq * (deterred(s, a, b) ? X.deterEsc : 1) && can) {
         out = CrisisOutcome.Escalated
