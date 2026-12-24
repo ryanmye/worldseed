@@ -16,7 +16,7 @@ import { cap1, nameOther, secondTown, toppled } from './court.ts'
 import { emp, psi } from '../../society/api.ts'
 import { End, type CardWords, type StoryDef, type StoryOption, type StoryRun, type StoryView, type StoryWords } from './types.ts'
 
-const ABLE = 1.05, PRESS = 2, AFTER = 4, HOLD = 6
+const SETTLED = 4, SPREAD = 9, ABLE = 1.05, PRESS = 2, AFTER = 4, HOLD = 6
 const FIRST = { None: 0, Measured: 1, Quiet: 2, Home: 3 } as const
 const LAST = { None: 0, Stood: 1, Arrested: 2, Settled: 3, Tried: 4, Unpaid: 5 } as const
 export const OUT = { Stood: 1, Arrested: 2, Settled: 3, Tried: 4, Unpaid: 5, DiedBefore: 6, DiedAfter: 7, Struck: 8, Toppled: 9 } as const
@@ -45,6 +45,9 @@ export const story: StoryDef = {
   begin(v) {
     const age = v.year - v.R.rBorn[v.r], since = v.year - v.R.rAcc[v.r]
     if (v.house < 0 || age < 20 || age > 52 || since < 2 || v.R.rAbility[v.r] < ABLE || v.ps.pMembers[v.p] < 2) return null
+    // (merge r5: with the pressure met from the first years, seed 1 opened it in 715 whatever was played: the clerk now comes SETTLED years
+    // into a reign, or later by how much has been ordered from the throne so far, so that no two reigns meet it in the same year)
+    if (since < SETTLED + ((v.s.orders?.n ?? 0) * 5 + v.r * 3) % SPREAD) return null
     let split = false
     for (let e = v.from; e < v.s.events.length; e++) { const x = v.s.events[e]; if (x.type === EventType.EliteFactions && x.value === v.p) split = true }
     if (!split && !(emp(v.s, v.p) >= 1 && psi(v.s, v.p) >= PRESS)) return null

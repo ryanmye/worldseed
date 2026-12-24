@@ -14,6 +14,7 @@ import { otherWord, townWord } from './seatFormat.ts'
 export { isStoryKind }
 
 const ROMAN = ['', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X']
+const numeral = (n: number) => (n > 1 ? ` ${ROMAN[n - 1] ?? n}` : '')
 const HE = { he: 'he', him: 'him', his: 'his' }, SHE = { he: 'she', him: 'her', his: 'her' }
 
 /** The words story run `run` is told with at `year`. */
@@ -30,7 +31,8 @@ export function storyWords(h: History, run: SeatStory, year: number): StoryWords
     ruler: r ? title(r) : 'the ruler', name: r?.name ?? 'the ruler', female: f, age: r ? year - r.born : 0, before: pred ? title(pred) : '',
     ...(f ? SHE : HE), pronouns: (x) => (x ? SHE : HE),
     kin: (born, female, house = run.house) => heirName(h, house, born, female),
-    crowned: (born, female) => calledAt(h, run.house, born, female, year),
+    // (a later ruler of the same name as the story's own is told apart by the numeral: "Musivum V", not "Musivum died, and Musivum was crowned")
+    crowned: (born, female) => { const x = calledAt(h, run.house, born, female, year); return r && x === r.name && (born !== r.born || female !== r.female) ? `${x}${numeral(R.filter((q) => q.dynasty === run.house && q.born === born && q.female === female && q.acceded <= year).pop()?.regnal ?? 1)}` : x },
     stranger: (salt, female = false) => strangerName(h, run, salt, female),
     realm: (q) => otherWord(h, q, run.polity), town: (id) => townWord(h, id, year),
     general: (c) => (h.commanders && c >= 0 && c < h.commanders.count && h.commanders.name[c]) || 'the general',

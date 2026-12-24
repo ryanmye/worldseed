@@ -11,6 +11,14 @@ export const STORY_KINDS: readonly number[] = [
 ]
 export const isStoryKind = (k: number): boolean => k >= 80 && k <= 85
 
+/**
+ * Merge r5: the routine matters a story's card may stand in for (seat/watch.ts): a rising already in hand (not a town broken away, info 2), the
+ * treasury's needs, news of new lands, spies' reports. Never a war, an heir, a crisis, an overlord, nor what an ambition is won by (a match, a
+ * faith, a crop, an idea, a great work, a free town).
+ */
+export const yieldsToStory = (kind: number, info: number): boolean =>
+  (kind === DecisionKind.Revolt && info !== 2) || kind === DecisionKind.Credit || kind === DecisionKind.Frontier || kind === DecisionKind.Intelligence || kind === DecisionKind.ColdWar || kind === DecisionKind.Houses
+
 /** How divisive a story's matter is (seat/params.ts DIVISIVE): the throne's own affairs, grave ones to leave to others. */
 export const STORY_DIVISIVE = 0.7
 

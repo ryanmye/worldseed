@@ -57,7 +57,7 @@ import { callChance, callableAlly } from '../orders/allyCall.ts' // lane W1
 import { WAR_HONESTY_V } from '../presets.ts' // lane W1
 import { recallCandidate } from '../battles/recall.ts' // lane R5
 import { storyPass, storyShown, type StoryAsk } from './stories/director.ts' // lane ts0: throne stories
-import { STORY_DIVISIVE, STORY_RISK, isStoryKind } from './stories/params.ts' // lane ts0
+import { STORY_DIVISIVE, STORY_RISK, isStoryKind, yieldsToStory } from './stories/params.ts' // lane ts0
 /** lane N3c: the masons' ask (Patronage, info >= 16) comes whatever the gap, cooldown or deference: unanswered, the work stops. */
 const masons = (c: { kind: number; info?: number }): boolean => c.kind === DecisionKind.Patronage && (c.info ?? -1) >= 16
 
@@ -847,6 +847,8 @@ export function seatWatch(s: HistoryState, st: SeatState): void {
     if (s.seatRules >= WAR_HONESTY_V && (st.dYear.length === 0 || st.dYear[0] === s.year) && s.pol !== null && opts.some((o) => warTarget(o) >= 0 && doomed(foesOf(s, s.pol!, st.polity, warTarget(o), () => true)))) opts = opts.filter((o) => warTarget(o) < 0)
     if (opts.length < 2 || opts.every((o) => o.orders.length > 0) || opts.length > 8) continue
     if (c.kind === DecisionKind.Patronage && !masons(c) && st.newRows > 0) continue // (lane N3c: only in a year with no other matter)
+    // merge r5: a story's card stands in for an ordinary one: a routine matter now due is left to the court, and its cooldown begins again
+    if (st.stories !== null && st.stories.owed > 0 && !urgent && yieldsToStory(c.kind, c.info ?? -1)) { st.stories.owed -= 1; st.lastKind[c.kind] = s.year; continue }
     seenKind.add(c.kind)
     if (c.story) c.info = storyShown(s, st, c.story, st.dYear.length, opts.map((o) => o.key)) // lane ts0
     record(s, st, s.year, c, opts)
