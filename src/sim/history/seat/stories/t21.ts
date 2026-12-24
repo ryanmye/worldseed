@@ -46,11 +46,11 @@ export const story: StoryDef = {
     const age = v.year - v.R.rBorn[v.r], since = v.year - v.R.rAcc[v.r]
     if (v.house < 0 || age < 20 || age > 52 || since < 2 || v.R.rAbility[v.r] < ABLE || v.ps.pMembers[v.p] < 2) return null
     // (merge r5: with the pressure met from the first years, seed 1 opened it in 715 whatever was played: the clerk now comes SETTLED years
-    // into a reign, or later by how much has been ordered from the throne so far, so that no two reigns meet it in the same year)
+    // into a reign, or later by what has been answered at the throne so far (a Choice's target is its card x 8 + the option), so that it moves with the play)
     // (only orders already due are counted: a link's replay holds all of its orders from the first year, live play those given so far)
     let given = 0
     const ox = v.s.orders
-    if (ox) for (let i = 0; i < ox.n; i++) if (ox.year[i] <= v.year) given++
+    if (ox) for (let i = 0; i < ox.n; i++) if (ox.year[i] <= v.year) given += 1 + (ox.target[i] & 7)
     if (since < SETTLED + (given * 5 + v.r * 3) % SPREAD) return null
     let split = false
     for (let e = v.from; e < v.s.events.length; e++) { const x = v.s.events[e]; if (x.type === EventType.EliteFactions && x.value === v.p) split = true }
