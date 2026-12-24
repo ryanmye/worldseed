@@ -15,6 +15,8 @@ import { ODDS, oddsOfRow, oddsParts } from './odds.ts'
 import type { OddsPart } from './odds.ts'
 import { spokenNameAt } from '../../../sim/names/spoken.ts'
 
+import { authorityWhy, chestWhy } from './bind.ts' // lane Z2
+
 export { HUD, HUD_N, oddsOfRow }
 
 export interface Meter {
@@ -189,10 +191,11 @@ export function hudModel(h: History, d: number, year: number): HudModel | null {
   const P = h.polities?.[p]
   const realm = P?.name ?? 'the realm'
   const ruler = reignAt(h, p, y)
+  const z = h.seat?.binds?.[d] ?? null // lane Z2 (link version 7)
   const meters: Meter[] = []
   if (Number.isFinite(r[HUD.Treasury])) {
     const t = r[HUD.Treasury], b = before(HUD.Treasury)
-    meters.push({ key: 'treasury', label: 'Treasury', value: t, text: t < 0 ? 'in arrears' : `${t.toFixed(1)} years of revenue`, trend: trendOf(t, b, true, 0.05), change: arrow(t, b, 0.05, (x) => x.toFixed(1)), why: 'Coin in the treasury, as years of the crown’s revenue (negative: arrears, the army unpaid).' })
+    meters.push({ key: 'treasury', label: 'Treasury', value: t, text: t < 0 ? 'in arrears' : `${t.toFixed(1)} years of revenue`, trend: trendOf(t, b, true, 0.05), change: arrow(t, b, 0.05, (x) => x.toFixed(1)), why: z ? chestWhy(z) : 'Coin in the treasury, as years of the crown’s revenue (negative: arrears, the army unpaid).' })
     const db = r[HUD.Debt], bd = before(HUD.Debt)
     meters.push({ key: 'debt', label: 'Debt', value: db, text: `${db.toFixed(1)}× revenue`, trend: trendOf(db, bd, false, 0.05), change: arrow(db, bd, 0.05, (x) => `${x.toFixed(1)}×`), why: `The crown's debts over its ordinary revenue. The interest due is ${pct(r[HUD.DebtService])} of what the crown can bear before it defaults.` })
   }
@@ -206,7 +209,7 @@ export function hudModel(h: History, d: number, year: number): HudModel | null {
     meters.push({ key: 'unrest', label: 'Unrest', value: u, text: pct(Math.min(1.5, u)), trend: trendOf(u, b, false, 0.01), change: arrow(u, b, 0.01, pct), why: 'The towns’ unrest, by people, against the level at which a town rises (100%).' })
     const dv = r[HUD.Deference], bv = before(HUD.Deference)
     const auth = Math.max(0, 1 - dv / SEAT.deferFull), ab = Number.isFinite(bv) ? Math.max(0, 1 - bv / SEAT.deferFull) : NaN
-    meters.push({ key: 'authority', label: 'Authority', value: auth, text: pct(auth), trend: trendOf(auth, ab, true, 0.005), change: arrow(auth, ab, 0.005, pct), why: 'How far the realm still waits on you: each matter left to the court lowers it, each decision taken restores it.' })
+    meters.push({ key: 'authority', label: 'Authority', value: auth, text: pct(auth), trend: trendOf(auth, ab, true, 0.005), change: arrow(auth, ab, 0.005, pct), why: z ? authorityWhy(z, 'the court') : 'How far the realm still waits on you: each matter left to the court lowers it, each decision taken restores it.' })
     const w = r[HUD.Wars], bw = before(HUD.Wars)
     const ratio = r[HUD.EnemyRatio]
     meters.push({ key: 'war', label: 'War', value: w, text: w <= 0 ? 'at peace' : `${w} war${w > 1 ? 's' : ''}${ratio > 0 ? `; the strongest foe ${ratio >= 1 ? `${ratio.toFixed(1)}× our strength` : `${pct(ratio)} of ours`} (as our spies tell it)` : ''}`, trend: trendOf(w, bw, false, 0), change: !Number.isFinite(bw) || w === bw ? '' : `${w > bw ? '▲' : '▼'} from ${bw}`, why: 'Wars the realm is fighting, and the strongest enemy as the court believes it (fog: not the true figure).' })
@@ -222,7 +225,7 @@ export function hudModel(h: History, d: number, year: number): HudModel | null {
     if (f(HUD.OvMagnates) !== 1) parts.push(`ambitious magnates ×${f(HUD.OvMagnates).toFixed(2)}`)
     if (f(HUD.OvGeneral) !== 1) parts.push(`a famous general ×${f(HUD.OvGeneral).toFixed(2)}`)
     if (f(HUD.OvOrders) !== 1) parts.push(`your orders (gold for the court, a purge) ×${f(HUD.OvOrders).toFixed(2)}`)
-    if (f(HUD.OvDefer) !== 1) parts.push(`matters left to the court ×${f(HUD.OvDefer).toFixed(2)}`)
+    if (f(HUD.OvDefer) !== 1) parts.push(`${z ? 'Authority, a hoard and gifts remembered' : 'matters left to the court'} ×${f(HUD.OvDefer).toFixed(2)}`)
     hazards.push(hz('overthrow', 'Overthrow', r[HUD.Overthrow] || 0, before(HUD.Overthrow), `Overthrow: ${parts.join('; ')}.`))
   }
   {

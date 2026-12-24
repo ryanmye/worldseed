@@ -20,6 +20,7 @@ import { psi, socOverthrowMul, socRevoltMul } from '../society/api.ts'
 import { battleCoup } from '../battles/commanders.ts'
 import { seatOverthrow } from '../orders/hooks.ts'
 import { deferOverthrowMul } from '../rulers/deference.ts'
+import { bindCoup } from './bind.ts' // lane Z2
 import { believedMass } from '../beliefs/system.ts'
 import { smoothstep } from '../../util.ts'
 
@@ -187,6 +188,7 @@ export function hudRow(s: HistoryState, p: number, out: number[], at: number): v
     out[at + HUD.OvGeneral] = (s.bat !== null && s.bat.pretenders ? battleCoup(s, s.bat, p) : undefined) ?? 1
     out[at + HUD.OvOrders] = (s.orders !== null ? seatOverthrow(s.orders, p) : undefined) ?? 1
     out[at + HUD.OvDefer] = (s.defer !== null ? deferOverthrowMul(s, p) : undefined) ?? 1
+    if (s.bind !== null) out[at + HUD.OvDefer] *= bindCoup(s, p) // lane Z2 (link version 7): what Authority and a hoard do to it
     // (the base: the hazard over its factors, so base x factors is the hazard shown; 0 when not exposed)
     const f = out[at + HUD.OvFin] * out[at + HUD.OvMagnates] * out[at + HUD.OvGeneral] * out[at + HUD.OvOrders] * out[at + HUD.OvDefer]
     out[at + HUD.OvBase] = overthrowExposed(R, r, s.year) && f > 1e-9 ? out[at + HUD.Overthrow] / f : 0
