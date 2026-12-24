@@ -83,7 +83,8 @@ export const story: StoryDef = {
       card: { stage: 0, replaces: v.s.events.slice(v.from).some((x) => x.type === EventType.SuccessionCrisis && x.value === v.p) ? [DecisionKind.Crisis] : undefined, options: [
         { key: K.StoryBuy, orders },
         { key: K.StoryShare, orders: [], effects: [['defer', 0.8]] },
-        { key: K.StoryGuard, orders: [[OrderKind.Levy, v.p, -1]] },
+        // (merge r5: 14 of 16 took this one: the towns' grievance now goes to the magnate, and costs more Authority than the purse)
+        { key: K.StoryGuard, orders: [[OrderKind.Levy, v.p, -1]], effects: [['defer', 1.1]] },
       ] },
     }
   },
@@ -141,7 +142,7 @@ export const story: StoryDef = {
             ? { label: 'Borrow, and pay the worst of it', likely: `If anyone will lend, the shouting stops for a while. The debt will have ${me}’s name on it, and not the last ruler’s.`, came: () => `the crown went looking for lenders, and ${me} signed for debts that ${w.he} had not made` }
             : { label: 'Pay the loudest of them now', likely: 'Half a year’s revenue is gone before the crowning feast. The lords and the towns stop shouting.', came: (ok) => ok ? `the loudest were paid first, and the crowning feast was mostly soup` : 'the chest was opened in front of the creditors, and there was not enough in it to pay the first' },
           [K.StoryShare]: { label: `Make ${X} keeper of the purse`, likely: `${cap1(x.he)} knelt first, so ${x.he} can carry something. ${cap1(x.he)} will share the blame. ${cap1(x.he)} will also have the purse.`, came: () => `${X} accepted the keys of the treasury with a sigh, and had a second set cut` },
-          [K.StoryGuard]: { label: 'Send the collectors out again', likely: `The towns have paid once this year. They will pay again, and they will remember whose name was on the order.`, came: () => w.pick(6, [`the collectors went round ${w.us} a second time, with soldiers, and ${me}’s name was read out in every market`, `the second tax was brought in, a good part of it in hens, and nobody in the markets of ${w.us} needed telling whose tax it was`]) },
+          [K.StoryGuard]: { label: 'Send the collectors out again', likely: `The towns have paid once this year. They will pay again, and they will remember whose name was on the order. ${X} will be glad to listen to them about it.`, came: () => w.pick(6, [`the collectors went round ${w.us} a second time, with soldiers, and ${me}’s name was read out in every market`, `the second tax was brought in, a good part of it in hens, and nobody in the markets of ${w.us} needed telling whose tax it was`]) },
         },
       }
     }

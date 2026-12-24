@@ -81,7 +81,7 @@ Changelog:
   How each story should be played, below (written by `scripts/story-primer.ts --write`).
 - v14 (2026-12-24, merge of the throne stories; primer v19, link version 5): every built story is in play; how each persona plays each is
   listed under "Throne stories" below, written from the stories' own files. Greedy Riches now gives a story's power away (Give the
-  power whole 2): it costs no coin.
+  power whole 2): it costs no coin. Greedy weighs the Authority an option says it costs (twenty points are one step of a stance).
 
 <!-- stories:begin -->
 - **T2 (kingmaker).** Cautious pays or outbids. Aggressive arrests at the second card. Greedy for Union takes the
