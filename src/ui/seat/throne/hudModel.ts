@@ -103,7 +103,7 @@ export function oddsWhy(r: ArrayLike<number>, p0: ArrayLike<number>, age: number
         x[HUD.DeathYear] = p0[HUD.DeathYear]
         const years = Math.abs(oddsParts(x).succession - a.succession) >= Math.abs(a.succession - b.succession) / 2
         if (years) return up ? `a contested succession less near${age >= 0 ? ` (the ruler is ${age}${age < 40 ? ', with years ahead' : ''})` : ''}` : `the chance of a contested succession${age >= 0 ? ` (the ruler is ${age})` : ''}`
-        return up ? 'an heir fewer would contest' : 'an heir more would contest'
+        return up ? 'a less disputed heir' : 'a more disputed heir'
       }
       case 'overthrow':
         if (!up && crisis && !crisis0) return 'an open crisis at court, which makes an overthrow likelier'

@@ -25,10 +25,14 @@ describe('throne fixes (lane N3d)', () => {
   it('a move of the odds by 10 points or more is explained by the hazard that moved most', () => {
     const row = () => new Array<number>(HUD_N).fill(0)
     const a = row(), b = row()
-    a[HUD.Contest] = 0.2; a[HUD.DeathYear] = 0.005
-    b[HUD.Contest] = 0.9; b[HUD.DeathYear] = 0.03
+    a[HUD.Contest] = 0.7; a[HUD.DeathYear] = 0.0195
+    b[HUD.Contest] = 0.8; b[HUD.DeathYear] = 0.0624
     expect(oddsWhy(b, a, 61)).toMatch(/^Why the odds fell \(\d+% → \d+%\): mostly the chance of a contested succession \(the ruler is 61\)\.$/)
     expect(oddsWhy(a, a, 61)).toBe('')
+    // (lane W2: the same ruler, but the heir's right grown weaker: the heir is named, not the ruler's age)
+    const c = [...a]
+    c[HUD.Contest] = 0.1
+    expect(oddsWhy(a, c, 22)).toMatch(/^Why the odds fell .*: mostly a more disputed heir\.$/)
   })
 
   it('a seated Dramatic run (seed 7, Tokotaubau from 1000): honest cards and news', () => {
