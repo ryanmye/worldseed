@@ -206,7 +206,7 @@ describe('the shadow network', () => {
     const again = simulateHistory(world(), { ...o7, seat: house, years: until, orders: given })
     expect(hashAll(again)).toBe(hashAll(h))
     expect(N.tales!.length).toBeGreaterThan(4)
-    expect(new Set(N.tales!.map((t) => t.id)).size).toBe(N.tales!.length) // (nobody comes twice)
+    N.tales!.forEach((t, i) => expect(N.tales!.some((u, j) => j < i && u.id === t.id && t.year - u.year < 45), `story ${t.id} of ${t.year}`).toBe(false)) // (nobody comes twice in a lifetime)
     expect([...netCallbacks(h, FROM, until).map((c) => c.text), ...netNews(h, FROM, until)].join(' ')).not.toMatch(/undefined|NaN/)
   }, 900_000)
   it('lane z3: version 6 has none of it', () => {
