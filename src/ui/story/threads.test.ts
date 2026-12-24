@@ -9,7 +9,8 @@ import { politiesOf, type PolitiesData } from '../politiesData.ts'
 import { buildStaticDrama, type StaticDrama } from './drama.ts'
 import { GLANCE, glanceFor } from './glance.ts'
 import { beatHeld, beatKept, type StoryPlan } from './plan.ts'
-import { castOf, deed, moreOfWar, realmsOf, threadLine, warOf, worldStoryPlan, type Told } from './threads.ts'
+import { buildRealmStory } from './realmFollow.ts'
+import { castOf, deed, moreOfWar, realmsOf, threadLine, warOf, withWar, worldStoryPlan, type Told } from './threads.ts'
 
 let cache: { h: History; ix: HistoryIndex; sd: StaticDrama; pd: PolitiesData; plan: StoryPlan } | null = null
 function seeded() {
@@ -31,15 +32,15 @@ describe('the world told as threads', { timeout: 600_000 }, () => {
     expect(new Set(plan.beatEntry).size).toBe(plan.beatEntry.length)
     for (let i = 1; i < plan.beatYear.length; i++) expect(plan.beatYear[i]).toBeGreaterThanOrEqual(plan.beatYear[i - 1])
   })
-  it('tells the fall of every realm of the cast it told of', () => {
+  it('tells the fall of every realm of the cast it told of, and of any other told of twice', () => {
     const { h, ix, sd, pd, plan } = seeded()
     const cast = castOf(h, pd, sd, ix.notableYear)
     const beats = Array.from(plan.beatEntry), ev = (n: number) => h.events[sd.rep[n]]
     let falls = 0
     for (let p = 0; p < pd.count; p++) {
-      if (!cast[p] || pd.list[p].endedYear < 0) continue
+      if (pd.list[p].endedYear < 0) continue
       const entry = sd.rep.findIndex((i, n) => i >= 0 && sd.score[n] > 0 && (h.events[i].type as number) === T.PolityEnded && h.events[i].value === p)
-      if (entry < 0 || !beats.some((n) => sd.polA[n] === p || sd.polB[n] === p)) continue
+      if (entry < 0 || beats.filter((n) => sd.polA[n] === p || sd.polB[n] === p).length < (cast[p] ? 1 : 2)) continue
       falls++
       const b = beats.findIndex((n) => (ev(n).type as number) === T.PolityEnded && ev(n).value === p)
       expect(b, pd.names[p]).toBeGreaterThanOrEqual(0)
@@ -77,6 +78,22 @@ describe('the world told as threads', { timeout: 600_000 }, () => {
     expect(realmsOf(h, pd, e)).toEqual(expect.arrayContaining([a, d]))
     expect(deed(h, pd, a, e)).toBe(`made war on ${pd.names[d]} in ${e.year}`)
     expect(deed(h, pd, d, e)).toBe(`was attacked by ${pd.names[a]} in ${e.year}`)
+  })
+  it('keeps to a war followed from its caption', () => {
+    const { h, ix, sd, pd, plan } = seeded()
+    let n = 0
+    for (const i of sd.rep) {
+      const e = i >= 0 ? h.events[i] : null
+      if (!e || (e.type as number) !== T.WarDeclared || h.wars.endYear[e.value] < e.year + 4 || n > 3) continue
+      const rs = buildRealmStory(ix, h.wars.attacker[e.value], { drama: sd, plan })
+      if (!rs || pd.list[h.wars.attacker[e.value]].endedYear >= 0) continue
+      n++
+      const q = withWar(h, rs.plan, rs.drama, rs.years, e.value, e.year)
+      expect(q.beatEntry.length).toBe(q.beatMust!.length)
+      for (let b = 1; b < q.beatYear.length; b++) expect(q.beatYear[b]).toBeGreaterThanOrEqual(q.beatYear[b - 1])
+      expect(Array.from(q.beatEntry).some((x) => { const v = h.events[rs.drama.rep[x]]; return v && warOf(h, v) === e.value && ((v.type as number) === T.PeaceMade || (v.type as number) === T.WarBankrupt) })).toBe(true)
+    }
+    expect(n).toBeGreaterThan(0)
   })
   it('holds a chapter only at the speeds it is kept at', () => {
     const { plan } = seeded()

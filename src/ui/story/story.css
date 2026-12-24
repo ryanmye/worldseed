@@ -18,7 +18,7 @@
   position: absolute;
   left: var(--story-left);
   bottom: var(--story-bottom);
-  max-width: 360px;
+  max-width: 400px;
   padding: 12px 14px 10px;
   background: var(--panel-bg);
   border: 1px solid var(--panel-border);
@@ -398,7 +398,7 @@ html.compact .tl-follow .tl-follow-label {
   cursor: pointer;
 }
 .story-card.reading {
-  max-width: 420px;
+  max-width: 440px;
 }
 
 /* n4b: the caption's place on the globe, a ring and its name (positioned each frame by storyView) */

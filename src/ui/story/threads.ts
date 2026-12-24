@@ -257,6 +257,34 @@ export function moreOfWar(h: History, sd: StaticDrama, plan: StoryPlan, b: numbe
   return false
 }
 
+/** A followed realm's plan with the rest of war w after `year` in it (its greatest day, its end): "Follow" pressed on a war's caption
+ * keeps to that war too. The plan as it is when nothing of the war is to come. */
+export function withWar(h: History, plan: StoryPlan, sd: StaticDrama, years: Float64Array, w: number, year: number): StoryPlan {
+  const type = (n: number) => h.events[sd.rep[n]].type as number
+  const rest = Array.from(sd.rep, (_, n) => n).filter((n) => sd.rep[n] >= 0 && years[n] > year && warOf(h, h.events[sd.rep[n]]) === w)
+  const isEnd = (n: number) => type(n) === T.PeaceMade || type(n) === T.WarBankrupt
+  const best = (xs: number[]) => xs.reduce((b, n) => (b < 0 || sd.score[n] > sd.score[b] ? n : b), -1)
+  const end = best(rest.filter(isEnd)), mid = best(rest.filter((n) => !isEnd(n) && (end < 0 || years[n] < years[end]))), want = [mid, end].filter((n) => n >= 0)
+  if (!want.length) return plan
+  const rows = Array.from(plan.beatEntry, (n, b) => ({ n, b })).filter((x) => !want.includes(x.n))
+  for (const n of want) rows.push({ n, b: -1 })
+  rows.sort((a, b) => a.n - b.n)
+  const flag = (xs: Uint8Array | undefined, held: number) => Uint8Array.from(rows, (x) => (x.b < 0 ? held : (xs?.[x.b] ?? 0)))
+  return {
+    ...plan,
+    beatEntry: Int32Array.from(rows, (x) => x.n),
+    beatYear: Float64Array.from(rows, (x) => years[x.n]),
+    beatScore: Float32Array.from(rows, (x) => (x.b < 0 ? sd.score[x.n] : plan.beatScore[x.b])),
+    beatProminence: Float32Array.from(rows, (x) => (x.b < 0 ? Infinity : plan.beatProminence[x.b])),
+    beatCell: Int32Array.from(rows, (x) => sd.cell[x.n]),
+    beatScale: Uint8Array.from(rows, (x) => sd.scale[x.n]),
+    beatMust: flag(plan.beatMust, 1),
+    ...(plan.beatHold ? { beatHold: flag(plan.beatHold, 0) } : {}),
+    ...(plan.beatFill ? { beatFill: flag(plan.beatFill, 0) } : {}),
+    ...(plan.beatTurn ? { beatTurn: flag(plan.beatTurn, 0) } : {}),
+  }
+}
+
 // ---------- the words ----------
 
 /** A caption as this viewer was shown it. */
@@ -485,7 +513,7 @@ export function threadLine(h: History, pd: PolitiesData, told: readonly Told[], 
   // 5 a realm met before (a war's own chapters say it in 1)
   if (!openTold && out.length < 2) for (const p of pols) {
     if (p === fallen || !met(p) || out.some((s) => s.includes(pd.names[p]) && again)) continue
-    const ds = deeds(p).filter((d) => { const y0 = d.match(/\d+$/)?.[0]; return !y0 || !out.some((s) => s.includes(y0)) }) // (no year twice)
+    const ds = deeds(p).filter((d) => { const y0 = d.match(/\d+$/)?.[0]; return (!y0 || !out.some((s) => s.includes(y0))) && !before.slice(-4).some((t) => t.text.includes(d)) }) // (no year twice, nor what was just said)
     const last = evs.reduce<HistoryEvent | null>((a, x) => (realmsOf(h, pd, x).includes(p) ? x : a), null)
     if (ds.length) say(evs.length % 2 || !last || deed(h, pd, p, last) !== ds[0] ? `${pd.names[p]} again: it ${ds[0]}` : `We last met ${pd.names[p]} when it ${ds[0]}`, true)
   }
@@ -497,7 +525,7 @@ export function threadLine(h: History, pd: PolitiesData, told: readonly Told[], 
       const pop = k >= 0 ? pd.alivePop[k] : 0
       if (!(pop > 0)) return ''
       const a = tierWord(pd, p, tierAt(pd, p, s), y).toLowerCase()
-      return `${pd.names[p]} is ${/^[aeiou]/.test(a) ? 'an' : 'a'} ${a} of some ${about(pop)} people${r >= 0 ? ` under ${rd!.title[r]}` : ''}`
+      return `${pd.names[p]}: ${/^[aeiou]/.test(a) ? 'an' : 'a'} ${a} of some ${about(pop)}${r >= 0 ? ` under ${rd!.title[r]}` : ''}`
     }).filter(Boolean)
     if (who.length && !say(who.join('; '), false)) say(who[0], false)
   }

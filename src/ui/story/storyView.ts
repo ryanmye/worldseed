@@ -42,7 +42,7 @@ import { createRealmChip } from './realmChip.ts'
 import { describeEvent } from '../format.ts'
 import { withEventNames } from '../renamingData.ts'
 import { promUnitOf } from './plan.ts'
-import { castOf, moreOfWar, realmsOf, threadLine, worldStoryPlan, type Told } from './threads.ts' // lane Z4
+import { castOf, moreOfWar, realmsOf, threadLine, warOf, withWar, worldStoryPlan, type Told } from './threads.ts' // lane Z4
 import { freeSeconds, GLANCE, glanceFor, type Glance, type GlanceKind } from './glance.ts' // lane Z4
 import { capitalAt, politiesOf } from '../politiesData.ts'
 import { buildPrologue, firstWar, PROLOGUE, prologueYear, type Prologue } from './prologue.ts' // lane Y4
@@ -382,13 +382,16 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
       if (s > bestS) { bestS = s; best = p }
     }
     if (best < 0) return null
-    return { label: `Follow ${pd.names[best]}`, title: `Keep to ${pd.names[best]} for some ${FOLLOW_YEARS} years: its smaller events too. Then the whole world again`, run: () => followAWhile(best) }
+    return { label: `Follow ${pd.names[best]}`, title: `Keep to ${pd.names[best]} for some ${FOLLOW_YEARS} years: its smaller events too. Then the whole world again`, run: () => followAWhile(best, warOf(h, h.events[rep]), Math.floor(year)) }
   }
   /** The year a story followed from a caption gives way to the whole world again (Infinity: not such a one). */
   let followUntil = Infinity
-  function followAWhile(p: number) {
+  /** The war on whose caption Follow was pressed, from that year: told to its end. */
+  let followWar: { w: number; year: number } | null = null
+  function followAWhile(p: number, w = -1, warYear = 0) {
     const year = deps.timeline.year
-    setRealm(p, true)
+    followWar = w >= 0 ? { w, year: warYear } : null
+    setRealm(p, true, true)
     followUntil = realm ? year + FOLLOW_YEARS : Infinity
     if (!director.on) setFollow(true)
     else if (director.state === DirectorState.Suspended) director.resume()
@@ -1158,6 +1161,7 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
       }
       if (realm) {
         drama = realm.drama
+        if (followWar) realm = { ...realm, plan: withWar(history, realm.plan, realm.drama, realm.years, followWar.w, followWar.year) } // lane Z4
         plan = realm.plan
       }
     }
@@ -1187,8 +1191,8 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
   }
   let escAdded = false
   /** Follow realm `p` (-1: the whole world); `explicit`: the player's choice (the seat's default no longer applies). */
-  function setRealm(p: number, explicit: boolean) {
-    if (explicit) followUntil = Infinity // (lane Z4: followAWhile sets it after)
+  function setRealm(p: number, explicit: boolean, aWhile = false) {
+    if (explicit && !aWhile) { followUntil = Infinity; followWar = null } // (lane Z4)
     if (explicit) realmExplicit = true
     const pd = history ? politiesOf(history) : null
     if (p === REALM_AUTO && !history) {
@@ -1241,6 +1245,7 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
     // lane Z4: followed for a while from a caption: the world again, between two captions
     if (realm && year >= followUntil && director.state === DirectorState.Idle) {
       followUntil = Infinity
+      followWar = null
       backToWorld()
       return
     }
@@ -1287,6 +1292,7 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
         lookKinds.length = 0
         lookPlaces.clear()
         followUntil = Infinity
+        followWar = null
       }
       rebuildPlan()
       if (pro && extend) regrowPrologue()
