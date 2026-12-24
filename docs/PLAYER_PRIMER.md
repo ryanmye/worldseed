@@ -125,7 +125,7 @@ Changelog:
     and the captions move up with the bottom sheet. Captions say "tap to read". A battle's replay is a sheet of its own.
     The Chronicle is the second tab. The menu (☰) also holds **Start page** and **Random**. The start page puts the ways to play first.
     The first 500 years are shown while the rest is simulated, and a first visit gets a short "what to tap" card.
-  - Link version 4: new worlds write `v=4`. Its battles record the armies' whole musters (no more 5,000 and 15,000 again and
+  - Link version 4 (new worlds wrote `v=4` until v19). Its battles record the armies' whole musters (no more 5,000 and 15,000 again and
     again), and its thrones follow the war-honesty rules below; older links replay as they were.
   - War honesty (w1): every card with a war option says who that war would be fought
     against: the target's strength over yours, its overlord and allies who could come, and what they add up to; a side twice our
@@ -163,7 +163,7 @@ Changelog:
 - **Throne link:** the curated seat world is seed 61343, `seat=polity:0:700`, with the chosen preset: you rule a realm from
   year 700 and decisions come to you as cards. With the play paths shown, **Rule a kingdom** is the way to it (the separate
   "Or take a throne" link is hidden then).
-- **URL keys for presets:** new worlds write `v=4`; a `v=2` or `v=3` link keeps the rules and the history it was shared with. A link without `v` is an old
+- **URL keys for presets:** new worlds write `v=5`; a `v=2`, `v=3` or `v=4` link keeps the rules and the history it was shared with. A link without `v` is an old
   link and replays with every newer system off (preset `off`), so old share and seat links keep their history. With `v=2` or later,
   no `preset=` means realistic; `preset=dramatic` or `preset=off` pick the others. Each switch can be overridden over the
   preset with `<key>=1` or `<key>=0`: `oaths`, `balance`, `arms`, `families`, `finance`, `society`, `beliefs`, `barriers`,

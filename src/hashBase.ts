@@ -48,6 +48,8 @@ export const G0_V2_GOLDENS: Readonly<Record<number, string>> = { 1: '5e7f05d8ff3
  * version 3's expansion (`scripts/g0.ts --preset v3`).
  */
 export const G0_V3_GOLDENS: Readonly<Record<number, string>> = { 1: 'bc1be4071318f058', 42: '80170a463cb742a0', 1234: '4630f85fd7197d60' }
+/** Merge r5: the realistic goldens of link version 4 (`scripts/g0.ts --preset v4`): LINK_VERSION 5 adds only the throne stories, so they are G0_GOLDENS too. */
+export const G0_V4_GOLDENS: Readonly<Record<number, string>> = { 1: '8e35e7333b4f1324', 42: 'a7f6175bbf793e37', 1234: '965035c3a2465a48' }
 export const G0_YEARS = 2000
 
 type TypedCtor = new (src: ArrayLike<number>) => ArrayBufferView
