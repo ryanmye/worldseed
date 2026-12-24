@@ -3804,6 +3804,9 @@ export interface SeatDecisions {
   foeStrength?: Float32Array
   foeJoin?: Float32Array
   foeNear?: Uint8Array
+  /** lane Z1 (link version 7 and later): on the row of a war's target, the chances that the war costs us more towns than it wins, and wins more than it costs (seat/foes.ts warOdds; -1 on the other rows). */
+  foeCost?: Float32Array
+  foeWin?: Float32Array
 }
 
 /** rulers: deference per polity at the end of the run (rulers/deference.ts). */

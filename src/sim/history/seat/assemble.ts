@@ -38,6 +38,7 @@ export function assembleSeat(st: SeatState, orders: readonly Order[], years: num
       chosen, divisive: Float32Array.from(st.dDiv), courtPick: Int8Array.from(st.dCourt), deferred,
       info: Int32Array.from(st.dInfo), hud: Float32Array.from(st.hud), heirStart: Uint32Array.from(st.heirStart), heirBorn: Int32Array.from(st.heirBorn), heirFlags: Uint8Array.from(st.heirFlags),
       foeStart: Uint32Array.from(st.foeStart), foePolity: Int32Array.from(st.foePolity), foeRole: Uint8Array.from(st.foeRole), foeStrength: Float32Array.from(st.foeStrength), foeJoin: Float32Array.from(st.foeJoin), foeNear: Uint8Array.from(st.foeNear),
+      ...(steer !== null ? { foeCost: Float32Array.from(st.foeCost), foeWin: Float32Array.from(st.foeWin) } : {}), // lane Z1
     },
     ambitionYear: Int32Array.from(st.ambitionYear),
     lostYear: st.lostYear,

@@ -6,15 +6,17 @@
 // order from the seat's first, and each gets at most one scene, so a reloaded link shows the same ones. A moment has a score
 // (0-100); the greatest (our ruler fallen, a capital taken) always pass, the rest must be worth it: a floor, a higher one soon
 // after another scene, and no more than PER_WAR of them in one war.
-import { BattleKind, CommanderFate, EventType, ReignEnd, WarKind } from '../../../contract.ts'
+import { BattleKind, CommanderFate, EventType, OrderKind, OrderStatus, ReignEnd, RivalEnd, WarKind } from '../../../contract.ts'
 import type { History } from '../../../contract.ts'
 import { battleOfFall, battlesOf } from '../../battlesData.ts'
 import { battleTitle, battleTurn, captainWords, decidingShort, fromOurSide, roundMen, victorsChance } from '../../battleFormat.ts'
 import { otherWord, townWord } from '../seatFormat.ts'
-import { rulerTitle } from './callbacks.ts'
+import { choiceClause, ordersOfDecisions, rulerTitle } from './callbacks.ts'
+import { storyCame } from '../stories.ts'
 import { WAR_KEYS, capitalBefore, choiceBehind, warReport, warResult, warTowns } from './warEnd.ts'
 
-export type SceneKind = 'king' | 'capital' | 'foeKing' | 'foeCapital' | 'warEnd' | 'battle'
+/** 'throne' (lane Z1): the heir of the old house met in arms, no war of realms: `war` -1, `foe` -1, `place` our capital. */
+export type SceneKind = 'throne' | 'king' | 'capital' | 'foeKing' | 'foeCapital' | 'warEnd' | 'battle'
 export interface WarScene {
   kind: SceneKind
   score: number
@@ -85,6 +87,19 @@ export function battleScore(h: History, b: number, p: number): number {
   return Math.min(80, s)
 }
 
+/** lane Z1: the battles for the throne itself: the decision that sent our men, the year, and whether the crown was held. */
+function thronesFought(h: History): { d: number; year: number; held: boolean }[] {
+  const out: { d: number; year: number; held: boolean }[] = []
+  if (!(h.orders ?? []).some((o) => o.kind === OrderKind.ExileRises)) return out
+  for (const [d, ks] of ordersOfDecisions(h)) for (const k of ks) {
+    const o = h.orders![k], r = h.orderOutcomes?.[k]
+    if (o.kind === OrderKind.ExileRises && r && r.acted === o.year) out.push({ d, year: o.year, held: r.status === OrderStatus.Fulfilled })
+  }
+  return out
+}
+/** lane Z1 (AI play-test #6: the war that finished Thunek III ended in a line): war w is the one that ended our rival. */
+const rivalFell = (h: History, w: number, foe: number, y: number): boolean => (h.seat?.rivals ?? []).some((r) => r.polity === foe && r.outcome === RivalEnd.Beaten && r.end >= h.wars.startYear[w] && r.end >= y - 1 && r.end <= y + 1)
+
 /** Every moment of p's wars in (from, to], scored. */
 export function moments(h: History, p: number, from: number, to: number): WarScene[] {
   const out: WarScene[] = []
@@ -117,6 +132,8 @@ export function moments(h: History, p: number, from: number, to: number): WarSce
     // (taken back from the enemy that held it, or lost by him who had just taken it: told by the side it leaves)
     add(ours ? 'capital' : 'foeCapital', ours ? 95 : 85, e.year, w, b, e.settlement)
   }
+  // lane Z1 (AI play-test #6: the field against Selo, with the throne at stake, had no scene): the exile, or who says so, met in arms
+  for (const x of thronesFought(h)) if (x.year > from && x.year <= to && h.seat!.decisions.polity[x.d] === p) out.push({ kind: 'throne', score: 92, year: x.year, p, war: -1, foe: -1, battle: -1, place: capitalBefore(h, p, x.year), reign: -1, ended: false })
   // wars ended
   for (let w = 0; w < W.count; w++) {
     if (!own(h, w, p) || W.endYear[w] <= from || W.endYear[w] > to) continue
@@ -126,7 +143,7 @@ export function moments(h: History, p: number, from: number, to: number): WarSce
     for (const t of lost) share += shareOf(h, p, t, W.startYear[w])
     for (const t of gained) share += shareOf(h, foe, t, W.startYear[w])
     const res = warResult(h, p, w), over = [p, foe].some((q) => h.polities?.[q]?.endedYear === y)
-    const s = 20 + Math.min(20, 4 * (lost.length + gained.length)) + Math.min(14, 40 * share) + (res === 'drawn' ? 0 : 6) + (over ? 25 : 0) + (W.kind[w] === WarKind.CivilWar ? 10 : 0) + (byYourWord(h, p, w) ? 12 : 0)
+    const s = 20 + Math.min(20, 4 * (lost.length + gained.length)) + Math.min(14, 40 * share) + (res === 'drawn' ? 0 : 6) + (over ? 25 : 0) + (W.kind[w] === WarKind.CivilWar ? 10 : 0) + (byYourWord(h, p, w) ? 12 : 0) + (rivalFell(h, w, foe, y) ? 30 : 0)
     // its greatest battle since the last card, one that went the war's way before one that did not
     let b = -1
     const weight = (i: number) => battleScore(h, i, p) + (res !== 'drawn' && (B!.winner[i] === (B!.attacker[i] === p ? 0 : 1)) === (res === 'won') ? 100 : 0)
@@ -230,8 +247,21 @@ function sameYearStrike(h: History, p: number, w: number): string {
   return ''
 }
 
+/** lane Z1: the battle for the throne: told from the story's own words, for no battle of realms is on record. */
+function throneWords(h: History, s: WarScene): SceneWords {
+  const x = thronesFought(h).find((y) => y.year === s.year)!, r = (h.rulers ?? []).filter((y) => y.polity === s.p && y.acceded < s.year).pop(), me = r ? rulerTitle(r) : 'The ruler'
+  const place = townWord(h, s.place, s.year), came = storyCame(h, x.d)
+  return {
+    eyebrow: `${s.year} · the throne at stake`, title: 'The battle for the throne',
+    before: `${me} rides out of ${place} with every man who still answers. Somebody else’s name is being shouted on the road, and whoever loses today does not reign tomorrow.`,
+    result: x.held ? 'won' : 'lost', headline: x.held ? `${me} keeps the throne` : `${me} loses the throne`,
+    rows: [...(came ? [{ label: 'The battle', text: cap(stop(came)) }] : []), { label: 'The throne', text: x.held ? 'Nobody will come for it under that name again.' : 'The old house’s friends open the gates of the palace.' }, { label: 'Your choice', text: `${cap(choiceClause(h, x.d))}.` }],
+  }
+}
+
 /** The words of scene s, told at the pause of `to`. */
 export function sceneWords(h: History, s: WarScene, to: number): SceneWords {
+  if (s.kind === 'throne') return throneWords(h, s)
   const { p, war: w, foe, battle: b, year } = s
   const B = h.battles, C = h.commanders, W = h.wars
   const them = otherWord(h, foe, p), place = townWord(h, s.place, year)

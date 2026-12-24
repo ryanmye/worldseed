@@ -9,7 +9,7 @@ import { FoeRole } from '../../../sim/history/seat/foes.ts'
 import { otherWord, townWord } from '../seatFormat.ts'
 import { HUD, HUD_N } from '../../../sim/history/seat/hud.ts'
 
-export interface FoeRow { polity: number; role: number; strength: number; join: number; /** Its towns stand next to our capital. */ near: boolean; /** lane Y3: the chance a year that it takes our capital in this war (seat/foes.ts gateDanger; 0 before link version 6). */ gate: number }
+export interface FoeRow { polity: number; role: number; strength: number; join: number; /** Its towns stand next to our capital. */ near: boolean; /** lane Y3: the chance a year that it takes our capital in this war (seat/foes.ts gateDanger; 0 before link version 6). */ gate: number; /** lane Z1: the chances that the war costs more towns than it wins, and the other way (NaN before link version 7). */ cost: number; win: number }
 const cap = (t: string) => (t ? t[0].toUpperCase() + t.slice(1) : t)
 
 /** The foes of decision d as recorded ([] none). */
@@ -17,7 +17,7 @@ export function foeRows(h: History, d: number): FoeRow[] {
   const D = h.seat?.decisions
   if (!D?.foeStart || !D.foePolity || !D.foeRole || !D.foeStrength || !D.foeJoin || d + 1 >= D.foeStart.length) return []
   const out: FoeRow[] = []
-  for (let i = D.foeStart[d]; i < D.foeStart[d + 1]; i++) out.push({ polity: D.foePolity[i], role: D.foeRole[i], strength: D.foeStrength[i], join: D.foeJoin[i], near: (D.foeNear?.[i] ?? 0) > 0, gate: Math.max(0, (D.foeNear?.[i] ?? 0) - 1) / 100 })
+  for (let i = D.foeStart[d]; i < D.foeStart[d + 1]; i++) out.push({ polity: D.foePolity[i], role: D.foeRole[i], strength: D.foeStrength[i], join: D.foeJoin[i], near: (D.foeNear?.[i] ?? 0) > 0, gate: Math.max(0, (D.foeNear?.[i] ?? 0) - 1) / 100, cost: (D.foeCost?.[i] ?? -1) >= 0 ? D.foeCost![i] : NaN, win: (D.foeWin?.[i] ?? -1) >= 0 ? D.foeWin![i] : NaN })
   return out
 }
 
@@ -54,6 +54,8 @@ export function friendsWords(h: History, d: number): string {
     .map((f) => `${cap(otherWord(h, f.polity, us))}, its ${f.role === FoeRole.Overlord ? 'overlord' : 'ally'}, ${strengthWords(f.strength)}, ${comes(f.join)}.`).join(' ')
 }
 
+/** lane Z1: the risk word of a war of our choosing by its odds ('' before link version 7): the word is the chance that it costs more than it wins. */
+export const costRisk = (rows: readonly FoeRow[]): string => { const c = rows.find((f) => f.role === FoeRole.Target)?.cost ?? NaN, g = gateOf(rows); return !Number.isFinite(c) ? '' : c >= 0.4 || g >= 0.25 ? 'grave' : c >= 0.2 || g > 0 ? 'high' : 'some' }
 /** lane Y3: the greatest danger to our capital in the war of decision d, a year (0 none told). */
 export const gateOf = (rows: readonly FoeRow[]): number => rows.reduce((x, f) => Math.max(x, f.gate), 0)
 /** The danger to our capital in words (' ...' or ''): whose towns stand beside it, whether it has walls, and the chance. */
@@ -81,7 +83,8 @@ export function warOptionWords(h: History, d: number): string {
   // (lane Y3: the rest of the army is elsewhere, and what stands across from our own gate: seed 2718, 1493)
   const D = h.seat!.decisions, wars = D.hud && D.hud.length >= (d + 1) * HUD_N ? D.hud[d * HUD_N + HUD.Wars] : 0
   const busy = h.seat!.goals !== undefined && wars > 0
-  return `${name} is ${strengthWords(t.strength)}${busy ? `, counting only the men we can spare from the war we are in` : ''}. ${all}${end}${gateWords(h, d)}`
+  const odds = Number.isFinite(t.cost) ? ` The captains count what stands at both borders, and give it ${chanceWords(t.win)} that we come out ahead in towns, and ${chanceWords(t.cost).replace('about ', '')} that we lose more than we win.` : '' // lane Z1
+  return `${name} is ${strengthWords(t.strength)}${busy ? `, counting only the men we can spare from the war we are in` : ''}. ${all}${odds}${odds && !gate && g !== 'grave' ? '' : end}${gateWords(h, d)}`
 }
 
 /** The Opening's kind by the armies: a weak neighbour; one we overmatch at the border whose friends, or whose own army, are the stronger. */
@@ -160,7 +163,7 @@ export function warOnUsWords(h: History, d: number): string {
   if (!t) return ''
   const a = rows.find((f) => f.role === FoeRole.OurAlly)
   const ask = a ? ` ${cap(otherWord(h, a.polity, D.polity[d]))}, ${strengthWords(a.strength)}, has its own quarrel with them and could be asked for help.` : ''
-  return `They are ${strengthWords(t.strength)}.${ask}`
+  return `They are ${strengthWords(t.strength)}.${D.foeCost ? gateWords(h, d).replace(/^ But /, ' ').replace(/^ (.)/, (m) => m.toUpperCase()).replace(/each year of the war that they take it, and the country round it/, 'each year that they take it') : ''}${ask}` // (lane Z1: and what they could do to our capital)
 }
 
 /** The ally an option asks for by name: "Seek an ally: Rise" (null: not one). */
