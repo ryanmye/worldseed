@@ -677,7 +677,7 @@ year at most; `Esc` or "Do nothing — let the elders of the house decide" takes
   (0 to 100, marks at 38, 56 and 74), how far the hunt has come, where exposure is heading and the chance of a raid; the five offices, who holds
   each for you and how they are; and the other realms you are in.
 - **How to win**: hold **four of the five offices** of a realm. "Behind the throne" cards then let you lead it to war, make peace, name
-  its heir, calm its towns or raise a levy. Held for 15 years, the ending is told, and you may play on. An empty chair must be filled within two years.
+  its heir, calm its towns or raise a levy. Held for 12 years, the ending is told, and you may play on. An empty chair must be filled within three years.
 - **How to lose**: when your last house is shut. The loss screen says what undid you and offers **Try again** and **Go back ten years**.
 - **The hunt** moves one step a year: at 38 questions are asked; at 56 one of your houses is watched, earns less and may be raided any year;
   at 74 people of yours are taken; at 100 the crown knows, and **the next year it shuts every house you have in that realm. Waiting does not stop it.**

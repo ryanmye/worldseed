@@ -22,9 +22,9 @@ export const NET = {
   abroadMul: 1.4, farCells: 25,
   // prices by the realm's size (chiefdom, kingdom, empire)
   tier: [0.7, 1, 1.6] as readonly number[],
-  informer: 14, informerYear: 3, tie: 30, tieYear: 7.5, strike: 140, silence: 14, silencePer: 0.4, sell: 20, levy: 45,
+  informer: 14, informerYear: 3, tie: 30, tieYear: 6, strike: 140, silence: 14, silencePer: 0.4, sell: 20, levy: 45,
   // every official more in one realm costs more (those who take it know of the others): tie x (1 + tieMore n); each yearly tieYear x (1 + yearMore n)
-  tieMore: 0.45, yearMore: 0.18,
+  tieMore: 0.4, yearMore: 0.1,
   // exposure a year: the houses' drip, and the officials' (tieDrip x n (n + 1) / 2: a pattern is easier to see than a man), x hunterMul under a
   // ruler who hunts us, x spyMul with the spymaster ours, x lowMul while lying low; it keeps expKeep a year (lowKeep while lying low,
   // huntKeep while a hunt is on: people who look, remember); a hunt feeds itself: huntFeed x its stage a year
@@ -47,7 +47,7 @@ export const NET = {
   masterLeft: 42, fledLeft: 30,
   // officials consent with tieOdds (tieBlind without an informer) and by who they are (people.ts); our own for an empty chair: placeOdds, at placeMul of the price;
   // an official is lost with tieGone a year and tieSweep at a new reign (hunterSweep when the new ruler hunts us), less when they are more ours
-  tieOdds: 0.74, tieBlind: 0.46, tieHunter: 0.18, tieGone: 0.012, tieSweep: 0.09, hunterSweep: 0.2, placeOdds: 0.72, placeMul: 0.6, cutMemory: 20, cutOdds: 0.07,
+  tieOdds: 0.74, tieBlind: 0.46, tieHunter: 0.18, tieGone: 0.008, tieSweep: 0.09, hunterSweep: 0.2, placeOdds: 0.72, placeMul: 0.6, cutMemory: 20, cutOdds: 0.07,
   // a court in turmoil, or a word used: officials cost cheapMul for cheapYears
   cheapMul: 0.6, cheapYears: 3,
   // a ruler hunts us: able (hunterAble) where we are noticed (hunterSeen), or a hunt was on at the accession, or we struck at the throne and it is known
@@ -56,19 +56,19 @@ export const NET = {
   hit0: 0.46, hitTie: 0.03, hitSeen: 0.2, hitGuard: 0.1, hitGrudge: 0.08, guardYears: 30, hitMin: 0.08, hitMax: 0.85, hitMarshal: 0.12,
   trace0: 0.28, traceSeen: 0.3, traceTie: 0.04, traceMiss: 0.2, traceMin: 0.08, traceMax: 0.9,
   // people: how often one of ours wants more, or is afraid while a hunt is on; what they do when nobody answers within answerYears
-  wants: 0.03, afraid: 0.05, restYears: 9, answerYears: 2, runs: 0.4, payMore: 9, calmCost: 7, awayYears: 3, loyalty: [0.5, 0.55, 0.6, 0.75, 0.65] as readonly number[],
+  wants: 0.022, afraid: 0.05, restYears: 14, answerYears: 2, runs: 0.4, payMore: 9, calmCost: 7, awayYears: 3, loyalty: [0.5, 0.55, 0.6, 0.75, 0.65] as readonly number[],
   // after a deed: covering our traces, standing behind the new ruler, sending for those who got away
   coverCost: 28, coverOff: 22, standCost: 40, awayOff: 8, sendCost: 20,
   // what a war we led brings: the share of the spoils when it was won
   spoils: 60,
   // four of five offices rule a realm (an empty chair may stand slipYears before the hold is lost); held ruleYears, the ending is told
-  control: 4, slipYears: 2, ruleYears: 15,
+  control: 4, slipYears: 3, ruleYears: 12,
   // what an office brings: the treasurer a skim a year; the chancellor's word keeps our officials (their loss x chancellorMul)
   skim: 8, chancellorMul: 0.6,
   // exile: the road home opens when the ruler who shut us out is gone (at least roadMin years), or after roadMax
   roadMin: 4, roadMax: 18,
   // cadence: the back room every planEvery years without another card; the other cards' own gaps
-  planEvery: 3, huntEvery: 4, nudgeEvery: 5, wordEvery: 9, ledgerEvery: 6, runway: 4, matterYears: 3,
+  planEvery: 3, huntEvery: 6, nudgeEvery: 5, wordEvery: 9, ledgerEvery: 6, runway: 4, matterYears: 3,
   // word from a court: an old ruler, a crown in need
   oldAge: 62, need: 0.6,
 } as const

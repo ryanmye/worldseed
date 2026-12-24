@@ -2,7 +2,7 @@
 // throne's watcher for a Network seat. Pure reads of the world: it draws nothing and pushes no event; it records the decision row and the
 // figures the card shows (NetCard). Every option's order has passed the orders' own check, so it can be paid for and done. Fog: a realm
 // is only named when the network has a house, an official or an informer there, or its people have met it.
-import { DecisionKind as D, NetDeed, NetLog, NetMood, NetStage, OrderKind as O, OrderReason, SeatOptionKey as K, type NetCard } from '../../../contract.ts'
+import { DecisionKind as D, NetDeed, NetLog, NetMood, NetStage, NetWordKind, OrderKind as O, OrderReason, SeatOptionKey as K, type NetCard } from '../../../contract.ts'
 import type { HistoryState } from '../state.ts'
 import type { SeatState } from '../seat/state.ts'
 import { HUD_N, hudRow } from '../seat/hud.ts'
@@ -131,6 +131,7 @@ function asks(s: HistoryState, st: SeatState, nx: NetworkState): Ask[] {
       case D.NetTarget: if (s.rul !== null && s.rul.cur[q] === m.info && nx.hunter[q] === m.info) out.push({ ...m, options: [strike(q), silence(q), lieLow(q), ...(nx.stage[q] > 0 ? [flee(q)] : []), bide] }); break
       case D.NetPick: {
         const off = officesIn(nx, q)
+        if (countBits(off) === 5) break
         out.push({ ...m, options: [0, 1, 2, 3, 4].filter((o) => !(off & (1 << o))).map((o): Opt => ({ key: K.BuyOfficial, orders: [net(O.NetTie, q * 8 + o)], at: o })).concat([{ key: K.NoOne, orders: [] }]) })
         break
       }
@@ -139,7 +140,7 @@ function asks(s: HistoryState, st: SeatState, nx: NetworkState): Ask[] {
         if (x.mood === NetMood.Wants) out.push({ ...m, options: [say(K.PayInformer, x.id, 0), say(K.PromiseThem, x.id, 1), say(K.RefuseThem, x.id, 2), say(K.DropInformer, x.id, 6), { key: K.Bide, orders: [], who: x.id }] })
         else if (x.mood === NetMood.Afraid) out.push({ ...m, options: [say(K.PayInformer, x.id, 3), say(K.SendAway, x.id, 4), say(K.HoldThem, x.id, 5), say(K.DropInformer, x.id, 6), { key: K.Bide, orders: [], who: x.id }] })
         break
-      case D.NetSuccession: if (nx.ear[q] >= 0) out.push({ ...m, options: [{ key: K.SellWord, orders: [net(O.NetSellIntel, q)], at: q }, ...(here && countBits(officesIn(nx, q)) < 5 ? [{ key: K.UseWord, orders: [net(O.NetFocus, q * 8 + 1)], at: q }] : []), { key: K.KeepWord, orders: [] }] }); break
+      case D.NetSuccession: if (nx.ear[q] >= 0) out.push({ ...m, options: [{ key: K.SellWord, orders: [net(O.NetSellIntel, q)], at: q }, ...(m.info === NetWordKind.NewReign ? [after(K.StandBehind, q, 2)] : []), ...(here && countBits(officesIn(nx, q)) < 5 ? [{ key: K.UseWord, orders: [net(O.NetFocus, q * 8 + 1)], at: q }] : []), { key: K.KeepWord, orders: [] }] }); break
     }
   }
   // the hunt goes on: asked again every few years while it is close

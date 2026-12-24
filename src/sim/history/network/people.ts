@@ -17,7 +17,7 @@ const h01 = (s: HistoryState, a: number, b: number): number => mix32(mix32(s.wor
 function make(s: HistoryState, nx: NetworkState, q: number, role: number): number {
   const id = nx.people.length, R = s.rul, H = RULERS.heirs
   const u = (k: number): number => h01(s, id * 16 + k, q * 8 + role)
-  let born = s.year - 30 - Math.floor(u(0) * 26), female = u(1) < 0.3, source = 0, ref = -1
+  let born = s.year - 26 - Math.floor(u(0) * 22), female = u(1) < 0.3, source = 0, ref = -1
   let want = Math.floor(u(2) * 5), weak = Math.floor(u(3) * 6)
   const used = (src: number, r: number, b: number): boolean => nx.people.some((x) => x.source === src && x.ref === r && x.born === b)
   if (role === NetOffice.Marshal && s.bat !== null) {
@@ -58,7 +58,7 @@ export function placeOwn(s: HistoryState, nx: NetworkState, q: number, office: n
 
 /** A person of the world's record is gone from it: slain or retired (a general), dead or on the throne (a kinsman, an exile). 0 no, 1 gone, 2 crowned. */
 export function goneFromRecord(s: HistoryState, x: NetPerson): number {
-  if (x.source === 1) { const f = s.bat?.cFate[x.ref] ?? 0; return f === 0 ? 0 : 1 }
+  if (x.source === 1) { const f = s.bat?.cFate[x.ref] ?? 0; return f === 0 && s.year - x.born < 78 ? 0 : 1 }
   const R = s.rul
   if (x.source === 2 && R !== null && x.polity < R.pcap) {
     const r = R.cur[x.polity]
@@ -67,7 +67,7 @@ export function goneFromRecord(s: HistoryState, x: NetPerson): number {
     return 1
   }
   if (x.source === 3) { const e = (s.rul?.claims.rows ?? []).find((c) => c.house === x.ref && c.born === x.born && c.polity === x.polity); return e && (e.spent !== 0 || e.death <= s.year) ? 1 : 0 }
-  return s.year - x.born > 78 ? 1 : 0
+  return s.year - x.born > 76 + (x.id % 9) ? 1 : 0
 }
 
 /** Those of ours in realm q (-2: anywhere), in the network's pay. */

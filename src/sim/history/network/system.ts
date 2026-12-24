@@ -92,7 +92,7 @@ function yearOf(s: HistoryState, nx: NetworkState): void {
     matter(s, nx, DecisionKind.NetOffice, q, x.role)
   }
   // officials who are not ours give way in time
-  for (let i = 0; i < nx.holder.length; i++) { const h = nx.holder[i]; if (h >= 0 && nx.people[h].to >= 0 && nx.until[h] < year) nx.holder[i] = -1; else if (h >= 0 && nx.people[h].from < 0 && nx.until[h] < year) nx.holder[i] = -1 }
+  for (let i = 0; i < nx.holder.length; i++) { const h = nx.holder[i]; const x = h >= 0 ? nx.people[h] : null; if (x !== null && (x.from < 0 || x.to >= 0) && (nx.until[h] < year || goneFromRecord(s, x) > 0)) nx.holder[i] = -1 }
   // what people do: they want more, they are afraid while a hunt is on, they come back, they act when nobody answers
   for (const x of ours(nx)) {
     const q = x.polity, u = nx.rng.next()

@@ -160,6 +160,7 @@ export function netGive(s: HistoryState, ox: OrdersState, k: number): number {
     }
     case K.NetTie: case K.NetRecommend: {
       const q = t >> 3
+      if (kd === K.NetTie) matter(s, nx, DecisionKind.NetPick, q, -1, 1) // (the list stays on the table: the next can be asked at once)
       if (draw.next() < u.odds) { addTie(s, nx, q, lo, kd === K.NetTie ? u.who : placeOwn(s, nx, q, lo), kd === K.NetTie ? 0 : 1, d); nx.exp[q] = u.exposure; return DONE }
       nx.coin += u.cost / 2 // (half the purse comes back)
       nx.exp[q] = u.traced
