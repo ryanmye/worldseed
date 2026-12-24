@@ -210,7 +210,7 @@ export function stakesOf(h: History, d: number, option: number): Stakes {
   // (lane W1: a war's risk is that of everyone it would be fought against, not one word for every Strike)
   if (!court && D.orderKind[D.orderStart[o]] === OrderKind.War) { const g = warGravity(foeRows(h, d)); if (g === 'grave') risk = 'grave'; else if (g === 'light') risk = 'some'
     const c = gateOf(foeRows(h, d)); if (c >= 0.25) risk = 'grave'; else if (c > 0 && risk !== 'grave') risk = 'high'
-    const z = costRisk(foeRows(h, d)); if (z && !(risk === 'grave' && g === 'grave')) risk = z } // lane Z1 // (lane Y3: a capital at stake is never "some")
+    const z = costRisk(foeRows(h, d)); if (z) risk = z } // (lane Z1b: the counted odds, and the capital's, say it: a strong neighbour beside the capital made a war of 9 chances in 10 "grave", and the capital fell in 2 such of 509) // lane Z1 // (lane Y3: a capital at stake is never "some")
   // (merge r5: a march's risk is the captains' own reckoning, and fighting on a war declared on us that of the enemy's strength, not one word for every such card)
   const town = key === K.MarchOn ? foeRows(h, d).find((f) => f.role === FoeRole.Town) : undefined
   if (town) risk = marchRisk(town.join)

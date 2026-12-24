@@ -1,6 +1,6 @@
 # worldseed player primer
 
-Version: 29 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
+Version: 30 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
 this file, and nothing else, to learn how to play. Each item was checked against the code named beside it. A lane that
 changes the UI controls, the cards, the orders or the seat options updates this file and bumps the version (see
 _LANE_BRIEF.md "Bots and primer"). `src/bots/coverage.test.ts` fails when a keyboard shortcut or a decision kind is missing here.
@@ -199,6 +199,9 @@ Changelog:
 - v29 (2026-12-25, lane/z3, after AI play-test 7; link version 7): **the network**: the season's options say what exposure becomes when they agree as well as when they refuse; three asked at once compare
   notes and are less likely; a season waits its turn, and keeps its price; pairs you cannot pay for are shown greyed; a realm that changes size is told, with what it costs; an empty chair your hold hangs on is a
   grave matter, and the elders try to fill it; stories at the door go on after a realm is yours, and are told otherwise in another game; Behind the throne offers what goes on in the realm.
+- v30 (2026-12-25, lane/z1b; version 7): the numbers of a war mean what they say. Before a war, and when one is declared on you: the chance that you **win more towns than you lose**
+  (for good, when it is over, with the wars its friends bring), that you lose more than you win, and in how many of ten neither side gains; the danger to the capital is told in a word (some, a real, a great, every danger): that it falls **before the war is
+  over**. A captain's temperament and hired men now change a war, and the option says by how much.
 
 ## 1. Starting a world
 
@@ -700,16 +703,17 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
 - When something turns in a war of yours, at most every 4 years (2 for a grave loss), a card comes: a town lost or won, your captain dead, taken or beaten, their captain
   in your hands, the chest empty, an ally gone home, years of nothing, a worn realm. After 8 years one comes whatever happened. Its title is what turned.
 - **The small table** under the text is the war in a glance: what each side has taken, how many men each can field (theirs as you believe), how worn each is (at 100% a
-  realm must make peace). The text gives what your **captain** believes of the next year, and what they said the last time and how it went: a bold captain promises too
+  realm must make peace). The text gives what your **captain** gives you of winning the next battle, and what they said the last time and how it went: a bold captain promises too
   much, a cautious one too little. It also says which town the enemy comes for next, and the chance that it falls: that figure is the plain one.
 - **Terms** (the button says what they would sign for today: "Offer peace as things stand", "Offer peace, and silver", "Offer peace, and Tezu", "Offer peace, and bow to them", "Ask for
   silver to end it", "Ask for Tezu to end it"; in tables Seek terms): the answer comes the same year, with the chance shown. The price follows how the war stands: the
   next fields, the wear on both sides, the towns taken. They sign more readily when worn, late in a war, and when a captive goes home with it.
-- **Give the army to X** (Change the captain): a named person with an age, a record and a temperament. Bold: the men stand longer and die in greater numbers. Cautious:
-  picks the ground, is seldom surprised, saves the men. Cunning: surprises the enemy. Beloved: the men stand longest, and mind if he is sent away.
+- **Give the army to X** (Change the captain): a named person with an age, a record and a temperament, and what next year would be with them beside what it is now. Bold: strikes a third
+  harder, guards a fifth worse, wears the realm faster. Cautious: the other way round. Cunning: better against walls and capitals, a little weaker in the open. Beloved: a tenth better
+  at both, and a town minds if they are sent away. Steady: as the army is.
 - **Hold the line, and give up X** (Hold the line): X is theirs at once; behind the line your towns are more than twice as hard to take (the card gives the chance that
   the next one falls), the war wears you half as much, you attack no more (up to 8 years), and each quiet year they may go home (3 in 10).
-- **Hire soldiers**: a year's revenue, 30% stronger for 3 years. **Buy X back** (Buy our captain back) and **Sell X back to them** (Sell their captain back): half a year's revenue.
+- **Hire soldiers**: a year's revenue, 40% stronger for 3 years; the option says what that does to next year. **Buy X back** (Buy our captain back) and **Sell X back to them** (Sell their captain back): half a year's revenue.
 - **Press on**: nothing changes. Its risk word is the danger to the next town and to the capital. While a line is held it reads **Keep to the line**.
 
 ### Throne stories (link version 5 and later; sim/history/seat/stories)

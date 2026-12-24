@@ -35,8 +35,8 @@ import { gauss } from '../weather.ts'
 import type { OrdersState } from '../orders/state.ts'
 import type { SeatState } from './state.ts'
 import { distTo } from '../polity/control.ts'
-import { STEER } from './steerParams.ts'
-import { gateDanger } from './foes.ts'
+import { CAPTAIN, STEER, told } from './steerParams.ts'
+import { gateDanger, gateFalls } from './foes.ts'
 import { contacted, type Card, type Option } from './watch.ts'
 
 export { STEER } from './steerParams.ts'
@@ -58,10 +58,12 @@ export interface SteerState {
   /** Captains put forward before and not taken. */
   bench: number[]
   ask: SeatSteer | null
+  /** Asked as if this were our captain's temperament (-1: ask the war as it is). */
+  as: number
   options: number[]
   owed: number
 }
-export const createSteer = (rng: Rng): SteerState => ({ rng, runs: [], seen: 0, last: new Map(), stir: new Map(), asked: new Map(), notes: new Map(), hold: new Map(), hired: -1, bench: [], ask: null, options: [], owed: 0 })
+export const createSteer = (rng: Rng): SteerState => ({ rng, runs: [], seen: 0, last: new Map(), stir: new Map(), asked: new Map(), notes: new Map(), hold: new Map(), hired: -1, bench: [], ask: null, as: -1, options: [], owed: 0 })
 
 const foeIn = (ps: PolityState, w: number, p: number): number => (w < 0 || w >= ps.wAtt.length ? -1 : ps.wAtt[w] === p ? ps.wDef[w] : ps.wDef[w] === p ? ps.wAtt[w] : -1)
 const sideIn = (ps: PolityState, w: number, p: number): number => (ps.wAtt[w] === p ? 0 : 1)
@@ -74,6 +76,30 @@ const win = (r: number): number => (r * r) / (r * r + 1)
 export const steerHolds = (T: SteerState, s: HistoryState, w: number, p: number): boolean => p === s.seatHeld && (T.hold.get(w) ?? -1) >= s.year
 /** The strength of p's army beside what it was (hired men). */
 export const steerMight = (T: SteerState, s: HistoryState, p: number): number => (p === s.seatHeld && T.hired >= s.year ? STEER.hired : 1)
+/** Our captain's part in the strength of a strike in the war of p and q (lane Z1b; `ours`: we strike, else we are struck; `walled`: at walls or a capital). */
+export function steerHand(T: SteerState, s: HistoryState, ps: PolityState, p: number, q: number, walled: boolean): number {
+  const us = s.seatHeld, foe = p === us ? q : q === us ? p : -1
+  if (us < 0 || foe < 0) return 1
+  let t = T.as
+  if (t < 0) for (const w of ps.activeWars) if (foeIn(ps, w, us) === foe) { const c = captainOf(s, ps, w, us); t = c >= 0 ? s.bat!.cTrait[c] : -1; break }
+  if (t < 0) return 1
+  const x = CAPTAIN[t]
+  return p === us ? x.strike * (walled ? x.walls : 1) : x.hold
+}
+/** The wear of a year of war on the seat's realm under its captains (the hardest of them). */
+export function steerWear(s: HistoryState, ps: PolityState, p: number): number {
+  let x = 0
+  for (const w of ps.activeWars) if (foeIn(ps, w, p) >= 0) { const c = captainOf(s, ps, w, p); x = Math.max(x, c >= 0 ? CAPTAIN[s.bat!.cTrait[c]].wear : 1) }
+  return x || 1
+}
+/** The next year of war w for us with a captain of temperament `t` (-1: as it is) and `might` times our strength: the chance to take the town we strike, that town, and that the one they strike falls. */
+function yearWith(s: HistoryState, ps: PolityState, T: SteerState, w: number, p: number, q: number, t: number, might = 1): { take: number; aim: number; falls: number } {
+  T.as = t
+  const [ro, , aim] = nextFront(s, ps, w, p, q), [rt] = nextFront(s, ps, w, q, p)
+  T.as = -1
+  const goes = ps.wAtt[w] === p || ro * might >= WAR.counter, come = ps.wAtt[w] === q || rt / might >= WAR.counter
+  return { take: goes && ro > 0 ? told(win(ro * might)) : 0, aim: goes ? aim : -1, falls: come && rt > 0 ? told(win(rt / might)) : 0 }
+}
 /** The defence of q's towns against p while q holds its line. */
 export function steerWall(T: SteerState, s: HistoryState, ps: PolityState, p: number, q: number): number {
   if (q !== s.seatHeld || T.hold.size === 0) return 1
@@ -337,6 +363,7 @@ export function steerYear(s: HistoryState, st: SeatState): void {
   if (ask >= 0) T.ask = rowOf(s, ps, T, ask, p, T.notes.get(ask)!)
 }
 
+const yearOf = (y: { take: number; aim: number }): { take: number; aim: number } => ({ take: y.take, aim: y.aim })
 /** How war w stands now, for the card. */
 function rowOf(s: HistoryState, ps: PolityState, T: SteerState, w: number, p: number, n: Note): SeatSteer {
   const q = foeIn(ps, w, p), bs = s.bat, group = withFriends(ps, w, p)
@@ -380,8 +407,9 @@ function rowOf(s: HistoryState, ps: PolityState, T: SteerState, w: number, p: nu
   return {
     d: -1, war: w, year: s.year, us: p, foe: q, why: n.why as SeatSteer['why'], at: n.at, lost, won, dead,
     men: mu ? musterOf(ps, p, 1, true) : 0, foeMen: mu ? musterOf(ps, q, 1, true) * (believedMass(s, ps, p, q) / (ps.pMass[q] + 1e-9)) : 0,
-    worn: E(p), foeWorn: E(q), captain, belief: 1 / (1 + expD(-lg)), field, peril: theyCome ? pl : 0, next: theyCome ? next : -1, gate: theyCome && next === ps.pCapital[p] ? pl : gateDanger(s, ps, q, p, true),
+    worn: E(p), foeWorn: E(q), captain, belief: 1 / (1 + expD(-lg)), field, peril: theyCome ? pl : 0, falls: theyCome ? told(pl) : 0, next: theyCome ? next : -1, gate: gateFalls(theyCome && next === ps.pCapital[p] ? pl : gateDanger(s, ps, q, p, true), ps.wAtt[w] === q),
     terms: termsOf(s, ps, w, p, q, swayOf(ps, p, q, ro, rt, lost.length, won.length), theirs ? captive : -1),
+    ...yearOf(yearWith(s, ps, T, w, p, q, -1)), as: [],
     beyond, behind, quits: STEER.quit, line: (T.hold.get(w) ?? -1) >= s.year ? T.hold.get(w)! : 0, hire: R > 0 && s.fin!.treas[p] >= 1.15 * STEER.hire * R && T.hired < s.year ? STEER.hire : 0,
     ransom: captive >= 0 && R > 0 && (theirs ? s.fin!.treas[q] >= 0.5 * STEER.ransom * R : s.fin!.treas[p] >= 1.1 * STEER.ransom * R) ? STEER.ransom : 0, captive, key: -1, pick: -1,
   }
@@ -403,7 +431,8 @@ export function steerCard(s: HistoryState, ps: PolityState, p: number): Card | n
   if (bs !== null) {
     const c = x.captain, gone = c < 0 && (x.why === Y.CaptainLost || x.why === Y.CaptainTaken || x.why === Y.Beaten)
     const bad = c >= 0 && (bs.cReign[c] >= 0 ? 5.2 : bs.cBattles[c] - bs.cWins[c] > bs.cWins[c] ? 6.2 : x.why === Y.Lull && bs.cTrait[c] !== CommanderTrait.Bold ? 5.4 : 0)
-    if (gone || bad) candidates(s, ps, T, x.war, p, gone && !ours ? 2 : 1).forEach((y, i) => more.push([(gone ? 7 : (bad as number)) - i * 0.5, { key: K.ChangeCaptain, orders: [[OrderKind.Captain, p, y]] }]))
+    x.as = x.hire > 0 ? [{ c: -1, ...yearWith(s, ps, T, x.war, p, q, -1, STEER.hired) }] : []
+    if (gone || bad) candidates(s, ps, T, x.war, p, gone && !ours ? 2 : 1).forEach((y, i) => (x.as.push({ c: y, ...yearWith(s, ps, T, x.war, p, q, bs.cTrait[y]) }), more.push([(gone ? 7 : (bad as number)) - i * 0.5, { key: K.ChangeCaptain, orders: [[OrderKind.Captain, p, y]] }])))
   }
   more.sort((a, b) => b[0] - a[0])
   const sit = more.filter(([v]) => v > 0).slice(0, terms ? 2 : 3).map(([, o]) => o)
@@ -432,8 +461,8 @@ export function steerChoice(s: HistoryState, st: SeatState, d: number, o: number
 export function steerCourt(s: HistoryState, opts: readonly Option[]): number {
   const x = s.steer?.ask ?? null, at = (k: number) => opts.findIndex((o) => o.key === k)
   const t = x?.terms, cheap = t !== null && t !== undefined && (t.kind === Tk.AsWeStand || t.kind === Tk.TheyPay || t.kind === Tk.TheyCede || t.kind === Tk.WePay)
-  const lost = x !== null && Math.max(x.peril, x.gate * 2) >= STEER.courtYields && t !== null && t !== undefined && t.kind === Tk.WeCede && t.chance >= 0.5
+  const lost = x !== null && Math.max(x.peril, x.gate) >= STEER.courtYields && t !== null && t !== undefined && t.kind === Tk.WeCede && t.chance >= 0.5
   const xs = [cheap ? at(K.SeekTerms) : -1, x !== null && x.peril >= 0.5 ? at(K.HoldLine) : -1, lost ? at(K.SeekTerms) : -1, at(K.PressOn)]
   return xs.find((i) => i >= 0) ?? 0
 }
-export const copySteers = (T: SteerState): SeatSteer[] => T.runs.map((x) => ({ ...x, lost: x.lost.slice(), won: x.won.slice(), beyond: x.beyond.slice(), terms: x.terms ? { ...x.terms } : null }))
+export const copySteers = (T: SteerState): SeatSteer[] => T.runs.map((x) => ({ ...x, lost: x.lost.slice(), won: x.won.slice(), beyond: x.beyond.slice(), as: x.as.map((y) => ({ ...y })), terms: x.terms ? { ...x.terms } : null }))

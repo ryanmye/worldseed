@@ -67,7 +67,16 @@ export function gateWords(h: History, d: number): string {
   let c = -1
   if (P) for (let i = 0; i < P.capitals.length && P.capitalYears[i] <= y; i++) c = P.capitals[i]
   const walls = c >= 0 && (h.structures ?? []).some((x) => x.type === StructureType.Walls && x.settlement === c && x.builtYear <= y && (x.lostYear < 0 || x.lostYear > y))
-  return ` But ${otherWord(h, f.polity, p)} holds towns next to ${c >= 0 ? townWord(h, c, y) : 'our capital'}, our capital${walls ? '' : ', which has no walls'}: ${chanceWords(g)} each year of the war that they take it, and the country round it.`
+  return ` But ${otherWord(h, f.polity, p)} holds towns next to ${c >= 0 ? townWord(h, c, y) : 'our capital'}, our capital${walls ? '' : ', which has no walls'}: ${D.foeCost ? `${dangerWords(g)} that they take it, and the country round it, before the war is over` : `${chanceWords(g)} each year of the war that they take it, and the country round it`}.` // (lane Z1b, link version 7: seat/foes.ts gateFalls; an older link has the chance of a year)
+}
+
+/**
+ * lane Z1b: what the two chances of a war leave over: neither side ends it with more towns. AI play-test #7 read "come out ahead" as a war won, and met
+ * one that ended even: the words now say in what (towns, for good, when the war is over), and that a war may settle nothing.
+ */
+export function evenWords(win: number, cost: number): string {
+  const t = (p: number) => Math.min(9, Math.max(1, Math.round(p * 10))), n = 10 - t(win) - t(cost)
+  return n >= 1 ? `; in the other ${n === 1 ? 'one' : n} neither side gains` : ''
 }
 
 /** The line of a war option: the target's strength, who may come, and what that adds up to ('' without rows). */
@@ -84,8 +93,8 @@ export function warOptionWords(h: History, d: number): string {
   // (lane Y3: the rest of the army is elsewhere, and what stands across from our own gate: seed 2718, 1493)
   const D = h.seat!.decisions, wars = D.hud && D.hud.length >= (d + 1) * HUD_N ? D.hud[d * HUD_N + HUD.Wars] : 0
   const busy = h.seat!.goals !== undefined && wars > 0
-  const odds = Number.isFinite(t.cost) ? ` The captains, who have counted both borders, give it ${chanceWords(t.win)} that we come out ahead, and ${chanceWords(t.cost).replace('about ', '')} that we lose more than we win.` : '' // lane Z1
-  return `${name} is ${strengthWords(t.strength)}${busy ? `, counting only the men we can spare from the war we are in` : ''}. ${all}${odds}${odds && !gate && g !== 'grave' ? '' : end}${gateWords(h, d)}`
+  const odds = Number.isFinite(t.cost) ? ` The captains, who have counted both borders, give it ${chanceWords(t.win)} that we win more towns than we lose, and ${chanceWords(t.cost).replace('about ', '')} that we lose more than we win${evenWords(t.win, t.cost)}.` : '' // lane Z1
+  return `${name} is ${strengthWords(t.strength)}${busy ? `, counting only the men we can spare from the war we are in` : ''}. ${all}${odds}${odds ? '' : end}${gateWords(h, d)}`
 }
 
 /** The Opening's kind by the armies: a weak neighbour; one we overmatch at the border whose friends, or whose own army, are the stronger. */
@@ -142,6 +151,8 @@ export function matchedClaimWords(h: History, d: number, adv: number): string | 
   return openingWords(h, d, false) ?? `The border of ${otherWord(h, D.subject[d], D.polity[d])} is held no more strongly than ours is near it: a war could be won, but not quickly. The war party says the claim will never be cheaper to press.`
 }
 
+/** Merge v7: the danger to our own capital in words: too few such wars were counted for a number (lane Z1b's fresh seeds: 3 or 4). */
+export const dangerWords = (p: number): string => (p < 0.2 ? 'some danger' : p < 0.45 ? 'a real danger' : p < 0.7 ? 'a great danger' : 'every danger')
 /** "about 4 chances in 10" (never 0 or 10 of 10). */
 export const chanceWords = (p: number): string => { const n = Math.min(9, Math.max(1, Math.round(p * 10))); return `about ${n} chance${n === 1 ? '' : 's'} in 10` }
 
@@ -164,7 +175,7 @@ export function warOnUsWords(h: History, d: number): string {
   if (!t) return ''
   const a = rows.find((f) => f.role === FoeRole.OurAlly)
   const ask = a ? ` ${cap(otherWord(h, a.polity, D.polity[d]))}, ${strengthWords(a.strength)}, has its own quarrel with them and could be asked for help.` : ''
-  return `They are ${strengthWords(t.strength)}.${D.foeCost ? gateWords(h, d).replace(/^ But /, ' ').replace(/^ (.)/, (m) => m.toUpperCase()).replace(/each year of the war that they take it, and the country round it/, 'each year that they take it') : ''}${ask}` // (lane Z1: and what they could do to our capital)
+  return `They are ${strengthWords(t.strength)}.${D.foeCost ? gateWords(h, d).replace(/^ But /, ' ').replace(/^ (.)/, (m) => m.toUpperCase()).replace(', and the country round it,', '') : ''}${ask}` // (lane Z1: and what they could do to our capital)
 }
 
 /** Merge v7: ", eight years into a truce of thirty": the enemy of War is declared on us breaks the peace it swore ('' none; before link version 7 the card said nothing of it). */

@@ -18,6 +18,8 @@ import { relIdx } from '../polity/relations.ts'
 import { ARMS, POLITY, WAR } from '../polity/params.ts'
 import { armsAgainst } from '../polity/arms.ts'
 import { joinChance } from '../polity/oaths.ts'
+import { nextFront } from '../polity/war.ts'
+import { finRevOrd } from '../finance/hooks.ts'
 import { believedMass } from '../beliefs/system.ts'
 import { isSecret } from '../beliefs/deception.ts'
 import { SEAT } from './params.ts'
@@ -81,28 +83,46 @@ export function gateDanger(s: HistoryState, ps: PolityState, x: number, p: numbe
   return r >= (on ? 0.3 : SEAT.gateFrom * WAR.counter) ? (r * r) / (r * r + 1) : 0
 }
 
-/** p's best front on q over q's there, the towns as they border today (seat/watch.ts borderAdvantage's reading). */
-function front(ps: PolityState, p: number, q: number): number {
-  const r = relIdx(ps, p, q)
-  let best = 0
-  if (r >= 0) for (let e = 0, E = ps.relEdges[r]; e < E.length; e += 3) {
-    const u = ps.polity[E[e]] === p ? E[e] : E[e + 1], v = u === E[e] ? E[e + 1] : E[e]
-    if (ps.polity[u] !== p || ps.polity[v] !== q) continue
-    best = Math.max(best, projAt(ps, p, ps.dist[u] + E[e + 2]) / (projAt(ps, q, ps.dist[v]) + 1e-9))
-  }
-  return best
-}
+/** [gateDanger, the share of such wars in which that capital fell before they were over]: a war declared on the realm; one it declared itself. */
+const GATE_ON_US: readonly (readonly [number, number])[] = [[0, 0], [0.11, 0.16], [0.19, 0.36], [0.28, 0.6], [0.42, 0.68], [0.74, 0.89], [1, 0.95]]
+const GATE_OURS: readonly (readonly [number, number])[] = [[0, 0], [0.11, 0], [0.19, 0.07], [0.3, 0.4], [0.43, 0.5], [0.62, 0.88], [1, 0.95]]
 /**
- * lane Z1: what a war p declares on q is worth: the chances that it costs more towns than it wins (or the realm), and that it wins more than it
- * costs. AI play-test #6: "Strike first", "Risk: some", "weaker than we are", cost 8 towns: the size of an army says little of a war, what
- * stands at the two borders nearly all. Fitted on the 1,419 wars that realms of 3 towns or more declared in 8 seeds and both presets
- * (runs/z1/cal.jsonl): told 2 / 8 / 19 / 27 / 49%, came 3 / 6 / 18 / 29 / 50% (AUC 0.79; by the believed strength alone 0.68).
+ * lane Z1b: the chance that the capital falls before the war is over, from the danger of a year (gateDanger). It was told as the chance of each year,
+ * which it is not: a danger of 0.42 took 28 capitals in 100 war-years and 66 in 100 wars. The shares are those of 2,823 wars of realms of 3
+ * towns or more (8 seeds, 2,000 years, both presets; runs/z1b/cal.jsonl, tools/gate.py).
+ */
+export function gateFalls(x: number, attacked: boolean): number {
+  const T = attacked ? GATE_ON_US : GATE_OURS
+  for (let i = 1; i < T.length; i++) if (x <= T[i][0]) return T[i - 1][1] + ((T[i][1] - T[i - 1][1]) * (x - T[i - 1][0])) / (T[i][0] - T[i - 1][0])
+  return T[T.length - 1][1]
+}
+
+const cut = (x: number, a: number, b: number): number => logD(x < a ? a : x > b ? b : x)
+const chance = (z: number): number => 1 / (1 + expD(-z))
+/**
+ * lane Z1, Z1b: what a war p declares on q is worth, counted in towns when it is over, with the wars its friends bring: the chance that p has lost
+ * more towns for good than it won (or is no more), and that it has won more than it lost. What is left over is a war that settles nothing.
+ * What tells is the campaign's own next strike, each way (polity/war.ts nextFront): walls, distance and the capital are in it, which the first fit
+ * (the borders alone) left out. Refitted on the 1,193 wars the seat's realm declared in 180 reigns under version 7's rules (32 seeds, both presets,
+ * seven ways to play; runs/z1b/a.jsonl and c.jsonl, tools/fit2.py; each seed told by a fit on the others): AUC 0.81 and 0.84 (0.74 and 0.76 before).
  */
 export function warOdds(s: HistoryState, ps: PolityState, p: number, q: number): { cost: number; win: number } {
-  const L = (x: number, a: number, b: number) => logD(x < a ? a : x > b ? b : x)
-  const adv = L(front(ps, p, q), 0.45, 5), rev = L(front(ps, q, p), 0.2, 3), g = gateDanger(s, ps, q, p)
-  const f = (z: number) => 1 / (1 + expD(-z))
-  return { cost: f(-0.86 + 0.91 * rev - 0.88 * adv + 2.37 * g), win: f(-0.25 - 0.56 * rev + 1.01 * adv - 2.5 * g) }
+  const ours = cut(nextFront(s, ps, -1, p, q)[0], 0.2, 5), theirs = cut(nextFront(s, ps, -1, q, p)[0], 0.1, 3)
+  let side = 0, friends = 0
+  for (const f of foesOf(s, ps, p, q, () => true)) { if (f.known && f.join >= SEAT.foeLikely) side += f.mass; if (f.known && f.role !== FoeRole.Target) friends += f.join }
+  const S = cut(side, 0.1, 4), worn = Math.min(2, ps.pExh[p]), R = finRevOrd(s, p), chest = R > 0 ? Math.min(2, s.fin!.treas[p] / R) : 0
+  return {
+    cost: chance(-0.63 - 0.83 * ours + 1.25 * theirs + 0.38 * S + 1.15 * friends + 1.12 * ps.pWars[p]),
+    win: chance(-0.74 + 1.01 * ours - 0.62 * theirs - 0.58 * S + 0.11 * chest - 0.83 * worn),
+  }
+}
+/**
+ * lane Z1b: the same of a war q has declared on p, asked in the year it begins. (Before, the odds of a war of q's own choosing were read backwards: told
+ * a loss at 54 in 100 where 44 came, and off by up to 30 in a band.) Fitted on the 340 such wars of the same reigns: AUC 0.88 and 0.87.
+ */
+export function warOddsOnUs(s: HistoryState, ps: PolityState, p: number, q: number): { cost: number; win: number } {
+  const ours = cut(nextFront(s, ps, -1, p, q)[0], 0.2, 5), theirs = cut(nextFront(s, ps, -1, q, p)[0], 0.1, 3)
+  return { cost: chance(-0.36 - 0.96 * ours + 1.57 * theirs), win: chance(-1.18 + 1.52 * ours - 1.04 * theirs) }
 }
 
 function row(s: HistoryState, ps: PolityState, p: number, x: number, role: number, join: number, known: boolean): Foe {

@@ -12,6 +12,7 @@ import type { CardModel } from '../cardModel.ts'
 import { chestShort, chestWhy, spentWords, warCostBadge } from './bind.ts'
 import { cut } from './brief.ts'
 import { sinceOf } from './since.ts'
+import { dangerWords } from './warWords.ts'
 
 describe('the short card', () => {
   it('keeps the sentence that tells what an answer does to Authority', () => {
@@ -21,6 +22,12 @@ describe('the short card', () => {
     expect(c.more).toMatch(/^They will remember/)
     expect(cut('One. Two words here. Three more words here.', 3).now).toBe('One.')
     expect(cut('Ollos is weak. They are few, and know it well enough by now. Their towns stand next to our capital: if it falls, it could be the end of the realm.', 10).now).toMatch(/^Ollos is weak\. Their towns/)
+  })
+})
+
+describe('the danger to our own capital', () => {
+  it('is a word, not a number', () => {
+    expect([0.1, 0.3, 0.6, 0.9].map(dangerWords)).toEqual(['some danger', 'a real danger', 'a great danger', 'every danger'])
   })
 })
 
@@ -82,7 +89,7 @@ describe('a seated run of link version 7 (seed 3, dramatic)', () => {
   it('says the chances of a war declared on us, and greys what the chest cannot pay for', () => {
     for (let d = 0; d < D.count; d++) {
       const m = decisionCardModel(h, d, 1, 1)
-      if (D.kind[d] === DecisionKind.WarOnUs && B[d]) expect(m.options.find((x) => x.key === K.FightOn)!.stakes.price).toMatch(/^About \d chances? in 10 that we lose more than we win/)
+      if (D.kind[d] === DecisionKind.WarOnUs && B[d]) expect(m.options.find((x) => x.key === K.FightOn)!.stakes.price).toMatch(/^About \d chances? in 10 that we lose more towns than we win/)
       if (D.kind[d] === DecisionKind.Rival && B[d].chest < 0.5) expect(m.options.some((x) => x.key === K.Fortify)).toBe(false)
       expect(m.chest).not.toBeNull()
       expect(m.options.length).toBeGreaterThan(0)
