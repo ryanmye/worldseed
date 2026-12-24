@@ -67,9 +67,11 @@ html.compact-landscape .battle-map.bm-scene > .bm-sides { grid-column: 1; grid-r
 html.compact-landscape .battle-map.bm-scene > .bm-phase { grid-column: 1; grid-row: 2; text-align: left; }
 html.compact-landscape .battle-map.bm-scene > .bm-canvas { grid-column: 2; grid-row: 1 / span 2; width: auto; height: calc(100dvh - 28px - var(--safe-t, 0px) - var(--safe-b, 0px)); }
 html.compact-landscape .war-scene .ws-title { font-size: 18px; }
-html.compact-landscape .ws-result { font-size: 14px; padding: 10px 14px 0; }
+html.compact-landscape .ws-result { width: 58vw; font-size: 13.5px; line-height: 1.35; padding: 8px 14px 0; }
+html.compact-landscape .ws-off { min-height: 36px; margin-top: 0; }
 html.compact-landscape .ws-headline { font-size: 19px; margin: 2px 0 6px; }
-html.compact-landscape .ws-rows { gap: 4px 12px; }
+html.compact-landscape .ws-rows { gap: 3px 12px; }
+html.compact-landscape .ws-rows dt { line-height: 18px; }
 html.compact-landscape .ws-foot { margin-top: 8px; }
 html.compact-landscape .ws-foot button { min-height: 44px; }
 /* the switch in Your throne */

@@ -241,7 +241,7 @@ export function sceneWords(h: History, s: WarScene, to: number): SceneWords {
   const other = b >= 0 ? otherWord(h, usAtt ? B.defender[b] : B.attacker[b], p) : them
   const ships = b >= 0 && B.kind[b] === BattleKind.Naval
   // ---- before ----
-  let before = `The war with ${them} comes to ${place}.`
+  let before = r && r.end !== ReignEnd.Sack ? `News of the war with ${them} comes to ${place}.` : s.kind === 'warEnd' ? `The war with ${them} draws to a close.` : `The war with ${them} comes to ${place}.`
   if (b >= 0) {
     const ours = usAtt ? B.menA[b] : B.menD[b], theirs = usAtt ? B.menD[b] : B.menA[b], c = usAtt ? B.cmdA[b] : B.cmdD[b]
     const cr = c >= 0 && C.reign[c] >= 0 ? rulerTitle(h.rulers![C.reign[c]]) : c >= 0 ? captainWords(h, c) : ''
@@ -264,7 +264,7 @@ export function sceneWords(h: History, s: WarScene, to: number): SceneWords {
     rows.push({ label: 'The battle', text: stop(`${cap(name)} is ${wonDay ? 'won' : 'lost'}${said}`) })
     const lost = (x: number, of: number) => (x < 1 ? 'none' : `some ${roundMen(x)} of ${roundMen(of)}`)
     const [la, ma, ld, md] = [B.lossA[b], B.menA[b], B.lossD[b], B.menD[b]]
-    rows.push({ label: 'The cost', text: `We lost ${usAtt ? lost(la, ma) : lost(ld, md)}${ships ? ' ships' : ' men'}, they ${usAtt ? lost(ld, md) : lost(la, ma)}.` })
+    rows.push({ label: 'The cost', text: `We lost ${usAtt ? lost(la, ma) : lost(ld, md)}${(usAtt ? la : ld) < 1 ? '' : ships ? ' ships' : ' men'}, they ${usAtt ? lost(ld, md) : lost(la, ma)}.` })
   }
   const fell: string[] = []
   if (r) fell.push(`${rulerTitle(r)} was ${year - r.born}, and had reigned ${year - r.acceded < 1 ? 'less than a year' : `${year - r.acceded} year${year - r.acceded === 1 ? '' : 's'}`}.`)
@@ -289,7 +289,7 @@ export function sceneWords(h: History, s: WarScene, to: number): SceneWords {
     const more = took.filter((x) => x !== t).length
     // (who took it: the battle's attacker; without one, a capital's own side)
     const toUs = b >= 0 && B.target[b] === t ? usAtt : s.kind === 'foeCapital'
-    rows.push({ label: 'The map', text: t < 0 ? (more ? `${place} did not change hands.` : 'No town changed hands.') : `${place} is ${toUs ? 'ours' : `held by ${them}`} now${more ? `, and ${more} more town${more > 1 ? 's' : ''} fell that year` : ''}.` })
+    if (b >= 0 || t >= 0) rows.push({ label: 'The map', text: t < 0 ? (more ? `${place} did not change hands.` : 'No town changed hands.') : `${place} is ${toUs ? 'ours' : `held by ${them}`} now${more ? `, and ${more} more town${more > 1 ? 's' : ''} fell that year` : ''}.` })
   }
   const ourEnd = h.polities?.[p]?.endedYear ?? -1, foeEnd = h.polities?.[foe]?.endedYear ?? -1
   if (ourEnd >= 0 && ourEnd <= to) rows.push({ label: 'The war', text: 'The realm did not outlive it.' })

@@ -95,7 +95,7 @@ export function createSceneView(parent: HTMLElement, stage: SceneStage): SceneVi
     // the place in the middle of what the panel leaves free
     const frame = () => {
       const H = window.innerHeight, W = window.innerWidth, side = isCompactLandscape() || (!isCompact() && W > H)
-      holdFreeViewport(at !== 'result' ? { left: 0, right: 0, top: 0, bottom: Math.round(0.25 * H) } : side ? { left: 0, right: Math.round(0.5 * W), top: 0, bottom: 0 } : { left: 0, right: 0, top: 0, bottom: Math.round(0.6 * H) })
+      holdFreeViewport(at !== 'result' ? { left: 0, right: 0, top: 0, bottom: Math.round(0.25 * H) } : side ? { left: 0, right: Math.round((isCompactLandscape() ? 0.6 : 0.5) * W), top: 0, bottom: 0 } : { left: 0, right: 0, top: 0, bottom: Math.round(0.6 * H) })
     }
 
     root.replaceChildren()
