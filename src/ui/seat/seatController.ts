@@ -11,6 +11,7 @@ import { storyEndings } from './stories.ts' // merge r5
 import { lastWar } from './throne/warEnd.ts' // lane W3
 import type { Watched } from './throne/since.ts' // merge r6d
 import { sceneAt, type WarScene } from './throne/scenes.ts' // lane Y1
+import { ambitionWon } from './throne/ambitionWon.ts' // merge v6
 import { reactionLine } from './throne/reaction.ts' // lane Y3
 import { reignSummary } from './throne/summary.ts' // lane N3: the reign's end told
 import { reignNode } from './throne/reignCard.ts' // lane Y4
@@ -185,7 +186,7 @@ export function createSeatController(deps: SeatControllerDeps): SeatController {
             ])
             return
           }
-          card.message('The seat is lost', `In ${h.seat?.lostYear ?? h.years} ${seatEndWords(h, end?.extra ?? 0)}: so ends the story of ${seatWords(h)}.${lastWar(h)}${storyEndings(h, prevPause, h.years).map((x) => ` ${x.text}`).join('')}`, [
+          card.message('The seat is lost', `In ${h.seat?.lostYear ?? h.years} ${seatEndWords(h, end?.extra ?? 0)}: so ends the story of ${seatWords(h)}.${lastWar(h)}${storyEndings(h, prevPause, h.years).map((x) => ` ${x.text}${x.since}`).join('')}`, [
             { label: 'Watch on', run: () => api.stop() },
           ])
           return
@@ -195,9 +196,12 @@ export function createSeatController(deps: SeatControllerDeps): SeatController {
         const ended = reignsEnded(h, prevPause, h.years).filter((r) => first === null || r.ended <= first.tellUntil)
         // lane sn0: a realm held for years from behind the throne: the network's ending, told once; play on, or watch the world it made
         const ruled = first?.live ? null : netRuled(h, prevPause, h.years)
+        // merge v6: an ambition won: its own screen, before the year's cards (and before the next ambition is asked for)
+        const won = first?.live ? null : ambitionWon(h, prevPause, h.years)
         const tell = (i: number) => {
           if (i >= ended.length) {
-            if (ruled) card.message(ruled.title, ruled.text, [{ label: 'End here, and watch on', run: () => api.stop() }, { label: 'Keep the strings in hand', run: go }])
+            if (won) card.message(won.title, won.text, [{ label: 'Continue', run: go }])
+            else if (ruled) card.message(ruled.title, ruled.text, [{ label: 'End here, and watch on', run: () => api.stop() }, { label: 'Keep the strings in hand', run: go }])
             else go()
             return
           }

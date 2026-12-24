@@ -149,7 +149,7 @@ function asks(s: HistoryState, st: SeatState, nx: NetworkState): Ask[] {
         if (x.mood === NetMood.Wants) out.push({ ...m, options: [say(K.PayInformer, x.id, 0), say(K.PromiseThem, x.id, 1), say(K.RefuseThem, x.id, 2), say(K.DropInformer, x.id, 6), { key: K.Bide, orders: [], who: x.id }] })
         else if (x.mood === NetMood.Afraid) out.push({ ...m, options: [say(K.PayInformer, x.id, 3), say(K.SendAway, x.id, 4), say(K.HoldThem, x.id, 5), say(K.DropInformer, x.id, 6), { key: K.Bide, orders: [], who: x.id }] })
         break
-      case D.NetSuccession: if (nx.ear[q] >= 0 && still(s, ps, q, m.info)) out.push({ ...m, options: [{ key: K.SellWord, orders: [net(O.NetSellIntel, q)], at: q }, ...(m.info === NetWordKind.NewReign ? [after(K.StandBehind, q, 2)] : []), ...(here && lookOver(s, nx, q).length > 0 ? [{ key: K.UseWord, orders: [net(O.NetFocus, q * 8 + 1)], at: q }] : []), { key: K.KeepWord, orders: [] }] }); break
+      case D.NetSuccession: if (nx.ear[q] >= 0 && still(s, ps, q, m.info)) out.push({ ...m, options: [{ key: K.SellWord, orders: [net(O.NetSellIntel, q)], at: q }, ...(m.info === NetWordKind.NewReign ? [after(K.StandBehind, q, 2)] : []), ...(here && lookOver(s, nx, q).length > 0 ? [{ key: K.UseWord, orders: [net(O.NetFocus, q * 8 + 3)], at: q }] : []), { key: K.KeepWord, orders: [] }] }); break
     }
   }
   // the hunt goes on: asked again every few years while it is close

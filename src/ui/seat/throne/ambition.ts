@@ -71,6 +71,8 @@ const GOALS: Record<number, { name: string; takes: (h: History, g: SeatGoal, yea
   },
 }
 const cap = (t: string) => (t ? t[0].toUpperCase() + t.slice(1) : t)
+/** An ambition's name ("Lord of the whole land"). */
+export const goalName = (kind: number): string => GOALS[kind]?.name ?? 'Your ambition'
 
 /** The ambition the seat pursues at `year` in a link of version 6 (null: none, or an older link): its count now, at the last card, and whether it is met. */
 export function goalNow(h: History, year: number): { kind: number; name: string; n: number; need: number; count: string; short: string; met: number } | null {

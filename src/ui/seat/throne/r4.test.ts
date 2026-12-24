@@ -129,6 +129,18 @@ describe('lane R4: option lines', () => {
     expect(decisionSituation(dflt, 0)).toMatch(/defaulted in 790, and lenders are wary/)
     expect(decisionSituation(dflt, 0)).not.toMatch(/ or /)
   })
+  it('merge v6: lenders who do not lend are told of two years after the asking, once, not when the order runs out (AI play-test #6)', () => {
+    const h = mk([{ kind: DecisionKind.WarChest, year: 958, subject: 1, info: 1, opts: [[K.Borrow, [[OrderKind.Borrow, 0, -1]]], [K.Retrench, []]], chosen: 0 }])
+    h.orders = [{ year: 959, kind: OrderKind.Choice, actor: 0, target: 0 }, { year: 959, kind: OrderKind.Borrow, actor: 0 }] as History['orders']
+    const told = (status: number, year: number, from: number, to: number) => { h.orderOutcomes = [{ status: OrderStatus.Fulfilled, reason: 0, year: 959, acted: 959, product: -1, place: -1 }, { status, reason: 0, year, acted: -1, product: -1, place: -1 }] as History['orderOutcomes']; return callbacksAt(h, to, from).map((c) => c.text) }
+    for (const [status, year] of [[OrderStatus.Active, -1], [OrderStatus.Expired, 969]]) {
+      expect(told(status, year, 958, 960)).toEqual([])
+      expect(told(status, year, 960, 965)).toHaveLength(1)
+      expect(told(status, year, 960, 965)[0]).toMatch(/no one would lend \(961\)\.$/)
+      expect(told(status, year, 965, 970)).toEqual([])
+    }
+    expect(told(OrderStatus.Fulfilled, 960, 958, 965)[0]).toMatch(/the lenders lent \(960\)/)
+  })
   it('Move the court says where', () => {
     const h = mk([{ kind: DecisionKind.Disaster, year: 803, subject: 0, opts: [[K.SendRelief, [[OrderKind.Placate, 0, -1]]], [K.MoveCourt, [[OrderKind.Seat, 0, 1]]], [K.Endure, []]], chosen: 1 }])
     expect(optionExpects(h, 0, 1)).toMatch(/to Dengi/)

@@ -3206,7 +3206,7 @@ export const OrderKind = {
   Betray: 22, // seat (oaths): a polity makes a separate peace in an alliance war, deserting its ally (target)
   // lane sn0 (shadow-network's rows; sim/history/network/acts.ts): given only by a Network seat's cards. Actor: the network (0)
   NetVenue: 85, // target town * 8 + VenueKind: a house is opened; + 7: the network's busiest (its last opened) house there is closed
-  NetFocus: 87, // target polity * 8 + mode: 0 the network turns to this realm, 1 it looks over its officials, 2 it comes home from exile
+  NetFocus: 87, // target polity * 8 + mode: 0 the network turns to this realm, 1 it looks over its officials, 2 it comes home from exile, 3 it looks them over with a word used (they cost less)
   NetInformer: 88, // target polity * 8 + mode 0: an informer is placed at court
   NetAssassinate: 89, // target polity: its ruler is to be removed (an abstract hazard: odds, a price, a chance of being traced)
   NetBribe: 92, // target polity: silence is bought (exposure there falls)
