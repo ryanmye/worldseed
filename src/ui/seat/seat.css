@@ -102,7 +102,7 @@
 .seat-skip-note { font-size: 12px; color: var(--seat-dim); text-align: center; }
 .seat-showme { min-height: 32px; padding: 0 10px; background: none; color: var(--seat-art-accent); border: none; font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; }
 .seat-peek-back {
-  position: fixed; z-index: 80; left: 50%; top: 76px; transform: translateX(-50%); min-height: 44px; padding: 0 18px;
+  position: fixed; z-index: 80; left: 50%; top: 72px; transform: translateX(-50%); min-height: 44px; padding: 0 18px;
   background: var(--seat-panel); color: var(--seat-ink); border: 1px solid var(--accent, #5fb8d9); border-radius: 999px; font: inherit; font-weight: 600; cursor: pointer;
 }
 .seat-nav { display: flex; align-items: center; gap: 12px; }
