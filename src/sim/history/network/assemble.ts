@@ -10,6 +10,7 @@ export function assembleNetwork(nx: NetworkState): SeatNetwork {
     people: nx.people.map((x) => ({ ...x })),
     held: nx.held.map((h) => ({ ...h })),
     log: nx.log.map((l) => ({ ...l })),
-    cards: nx.cards.map((c) => ({ ...c, others: c.others.map((o) => ({ ...o })), options: c.options.map((o) => ({ ...o })), short: c.short.map((o) => ({ ...o })) })),
+    cards: nx.cards.map((c) => ({ ...c, others: c.others.map((o) => ({ ...o })), options: c.options.map((o) => ({ ...o, ...(o.asks ? { asks: o.asks.map((a) => ({ ...a })) } : {}) })), ...(c.asks ? { asks: c.asks.map((a) => ({ ...a })) } : {}), short: c.short.map((o) => ({ ...o })) })),
+    ...(nx.open !== null ? { tales: nx.open.tales.map((t) => ({ ...t })), origin: nx.open.origin, faith: nx.open.faith } : {}), // lane z3
   }
 }

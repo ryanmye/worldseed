@@ -5,6 +5,7 @@ import type { History } from '../../../contract.ts'
 import { DecisionKind, NetDeed, NetStage } from '../../../contract.ts'
 import { rulerTitle } from '../throne/callbacks.ts'
 import { personName, personOf } from './people.ts'
+import { taleAt } from './door.ts' // lane z3
 import type { CardFace, CardModel, CardOptionModel } from '../cardModel.ts'
 import type { OptionTint } from '../seatFormat.ts'
 import { SeatOptionKey as K } from '../../../contract.ts'
@@ -17,6 +18,9 @@ const TAG: Record<number, readonly [string, OptionTint]> = {
   [K.Flee]: ['Secrecy', 'discovery'], [K.PullHeir]: ['The realm', 'court'], [K.CoverTraces]: ['Secrecy', 'coin'], [K.FillCourt]: ['Officials', 'diplomacy'], [K.StandBehind]: ['The realm', 'coin'], [K.KeepAway]: ['Secrecy', 'court'],
   [K.TakeSpoils]: ['The realm', 'coin'], [K.LeaveSpoils]: ['Our people', 'court'], [K.SendForThem]: ['Our people', 'discovery'], [K.GoHome]: ['The house', 'works'], [K.SellWord]: ['Whispers', 'coin'], [K.UseWord]: ['Officials', 'diplomacy'], [K.BuyOfficial]: ['Officials', 'coin'], [K.Approach]: ['Officials', 'diplomacy'], [K.OfferWant]: ['Officials', 'faith'], [K.LeanOn]: ['Officials', 'war'], [K.PutForward]: ['Officials', 'diplomacy'],
   [K.DropOfficial]: ['Officials', 'court'], [K.RemoveRuler]: ['The covert arm', 'war'], [K.BuySilence]: ['Secrecy', 'coin'], [K.LieLow]: ['Secrecy', 'court'],
+  // lane z3
+  [K.DoorKind]: ['A kindness', 'faith'], [K.DoorKeep]: ['A paper', 'discovery'], [K.DoorSell]: ['Coin', 'coin'], [K.DoorDeal]: ['A bargain', 'diplomacy'], [K.DoorTakeIn]: ['Our people', 'works'], [K.DoorAgainst]: ['An enemy', 'war'], [K.DoorBack]: ['The realm', 'court'], [K.DoorBackOther]: ['The realm', 'war'],
+  [K.GreatEvening]: ['Good will', 'diplomacy'], [K.GoodName]: ['Secrecy', 'works'], [K.OriginHouse]: ['The house', 'coin'], [K.OriginOrder]: ['The house', 'faith'],
   [K.PullWar]: ['The realm', 'war'], [K.PullPeace]: ['The realm', 'diplomacy'], [K.PullCalm]: ['The realm', 'coin'], [K.PullLevy]: ['The realm', 'coin'],
 }
 
@@ -29,6 +33,7 @@ function face(h: History, id: number, year: number): CardFace | undefined {
 function cardFace(h: History, d: number): CardFace | undefined {
   const D = h.seat!.decisions, kind = D.kind[d], info = D.info?.[d] ?? -1, c = netCardAt(h, d)!
   if (kind === DecisionKind.NetInformer || kind === DecisionKind.NetTaken || kind === DecisionKind.NetApproach) return face(h, info, D.year[d])
+  if (kind === DecisionKind.NetDoor) { const t = taleAt(h, info); return t && t.who >= 0 ? face(h, t.who, D.year[d]) : undefined } // lane z3
   const r = c.reign >= 0 ? h.rulers?.[c.reign] : undefined
   if (r && (kind === DecisionKind.NetTarget || (kind === DecisionKind.NetAftermath && info < NetDeed.HoldLost && info & 1) || (kind === DecisionKind.NetCrackdown && info >= NetStage.Missing))) return { key: r.id, female: r.female, age: D.year[d] - r.born, crowned: true, name: rulerTitle(r) }
   return undefined
@@ -42,7 +47,7 @@ export function networkCardModel(h: History, d: number, n: number, total: number
     const label = netOptionLabel(h, d, i) ?? 'Choose', note = netOptionNote(h, d, i), risk = netRiskWord(h, d, i)
     const [tag, tint] = TAG[key] ?? ['The house', 'court']
     const badge = court ? 'Wait' : netBadge(c, i)
-    const who = c.options[i].who >= 0 && (key === K.Approach) ? face(h, c.options[i].who, D.year[d]) : undefined
+    const who = c.options[i].who >= 0 && (key === K.Approach || c.options[i].asks !== undefined) ? face(h, c.options[i].who, D.year[d]) : undefined
     options.push({ ...(who ? { face: who } : {}), option: i, key, label, tag, tint, badge, note, court, goal: '', stakes: { likely: note, win: '', price: '', risk, odds: '', oddsAfter: NaN }, aria: `${i + 1}. ${label}. ${tag}. ${note} Risk: ${risk}. (${badge})` })
   }
   const short = c.short.map((o, i) => { const label = netOptionLabel(h, d, SHORT + i) ?? 'Choose', [tag, tint] = TAG[o.key] ?? ['The house', 'court']; return { key: o.key, label, tag, tint, badge: o.why === 1 ? 'Shut' : `−${Math.round(o.cost)} marks`, why: shortWords(c, i), note: netOptionNote(h, d, SHORT + i) } })

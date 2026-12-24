@@ -1,6 +1,6 @@
 // network (lane sn0): the state of a Network seat's shadow network (HistoryState.net; null for every other run, and then every hook is a
 // no-op). Its draws come only from its own stream, 'history-network'.
-import type { NetCard, NetPerson } from '../../../contract.ts'
+import type { NetCard, NetPerson, NetTale } from '../../../contract.ts'
 import type { Rng } from '../../rng.ts'
 
 /** Something to be put to the player as soon as the year's one card is free: an empty chair, a word from court... */
@@ -42,13 +42,31 @@ export interface NetworkState {
   log: { year: number; kind: number; polity: number; a: number; b: number; d: number }[]
   cards: NetCard[]
   evSeen: number
+  /** lane z3 (link version 7, network/door.ts; null before): the first act. */
+  open: OpenState | null
+}
+export interface OpenState {
+  tales: NetTale[]
+  /** The kind of house (NetOrigin; -1 not yet said) and its faith; the year the last one came to the door. */
+  origin: number; faith: number; doorAt: number
+  /** Per polity: good will at court until, an honest name until. */
+  favour: number[]; front: number[]
+  /** Per polity: the year of its last season at court (-1). */
+  seasonAt: number[]
+  /** Trade gained (or lost) for some years. */
+  trade: { until: number; add: number }[]
+  /** The offices held where a season's first ask was made (so that the card's prices hold for all it asks): year, realm, count. */
+  asked: [number, number, number]
+  /** A town that fell lately, known to our people: the town, the year (-1). */
+  fell: number; fellAt: number; evAt: number
 }
 
+export const createOpen = (): OpenState => ({ tales: [], origin: -1, faith: -1, doorAt: -1, favour: [], front: [], seasonAt: [], trade: [], asked: [-1, -1, 0], fell: -1, fellAt: -1, evAt: 0 })
 export function createNetwork(town: number, rng: Rng): NetworkState {
   return {
     rng, town, family: -1, coin: 0, vTown: [], vKind: [], vOpen: [], vClose: [], vEnd: [], vQuiet: [], tPol: [], tOff: [], tFrom: [], tTo: [], tEnd: [], tWho: [],
     people: [], until: [], holder: [], exp: [], known: [], low: [], hunter: [], reign: [], cheap: [], slip: [], strikes: [], stage: [], stageAt: [], watched: [], takenAt: [], raidAt: [], bribes: [], owed: [],
-    friend: [], heir: [], exile: [], road: [], ear: [], earWho: [], held: [], matters: [], wars: [], wordAt: [], focus: -1, cuts: [], log: [], cards: [], evSeen: 0,
+    friend: [], heir: [], exile: [], road: [], ear: [], earWho: [], held: [], matters: [], wars: [], wordAt: [], focus: -1, cuts: [], log: [], cards: [], evSeen: 0, open: null,
   }
 }
 
@@ -59,5 +77,6 @@ export function ensureNet(nx: NetworkState, P: number): void {
     for (const a of [nx.known, nx.low, nx.hunter, nx.reign, nx.cheap, nx.slip, nx.stageAt, nx.watched, nx.friend, nx.heir, nx.exile, nx.road, nx.ear, nx.earWho]) a.push(-1)
     nx.takenAt.push(-1000); nx.raidAt.push(-1000); nx.wordAt.push(-1000)
     for (let o = 0; o < 5; o++) nx.holder.push(-1)
+    if (nx.open !== null) { nx.open.favour.push(-1); nx.open.front.push(-1); nx.open.seasonAt.push(-1) }
   }
 }

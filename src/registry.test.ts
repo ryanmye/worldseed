@@ -87,6 +87,7 @@ describe('reserved order and decision rows (R40)', () => {
     expect(K[83].reservedFor).toBe('religious-evolution: Council')
     expect(K[84].reservedFor).toBe('barriers: Brink')
     expect(K[85].key).toBe('nethouse') // (lane sn0: the shadow network)
+    expect([K[86].key, K[90].key]).toEqual(['netdoor', 'nethost']) // (lane z3)
     expect(K[112].key).toBe('nethand')
     expect(K[117].reservedFor).toBe('shadow-network')
     expect(K[118].reservedFor).toBe('throne arcs')
@@ -110,11 +111,11 @@ describe('reserved order and decision rows (R40)', () => {
     expect(decodeOrders('10::1:2')).toEqual([])
   })
 
-  it('DecisionKind table is contiguous 0..125: 0–17 seat-mode (live), 18–79 and 86–101 reserved, 80–85 throne stories (live), 102–112 surfacing, 113 patronage and 114 recall (live), 115–124 reserved, 125 free town, 126 ambition and 127 rival (live)', () => {
+  it('DecisionKind table is contiguous 0..125: 0–17 seat-mode (live), 18–79 and 86–101 reserved, 80–85 throne stories (live), 102–112 surfacing, 113 patronage and 114 recall (live), 115–124 reserved, 125 free town, 126 ambition, 127 rival and 128 war under way (live)', () => {
     const D = describeDecisionKinds()
     expect(D.length).toBe(DECISION_KIND_COUNT)
     expect(DECISION_KIND_COUNT).toBe(129)
-    D.forEach((d, i) => { expect(d.kind).toBe(i); if (i < 18 || (i >= 80 && i < 86) || [56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 72, 74, 75, 76].includes(i) || (i >= 102 && i < 115) || i >= 125) { expect(d.reserved).toBeUndefined(); expect(d.key.length).toBeGreaterThan(0) } else { expect(d.reserved).toBe(true); expect(d.reservedFor?.length).toBeGreaterThan(0) } })
+    D.forEach((d, i) => { expect(d.kind).toBe(i); if (i < 18 || (i >= 80 && i < 86) || [56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 72, 74, 75, 76].includes(i) || (i >= 102 && i < 115) || i >= 125) { expect(d.reserved).toBeUndefined(); expect(d.key.length).toBeGreaterThan(0) } else { expect(d.reserved).toBe(true); expect(d.reservedFor?.length).toBeGreaterThan(0) } })
     expect(D[0].key).toBe('warOnUs')
     expect(D[17].key).toBe('idea')
     expect(D[18].reservedFor).toBe('court-politics: Estates')

@@ -78,10 +78,48 @@ export const NET = {
 
 
 
-/** The network's cards, the most pressing first (one a year). */
+/**
+ * lane z3: link version 7 is version 6 with a first act of its own (network/door.ts): someone at the door, a season at court that asks several
+ * officials at once, three ways that each suit other people, and coin that is hard to hide and has things to be spent on. Only Network seats differ.
+ */
+export const OPEN_V = 7
+/** Version 7's numbers (every one a design default; measured in runs/z3). */
+export const OPEN = {
+  // someone comes to the door every doorEvery years (doorLater once a realm is ours), when no other card came for doorGap years; the back room every planEvery years
+  doorFirst: 2, doorEvery: 3, doorLater: 11, doorGap: 1, planEvery: 6,
+  // a season at court: how many are asked at once (one more after a great evening), the years until the next one (it comes round by itself where we have an informer, the first one seasonFirst years after they are placed; a word used brings it on, seasonWord years after the last); asked alone, someone is likelier (aloneOdds)
+  atOnce: 2, seasonYears: 7, seasonFirst: 7, seasonWord: 5, aloneOdds: 0.08, minOdds: 0.3,
+  // consent: base with an informer, without one; by what they want when a purse is offered [coin, rank, safety, grudge, quiet]; by where they are weak
+  base: 0.64, blind: 0.46, purseWant: [0.28, 0.02, -0.02, 0.04, -0.16] as readonly number[], purseDebts: 0.1, pursePride: -0.06,
+  // what they want: with the means to give it, and without; coin is a share (cheap today, dear every year), a grudge costs little and is talked of, quiet is a small stipend
+  want: [0.06, 0.24, 0.24, 0.14, 0.04] as readonly number[], wantNot: [0.06, -0.22, -0.22, 0.14, 0.04] as readonly number[],
+  wantCost: [0.5, 1.4, 1.6, 0.5, 0.9] as readonly number[], wantYear: [1.9, 1, 1, 1, 0.5] as readonly number[], grudgeTalk: 5,
+  // where they are weak: with a house where it shows (debts: a gaming house; talk: a wine or a music house; pride never), and without
+  lean: [0.28, 0.24, -0.24, 0.04, 0.14] as readonly number[], leanNot: [-0.04, -0.02, -0.24, 0.04, 0.14] as readonly number[], leanCost: 0.5,
+  // (every one of ours already in office makes the next more careful by crowd, and dearer by more; under a ruler who hunts us they are less willing by hunter)
+  // a kindness owed, a paper held, good will at court; someone asked again after nothing came of it
+  owes: 0.22, owesCost: 0.55, paper: 0.26, paperCost: 0.35, favour: 0.1, favourYears: 9, stage: 0.04, crowd: 0.02, hunter: 0.1, more: 0.65, none: -0.04, general: -0.05,
+  // those who were leaned on are the first to be afraid, and to ask for more
+  coldMood: 2,
+  // coin that is hard to hide: every hoardStep marks above hoardFree (x the realm's size) add hoardDrip exposure a year, shared by the realms we have houses in
+  hoardFree: 110, hoardStep: 10, hoardDrip: 0.16, hoardMax: 5,
+  // a great evening; a gift to the town, under our honest name: the houses draw frontMul of the notice for frontYears
+  evening: 42, xEvening: 3, name: 55, frontMul: 0.6, frontYears: 12,
+  // someone who owes us, or on whom we hold a paper, keeps the office at least keepYears
+  keepYears: 14,
+  // someone at the door who became an enemy speaks against us (exposure a year while in office)
+  foe: 1.2,
+  // the door's prices and odds (x the realm's size)
+  kind: 6, xBack: 8, sellMap: 45, sellMapOdds: 0.6, xSellMap: 14, letterOdds: 0.7, xLetter: 7, sellLetter: 30, heir: 25, heirOther: 10, table: 8, tableOdds: 0.55, xTable: 6, debt: 30, forgiven: 85, singer: 35,
+  buyStreet: 0.75, dealStreet: 10, taxOdds: 0.55, xTax: 9, trade: 4, tradeYears: 8, xWorkers: 2, book: 14, xCrown: 5, hide: 12, xOfficer: 8, watcher: 20, xWatcher: 14, feedOdds: 0.6, xFeed: 13, shown: 0.82, called: 0.88, abroadHalf: 0.5, xFavour: 15,
+  // a hidden order: nobody is paid and nobody is bought; it grows by one a season (two after a great evening), and the houses take less
+  alms: 0.75,
+} as const
+
+/** The network's cards, the most pressing first (one a year). The watcher's ranks count on the places down to NetPick: a new kind goes after them. */
 export const NET_PRIORITY: readonly number[] = [
   DecisionKind.NetAftermath, DecisionKind.NetCrackdown, DecisionKind.NetTaken, DecisionKind.NetExile, DecisionKind.NetExposed, DecisionKind.NetApproach, DecisionKind.NetPick, DecisionKind.NetLedger,
-  DecisionKind.NetTarget, DecisionKind.NetOffice, DecisionKind.NetInformer, DecisionKind.NetNudge, DecisionKind.NetSuccession, DecisionKind.NetVenue,
+  DecisionKind.NetTarget, DecisionKind.NetOffice, DecisionKind.NetInformer, DecisionKind.NetNudge, DecisionKind.NetSuccession, DecisionKind.NetDoor, DecisionKind.NetVenue, DecisionKind.NetOrigin,
 ]
 export const isNetKind = (kind: number): boolean => NET_PRIORITY.indexOf(kind) >= 0
 
@@ -95,4 +133,7 @@ export const NET_RISK: Record<number, number> = {
   [K.SendAway]: 0.14, [K.HoldThem]: 0.6, [K.GiveMaster]: 0.2, [K.Flee]: 0.25, [K.PullHeir]: 0.4, [K.CoverTraces]: 0.15, [K.FillCourt]: 0.35, [K.StandBehind]: 0.25,
   [K.KeepAway]: 0.1, [K.TakeSpoils]: 0.4, [K.LeaveSpoils]: 0.1, [K.SendForThem]: 0.3, [K.GoHome]: 0.4, [K.MakeLife]: 0.1, [K.NoOne]: 0.1,
   [K.Approach]: 0.2, [K.OfferWant]: 0.4, [K.LeanOn]: 0.55,
+  // lane z3
+  [K.DoorKind]: 0.2, [K.DoorKeep]: 0.4, [K.DoorSell]: 0.45, [K.DoorDeal]: 0.25, [K.DoorTakeIn]: 0.3, [K.DoorAgainst]: 0.6, [K.DoorBack]: 0.3, [K.DoorBackOther]: 0.6, [K.GreatEvening]: 0.3, [K.GoodName]: 0.12,
+  [K.OriginHouse]: 0.1, [K.OriginOrder]: 0.3,
 }

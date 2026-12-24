@@ -21,11 +21,11 @@ export function personName(h: History, x: NetPerson): string {
   const got = m.get(x.id)
   if (got) return got
   const known = (h.rulers ?? []).filter((r) => r.acceded <= x.known)
-  const near = known.filter((r) => r.polity === x.polity && r.female === x.female), alike = known.filter((r) => r.female === x.female)
+  const near = known.filter((r) => r.polity === (x.home ?? x.polity) && r.female === x.female), alike = known.filter((r) => r.female === x.female)
   const pool = (near.length >= 5 ? near : alike.length >= 3 ? alike : known).map((r) => r.name)
   const taken = new Set([...known.map((r) => r.name.toLowerCase()), ...(h.seat?.network?.people ?? []).filter((y) => y.id < x.id && y.source === 0).map((y) => personName(h, y).toLowerCase())])
   // (those at the same court at the same time do not start alike where the realm's names allow it: not the same letter, or at least not the same two)
-  const court = (h.seat?.network?.people ?? []).filter((y) => y.id < x.id && y.polity === x.polity && x.known - y.known <= 30).map((y) => personName(h, y).toLowerCase())
+  const court = (h.seat?.network?.people ?? []).filter((y) => y.id < x.id && (y.home ?? y.polity) === (x.home ?? x.polity) && x.known - y.known <= 30).map((y) => personName(h, y).toLowerCase())
   const alikeTo = (w: string, n: number): boolean => court.some((y) => y.slice(0, n) === w.slice(0, n))
   let name = ''
   if (pool.length > 0) for (let t = 0; t < 180 && !name; t++) {

@@ -14,4 +14,7 @@ export const NET_OPTION_LABEL: Record<number, string> = {
   [K.GiveMaster]: 'Give them a master', [K.Flee]: 'Leave the realm', [K.PullHeir]: 'Name the heir', [K.CoverTraces]: 'Cover our traces', [K.FillCourt]: 'Fill the court while it grieves',
   [K.StandBehind]: 'Stand behind the new ruler', [K.KeepAway]: 'Keep away from the palace', [K.TakeSpoils]: 'Take our share of the spoils', [K.LeaveSpoils]: 'Leave the spoils to the realm',
   [K.SendForThem]: 'Send for those who got away', [K.GoHome]: 'Go home', [K.MakeLife]: 'Make a life here', [K.NoOne]: 'None of them', [K.Approach]: 'Get to know an official', [K.OfferWant]: 'Offer them what they want', [K.LeanOn]: 'Lean on their weakness',
+  // lane z3 (the card's own words name the person and the matter)
+  [K.DoorKind]: 'Do them a kindness', [K.DoorKeep]: 'Keep what we learned', [K.DoorSell]: 'Turn it into coin', [K.DoorDeal]: 'Make a bargain', [K.DoorTakeIn]: 'Take them in', [K.DoorAgainst]: 'Act against them',
+  [K.DoorBack]: 'Back the first in line', [K.DoorBackOther]: 'Back the other one', [K.GreatEvening]: 'Give a great evening', [K.GoodName]: 'Pay for something for the town', [K.OriginHouse]: 'A merchant house', [K.OriginOrder]: 'A hidden order',
 }

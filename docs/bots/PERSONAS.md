@@ -1,6 +1,6 @@
 # Fun-harness personas
 
-Version: 19 (src/bots/personas.ts PERSONA_VERSION). The scripted bots (headless and UI) run the policies in personas.ts.
+Version: 20 (src/bots/personas.ts PERSONA_VERSION). The scripted bots (headless and UI) run the policies in personas.ts.
 The LLM play-tester gets the prompt text below. Both read only what the seat UI shows (docs/PLAYER_PRIMER.md): the
 decision screen, the Authority meter, the chronicle and the map, plus their own memory of earlier cards.
 
@@ -224,3 +224,9 @@ Act like a sensible player before judging anything (in the browser: **after the 
 - v19 (2026-12-24, lane/z1, primer v23): a war under way (WarTurn; SeatOptionKey 200-206). Aggressive and greedy Unify fight on with hired men, a better captain or a
   captain bought back; Endure, Riches and Monument send terms; nobody gives a town or the knee while Press on is not grave, everybody takes terms that pay us, and when
   Press on is grave terms or the line come before it (warSense). Cautious reads the card's own risk words on this card, as they move with the war.
+- v20 (2026-12-24, lane/z3, written as v19 in the lane; primer v26): stances on the network's first act (link version 7): the answers at the door (Do them a kindness, Keep what we learned, Turn it into coin,
+  Make a bargain, Take them in, Act against them, Back the first in line, Back the other one), Give a great evening, Pay for something for the town, and what the house is (A merchant
+  house, A hidden order). Greedy Unify gives evenings and collects friends; Riches sells; Faith founds the order; aggressive keeps papers and makes enemies. The season's card uses the
+  approach's keys (Offer them a purse, Offer them what they want, Lean on their weakness), so the old stances hold.
+  Greedy reads the season's own warning: an ask after which "the purse would then lose" more than 3 marks a year is not made, and evenings and gifts wait until the purse gains 5 a year
+  (it went broke every time without it: runs/z3/post7-first.txt).

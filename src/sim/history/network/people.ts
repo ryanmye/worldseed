@@ -48,6 +48,9 @@ export const holderOf = (nx: NetworkState, q: number, office: number): number =>
 export function fillOffices(s: HistoryState, nx: NetworkState, q: number): void {
   for (let o = 0; o < 5; o++) if (holderOf(nx, q, o) < 0) nx.holder[q * 5 + o] = make(s, nx, q, o)
 }
+/** lane z3: someone who came to the door: nobody at court, not ours (yet). */
+export const STRANGER = 6
+export const makeStranger = (s: HistoryState, nx: NetworkState, q: number): number => make(s, nx, q, STRANGER)
 export const makeInformer = (s: HistoryState, nx: NetworkState, q: number): number => make(s, nx, q, EAR)
 /** Our own candidate for an empty chair. */
 export function placeOwn(s: HistoryState, nx: NetworkState, q: number, office: number): number {
