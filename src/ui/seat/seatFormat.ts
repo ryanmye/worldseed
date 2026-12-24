@@ -1,6 +1,7 @@
 // seat: words for the decision cards (decisionCard.ts) and for the seat in the Chronicle and Legend (seat-mode §6.3-6.4).
 // DOM-free: reads a History only, so the phrase tables are tested in Node (seatFormat.test.ts).
 import { AccessionHow, BondKind, DEFER_OPTIONS, PolityEnd, DecisionKind, DisasterKind, EventType, LandmarkKind, OrderKind, OrderStatus, ReignEnd, SeatEnd, SeatKind, SeatOptionKey, describeDecisionKinds, describeOrderKinds } from '../../contract.ts'
+import { NET_OPTION_LABEL, houseWords, isNetKind, netBrokenWords, netChoiceWords, netOptionLabel, netSituation, netTitle } from './network/words.ts' // lane sn0
 import { spokenNameAt } from '../../sim/names/spoken.ts' // language: the name as said in the year
 import type { History } from '../../contract.ts'
 import { DramaCat, registerDrama } from '../story/drama.ts'
@@ -68,6 +69,7 @@ export const OPTION_LABEL: Record<number, string> = {
   [SeatOptionKey.StoryTake]: 'Take the power back', [SeatOptionKey.StoryWait]: 'Let it be', [SeatOptionKey.StoryBuy]: 'Buy it', [SeatOptionKey.StoryBreak]: 'Break them',
   [SeatOptionKey.StorySpare]: 'Spare them', [SeatOptionKey.StoryExile]: 'Send them away', [SeatOptionKey.StoryProbe]: 'Find out the truth', [SeatOptionKey.StoryRaise]: 'Raise them higher',
   [SeatOptionKey.StoryWed]: 'Bind them by marriage', [SeatOptionKey.StoryNameHeir]: 'Settle the succession', [SeatOptionKey.StoryMarch]: 'Answer with an army',
+  ...NET_OPTION_LABEL, // lane sn0: the shadow network's (the button names the town, the office, the ruler)
 }
 
 /** lane N3c: what a commission costs, in words (SEAT.commissionDown, commissionYearly: the treasury's; without finance the capital pays a share of its wealth instead). */
@@ -166,6 +168,7 @@ function polityIdAt(h: History, id: number, year: number): number {
 export function decisionTitle(h: History, d: number): string {
   const D = h.seat!.decisions
   const info = D.info?.[d] ?? -1
+  if (isNetKind(D.kind[d])) return netTitle(h, d) // lane sn0
   const told = storyTitle(h, d) // lane ts0
   if (told !== null) return told
   const hidden = hiddenTitle(h, d) // lane R1
@@ -303,6 +306,7 @@ export function decisionSituation(h: History, d: number): string {
   const y = D.year[d], k = D.kind[d], subj = D.subject[d], at = townWord(h, D.place[d], y)
   const us = D.polity[d] >= 0 ? polityWord(h, D.polity[d]) : 'our people'
   const name = subjectWord(h, k, subj, y, D.polity[d])
+  if (isNetKind(k)) return netSituation(h, d) // lane sn0
   const told = storySituation(h, d) // lane ts0
   if (told !== null) return told
   const hidden = hiddenSituation(h, d) // lane R1
@@ -473,6 +477,8 @@ export function optionLabel(h: History, d: number, option: number): string {
     const born = D.orderTarget[D.orderStart[o]]
     return `Name the heir born in ${born} (aged ${D.year[d] - born})${option === 0 ? ', the law’s choice' : ''}`
   }
+  const plot = netOptionLabel(h, d, option) // lane sn0
+  if (plot !== null) return plot
   const told = storyOption(h, d, option) // lane ts0
   if (told !== null) return told.label
   const hidden = hiddenLabel(h, d, option) // lane R1: the ally, the enemy named
@@ -517,6 +523,7 @@ export function seatWords(h: History): string {
   if (!S) return ''
   const { kind, id } = S.seat
   if (kind === SeatKind.Polity) return `the throne of ${polityWord(h, id)}`
+  if (kind === SeatKind.Network) return `the back rooms of ${houseWords(h)}` // lane sn0
   if (kind === SeatKind.House) return `House of ${h.dynasties?.[id]?.name ?? id}`
   return `the ${h.peoples?.[id]?.name ?? 'people'}`
 }
@@ -526,6 +533,7 @@ export const SEAT_END_WORDS: Record<number, string> = {
   [SeatEnd.HouseEnded]: 'the house came to an end',
   [SeatEnd.PeopleGone]: 'the people is no more',
   [SeatEnd.Overthrown]: 'the house was overthrown and holds no throne',
+  [SeatEnd.Broken]: 'the last house was shut', // lane sn0
 }
 
 /**
@@ -534,6 +542,7 @@ export const SEAT_END_WORDS: Record<number, string> = {
  */
 export function seatEndWords(h: History, extra: number): string {
   const S = h.seat
+  if (S && extra === SeatEnd.Broken) return netBrokenWords(h) // lane sn0
   if (S && extra === SeatEnd.Conquered && S.seat.kind === SeatKind.Polity && S.lostYear >= 0) {
     const i = S.lostYear - 1 - S.seat.from
     const p = i >= 0 && i < S.polityAt.length ? S.polityAt[i] : S.seat.id
@@ -757,6 +766,7 @@ export function choiceWords(h: History, d: number, option: number, legend: boole
   const D = h.seat?.decisions
   if (!D || d < 0 || d >= D.count) return null
   const key = D.optKey[D.optStart[d] + option]
+  if (isNetKind(D.kind[d])) return netChoiceWords(h, d, option, deferred) // lane sn0
   const tale = storyOption(h, d, option) // lane ts0: a story's choice in its own words
   if (tale !== null) {
     const what = tale.label.charAt(0).toLowerCase() + tale.label.slice(1), realm = polityWord(h, D.polity[d])
@@ -816,7 +826,7 @@ function crisisPurge(h: History, p: number, year: number): number {
 }
 
 /** Whether an event type is a seat event (270-279). */
-export const isSeatEvent = (t: number): boolean => (t >= 270 && t <= 279) || (t >= 182 && t <= 184)
+export const isSeatEvent = (t: number): boolean => (t >= 270 && t <= 279) || (t >= 182 && t <= 184) || t === EventType.NetCrackdown
 
 /** Chronicle line of a seat event (270-273; the court kinds' events with their steps). */
 export function describeSeatEvent(h: History, e: { year: number; type: number; settlement: number; other: number; value: number; extra?: number }): string | null {
@@ -826,6 +836,7 @@ export function describeSeatEvent(h: History, e: { year: number; type: number; s
     case 270: return `The player takes ${seatWords(h) || 'a seat'}${e.settlement >= 0 ? `, ruling from ${at}` : ''}`
     case 271: return `The seat passes to ${polityWord(h, e.value)}, ruled from ${at}`
     case 272: return `The seat is lost: ${seatEndWords(h, e.extra ?? 0)}`
+    case EventType.NetCrackdown: return `The authorities of ${polityWord(h, e.value)} shut ${(e.extra ?? 0) === 1 ? 'a house' : `${e.extra ?? 0} houses`} and arrested the keepers; it was said they answered to one master` // lane sn0
     case 273: return `${capFirst(AMBITION_WORDS[e.value] ?? 'An ambition')} is achieved, ${e.extra ?? 0} years after the seat was taken`
     case 274: return `The ruler of ${polityAt(h, e.settlement, e.year)} names an heir, born in ${e.extra ?? '?'}`
     case 275: return `The court of ${polityAt(h, e.settlement, e.year)} is said to have bought off its restive lords`

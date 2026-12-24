@@ -28,6 +28,10 @@ const seal: Glyph = '<circle cx="12" cy="10" r="6"/><path d="M9 15l-2 6 5-2 5 2-
 const star: Glyph = '<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>'
 const tower: Glyph = '<path d="M6 21V9h12v12M6 9V5h2v2h2V5h4v2h2V5h2v4"/><path d="M10 21v-4h4v4"/>'
 
+const lantern: Glyph = '<path d="M9 7h6l2 4v6l-2 3H9l-2-3v-6z"/><path d="M12 3v4M12 12v4M9 20h6"/>'
+const eye: Glyph = '<path d="M3 12c3-5 6-7 9-7s6 2 9 7c-3 5-6 7-9 7s-6-2-9-7z"/><circle cx="12" cy="12" r="3"/>'
+const moon: Glyph = '<path d="M15 4a8 8 0 1 0 5 12A7 7 0 0 1 15 4z"/><path d="M5 5l1 1M19 7l1 1"/>'
+
 const GLYPH: Record<number, Glyph> = {
   [K.FightOn]: crossed, [K.Strike]: sword, [K.Crush]: sword, [K.CrushPretender]: sword,
   [K.SuePeace]: branch, [K.SeparatePeace]: branch,
@@ -47,6 +51,10 @@ const GLYPH: Record<number, Glyph> = {
   [K.MarchOn]: sword, // lane W1
   [K.RecallVictor]: seal, [K.LetHimFinish]: hourglass, // lane R5
   [K.StoryEntrust]: seal, [K.StoryShare]: linked, [K.StoryGuard]: shield, [K.StoryTake]: crown, [K.StoryWait]: hourglass, [K.StoryBuy]: coins, [K.StoryBreak]: dagger, // lane ts0
+  // lane sn0: the shadow network (a ruler's removal is a night sky, no weapon)
+  [K.OpenHouse]: lantern, [K.OpenAbroad]: lantern, [K.CloseHouse]: broken, [K.PlaceInformer]: eye, [K.PayInformer]: coins, [K.DropInformer]: road, [K.SellWord]: coins, [K.KeepWord]: hourglass,
+  [K.UseWord]: seal, [K.BuyOfficial]: seal, [K.PutForward]: crown, [K.LetOfficeGo]: hourglass, [K.DropOfficial]: broken, [K.RemoveRuler]: moon, [K.LieLow]: hourglass, [K.Bide]: hourglass, [K.BuySilence]: coins,
+  [K.PullWar]: sword, [K.PullPeace]: branch, [K.PullCalm]: coins, [K.PullLevy]: scroll,
   [K.StorySpare]: branch, [K.StoryExile]: road, [K.StoryProbe]: scales, [K.StoryRaise]: star, [K.StoryWed]: linked, [K.StoryNameHeir]: crown, [K.StoryMarch]: sword,
 }
 

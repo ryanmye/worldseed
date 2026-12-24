@@ -9,6 +9,7 @@ import type { DecisionCard } from './decisionCard.ts'
 import { seatEndWords, seatWords } from './seatFormat.ts'
 import { lastWar } from './throne/warEnd.ts' // lane W3
 import { reignSummary } from './throne/summary.ts' // lane N3: the reign's end told
+import { netRuled } from './network/words.ts' // lane sn0
 import { SeatKind } from '../../contract.ts'
 
 export type SeatRequest =
@@ -94,7 +95,8 @@ export function createSeatController(deps: SeatControllerDeps): SeatController {
   /** Show cards[i...] of h; then send the orders chosen. */
   function ask(h: History, cards: number[], i: number, chosen: Order[], past: (() => void) | null = null) {
     if (i >= cards.length) {
-      card.message('The court acts', 'Envoys ride and orders go out. The years go on…', null)
+      if (h.seat?.network) card.message('Word is sent', 'A door closes softly. The years go on…', null) // lane sn0
+      else card.message('The court acts', 'Envoys ride and orders go out. The years go on…', null)
       deps.setOrders([...deps.getOrders(), ...chosen])
       deps.post({ type: 'seatChoose', orders: chosen })
       return
@@ -111,7 +113,8 @@ export function createSeatController(deps: SeatControllerDeps): SeatController {
       replay = replayStart(s.from, deps.getOrders(), viewFrom)
       lastPause = replay.from
       deps.setUrlParam('seat', encodeSeat(s))
-      if (replay.live) card.message('Returning to your throne…', 'Your choices are played again up to the last one. The reigns already over are kept under Reigns in Your throne.', null)
+      if (s.kind === SeatKind.Network) card.message(replay.live ? 'Returning to the back room…' : 'Reaching the first door…', replay.live ? 'Your choices are played again up to the last one.' : `The years up to ${s.from} are told first. Then an old merchant house opens a door behind its shop.`, null) // lane sn0
+      else if (replay.live) card.message('Returning to your throne…', 'Your choices are played again up to the last one. The reigns already over are kept under Reigns in Your throne.', null)
       else card.message('Reaching your reign…', `The years up to ${s.from} are told first; the chroniclers sharpen their pens. ${s.kind === 2 ? 'The house' : 'The throne'} is yours from then on.`, null)
       deps.progress(`Reaching your reign (${s.from})…`)
       deps.post({ type: 'seat', seat: s, orders: deps.getOrders(), cradles })
@@ -136,6 +139,10 @@ export function createSeatController(deps: SeatControllerDeps): SeatController {
         clearWait()
         if (lost) {
           const end = h.events.filter((e) => e.type === 272).pop()
+          if (h.seat?.network) { // lane sn0
+            card.message('The network is broken', `In ${h.seat.lostYear} ${seatEndWords(h, end?.extra ?? 0)}. So ends the story of ${seatWords(h)}.`, [{ label: 'Watch on', run: () => api.stop() }])
+            return
+          }
           card.message('The seat is lost', `In ${h.seat?.lostYear ?? h.years} ${seatEndWords(h, end?.extra ?? 0)}: so ends the story of ${seatWords(h)}.${lastWar(h)}`, [
             { label: 'Watch on', run: () => api.stop() },
           ])
@@ -144,8 +151,14 @@ export function createSeatController(deps: SeatControllerDeps): SeatController {
         // lane N3: the reigns that ended since the last pause, told first (no ruler changes silently)
         const go = () => { if (cards.length === 0) deps.post({ type: 'seatChoose', orders: [] }); else ask(h, cards, 0, [], first?.live && deps.pastReigns && reignsEnded(h, h.seat!.seat.from, h.years).length > 0 ? deps.pastReigns : null) }
         const ended = reignsEnded(h, prevPause, h.years).filter((r) => first === null || r.ended <= first.tellUntil)
+        // lane sn0: a realm held for years from behind the throne: the network's ending, told once; play on, or watch the world it made
+        const ruled = first?.live ? null : netRuled(h, prevPause, h.years)
         const tell = (i: number) => {
-          if (i >= ended.length) { go(); return }
+          if (i >= ended.length) {
+            if (ruled) card.message(ruled.title, ruled.text, [{ label: 'End here, and watch on', run: () => api.stop() }, { label: 'Keep the strings in hand', run: go }])
+            else go()
+            return
+          }
           const sum = reignSummary(h, ended[i], h.years)
           const link = deps.shareLink?.(sum.year)
           const extra = typeof document !== 'undefined' && link ? (() => { const a = document.createElement('a'); a.className = 'seat-share'; a.href = link; a.textContent = 'Share this reign'; a.title = 'A link that replays this reign: the same seat and the same choices'; return a })() : undefined

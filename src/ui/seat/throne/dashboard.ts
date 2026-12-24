@@ -11,6 +11,8 @@ import { callbacksAt, realmNews, rulerTitle, worksInProgress } from './callbacks
 import { heirsAt, heirPhrase, reignAt, crownedAs } from './heirs.ts'
 import { realmArms, portrait, realmColour } from './heraldry.ts'
 import { ageMilestone, hudModel, oddsSentence } from './hudModel.ts'
+import { networkPanel } from '../network/panel.ts' // lane sn0
+import { houseWords, netNews, netPanel } from '../network/words.ts' // lane sn0
 import { reignSummary, shareLink } from './summary.ts'
 
 export interface SeatDashboard {
@@ -63,6 +65,18 @@ export function createSeatDashboard(deps: SeatDashboardDeps): SeatDashboard {
     document.body.classList.toggle('seat-active', active) // (the Factions panel's "Take this throne" hides while seated: seat.css)
     if (!h || !S || !active) { contextChanged(); return }
     root.replaceChildren(title)
+    // lane sn0: a Network seat has no throne: its panel, the news since the seat was taken
+    const secret = netPanel(h)
+    title.textContent = S.network ? 'Your network' : 'Your throne'
+    if (S.network) {
+      root.append(el('div', 'seat-dash-realm', houseWords(h)))
+      if (secret) root.append(networkPanel(secret))
+      const feed = el('div', 'seat-dash-feed')
+      for (const t of netNews(h, S.seat.from, h.years).slice(-12).reverse()) feed.append(el('p', 'seat-news', t))
+      root.append(feed)
+      contextChanged()
+      return
+    }
     const year = h.years
     const p = S.polityAt[Math.max(0, Math.min(S.polityAt.length - 1, year - S.seat.from))]
     const P = h.polities?.[p]

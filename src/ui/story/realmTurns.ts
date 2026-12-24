@@ -121,7 +121,7 @@ function endedReign(rd: RulersData, p: number, year: number): number {
 }
 const DEATH: Record<number, string> = {
   [ReignEnd.Natural]: 'died', [ReignEnd.Battle]: 'fell in battle', [ReignEnd.Sack]: 'was killed when the capital fell',
-  [ReignEnd.Overthrown]: 'was overthrown and killed', [ReignEnd.Deposed]: 'was driven from the throne', [ReignEnd.Plague]: 'died of the plague',
+  [ReignEnd.Overthrown]: 'was overthrown and killed', [ReignEnd.Deposed]: 'was driven from the throne', [ReignEnd.Plague]: 'died of the plague', [ReignEnd.Murdered]: 'died suddenly',
 }
 
 /** The caption of a turning point of realm p: the event's own words, from the realm's side (null: the chronicle's line does). */

@@ -13,6 +13,7 @@ const MAJORITY = RULERS.majority
 /** The bodies (the button's and the Chronicle's words). */
 export const DECIDER = {
   family: 'the family',
+  network: 'the elders of the house', // lane sn0: a shadow network's merchant house
   elders: 'the elders',
   court: 'your court',
   regency: 'the regent’s council',
@@ -69,6 +70,7 @@ function tierAtYear(h: History, p: number, year: number): number {
 /** Who decides for the seat at `year` when the player lets the matter be (see DECIDER). */
 export function deciderName(h: History, seat: SeatOptions, year: number): string {
   if (seat.kind === SeatKind.House) return DECIDER.family
+  if (seat.kind === SeatKind.Network) return DECIDER.network // lane sn0
   return deciderNameOf(h, seatPolity(h, seat, year), year)
 }
 

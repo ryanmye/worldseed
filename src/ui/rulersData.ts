@@ -416,6 +416,7 @@ export const END_WORDS: Record<number, string> = {
   [ReignEnd.Plague]: 'died of plague',
   [ReignEnd.RealmEnded]: 'the realm ended',
   [ReignEnd.TermEnded]: 'term ended',
+  [ReignEnd.Murdered]: 'died suddenly', // lane sn0
 }
 
 /** "his", "her". */

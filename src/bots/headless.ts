@@ -112,7 +112,7 @@ export async function runBot(cfg: RunConfig): Promise<BotRun> {
       },
       message(title, text, buttons, callbacks) {
         messages.push({ t: now(), title, text, callbacks })
-        if (title === 'The seat is lost' && current) { finish(current, true); return }
+        if ((title === 'The seat is lost' || title === 'The network is broken') && current) { finish(current, true); return }
         // (lane N3: a message that waits for a click, the reign's summary, is read and continued, as a player would)
         if (buttons && buttons.length > 0) queueMicrotask(() => buttons[buttons.length - 1].run())
       },

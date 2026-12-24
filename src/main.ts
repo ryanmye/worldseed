@@ -52,7 +52,7 @@ import { setShortcutsEnabled } from './ui/shortcuts.ts'
 import { createHearthPicker } from './ui/hearthPicker.ts'
 import { previewCradles } from './ui/cradlesData.ts'
 import { startPlatform } from './platform/index.ts'
-import { LINK_VERSION, presetOptionsFromParams } from './sim/history/presets.ts'
+import { LINK_VERSION, NETWORK_V, presetOptionsFromParams, seatRulesOf } from './sim/history/presets.ts'
 
 // ---------- URL parameters ----------
 // seed, view (terrain|elevation|...|population), spin=0, lon/lat/az (degrees), dist, clouds=0|1, rivers=0,
@@ -835,6 +835,8 @@ const historyView = lazyHistoryView(
     precompile: (objects) => Promise.all(objects.map((o) => renderer.compileAsync(o, camera, scene))),
     addLayerToggle: (t) => overlay.addLayerToggle(t),
     onTakeSeat: (p, y) => seatCtl?.start({ kind: SeatKind.Polity, id: p, from: y }, currentCradles), // seat mode (ui/seat)
+    onFoundNetwork: (town, y) => seatCtl?.start({ kind: SeatKind.Network, id: town, from: y }, currentCradles), // lane sn0
+    networkOpen: () => seatRulesOf(historyOptionsNow()) >= NETWORK_V, // lane sn0
     onHistoryShown: () => {
       overlay.setLayersPending(false)
       phoneGuide.shown(firstVisit && !seatCtl?.active)

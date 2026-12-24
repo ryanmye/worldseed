@@ -11,6 +11,7 @@ import { isCompact } from '../compact.ts'
 import { decisionCardModel, type CardModel } from './cardModel.ts'
 import { glyphInner, optionGlyph } from './art/glyphs.ts'
 import { decisionScene, optionArt } from './art/scenes.ts'
+import { networkPanel } from './network/panel.ts' // lane sn0
 import './seat.css'
 
 export interface DecisionCard {
@@ -150,7 +151,7 @@ export function createDecisionCard(parent: HTMLElement): DecisionCard {
         since.append(o)
         if (model.hud.oddsWhy) since.append(el('p', 'seat-odds-why', model.hud.oddsWhy)) // (lane N3d)
       }
-      screen.append(banner, sit, ...(since.childElementCount ? [since] : []), authorityMeter(model.authority), row)
+      screen.append(banner, sit, ...(since.childElementCount ? [since] : []), model.network ? networkPanel(model.network) : authorityMeter(model.authority), row)
       // the court's own course, Show me
       const actions = el('div', 'seat-actions')
       {

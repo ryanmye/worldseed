@@ -210,7 +210,7 @@ export function rulerTitle(r: Ruler): string {
 
 const END_WORDS: Record<number, string> = {
   [ReignEnd.Natural]: 'died', [ReignEnd.Battle]: 'fell in battle', [ReignEnd.Sack]: 'was killed when the capital fell', [ReignEnd.Overthrown]: 'was overthrown and killed',
-  [ReignEnd.Deposed]: 'was deposed', [ReignEnd.Plague]: 'died of the plague', [ReignEnd.RealmEnded]: 'lost the realm', [ReignEnd.TermEnded]: 'came to the end of the term',
+  [ReignEnd.Deposed]: 'was deposed', [ReignEnd.Plague]: 'died of the plague', [ReignEnd.RealmEnded]: 'lost the realm', [ReignEnd.TermEnded]: 'came to the end of the term', [ReignEnd.Murdered]: 'died suddenly, and some spoke of a plot',
 }
 const HOW_WORDS: Record<number, string> = { 0: 'founds the realm', 1: 'takes the throne by right', 2: 'is chosen by the great men', 3: 'seizes the throne', 4: 'is set on the throne by a conqueror', 5: 'inherits by a marriage claim', 6: 'rises as a claimant' }
 

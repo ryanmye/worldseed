@@ -13,6 +13,8 @@ import { stakesOf, wallsNoop, type Stakes } from './throne/stakes.ts'
 import { callbacksAt, realmNews } from './throne/callbacks.ts'
 import { warEnds } from './throne/warEnd.ts' // lane W3
 import { hudModel, type HudModel } from './throne/hudModel.ts'
+import { networkCardModel } from './network/model.ts' // lane sn0
+import { netCardAt, type NetPanel } from './network/words.ts' // lane sn0
 import { ambitionLine } from './throne/ambition.ts'
 
 export interface CardOptionModel {
@@ -56,6 +58,8 @@ export interface CardModel {
   warEnds: { year: number; result: 'won' | 'lost' | 'drawn'; title: string; text: string; d: number }[]
   /** lane N3: the throne HUD at this decision (meters, hazards, 50-year odds). */
   hud: HudModel | null
+  /** lane sn0: a Network seat's panel (purse, exposure, offices, houses), shown in place of the Authority meter. */
+  network?: NetPanel
   /** lane N3: the declared ambition and how it stands ('' none). */
   ambition: string
 }
@@ -97,6 +101,7 @@ const roundDead = (x: number) => (x >= 1000 ? Math.round(x / 100) * 100 : x >= 1
 
 /** The decision screen for decision d (`n` of `total` this year). */
 export function decisionCardModel(h: History, d: number, n: number, total: number): CardModel {
+  if (netCardAt(h, d) !== null) return networkCardModel(h, d, n, total) // lane sn0
   const D = h.seat!.decisions
   const count = D.optStart[d + 1] - D.optStart[d]
   const options: CardOptionModel[] = []
