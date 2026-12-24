@@ -35,7 +35,9 @@ export const QUIET = {
   /** Years without a card after which a fresh matter is brought, and after which any is. */
   fresh: 8, any: 8,
   /** A crown with silver and Authority to spare (years of revenue, points) is asked what to do with them sooner. */
-  idle: 6, chest: 3, authority: 55, chestAgain: 40,
+  idle: 6, chest: 4, authority: 55, chestAgain: 40,
+  /** What must stay in the chest (years of revenue) after a dowry or gifts offered in a quiet year, and after a great work's first payment: a quiet year is no reason to be poor. */
+  leave: 0.75, leaveWork: 2.5,
   /** Years a routine card keeps from the last one (SEAT.minGap before link version 8). */
   gap: 6,
   /** After this many, no routine matter is left to the court to make room for another (watch.ts, `owed`). */
@@ -78,11 +80,11 @@ export function quietCard(s: HistoryState, st: SeatState, ps: PolityState, p: nu
     const lately = Q.runs.filter((r) => r.why === why && y - r.year < QUIET.lately).length
     found.push({ x, score: score - QUIET.turn * lately, fresh, options: [...opts, { key: own, orders: [] }] })
   }
+  const chest = chestOf(s, p), spare = (x: number, left: number): boolean => affords(s, p, x) && (s.bind === null || chest >= x + left)
   const ask = (q: number): Option => ({ key: K.SeekAlly, orders: [[OrderKind.Ally, p, q]] })
-  const wed = (q: number): Option | false => affords(s, p, BARGAIN.dowry) && R !== null && !tied(R, p, q) && { key: K.OfferMatch, orders: [[OrderKind.Marry, p, q]] }
+  const wed = (q: number): Option | false => spare(BARGAIN.dowry, QUIET.leave) && R !== null && !tied(R, p, q) && { key: K.OfferMatch, orders: [[OrderKind.Marry, p, q]] }
   const wall = (v: number): Option | false => v >= 0 && ps.walls[v] <= 0 && s.pop[v] >= ORDERS.fortifyPop * WALLS.pop && { key: v === cap ? K.Fortify : K.Crush, orders: [[OrderKind.Fortify, v, -1]] }
-  const gold: Option | false = affords(s, p, SEAT.placateR) && (s.orders === null || polityOrder(s.orders, OrderKind.Placate, p) < 0) && { key: K.Placate, orders: [[OrderKind.Placate, p, -1]] }
-  const levy: Option | false = (s.orders === null || polityOrder(s.orders, OrderKind.Levy, p) < 0) && { key: K.Levy, orders: [[OrderKind.Levy, p, -1]] }
+  const gold: Option | false = spare(SEAT.placateR, QUIET.leave) && (s.orders === null || polityOrder(s.orders, OrderKind.Placate, p) < 0) && { key: K.Placate, orders: [[OrderKind.Placate, p, -1]] }
   const might = (q: number): number => believedMass(s, ps, p, q) / (ps.pMass[p] + 1e-9)
 
   // the neighbours we know, the stronger first
@@ -112,7 +114,7 @@ export function quietCard(s: HistoryState, st: SeatState, ps: PolityState, p: nu
     // (the one struck asks for friends; else the one on our border)
     const q = i >= 0 ? b : a, foe = q === a ? b : a
     if (atWar(ps, p, q) || atWar(ps, p, foe)) continue
-    add(W.TheirWar, 7.5 + (i >= 0 && j >= 0 ? 0.5 : 0), true, { foe: q, other: foe, n: ps.wStart[w], town: borderTown(s, ps, p, q), strength: might(foe) }, [!allied(ps, p, foe) && ask(q), wall(borderTown(s, ps, p, q)), levy])
+    add(W.TheirWar, 7.5 + (i >= 0 && j >= 0 ? 0.5 : 0), true, { foe: q, other: foe, n: ps.wStart[w], town: borderTown(s, ps, p, q), strength: might(foe) }, [!allied(ps, p, foe) && ask(q), wall(borderTown(s, ps, p, q)), wed(q)])
   }
   if (R !== null && p < R.pcap && R.cur[p] >= 0 && R.rDyn[R.cur[p]] >= 0) {
     const r = R.cur[p]
@@ -127,7 +129,7 @@ export function quietCard(s: HistoryState, st: SeatState, ps: PolityState, p: nu
       if (xs.length > 0) add(W.HeirGrown, 6 + (xs.length > 1 ? 0.5 : 0), true, { foe: xs[0].q, other: xs.length > 1 ? xs[1].q : -1, born: R.hBorn[who], female: R.hFemale[who] === 1, strength: xs[0].m, strength2: xs.length > 1 ? xs[1].m : 0 }, xs.slice(0, 2).map((z) => wed(z.q)))
     }
     // our own new ruler, whom nobody has asked for anything yet
-    if (y - R.rAcc[r] <= QUIET.reign && y > R.rAcc[r]) add(W.OwnReign, 5, true, { born: R.rBorn[r], other: r, n: R.rAcc[r] }, [gold, levy, near.length > 0 && !atWar(ps, p, near[0].q) && wed(near[0].q)])
+    if (y - R.rAcc[r] <= QUIET.reign && y > R.rAcc[r]) add(W.OwnReign, 5, true, { born: R.rBorn[r], other: r, n: R.rAcc[r] }, [gold, wall(cap), near.length > 0 && !atWar(ps, p, near[0].q) && wed(near[0].q)])
   }
   // the towns
   let big = -1, hot = -1
@@ -159,14 +161,13 @@ export function quietCard(s: HistoryState, st: SeatState, ps: PolityState, p: nu
   // the largest town without a wall, whatever lies beside it
   if (late && big >= 0) add(W.Walls, 3.5, false, { town: big, n: s.pop[big] }, [wall(big)])
   // silver and the lords' ear, and nothing to do with either: a claim to press, a great work, the levies drilled
-  const chest = chestOf(s, p)
   if (s.bind !== null && s.year - s.bind.last[ReckonWhy.Full] >= QUIET.late && chest >= QUIET.chest && authorityNow(s, p) >= QUIET.authority && ps.pWars[p] === 0) {
     let foe = -1, ca = 0
     for (const { q } of near) {
       const a = borderAdvantage(ps, p, q)
       if (a > ca && a >= SEAT.claimAdv && !bound(ps, p, q) && !allied(ps, p, q) && strikeBlocked(s, ps, p, q) === OrderReason.None && !doomed(foesOf(s, ps, p, q, (z) => contacted(s, ps, k, z)))) { ca = a; foe = q }
     }
-    const at = s.lm !== null && commissionOf(s, p) < 0 && commissionAfford(s, ps, p, 1) ? commissionTown(s, ps, p) : -1, kind = at >= 0 ? commissionPick(s, p, at) : -1
+    const at = s.lm !== null && commissionOf(s, p) < 0 && spare(SEAT.commissionDown, QUIET.leaveWork) && commissionAfford(s, ps, p, 1) ? commissionTown(s, ps, p) : -1, kind = at >= 0 ? commissionPick(s, p, at) : -1
     const purse = (key: number, deed: number): Option => ({ key, orders: [[OrderKind.Purse, p, deed]] })
     add(W.Idle, 10, true, { foe, other: kind, town: at >= 0 ? at : cap, n: chest, strength: foe >= 0 ? might(foe) : 0 }, [foe >= 0 && { key: K.Strike, orders: [[OrderKind.War, p, foe]] }, kind >= 0 && { key: K.Commission, orders: [[OrderKind.Commission, p, at]] }, purse(K.ArmLevies, PurseDeed.ArmLevies), purse(K.OpenChest, PurseDeed.OpenChest)])
   }

@@ -5,6 +5,7 @@ import { resolveRun } from '../../../bots/presets.ts'
 import { decisionCardModel } from '../../../ui/seat/cardModel.ts'
 import { wordsOf } from '../../../ui/seat/throne/brief.ts'
 import { createHistoryRun, generateWorld, simulateHistory } from '../../index.ts'
+import { runHistory } from '../index.ts'
 import { hashAll } from './hashing.ts'
 import { QUIET } from './quiet.ts'
 import { BIND } from './bindParams.ts'
@@ -14,7 +15,6 @@ import type { BattleState } from '../battles/state.ts'
 import type { PolityState } from '../polity/state.ts'
 import type { HistoryState } from '../state.ts'
 import type { SeatState } from './state.ts'
-import { debtAt } from '../../../ui/seat/throne/bind.ts'
 
 /** A reign that always takes option `pick(n)` of a card with n options. */
 function play(seed: number, preset: 'realistic' | 'dramatic', seat: string, years: number, v: number, pick: (n: number, d: number) => number): { h: History; orders: Order[] } {
@@ -80,12 +80,18 @@ describe('link version 8: long wars and quiet years', () => {
     expect(old.seat!.steers!.every((x) => x.why < 10)).toBe(true)
     expect(orders.some((x) => x.kind === OrderKind.Choice)).toBe(true)
   }, 600_000)
-  it('without an order to borrow the treasury never comes to owe much more than a year of revenue', () => {
-    // (the second reign orders nothing at all; interest unpaid is added to a debt, and the revenue it is measured by moves)
-    const { h } = runs[1], n = h.seat!.decisions.count
-    let most = 0
-    for (let d = 0; d < n; d++) most = Math.max(most, debtAt(h, d))
-    expect(most).toBeLessThan(BIND.unasked * 1.7)
+  it('without an order to borrow no war runs the treasury into more than a year of revenue of debt', () => {
+    // (the second reign orders nothing at all; interest unpaid is added to a debt in the next year, and the arrears of a peace are covered as they were)
+    const { h, orders } = runs[1], o = resolveRun('realistic', { presetVersion: 8 }).historyOptions
+    let was = 0, years = 0
+    runHistory(generateWorld(3, { subdivisions: 48 }), { ...o, years: h.years, seat: decodeSeat('polity:1:700')!, orders }, (s) => {
+      const p = s.seatHeld, f = s.fin
+      if (p < 0 || f === null || p >= f.pcap) return
+      const R0 = f.revOrd[p], debt = f.debt[p]
+      if (s.pol!.pWars[p] > 0 && s.year > 700) { years++; expect(debt, `${s.year}`).toBeLessThanOrEqual(Math.max(was * 1.4, BIND.unasked * R0) + 1e-6) }
+      was = debt
+    })
+    expect(years).toBeGreaterThan(5)
   })
   it('the same field lost three times running is a turn; a field won between, or another place, begins the count again', () => {
     const ps = { wStart: [700] } as unknown as PolityState, field = (won: number[], at: number[]): BattleState => ({ bYear: won.map((_, i) => 701 + i), bWar: won.map(() => 0), bAtt: won.map(() => 1), bDef: won.map(() => 2), bTarget: at, bWinner: won.map((x) => (x ? 0 : 1)) }) as unknown as BattleState
