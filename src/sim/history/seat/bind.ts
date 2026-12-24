@@ -35,7 +35,7 @@ import { commissionAfford, commissionOf, commissionPick, commissionTown } from '
 import { SEAT } from './params.ts'
 import type { SeatState } from './state.ts'
 import { isStoryKind } from './stories/params.ts'
-import { BIND, coupOf, coverOf, faceOf, hoardOf, keptOf, oathOf, obeyOf, overLawOf, priceOfLords } from './bindParams.ts'
+import { BIND, coupOf, coverOf, faceOf, hoardOf, keptOf, lordsCarry, oathOf, obeyOf, overLawOf, priceOfLords } from './bindParams.ts'
 
 type Order = [number, number, number]
 interface Opt { key: number; orders: Order[] }
@@ -132,9 +132,6 @@ export const bindAbility = (s: HistoryState, p: number, born: number): number =>
 /** rulers/system.ts: how much likelier a disputed succession is for an heir named against the law. */
 export const bindOver = (s: HistoryState, p: number): number => (mine(s, p) === null ? SEAT.designateOver : overLawOf(authorityNow(s, p)))
 
-const LORDS_CARRY: readonly number[] = [OrderKind.War, OrderKind.March, OrderKind.Levy, OrderKind.Fortify, OrderKind.Reprisal]
-/** The orders of a card that the lords must carry out. */
-export const lordsCarry = (kind: number): boolean => LORDS_CARRY.includes(kind)
 /** The decision whose card gave order k (-1: given by hand). */
 function rowOf(ox: OrdersState, k: number): number {
   for (let j = k - 1; j >= 0 && ox.year[j] === ox.year[k]; j--) if (ox.kind[j] === OrderKind.Choice) return ox.target[j] >> 3

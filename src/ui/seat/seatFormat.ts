@@ -20,6 +20,9 @@ import { hiddenLabel, hiddenSituation, hiddenTitle, oldCourt } from './throne/hi
 import { freeTownWords } from './throne/freeTown.ts' // merge r5
 import { rivalDeed, rivalOption, rivalSituation, rivalTitle, rivalWarWords, rivalWho } from './throne/rival.ts' // lane Y2
 import { steerOption, steerSituation, steerTitle } from './throne/steer.ts' // lane Z1
+import { bindAt, reckonOption, reckonSituation, reckonTitle, sumBadge } from './throne/bind.ts' // lane Z2
+import { BIND } from '../../sim/history/seat/bindParams.ts' // lane Z2
+import { oathOf } from '../../sim/history/seat/bindParams.ts' // lane Z2
 import { aimOption } from './throne/ambition.ts' // lane Y2
 import { isStoryKind, storyAt, storyDeed, storyOption, storySituation, storyTitle } from './stories.ts' // lane ts0
 import { friendsWords, weakWords, matchedClaimWords, openingTitle, openingWords, seekAllyLabel, warOnUsWords, warOptionWords, marchWords } from './throne/warWords.ts' // lane W1
@@ -76,6 +79,8 @@ export const OPTION_LABEL: Record<number, string> = {
   [SeatOptionKey.AimEndure]: 'A house that lasts', [SeatOptionKey.AimUnify]: 'Lord of the whole land', [SeatOptionKey.AimFaith]: 'Keeper of the faith',
   [SeatOptionKey.AimRiches]: 'The richest crown of all', [SeatOptionKey.AimUnion]: 'Two crowns, one house', [SeatOptionKey.AimMonument]: 'Something that outlasts us',
   [SeatOptionKey.PressOn]: 'Press on', [SeatOptionKey.SeekTerms]: 'Seek terms', [SeatOptionKey.ChangeCaptain]: 'Change the captain', [SeatOptionKey.HoldLine]: 'Hold the line', [SeatOptionKey.HireMen]: 'Hire soldiers', [SeatOptionKey.RansomOurs]: 'Buy our captain back', [SeatOptionKey.SellTheirs]: 'Sell their captain back', // lane Z1
+  // lane Z2 (the cards say more: throne/bind.ts)
+  [SeatOptionKey.FaceDown]: 'Order them home', [SeatOptionKey.OpenChest]: 'Open the chest to the lords', [SeatOptionKey.ArmLevies]: 'Arm and drill the levies', [SeatOptionKey.ForgiveTaxes]: 'Forgive the towns a year’s taxes', [SeatOptionKey.TakeLoan]: 'Borrow from the lenders', [SeatOptionKey.SellOffices]: 'Sell offices and dues', [SeatOptionKey.PayLenders]: 'Pay them', [SeatOptionKey.RenewLoan]: 'Ask for more time', [SeatOptionKey.GiveCustoms]: 'Give them the customs', [SeatOptionKey.GrantRights]: 'Sign their charter',
   [SeatOptionKey.PayRival]: 'Buy them off', [SeatOptionKey.YieldTown]: 'Give up the town', [SeatOptionKey.Reprisal]: 'Burn their town',
   // lane ts0: throne stories (a card's buttons are its story's own words: stories.ts storyOption)
   [SeatOptionKey.StoryEntrust]: 'Give the power whole', [SeatOptionKey.StoryShare]: 'Divide the power', [SeatOptionKey.StoryGuard]: 'Keep the means in hand',
@@ -137,6 +142,7 @@ export function subjectWord(h: History, kind: number, subject: number, year: num
     case DecisionKind.WarTurn: return us >= 0 ? otherWord(h, subject, us) : polityWord(h, subject) // lane Z1
     case DecisionKind.FreeTown: return townWord(h, subject, year) // lane W1
     case DecisionKind.Ambition: return '' // lane Y2
+    case DecisionKind.Reckoning: return '' // lane Z2
     case DecisionKind.Rival: return '' // lane Y2 (a realm or a town: throne/rival.ts names them)
     case DecisionKind.Patronage: return townWord(h, subject, year) // lane N3c: the town the work would rise in
     case DecisionKind.Recall: return h.commanders && subject >= 0 && subject < h.commanders.count ? `the general ${h.commanders.name[subject] || 'of the army'}` : 'the general' // lane R5
@@ -181,7 +187,7 @@ export function decisionTitle(h: History, d: number): string {
   const info = D.info?.[d] ?? -1
   if (isNetKind(D.kind[d])) return netTitle(h, d) // lane sn0
   if (D.kind[d] === DecisionKind.Ambition) return (D.info?.[d] ?? 0) > 0 ? 'What will your house do next?' : 'What will this reign be for?' // lane Y2
-  const told = storyTitle(h, d) ?? rivalTitle(h, d) ?? steerTitle(h, d) // lane Z1; lane ts0, lane Y2
+  const told = storyTitle(h, d) ?? rivalTitle(h, d) ?? steerTitle(h, d) ?? reckonTitle(h, d) // lane Z1; lane ts0, lane Y2
   if (told !== null) return told
   const hidden = hiddenTitle(h, d) // lane R1
   if (hidden !== null) return hidden
@@ -326,7 +332,7 @@ function situationNow(h: History, d: number): string {
   const name = subjectWord(h, k, subj, y, D.polity[d])
   if (isNetKind(k)) return netSituation(h, d) // lane sn0
   if (k === DecisionKind.Ambition) return ambitionSituation(h, d) // lane Y2
-  const told = storySituation(h, d) ?? rivalSituation(h, d) ?? steerSituation(h, d) // lane Z1; lane ts0, lane Y2
+  const told = storySituation(h, d) ?? rivalSituation(h, d) ?? steerSituation(h, d) ?? reckonSituation(h, d) // lane Z1; lane ts0, lane Y2
   if (told !== null) return told
   const hidden = hiddenSituation(h, d) // lane R1
   if (hidden !== null) return hidden
@@ -475,11 +481,12 @@ function atWarAt(h: History, d: number): boolean {
   return false
 }
 
+const key0 = (h: History, d: number, option: number): number => h.seat!.decisions.optKey[h.seat!.decisions.optStart[d] + option]
 /** "The court expects…": the effect of the option's first order, or the court's own course. */
 export function optionExpects(h: History, d: number, option: number): string {
   const D = h.seat!.decisions
   const o = D.optStart[d] + option
-  if (isStoryKind(D.kind[d]) || D.kind[d] === DecisionKind.Rival || D.kind[d] === DecisionKind.Ambition || D.kind[d] === DecisionKind.WarTurn) return '' // (lane ts0: the story says what is likely itself; lane Y2: so does the rival's card)
+  if (isStoryKind(D.kind[d]) || D.kind[d] === DecisionKind.Rival || D.kind[d] === DecisionKind.Ambition || D.kind[d] === DecisionKind.WarTurn || D.kind[d] === DecisionKind.Reckoning || key0(h, d, option) === SeatOptionKey.FaceDown) return '' // (lane ts0: the story says what is likely itself; lane Y2: so does the rival's card)
   if (D.orderStart[o] === D.orderStart[o + 1]) return COURT_EXPECTS
   const kind = D.orderKind[D.orderStart[o]]
   const n = D.orderStart[o + 1] - D.orderStart[o]
@@ -516,7 +523,7 @@ export function optionLabel(h: History, d: number, option: number): string {
   if (plot !== null) return plot
   const told = storyOption(h, d, option) // lane ts0
   if (told !== null) return told.label
-  const mine = rivalOption(h, d, option) ?? aimOption(h, d, option) ?? steerOption(h, d, option) // lane Y2, lane Z1
+  const mine = rivalOption(h, d, option) ?? aimOption(h, d, option) ?? steerOption(h, d, option) ?? reckonOption(h, d, option) // lane Y2, lane Z1, lane Z2
   if (mine !== null) return mine.label
   const hidden = hiddenLabel(h, d, option) // lane R1: the ally, the enemy named
   if (hidden !== null) return hidden
@@ -621,6 +628,26 @@ export function seatEndWords(h: History, extra: number): string {
 // records ("seems", "is said to", "the annals record"). The Legend tells it as plain story.
 
 const K = SeatOptionKey
+/** lane Z2: the reckoning's answers, [chronicle, legend]. */
+const RECKON_PHRASE: Record<number, readonly [string, string]> = {
+  [K.OpenChest]: ['{year}: the court of {us} is recorded giving lands and silver to its lords.', '{us} opened its chest, and the lords came with carts.'],
+  [K.ArmLevies]: ['{year}: {us} is recorded buying spears in great number.', '{us} turned silver into spears.'],
+  [K.ForgiveTaxes]: ['{year}: a year’s taxes seem to have been forgiven in {us}.', 'For a year nobody in {us} paid, and they lit fires on the hills.'],
+  [K.Commission]: ['{year}: the court of {us} is recorded hiring masons.', '{us} sent for masons.'],
+  [K.TakeLoan]: ['{year}: {us} is recorded borrowing against a fixed day.', '{us} signed for silver, and a day was written under it.'],
+  [K.SellOffices]: ['{year}: offices of the crown of {us} seem to have been sold.', '{us} sold its keys one by one.'],
+  [K.Levy]: ['{year}: with its chest empty, {us} is recorded raising its taxes.', '{us} sent the tax-gatherers out in pairs.'],
+  [K.PayLenders]: ['{year}: {us} paid its lenders on the day.', '{us} paid, and the paper was burnt.'],
+  [K.RenewLoan]: ['{year}: {us} is said to have asked its lenders for time.', '{us} bought seven years with a larger number.'],
+  [K.GiveCustoms]: ['{year}: the customs of {us} passed to its lenders.', 'Strangers counted the barrels at the gates of {us}.'],
+  [K.RepudiateDebts]: ['{year}: {us} did not pay its lenders.', '{us} sent its lenders home with their hats in their hands.'],
+  [K.GrantRights]: ['{year}: the lords of {us} obtained a charter of their rights.', 'The lords of {us} got it in writing.'],
+  [K.Placate]: ['{year}: the court of {us} is said to have bought its lords out of their league.', 'Gold went out from {us} by night, and seals came off the paper.'],
+  [K.FaceDown]: ['{year}: the ruler of {us} is recorded ordering the lords to their estates.', 'Go home, said the ruler of {us}.'],
+  [K.Purge]: ['{year}: the leaders of the league in {us} were arrested, or were to have been.', 'There were boots on the stairs in {us}.'],
+  [K.Endure]: ['{year}: the court of {us} seems to have let the league stand.', '{us} waited, and counted the seals.'],
+  [K.Retrench]: ['{year}: the court of {us} seems to have kept its silver.', '{us} turned the key twice.'],
+}
 /** The option keys of each DecisionKind (seat-mode §3.5), with [chronicle, legend] templates: {year} {us} {them} {at}. */
 export const CHOICE_PHRASES: Record<number, Record<number, readonly [string, string]>> = {
   [DecisionKind.WarOnUs]: {
@@ -648,6 +675,7 @@ export const CHOICE_PHRASES: Record<number, Record<number, readonly [string, str
     [K.Purge]: ['{year}: the new ruler of {us} is said to have broken {old}’s friends at court.', 'The new ruler of {us} swept {old}’s men from the court.'],
     // (lane R2: the options of lane N3d's fallen-in-battle card had no phrase)
     [K.SuePeace]: ['{year}: with its ruler dead in the field, {us} seems to have sought terms.', 'Its ruler fallen, {us} sent envoys instead of soldiers.'],
+    [K.FaceDown]: ['{year}: the ruler of {us} is recorded ordering the quarrelling lords to their estates.', 'Go home, said the ruler of {us}.'], // lane Z2
     [K.FightOn]: ['{year}: though its ruler had fallen, {us} is said to have fought on.', '{us} buried its ruler and marched again.'],
   },
   [DecisionKind.AllianceMade]: {
@@ -815,6 +843,7 @@ export const CHOICE_PHRASES: Record<number, Record<number, readonly [string, str
 // lane Y2: the ambition's and the rival's options as the tables know them (the lines told are throne/ambition.ts's and throne/rival.ts's own: choiceWords)
 Object.assign(CHOICE_PHRASES, {
   [DecisionKind.Ambition]: Object.fromEntries([K.AimEndure, K.AimUnify, K.AimFaith, K.AimRiches, K.AimUnion, K.AimMonument].map((k) => [k, ['{year}: the court of {us} is said to have set itself one great aim.', '{us} chose what it would be remembered for.']])),
+  [DecisionKind.Reckoning]: Object.fromEntries([K.OpenChest, K.ArmLevies, K.ForgiveTaxes, K.Commission, K.TakeLoan, K.SellOffices, K.Levy, K.PayLenders, K.RenewLoan, K.GiveCustoms, K.RepudiateDebts, K.GrantRights, K.Placate, K.FaceDown, K.Purge, K.Endure, K.Retrench].map((k) => [k, RECKON_PHRASE[k]])), // lane Z2
   [DecisionKind.WarTurn]: Object.fromEntries([K.PressOn, K.SeekTerms, K.ChangeCaptain, K.HoldLine, K.HireMen, K.RansomOurs, K.SellTheirs].map((k) => [k, ['{year}: the court of {us} is recorded giving orders for its war with {them}.', '{us} took its war with {them} in hand.']])), // lane Z1
   [DecisionKind.Rival]: Object.fromEntries([K.YieldTown, K.PayRival, K.OfferMatch, K.Refuse, K.Reprisal, K.Fortify, K.Crush, K.Levy, K.SeekAlly, K.Strike, K.MarchOn, K.Placate, K.Endure].map((k) => [k, ['{year}: the court of {us} is recorded giving its rival an answer.', '{us} answered its rival.']])),
 })
@@ -987,6 +1016,7 @@ const OPTION_KIND: Record<number, readonly [string, OptionTint, string]> = {
   [OrderKind.March]: ['War', 'war', 'March'], // lane W1
   [OrderKind.ExileRises]: ['War', 'war', 'Risk'], // lane tsB
   [OrderKind.ExileHome]: ['Court', 'court', 'Heir'], // lane tsB
+  [OrderKind.Command]: ['Command', 'court', 'Authority'], [OrderKind.Purse]: ['Coin', 'coin', 'Revenue'], [OrderKind.Rights]: ['Court', 'court', 'Rights'], // lane Z2
   [OrderKind.Terms]: ['Diplomacy', 'diplomacy', 'Peace'], [OrderKind.Captain]: ['War', 'war', 'New captain'], [OrderKind.HoldLine]: ['War', 'works', 'Line'], [OrderKind.HireMen]: ['Coin', 'coin', 'Revenue'], [OrderKind.Captive]: ['Coin', 'coin', 'Ransom'], // lane Z1
   [OrderKind.BuyPeace]: ['Coin', 'coin', 'Revenue'], [OrderKind.CedeTown]: ['Diplomacy', 'court', '−1 town'], [OrderKind.Dowry]: ['Diplomacy', 'diplomacy', 'Dowry'], [OrderKind.Reprisal]: ['War', 'war', 'Raid'], // lane Y2
 }
@@ -997,7 +1027,7 @@ export function optionMeta(h: History, d: number, option: number): { tag: string
   const D = h.seat!.decisions
   const o = D.optStart[d] + option
   const key = D.optKey[o]
-  const mine = rivalOption(h, d, option) ?? steerOption(h, d, option) // lane Y2, lane Z1
+  const mine = rivalOption(h, d, option) ?? steerOption(h, d, option) ?? reckonOption(h, d, option) // lane Y2, lane Z1, lane Z2
   if (mine !== null) return { tag: mine.tag, tint: mine.tint, badge: mine.badge, key, court: D.orderStart[o] === D.orderStart[o + 1] }
   if (D.kind[d] === DecisionKind.Ambition) return { tag: 'Ambition', tint: AIM_TINT[key] ?? 'court', badge: aimOption(h, d, option)?.badge ?? '', key, court: false }
   if (storyDeed(h, d, option)) return { tag: 'Court', tint: 'court', badge: 'Risk', key, court: false } // lane ts0
@@ -1009,5 +1039,12 @@ export function optionMeta(h: History, d: number, option: number): { tag: string
   if (kind === OrderKind.Quarantine) badge = `${n} port${n > 1 ? 's' : ''}`
   if (kind === OrderKind.Repudiate && D.orderTarget[D.orderStart[o]] === D.orderActor[D.orderStart[o]]) badge = 'Credit'
   if (kind === OrderKind.Commission && (D.info?.[d] ?? -1) >= 16) badge = askBadge(masonsAskYears(h, d)) // (lane R4: the masons' ask, not the commission's 2 years; lane W4: the sum the text names)
+  const b = bindAt(h, d) // lane Z2 (link version 7): the badge is the price
+  if (b && D.info) {
+    const k = D.kind[d]
+    if (kind === OrderKind.Placate) badge = sumBadge(k === DecisionKind.Disaster || k === DecisionKind.Patronage || k === DecisionKind.Battle ? SEAT.placateR : b.price)
+    if (kind === OrderKind.Designate) badge = D.orderTarget[D.orderStart[o]] === D.info[d] ? sumBadge(oathOf(b.price)) : `Authority −${BIND.law}`
+    if (kind === OrderKind.Fortify && key === SeatOptionKey.Grant) badge = sumBadge(BIND.charter)
+  }
   return { tag: m[0], tint: m[1], badge, key, court: false }
 }

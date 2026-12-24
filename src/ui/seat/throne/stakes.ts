@@ -14,6 +14,8 @@ import { isStoryKind, storyAuthority, storyOdds, storyOption } from '../stories.
 import { STORY_RISK } from '../../../sim/history/seat/stories/params.ts' // lane ts0
 import { rivalOption } from './rival.ts' // lane Y2
 import { steerOption } from './steer.ts' // lane Z1
+import { bindAt, obeyWords, reckonOption } from './bind.ts' // lane Z2
+import { coverOf, overLawOf } from '../../../sim/history/seat/bindParams.ts' // lane Z2
 import { aimOption } from './ambition.ts' // lane Y2
 import { bargain, weighed } from './bargain.ts' // lane Y3
 import { BARGAIN } from '../../../sim/history/seat/bargainParams.ts' // lane Y3
@@ -141,7 +143,7 @@ export function oddsAfter(h: History, d: number, option: number): number {
     // (lane W2: an order's cover is an episode: OvOrders tells odds.ts that the hazard is under one, so past its years the usual counts)
     case K.Placate:
       if (r[HUD.Crisis] > 0) { const e = Math.min(1, r[HUD.Exhaustion] || 0); r[HUD.Overthrow] *= (1 + e) / (2 + e); r[HUD.Crisis] = 0 }
-      if (!(r[HUD.OvOrders] <= SEAT.placateMul)) { r[HUD.Overthrow] *= SEAT.placateMul; r[HUD.OvOrders] = SEAT.placateMul }
+      if (!(r[HUD.OvOrders] <= SEAT.placateMul)) { const b = bindAt(h, d), m = b && D.kind[d] !== DecisionKind.Disaster ? coverOf(b.paid) : SEAT.placateMul; r[HUD.Overthrow] *= m; r[HUD.OvOrders] = m } // (lane Z2: paid again, the gold quiets fewer)
       r[HUD.Unrest] *= SEAT.placateUnrest
       break
     case K.Purge: {
@@ -152,7 +154,7 @@ export function oddsAfter(h: History, d: number, option: number): number {
     case K.NameHeir: {
       const law = D.info?.[d] ?? -1, born = D.orderTarget[D.orderStart[o]]
       // (the next succession only: ContestCalm, the later ones', stays; in a crisis Contest is 0 and the next is ContestCalm)
-      r[HUD.Contest] = (r[HUD.Contest] || r[HUD.ContestCalm] || 0) * (born === law ? SEAT.designateLaw : SEAT.designateOver)
+      r[HUD.Contest] = (r[HUD.Contest] || r[HUD.ContestCalm] || 0) * (born === law ? SEAT.designateLaw : bindAt(h, d) ? overLawOf(bindAt(h, d)!.authority) : SEAT.designateOver)
       break
     }
     case K.SuePeace: case K.OfferTribute: r[HUD.WarLoss] = 0; r[HUD.Wars] = 0; break
@@ -188,7 +190,7 @@ export function stakesOf(h: History, d: number, option: number): Stakes {
   }
   const mine = rivalOption(h, d, option), aim = aimOption(h, d, option) // lane Y2: the rival's options and the ambitions say it themselves
   if (mine !== null) return { likely: mine.note, win: '', price: '', risk: mine.risk, odds: '', oddsAfter: NaN }
-  const war = steerOption(h, d, option) // lane Z1
+  const war = steerOption(h, d, option) ?? reckonOption(h, d, option) // lane Z1, lane Z2
   if (war !== null) return { likely: `${war.win} ${war.price}`, win: war.win, price: war.price, risk: war.risk, odds: '', oddsAfter: NaN }
   if (aim !== null) return { likely: aim.note, win: '', price: '', risk: riskWord(key), odds: '', oddsAfter: NaN }
   const r0 = hudRowOf(h, d)
@@ -218,6 +220,8 @@ export function stakesOf(h: History, d: number, option: number): Stakes {
     else if (key === K.LawDecides) { risk = 'some'; if (Number.isFinite(now)) odds = `Odds of 50 years unshaken: ${pct(now)}, unchanged` }
   }
   const b = bargain(h, d, option) // lane Y3
+  const no = obeyWords(h, d, option) // lane Z2: the lords may not carry it out: the first thing to know of its price
+  if (b && no) b.price = `${no} ${b.price}`
   return { likely: b ? `${b.win} ${b.price}` : likely, win: b?.win ?? '', price: b?.price ?? '', risk, odds, oddsAfter: key === K.LawDecides && Number.isFinite(now) ? now : after }
 }
 

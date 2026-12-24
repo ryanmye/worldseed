@@ -1,0 +1,29 @@
+// lane Z2: the short card (AI play-test #6: "cards average about 280 words; free towns, succession and 'Pay the lords' are answered in a
+// second and still take a screen and a half"). What a card shows at once and what waits under Details. DOM-free. It only leaves out: nothing is
+// rewritten, so a card's words must put the deciding thing (the chance, the sum) in their first sentence.
+import { DecisionKind } from '../../../contract.ts'
+import { isStoryKind } from '../stories.ts'
+
+/** The sentences of a text ("St. " and initials do not occur in ours; a closing quote goes with its sentence). */
+export function sentences(t: string): string[] { return (t.match(/[^.!?]+(?:[.!?](?!\s|$|”|’\s)[^.!?]*)*[.!?]*[”’]?\s*/g) ?? []).map((x) => x.trim()).filter(Boolean) }
+export const wordsOf = (t: string): number => (t ? t.split(/\s+/).filter((x) => /[\p{L}\p{N}]/u.test(x)).length : 0)
+
+export interface Cut { now: string; more: string }
+/** As many whole sentences from the start as `most` words hold, one at least; the rest is held back. */
+export function cut(t: string, most: number): Cut {
+  const xs = sentences(t)
+  let n = 1, w = wordsOf(xs[0] ?? '')
+  while (n < xs.length && w + wordsOf(xs[n]) <= most) { w += wordsOf(xs[n]); n++ }
+  return { now: xs.slice(0, n).join(' '), more: xs.slice(n).join(' ') }
+}
+
+/** Words shown at once: the situation; an option's gain and price each; an option told in one text. A story is told whole, and so is the first card of a reign. */
+const SITUATION = 34, SIDE = 13, NOTE = 24
+export interface Brief { situation: Cut; options: { win: Cut; price: Cut; note: Cut }[]; /** Something is held back. */ more: boolean }
+export function briefOf(kind: number, situation: string, options: readonly { win: string; price: string; note: string }[]): Brief {
+  const whole = (t: string): Cut => ({ now: t, more: '' })
+  const told = isStoryKind(kind) || kind === DecisionKind.Ambition
+  const S = told ? whole(situation) : cut(situation, SITUATION)
+  const O = options.map((o) => ({ win: cut(o.win, SIDE), price: cut(o.price, SIDE), note: told ? whole(o.note) : cut(o.note, NOTE) }))
+  return { situation: S, options: O, more: S.more !== '' || O.some((o) => o.win.more !== '' || o.price.more !== '' || o.note.more !== '') }
+}

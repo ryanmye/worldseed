@@ -2,6 +2,8 @@
 // them without the systems behind the rules. Design defaults, tuned on the bots (runs/z2). Prices are in years of the crown's ordinary
 // revenue, Authority in points of 100.
 
+import { OrderKind } from '../../../contract.ts'
+
 /** The first link version with these rules. */
 export const BIND_V = 7
 
@@ -79,3 +81,6 @@ export const coupOf = (a: number): number => (a >= BIND.high ? BIND.highCoup : 1
 export const hoardOf = (chest: number): number => 1 + BIND.hoardCoup * Math.max(0, chest - BIND.hoard)
 /** The price of the lords' oath to an heir. */
 export const oathOf = (price: number): number => Math.max(0.25, quarter(BIND.oath * price))
+const LORDS_CARRY: readonly number[] = [OrderKind.War, OrderKind.March, OrderKind.Levy, OrderKind.Fortify, OrderKind.Reprisal]
+/** The orders of a card that the lords must carry out. */
+export const lordsCarry = (kind: number): boolean => LORDS_CARRY.includes(kind)
