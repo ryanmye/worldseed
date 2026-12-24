@@ -722,6 +722,9 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
 
 - **Link version 8**: a war that has lasted a year and has had no card gets one then, whatever happened (**A year of war with X** when nothing did: the battles fought, the towns taken, and
   the same answers), before any other turn, and another captain can always be had on it. A war that belongs to another (its friends') is asked about with it.
+  **Beaten at X again** comes when your army has lost three times running at one place. A civil war that takes a fifth of the realm's people or more is asked about in its first year (**The realm is torn**).
+  **Borrow for the war** (Borrow) stands on the card when the chest holds under half a year: without it, or a loan of the empty chest's card, the treasury runs up no more than about a year's revenue of debt, and then
+  the war is fought with what there is. Your own towns, lost in a civil war or a rising and taken back, no longer count for Lord of the whole land.
 
 ### Quiet years (link version 8 and later; seat/quiet.ts, ui/seat/throne/tidings.ts)
 

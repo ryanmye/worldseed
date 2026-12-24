@@ -1,12 +1,20 @@
 // lane v8a (link version 8): every war of the seat's that lasts over a year has a card while it runs, and no living seat is left without one for long.
 import { describe, expect, it } from 'vitest'
-import { DecisionKind, OrderKind, TidingWhy, WarKind, decisionOrders, decodeSeat, type History, type Order } from '../../../contract.ts'
+import { DecisionKind, EventType, OrderKind, TidingWhy, WarKind, decisionOrders, decodeSeat, type History, type Order } from '../../../contract.ts'
 import { resolveRun } from '../../../bots/presets.ts'
 import { decisionCardModel } from '../../../ui/seat/cardModel.ts'
 import { wordsOf } from '../../../ui/seat/throne/brief.ts'
 import { createHistoryRun, generateWorld, simulateHistory } from '../../index.ts'
 import { hashAll } from './hashing.ts'
 import { QUIET } from './quiet.ts'
+import { BIND } from './bindParams.ts'
+import { wonThisYear } from './goals.ts'
+import { STEER, due, lostRunning, type SteerState } from './steer.ts'
+import type { BattleState } from '../battles/state.ts'
+import type { PolityState } from '../polity/state.ts'
+import type { HistoryState } from '../state.ts'
+import type { SeatState } from './state.ts'
+import { debtAt } from '../../../ui/seat/throne/bind.ts'
 
 /** A reign that always takes option `pick(n)` of a card with n options. */
 function play(seed: number, preset: 'realistic' | 'dramatic', seat: string, years: number, v: number, pick: (n: number, d: number) => number): { h: History; orders: Order[] } {
@@ -72,4 +80,42 @@ describe('link version 8: long wars and quiet years', () => {
     expect(old.seat!.steers!.every((x) => x.why < 10)).toBe(true)
     expect(orders.some((x) => x.kind === OrderKind.Choice)).toBe(true)
   }, 600_000)
+  it('without an order to borrow the treasury never comes to owe much more than a year of revenue', () => {
+    // (the second reign orders nothing at all; interest unpaid is added to a debt, and the revenue it is measured by moves)
+    const { h } = runs[1], n = h.seat!.decisions.count
+    let most = 0
+    for (let d = 0; d < n; d++) most = Math.max(most, debtAt(h, d))
+    expect(most).toBeLessThan(BIND.unasked * 1.7)
+  })
+  it('the same field lost three times running is a turn; a field won between, or another place, begins the count again', () => {
+    const ps = { wStart: [700] } as unknown as PolityState, field = (won: number[], at: number[]): BattleState => ({ bYear: won.map((_, i) => 701 + i), bWar: won.map(() => 0), bAtt: won.map(() => 1), bDef: won.map(() => 2), bTarget: at, bWinner: won.map((x) => (x ? 0 : 1)) }) as unknown as BattleState
+    expect(lostRunning(ps, field([0, 0, 0], [5, 5, 5]), 0, 1, 700)).toEqual([STEER.again, 5])
+    expect(lostRunning(ps, field([0, 1, 0], [5, 5, 5]), 0, 1, 700)).toEqual([1, 5])
+    expect(lostRunning(ps, field([0, 0, 0], [4, 5, 5]), 0, 1, 700)).toEqual([2, 5])
+    expect(lostRunning(ps, field([0, 0, 0], [5, 5, 5]), 0, 1, 702)[0]).toBe(1) // (since the last card)
+    expect(lostRunning(ps, field([0, 0, 0], [5, 5, 5]), 0, 2, 700)[0]).toBe(0) // (they held the place)
+  })
+  it('a civil war that takes a good part of the realm is asked about in its first year, a small one after a year', () => {
+    const T = { runs: [] } as unknown as SteerState, ps = (pop: number, kind: number): PolityState => ({ wStart: [720], wKind: [kind], wAtt: [2], wDef: [1], pPop: [0, 100, pop], og: null }) as unknown as PolityState
+    const s = (year: number, rules = 8): HistoryState => ({ year, seatRules: rules }) as unknown as HistoryState
+    expect(due(s(720), ps(50, WarKind.CivilWar), T, 0, 1)).toBe(true)
+    expect(due(s(720), ps(10, WarKind.CivilWar), T, 0, 1)).toBe(false)
+    expect(due(s(721), ps(10, WarKind.CivilWar), T, 0, 1)).toBe(true)
+    expect(due(s(720), ps(50, WarKind.Conquest), T, 0, 1)).toBe(false)
+    expect(due(s(730, 7), ps(50, WarKind.CivilWar), T, 0, 1)).toBe(false)
+  })
+  it('the realm’s own towns taken back count for no conquest; version 7 counts them as it did', () => {
+    const at = (rules: number): number[] => {
+      const st = { opts: { from: 700 }, wonTowns: new Set<number>(), homeTowns: new Set<number>(), quiet: rules >= 8 ? {} : null } as unknown as SeatState
+      const s = { year: 710, events: [] as object[], orders: null, living: [1, 2, 3] }, ps = { polity: [-1, 1, 1, 2], wAtt: [1], wDef: [2] } as unknown as PolityState
+      wonThisYear(s as unknown as HistoryState, st, ps, 1, 0)
+      ps.polity[2] = 2 // (lost)
+      s.year = 712; ps.polity[2] = 1; ps.polity[3] = 1 // (back, and one that never was ours)
+      s.events.push({ type: EventType.Conquered, year: 712, settlement: 2, value: 0 }, { type: EventType.Conquered, year: 712, settlement: 3, value: 0 })
+      wonThisYear(s as unknown as HistoryState, st, ps, 1, 0)
+      return [...st.wonTowns]
+    }
+    expect(at(8)).toEqual([3])
+    expect(at(7)).toEqual([2, 3])
+  })
 })
