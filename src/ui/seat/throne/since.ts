@@ -18,6 +18,16 @@ const MAX_ITEMS = 4
 /** Characters a line holds on a phone, and the lines the screen has for the situation and this box together. */
 const COLS = 50, ROOM = 19, LEAST = 4, MOST = 11
 const lines = (t: string): number => Math.ceil(t.length / COLS)
+/** Merge v6: the lines a first option holds before it takes room from this box (an option of link version 5's length). */
+const OPTION = 5, OPT_COLS = 44
+/** The lines the first option and the ambition's count take beyond that (lanes Y2 and Y3: Gain, Price and the ambition's line). */
+function optionExtra(m: CardModel): number {
+  const o = m.options[0]
+  if (!o) return 0
+  const wrap = (t: string) => Math.ceil(t.length / OPT_COLS)
+  const note = o.stakes.win ? wrap(`Gain. ${o.stakes.win}`) + wrap(`Price. ${o.stakes.price}`) : wrap(o.note)
+  return Math.max(0, note + (o.goal ? wrap(o.goal) : 0) + (o.stakes.odds ? 1 : 0) - OPTION) + (m.goal ? 1 : 0)
+}
 const RANK: Record<NewsItem['kind'], number> = { reign: 3, succession: 3, loss: 4, war: 5, works: 8, milestone: 7, ambition: 7, callback: 6, rival: 4 }
 /** "King Mechil II" in a news line ('' none). */
 const rulerIn = (t: string): string => /(?:King|Queen) \S+?(?: [IVX]+)?(?=[ ,(])/.exec(t)?.[0] ?? ''
@@ -45,10 +55,10 @@ export function sinceOf(m: CardModel, watched: Watched | null): Since {
   if (m.hud?.oddsWhy) add(9, { kind: 'news', text: m.hud.oddsWhy })
   items.sort((a, b) => a.rank - b.rank || a.at - b.at)
   const out: Since = { now: [], more: [] }
-  let room = Math.max(LEAST, Math.min(MOST, ROOM - lines(m.situation)))
+  let room = Math.max(LEAST - Math.min(2, optionExtra(m)), Math.min(MOST, ROOM - lines(m.situation)) - optionExtra(m))
   for (const x of items) {
     const short = x.item.title !== undefined && x.item.text === ''
-    if (out.now.length < MAX_ITEMS && (x.n <= room || out.now.length === 0)) {
+    if (out.now.length < MAX_ITEMS && (x.n <= room || (out.now.length === 0 && !x.folded))) {
       out.now.push(x.item); room -= x.n
       if (short && x.folded) out.more.push(x.folded)
     } else if (x.folded && !short && out.now.length < MAX_ITEMS && room >= 1) { out.now.push(x.folded); room -= 1; out.more.push(x.item) } // (no room for the report: its headline)
