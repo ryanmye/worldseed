@@ -10,6 +10,8 @@ import { HUD, hudRowOf, oddsOfRow, oddsPct } from './hudModel.ts'
 import { commissionBuild } from '../../../sim/history/orders/commission.ts' // lane N3c
 import { heirOf, heirPhrase, heirsAt } from './heirs.ts'
 import { hiddenLikely, oldCourt } from './hiddenText.ts' // lane R1
+import { isStoryKind, storyAuthority, storyOdds, storyOption } from '../stories.ts' // lane ts0
+import { STORY_RISK } from '../../../sim/history/seat/stories/params.ts' // lane ts0
 import { foeRows, seekAllyLikely, warGravity } from './warWords.ts' // lane W1
 import { spokenNameAt } from '../../../sim/names/spoken.ts'
 import { WALLS } from '../../../sim/history/polity/params.ts' // lane R4: walls only for a town with the people
@@ -84,7 +86,7 @@ export function courtWords(key: number, kind: number): string {
 }
 
 export function riskWord(key: number): string {
-  const r = OPTION_RISK[key] ?? 0.5
+  const r = OPTION_RISK[key] ?? STORY_RISK[key] ?? 0.5
   return r < 0.25 ? 'low' : r < 0.55 ? 'some' : r < 0.85 ? 'high' : 'grave'
 }
 
@@ -123,6 +125,7 @@ export function oddsAfter(h: History, d: number, option: number): number {
     if (r.length > HUD.ContestCalm) r[HUD.ContestCalm] *= c
     return oddsOfRow(r)
   }
+  if (isStoryKind(D.kind[d])) return storyOdds(h, d, option) // lane ts0
   const key = D.optKey[D.optStart[d] + option]
   const o = D.optStart[d] + option
   switch (ORDER_ALIAS[key] ?? key) {
@@ -168,6 +171,7 @@ export function stakesOf(h: History, d: number, option: number): Stakes {
   if (key === K.Purge && D.kind[d] === DecisionKind.Crisis) likely = `The usurper’s throne is safer while it holds; ${oldCourt(h, d) === 'the old house' ? 'the old house' : 'the old ruler’s men'} will remember.`
   likely = hiddenLikely(h, d, option) ?? seekAllyLikely(h, d, option) ?? likely // lane R1; lane W1
   if (court && key === K.Endure && D.kind[d] === DecisionKind.Disaster) likely = 'Nothing is done: the stricken bury their dead and rebuild without the crown.' // (lane W4: not "the crisis runs its course")
+  if (isStoryKind(D.kind[d])) likely = [storyOption(h, d, option)?.likely ?? '', storyAuthority(h, d, option)].filter(Boolean).join(' ') // lane ts0
   if (key === K.LawDecides) {
     const law = D.info?.[d] ?? -1
     const x = law >= 0 ? heirOf(h, d, law) : null

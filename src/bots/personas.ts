@@ -7,10 +7,11 @@
 // and a change to the game never go in one commit (docs/bots/metrics-vN.json snapshots attribute metric moves).
 import { DecisionKind, DEFER_OPTIONS, SeatOptionKey, AmbitionKind } from '../contract.ts'
 import { OPTION_RISK } from '../sim/history/seat/params.ts'
+import { STORY_RISK } from '../sim/history/seat/stories/params.ts' // lane ts0
 import { WAR_KEYS } from './strikes.ts'
 import type { CardModel } from '../ui/seat/cardModel.ts'
 
-export const PERSONA_VERSION = 12
+export const PERSONA_VERSION = 13
 
 const K = SeatOptionKey
 export type PersonaId = 'cautious' | 'aggressive' | 'always-defer' | 'random' | 'greedy'
@@ -66,6 +67,8 @@ export const AGGRESSIVE: Stance = stance({
   [K.RecallVictor]: -2, [K.LetHimFinish]: 3,
   // v12 (lane W1): a free town is a prize too, a lesser one than a realm
   [K.MarchOn]: 3.5,
+  // v13 (lane ts0): the throne stories: power is taken, not shared or bought
+  [K.StoryTake]: 3, [K.StoryBreak]: 3, [K.StoryMarch]: 4, [K.StoryGuard]: 2, [K.StoryExile]: 1, [K.StoryRaise]: 1, [K.StoryEntrust]: -2, [K.StoryShare]: -1, [K.StoryWait]: -1, [K.StoryBuy]: -1, [K.StorySpare]: -1,
 })
 
 /** Greedy's stance per ambition (AmbitionKind). */
@@ -82,6 +85,7 @@ export const AMBITION_STANCE: Record<number, Stance> = {
     [K.RecallVictor]: 2, [K.LetHimFinish]: -2, // (v11: a general too famous is the throne's danger)
     // v7 (n3d, LLM play-test #2): allies against a stronger neighbour are survival (Seek an ally 2, was 1); a war chest is paid by
     // taxes, not debt (Raise taxes 1, Borrow -1: a debt can end in a default)
+    [K.StoryGuard]: 2, [K.StoryNameHeir]: 2, [K.StoryBuy]: 2, [K.StoryShare]: 1, [K.StorySpare]: 1, [K.StoryWed]: 1, [K.StoryProbe]: 1, [K.StoryEntrust]: -1, [K.StoryBreak]: -2, [K.StoryMarch]: -2, // (v13: the throne stories)
   }),
   [AmbitionKind.Unify]: stance({
     [K.Strike]: 4, [K.FightOn]: 3, [K.CrushPretender]: 2, [K.Crush]: 2, [K.Settle]: 3, [K.ExploreOn]: 1, [K.SeekAlly]: 1, [K.Honour]: 1,
@@ -92,12 +96,14 @@ export const AMBITION_STANCE: Record<number, Stance> = {
     [K.Commission]: -1, // (v5: coin for the wars)
     [K.MarchOn]: 4, // (v12: towns taken for the ambition)
     [K.RecallVictor]: -3, [K.LetHimFinish]: 3, // (v11: the enemy's capital is within reach)
+    [K.StoryTake]: 2, [K.StoryMarch]: 4, [K.StoryRaise]: 1, [K.StoryGuard]: 1, [K.StoryEntrust]: -1, [K.StoryWait]: -1, // (v13: the throne stories)
   }),
   [AmbitionKind.Faith]: stance({
     [K.Embrace]: 4, [K.Seek]: 1, [K.Fortify]: 1, [K.Placate]: 1, [K.LawDecides]: 1, [K.Quarantine]: 1,
     [K.KeepWays]: -3, [K.Strike]: -1, [K.Defy]: -1,
     [K.SendRelief]: 1, [K.CallBluff]: -1, [K.Avenge]: -1,
     [K.Commission]: -1, // (v5: no lever for the faith)
+    [K.StorySpare]: 1, [K.StoryWed]: 1, // (v13: the throne stories)
   }),
   [AmbitionKind.Riches]: stance({
     [K.TakeUp]: 4, [K.Seek]: 3, [K.Settle]: 2, [K.ExploreOn]: 1, [K.Retrench]: 2, [K.Quarantine]: 2, [K.SuePeace]: 2, [K.StayOut]: 2,
@@ -109,12 +115,14 @@ export const AMBITION_STANCE: Record<number, Stance> = {
     [K.Commission]: -2, // (v5: two years of revenue sunk in stone)
     [K.MarchOn]: -1, // (v12)
     [K.RecallVictor]: 1, // (v11: the war ends sooner)
+    [K.StoryWait]: 1, [K.StoryShare]: 1, [K.StoryGuard]: -1, [K.StoryBuy]: -2, [K.StoryMarch]: -2, // (v13: the throne stories)
   }),
   [AmbitionKind.Union]: stance({
     [K.OfferMatch]: 4, [K.Arrange]: 4, [K.Honour]: 1, [K.NameHeir]: 1, [K.LawDecides]: 1, [K.Strike]: 1, [K.SeekAlly]: 1,
     [K.Decline]: -2, [K.Renounce]: -2, [K.Defy]: -1,
     [K.JoinWar]: 1, [K.Avenge]: -1,
     [K.Commission]: -1, // (v5)
+    [K.StoryWed]: 5, [K.StoryNameHeir]: 1, [K.StorySpare]: 1, [K.StoryMarch]: -1, // (v13: the throne stories)
   }),
   [AmbitionKind.Monument]: stance({
     [K.Retrench]: 2, [K.SuePeace]: 2, [K.StayOut]: 2, [K.Fortify]: 2, [K.TakeUp]: 2, [K.Seek]: 2, [K.Pay]: 1, [K.Quarantine]: 1,
@@ -124,6 +132,7 @@ export const AMBITION_STANCE: Record<number, Stance> = {
     [K.Commission]: 5, // (v5: the patronage order is the ambition's own lever)
     [K.MarchOn]: -2, // (v12: a worn realm builds nothing)
     [K.RecallVictor]: 1, // (v11: peace for the masons)
+    [K.StoryWait]: 1, [K.StoryShare]: 1, [K.StoryBuy]: -1, [K.StoryGuard]: -1, [K.StoryMarch]: -3, // (v13: the throne stories)
   }),
 }
 
@@ -141,13 +150,15 @@ export const HANDLED_DECISION_KINDS: ReadonlySet<number> = new Set([
   DecisionKind.Recall,
   // v12: lane W1's free town card
   DecisionKind.FreeTown,
+  // v13: lane ts0's throne stories (judged by their option keys; each story's file says how a persona should play it)
+  DecisionKind.StoryCourt, DecisionKind.StoryCaptain, DecisionKind.StoryKin, DecisionKind.StoryClaim, DecisionKind.StoryCrown, DecisionKind.StoryRealm,
 ])
 
 /** Aggressive reports "no lever" when this many cards in a row offered nothing warlike (v2). */
 export const NO_LEVER_AFTER = 5
 
 /** The option's risk as the card's badge and the court's table show it (OPTION_RISK; 0.5 unknown). */
-const risk = (key: number) => OPTION_RISK[key] ?? 0.5
+const risk = (key: number) => OPTION_RISK[key] ?? STORY_RISK[key] ?? 0.5
 /** The card says the option does nothing ("The court keeps its own counsel"; the Wait badge). */
 const isWait = (o: CardModel['options'][number]) => o.court
 

@@ -1,6 +1,6 @@
 # Fun-harness personas
 
-Version: 12 (src/bots/personas.ts PERSONA_VERSION). The scripted bots (headless and UI) run the policies in personas.ts.
+Version: 13 (src/bots/personas.ts PERSONA_VERSION). The scripted bots (headless and UI) run the policies in personas.ts.
 The LLM play-tester gets the prompt text below. Both read only what the seat UI shows (docs/PLAYER_PRIMER.md): the
 decision screen, the Authority meter, the chronicle and the map, plus their own memory of earlier cards.
 
@@ -75,7 +75,16 @@ Changelog:
     it declines unless every other road is worse. Aggressive still takes it (it measures the trap). Aggressive's no-lever count reads "March on" as
     warlike. The harness reports what came of the wars chosen on cards (src/bots/strikes.ts): won / lost / drawn, the seat lost
     within 5 years of a Strike, and of those the ones the card had not warned of.
+- v13 (2026-12-24, lane/ts0, primer v18): stances on the throne stories' keys (SeatOptionKey 40-53) and their six card
+  kinds. Aggressive takes the power back, breaks and marches; Endure keeps the means in hand, buys and settles the
+  succession; Union binds by marriage; cautious goes by the stories' risk table (Divide the power and Let it be lowest).
+  How each story should be played, below (written by `scripts/story-primer.ts --write`).
 
+<!-- stories:begin -->
+- **T4 (regent).** Cautious shares the seal and buys it back. Aggressive keeps the guard, or takes the seal and
+  arrests. Always-defer ends with a regent for life. Greedy for Endure keeps the regent weak: the risk of taking the
+  seal is real only when the throne is already shaky.
+<!-- stories:end -->
 
 ## Shared setup (every persona, every driver)
 Act like a sensible player before judging anything (in the browser: **after the first card**, or open the link with

@@ -34,7 +34,7 @@ resolved below.
 | 400–404 | typology scripts | main (405–409 spare) |
 | 410–419 | religious-evolution | reserved |
 | 420–449 | shadow-network (449 SecretPassed) | reserved, **parked** |
-| 450–459 | throne arcs (throne-stories-fiction's table 440–447 maps to 450–457) | reserved (Lane 3 may use) |
+| 450–459 | throne stories (throne-stories-fiction's table 440–447 maps to 450–457) | reserved, none used by lane/ts0 (a story is told from `History.seat.stories`, not from events): lane tsA 450–452, tsB 453–456, tsC 457–459 |
 | 460–469 | shadow-network A16 (460–466) | reserved, **parked** |
 | 470–478 | battles-fiction | **470 BattleJoined, 471 WingDefected, 472 GeneralRecalled (lane/r5)**; 473–478 reserved (479 spare) |
 
@@ -71,6 +71,15 @@ OrderKind 145–149; **R2 DecisionKind 120–124, SeatOptionKey 180–189, Order
 press is an Opening, DecisionKind 1, with `info` 100–199 = 100 + the border advantage x 100; seat/levers.ts claimInfo).
 Round 4 (2026-12-23): **W1 DecisionKind 125–129, SeatOptionKey 190–199, OrderKind 155–159** (used: 125 FreeTown, 190 MarchOn,
 155 March; new decision columns `foeStart`, `foePolity`, `foeRole`, `foeStrength`, `foeJoin`: seat/foes.ts).
+
+## Throne stories (lane/ts0, 2026-12-24)
+Live from link version 5 (`STORIES_V`, presets.ts: version 4 plus the stories). The tables' numbers for these ids are in sim/history/seat/stories/params.ts, not in seat/params.ts.
+| ids | in code | free, by story lane |
+|---|---|---|
+| DecisionKind 80–85 | all six, by family: 80 StoryCourt, 81 StoryCaptain (lane tsA); 82 StoryKin, 83 StoryClaim (tsB); 84 StoryCrown, 85 StoryRealm (tsC). `info` = the run's index in `History.seat.stories` x 8 + the card's stage | — |
+| SeatOptionKey 40–59 | 40–53: what a course of action means in any story (StoryEntrust … StoryMarch) | 54–55 tsA, 56–57 tsB, 58–59 tsC |
+| OrderKind 118–125 | none (T4 uses Placate, Purge, Levy, Designate) | 118–119 tsA, 120–122 tsB, 123–125 tsC |
+| AmbitionKind 30–33 | none | not assigned |
 
 ## HistoryOptions (§3.3 additions)
 On main: `oaths`, `balance`, `arms`, `families`, `finance`, `society`, `beliefs`, `barriers`, `disasters`, `battles`,

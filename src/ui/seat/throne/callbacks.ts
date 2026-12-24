@@ -11,6 +11,7 @@ import { AMBITION_WORDS, optionLabel, polityWord, subjectWord, townWord, warChoo
 import { crownedAs, heirName, heirOf, reignAt } from './heirs.ts'
 import { deciderName } from '../decider.ts'
 import { allyStatus, bondNews, oldCourt } from './hiddenText.ts' // lane R1
+import { isStoryKind, storyCame, storyEndings } from '../stories.ts' // lane ts0
 import { warsEnded } from './warEnd.ts' // lane W3
 
 export interface Callback {
@@ -149,7 +150,7 @@ export function callbacksAt(h: History, year: number, since: number, span = 25, 
   const byD = ordersOfDecisions(h)
   const out: Callback[] = []
   for (const [d, ks] of byD) {
-    if (D.year[d] < year - span || D.year[d] >= year) continue
+    if (D.year[d] < year - span || D.year[d] >= year || isStoryKind(D.kind[d])) continue // (lane ts0: a story tells its own, below)
     for (const k of ks) {
       const x = outcomeLine(h, d, k, year)
       if (!x || x.year <= since || x.year > year) continue
@@ -159,10 +160,17 @@ export function callbacksAt(h: History, year: number, since: number, span = 25, 
   }
   // a deferral's line (the court's choice, told once, when its outcome is not yet known)
   for (let d = 0; d < D.count; d++) {
-    if (D.year[d] <= since || D.year[d] >= year || D.deferred?.[d] !== 1 || out.some((c) => c.d === d)) continue
+    if (D.year[d] <= since || D.year[d] >= year || D.deferred?.[d] !== 1 || isStoryKind(D.kind[d]) || out.some((c) => c.d === d)) continue
     out.push({ d, year: D.year[d] + 1, text: `Because you left it to ${bodyAt(h, D.year[d])} in ${D.year[d]}, they chose to ${lc(optionLabel(h, d, D.courtPick[d]))}.` })
   }
-  return out.sort((a, b) => b.year - a.year || b.d - a.d).slice(0, max)
+  // lane ts0: the throne's stories: what came of each answer, and first of all how a story ended
+  for (let d = 0; d < D.count; d++) {
+    if (!isStoryKind(D.kind[d]) || D.year[d] < year - span || D.year[d] >= year || D.year[d] + 1 <= since) continue
+    const came = storyCame(h, d)
+    if (came) out.push({ d, year: D.year[d] + 1, text: `Because ${choiceClause(h, d)}: ${came}.` })
+  }
+  const ends: Callback[] = storyEndings(h, since, year)
+  return [...ends, ...out.sort((a, b) => b.year - a.year || b.d - a.d)].slice(0, max)
 }
 
 export interface NewsItem { year: number; kind: 'succession' | 'reign' | 'war' | 'ambition' | 'milestone' | 'callback' | 'works' | 'loss'; text: string; ruler?: number }
@@ -227,6 +235,7 @@ export function realmNews(h: History, p: number, from: number, to: number, wars 
   }
   const W = h.wars
   // lane W3: how each war ended, told whole (warEnd.ts: was "the war with X ends badly for us")
+  if (wars) for (const x of storyEndings(h, from, to, p)) out.push({ year: x.year, kind: 'milestone', text: `${x.year}: ${x.text}` }) // lane ts0 (a card tells them among its callbacks)
   if (wars) for (const r of warsEnded(h, p, from, to)) out.push({ year: r.year, kind: 'war', text: `${r.year}: ${r.title}. ${r.text}` })
   // lane N3d: a war on us or of ours begun (a war of our own court's declaring came unseen: on our own tributary, play-test #2)
   for (let w = 0; w < W.count; w++) {

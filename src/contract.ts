@@ -3501,6 +3501,13 @@ export const DecisionKind = {
   Recall: 114, // a general of the realm is winning the war near the enemy's capital, and the court fears him (OrderKind.Recall)
   // lane W1 (its block 125–129)
   FreeTown: 125, // a free town (of no realm) on the realm's border that its levies could take (OrderKind.March)
+  // lane ts0: throne stories (80–85, the registry's throne arcs), by family; `info` = the run (History.seat.stories) * 8 + the card's stage
+  StoryCourt: 80, // those who rule in the throne's name: regents, ministers, consorts, captors
+  StoryCaptain: 81, // the sword beside the throne: kingmakers, generals, magnates
+  StoryKin: 82, // the ruling house against itself: uncles, children, heirs unlooked-for
+  StoryClaim: 83, // the blood of thrones lost: exiles, impostors, a house's curse
+  StoryCrown: 84, // how the crown was come by: elected, foreign, handed over in a bad year
+  StoryRealm: 85, // the realm and its neighbours: the mandate, old allies, another faith
 } as const
 export type DecisionKind = (typeof DecisionKind)[keyof typeof DecisionKind]
 
@@ -3541,6 +3548,22 @@ export const SeatOptionKey = {
   RecallVictor: 128,
   /** Recall: let him finish the war (no orders). */
   LetHimFinish: 129,
+  // lane ts0 (throne stories, 40–59; 54–59 free, two a lane): what a course of action means in any story. The button's words are
+  // the story's own (sim/history/seat/stories); the key gives the glyph, the risk and the personas' stance.
+  /** Give them the power, whole. */ StoryEntrust: 40,
+  /** Divide the power. */ StoryShare: 41,
+  /** Keep the means in the crown's own hands. */ StoryGuard: 42,
+  /** Take back what is the throne's, openly and at once. */ StoryTake: 43,
+  /** Let it be (the court's own course). */ StoryWait: 44,
+  /** Pay: lands, gifts, offices. */ StoryBuy: 45,
+  /** Arrest them, break them. */ StoryBreak: 46,
+  /** Forgive, let live. */ StorySpare: 47,
+  /** Send them away. */ StoryExile: 48,
+  /** Find out the truth of it. */ StoryProbe: 49,
+  /** Honour them, trust them further. */ StoryRaise: 50,
+  /** Bind them by a marriage. */ StoryWed: 51,
+  /** Settle the succession. */ StoryNameHeir: 52,
+  /** Answer it with an army. */ StoryMarch: 53,
   // lane W1 (its block 190–199)
   /** FreeTown, and a town that broke away and governs itself (Revolt): the levies march on it (OrderKind.March). */
   MarchOn: 190,
@@ -3619,7 +3642,33 @@ export interface SeatHistory {
   ambitionYear: Int32Array
   /** The year the seat was lost, -1 while held. */
   lostYear: number
+  /** lane ts0: the throne's stories so far, in the order they began (link version 5 and later; absent in older links). */
+  stories?: SeatStory[]
 }
+
+/** lane ts0: one throne story of the seat (sim/history/seat/stories): its cards are decisions of DecisionKind 80–85. */
+export interface SeatStory {
+  /** The template (4: the regent who won't let go), the realm, its house and the reign it began in, the year. */
+  id: number
+  polity: number
+  house: number
+  reign: number
+  start: number
+  /** The year it ended (-1: it runs still) and its ending: the story's own (1 and up), 0 it faded, -1 the throne was lost to the house. */
+  end: number
+  outcome: number
+  /** The story's own numbers (its file documents them). */
+  data: number[]
+  /** Its cards: the decision row, the story's stage, the option key taken (-1 not yet), the year, the data then, and what each option does beside its orders: [option index, effect]; `failed`: an order of the option taken failed at once (no coin to pay with; the general struck first). */
+  cards: { d: number; stage: number; key: number; failed?: true; year: number; data: number[]; effects: [number, StoryEffect][] }[]
+}
+
+/**
+ * lane ts0: what a story's option does beside its orders, through the realm's deference (rulers/deference.ts), the year after the
+ * card: `defer` others gain power (deference + n), `ease` the ruler regains it (deference x n), `reclaim` all of it at once, the
+ * throne less safe for SEAT.reclaimYears.
+ */
+export type StoryEffect = ['defer', number] | ['ease', number] | ['reclaim']
 
 /**
  * seat: the Choice option indices with a meaning of their own (target row * 8 + index): `defer`, the matter left to the body
@@ -3706,7 +3755,9 @@ const RESERVED_DECISION_KINDS: readonly (readonly [string, readonly string[]])[]
 const RESERVED_DECISION_KINDS_2: readonly (readonly [string, readonly string[]])[] = [
   ['barriers', ['Brink']], // 55
   ['shadow-network', Array.from({ length: 24 }, () => '')], // 56–79
-  ['throne arcs', ['', '', '', '', '', '']], // 80–85
+]
+/** The reserved rows 86–101 (80–85 are live: lane ts0's throne stories). */
+const RESERVED_DECISION_KINDS_2B: readonly (readonly [string, readonly string[]])[] = [
   ['shadow-network', ['NetConfide', 'NetKin', 'NetMarriage', 'NetBooks', 'NetGoOpen', 'NetCrown', 'NetRising', 'NetRestore']], // 86–93
   ['battles-fiction', ['Relief', 'Recall', 'Defector', 'Companies', 'Retreat', 'Stand', 'Gate', 'EmptyWalls']], // 94–101
 ]
@@ -3743,6 +3794,14 @@ const DECISION_KINDS: readonly DecisionKindInfo[] = [
   ...reservedRows(18, RESERVED_DECISION_KINDS, (kind, reservedFor): DecisionKindInfo => ({ kind, key: '', label: '', reserved: true, reservedFor })),
   // (55–101: reserved placeholders, docs/REGISTRY.md)
   ...reservedRows(55, RESERVED_DECISION_KINDS_2, (kind, reservedFor): DecisionKindInfo => ({ kind, key: '', label: '', reserved: true, reservedFor })),
+  // lane ts0: throne stories (80–85); a card's title is its story's own
+  { kind: DecisionKind.StoryCourt, key: 'storyCourt', label: 'Behind the throne' },
+  { kind: DecisionKind.StoryCaptain, key: 'storyCaptain', label: 'The sword beside the throne' },
+  { kind: DecisionKind.StoryKin, key: 'storyKin', label: 'A house divided' },
+  { kind: DecisionKind.StoryClaim, key: 'storyClaim', label: 'The blood of a lost throne' },
+  { kind: DecisionKind.StoryCrown, key: 'storyCrown', label: 'A crown come by strangely' },
+  { kind: DecisionKind.StoryRealm, key: 'storyRealm', label: 'The realm and its neighbours' },
+  ...reservedRows(86, RESERVED_DECISION_KINDS_2B, (kind, reservedFor): DecisionKindInfo => ({ kind, key: '', label: '', reserved: true, reservedFor })),
   // surfacing (102–112, EVALUATION §4 Lane 1)
   { kind: DecisionKind.Default, key: 'default', label: 'The crown defaults' },
   { kind: DecisionKind.WarChest, key: 'warChest', label: 'The war chest' },

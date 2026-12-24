@@ -15,6 +15,7 @@ import { claimAdvOf } from '../../sim/history/seat/levers.ts' // lane R2: the cl
 import { allyCallWords, cardsBefore, matchWords, claimWords, defaultWords, disasterMemory, disasterWords, masonsAskNo, patronageWords, regencyWords, risingWords, variantOf } from './throne/variants.ts' // lanes R2, W4
 import { reignAt } from './throne/heirs.ts'
 import { hiddenLabel, hiddenSituation, hiddenTitle, oldCourt } from './throne/hiddenText.ts' // lane R1
+import { isStoryKind, storyDeed, storyOption, storySituation, storyTitle } from './stories.ts' // lane ts0
 import { friendsWords, weakWords, matchedClaimWords, openingTitle, openingWords, seekAllyLabel, warOnUsWords, warOptionWords, marchWords } from './throne/warWords.ts' // lane W1
 import { FIN } from '../../sim/history/finance/params.ts' // lane R4: the Credit card's reasons
 
@@ -62,6 +63,11 @@ export const OPTION_LABEL: Record<number, string> = {
   // lane R5
   [SeatOptionKey.RecallVictor]: 'Recall him', [SeatOptionKey.LetHimFinish]: 'Let him finish',
   [SeatOptionKey.MarchOn]: 'March on the town', // lane W1
+  // lane ts0: throne stories (a card's buttons are its story's own words: stories.ts storyOption)
+  [SeatOptionKey.StoryEntrust]: 'Give the power whole', [SeatOptionKey.StoryShare]: 'Divide the power', [SeatOptionKey.StoryGuard]: 'Keep the means in hand',
+  [SeatOptionKey.StoryTake]: 'Take the power back', [SeatOptionKey.StoryWait]: 'Let it be', [SeatOptionKey.StoryBuy]: 'Buy it', [SeatOptionKey.StoryBreak]: 'Break them',
+  [SeatOptionKey.StorySpare]: 'Spare them', [SeatOptionKey.StoryExile]: 'Send them away', [SeatOptionKey.StoryProbe]: 'Find out the truth', [SeatOptionKey.StoryRaise]: 'Raise them higher',
+  [SeatOptionKey.StoryWed]: 'Bind them by marriage', [SeatOptionKey.StoryNameHeir]: 'Settle the succession', [SeatOptionKey.StoryMarch]: 'Answer with an army',
 }
 
 /** lane N3c: what a commission costs, in words (SEAT.commissionDown, commissionYearly: the treasury's; without finance the capital pays a share of its wealth instead). */
@@ -160,6 +166,8 @@ function polityIdAt(h: History, id: number, year: number): number {
 export function decisionTitle(h: History, d: number): string {
   const D = h.seat!.decisions
   const info = D.info?.[d] ?? -1
+  const told = storyTitle(h, d) // lane ts0
+  if (told !== null) return told
   const hidden = hiddenTitle(h, d) // lane R1
   if (hidden !== null) return hidden
   // lane N3d: the throne taken by the sword, or the ruler fallen in battle (Crisis info 1000 + the ReignEnd cause); a town broken away
@@ -295,6 +303,8 @@ export function decisionSituation(h: History, d: number): string {
   const y = D.year[d], k = D.kind[d], subj = D.subject[d], at = townWord(h, D.place[d], y)
   const us = D.polity[d] >= 0 ? polityWord(h, D.polity[d]) : 'our people'
   const name = subjectWord(h, k, subj, y, D.polity[d])
+  const told = storySituation(h, d) // lane ts0
+  if (told !== null) return told
   const hidden = hiddenSituation(h, d) // lane R1
   if (hidden !== null) return hidden
   switch (k) {
@@ -430,6 +440,7 @@ function atWarAt(h: History, d: number): boolean {
 export function optionExpects(h: History, d: number, option: number): string {
   const D = h.seat!.decisions
   const o = D.optStart[d] + option
+  if (isStoryKind(D.kind[d])) return '' // (lane ts0: the story says what is likely itself)
   if (D.orderStart[o] === D.orderStart[o + 1]) return COURT_EXPECTS
   const kind = D.orderKind[D.orderStart[o]]
   const n = D.orderStart[o + 1] - D.orderStart[o]
@@ -462,6 +473,8 @@ export function optionLabel(h: History, d: number, option: number): string {
     const born = D.orderTarget[D.orderStart[o]]
     return `Name the heir born in ${born} (aged ${D.year[d] - born})${option === 0 ? ', the law’s choice' : ''}`
   }
+  const told = storyOption(h, d, option) // lane ts0
+  if (told !== null) return told.label
   const hidden = hiddenLabel(h, d, option) // lane R1: the ally, the enemy named
   if (hidden !== null) return hidden
   const asked = seekAllyLabel(h, d, option) // lane W1: the ally by name
@@ -744,6 +757,12 @@ export function choiceWords(h: History, d: number, option: number, legend: boole
   const D = h.seat?.decisions
   if (!D || d < 0 || d >= D.count) return null
   const key = D.optKey[D.optStart[d] + option]
+  const tale = storyOption(h, d, option) // lane ts0: a story's choice in its own words
+  if (tale !== null) {
+    const what = tale.label.charAt(0).toLowerCase() + tale.label.slice(1), realm = polityWord(h, D.polity[d])
+    const said = legend ? `In ${realm} the choice was to ${what}` : `The court of ${realm} is said to have chosen to ${what}`
+    return `${said}${deferred ? `; the ruler left the matter to ${deciderChronicle(h, h.seat!.seat, D.year[d])}` : ''}.`
+  }
   const oi = D.kind[d] === DecisionKind.Opening ? D.info?.[d] ?? -1 : -1
   const t = (oi === 1 || claimAdvOf(oi) >= 0 ? OPENING_STATE_PHRASES[key] : undefined) ?? CHOICE_PHRASES[D.kind[d]]?.[key] // (lane R2)
   if (!t) return null
@@ -875,6 +894,7 @@ export function optionMeta(h: History, d: number, option: number): { tag: string
   const D = h.seat!.decisions
   const o = D.optStart[d] + option
   const key = D.optKey[o]
+  if (storyDeed(h, d, option)) return { tag: 'Court', tint: 'court', badge: 'Risk', key, court: false } // lane ts0
   if (D.orderStart[o] === D.orderStart[o + 1]) return { tag: 'Court', tint: 'court', badge: 'Wait', key, court: true }
   const kind = D.orderKind[D.orderStart[o]]
   const n = D.orderStart[o + 1] - D.orderStart[o]

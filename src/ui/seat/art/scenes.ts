@@ -20,6 +20,7 @@ export const SCENE_OF: Record<number, number> = {
   [D.Bluff]: Scene.Court, [D.Intelligence]: Scene.Court, [D.Disaster]: Scene.Plague, [D.Commune]: Scene.Unrest,
   [D.Patronage]: Scene.Treasury, // lane N3c
   [D.Recall]: Scene.Court, // lane R5
+  [D.StoryCourt]: Scene.Court, [D.StoryCaptain]: Scene.War, [D.StoryKin]: Scene.Court, [D.StoryClaim]: Scene.Unrest, [D.StoryCrown]: Scene.Court, [D.StoryRealm]: Scene.Bond, // lane ts0
   [D.FreeTown]: Scene.War, // lane W1
 }
 

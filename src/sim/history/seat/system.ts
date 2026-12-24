@@ -14,6 +14,7 @@ import { seatAmbitions } from './ambitions.ts'
 import { DEFER_OPTIONS, OrderKind } from '../../../contract.ts'
 import { DeferenceCause, addDeference, deferBlame, deferenceTaken, reclaimPower } from '../rulers/deference.ts'
 import { deferCost } from './params.ts'
+import { storyChoice, storySeatLost } from './stories/choices.ts' // lane ts0
 
 /**
  * The year's Choice records (given this year): a deferral feeds the decision polity's deference (less for a divisive matter,
@@ -38,6 +39,7 @@ export function seatChoices(s: HistoryState, st: SeatState): void {
       if (st.dDiv[d] >= 0.5) deferBlame(s, p, st.dDiv[d], st.dKind[d])
     } else if (o === DEFER_OPTIONS.reclaim) reclaimPower(s, p)
     else deferenceTaken(s, p)
+    storyChoice(s, st, d, o === DEFER_OPTIONS.defer ? st.dCourt[d] : o) // lane ts0: what a story's option does beside its orders
   }
 }
 
@@ -113,6 +115,7 @@ export function seatYear(s: HistoryState, st: SeatState): void {
     push(s, EventType.SeatLost, at, by, st.opts.id, r.end)
     st.taken = true
     st.lostYear = s.year
+    storySeatLost(s, st) // lane ts0: no story is left open
     st.polity = -1; st.people = -1; st.house = -1
     st.polityAt.push(-1); st.peopleAt.push(-1)
     return

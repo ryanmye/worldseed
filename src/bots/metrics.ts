@@ -11,6 +11,7 @@ import { buildStaticDrama } from '../ui/story/drama.ts'
 import { buildStoryPlan } from '../ui/story/plan.ts'
 import { arcEntries, findArcs } from '../ui/story/arcs.ts'
 import type { BotRun } from './headless.ts'
+import { storyEndings } from '../ui/seat/stories.ts' // lane ts0
 import { lossCoverage, type LossCoverage } from './losses.ts' // lane R1
 import { strikeStats, type StrikeStats } from './strikes.ts' // lane W1
 
@@ -79,6 +80,8 @@ export interface RunMetrics {
   warCards: number; openings: number
   /** lane R1: the seat's big losses (vassalage, usurpation, breakaway, absorption) and how many a card told of before or when they happened (losses.ts). */
   bigLosses: number; bigLossesSeen: number; bigLossKinds: LossCoverage['byKind']; bigLossList: string[]
+  /** lane ts0: the throne stories begun, ended, and ended with the ending told on a card, a message or not yet; their cards, and those that replaced no ordinary card; per story "id:start-end outcome". */
+  stories: { begun: number; ended: number; told: number; cards: number; list: string[] }
   /** lane W1: the wars chosen on a card and what came of them (strikes.ts): won, lost, the seat lost within 5 years, and of those not warned of. */
   strikes: StrikeStats
 }
@@ -86,6 +89,17 @@ export interface RunMetrics {
 function seatPolities(h: History): Set<number> {
   const S = h.seat!
   return new Set(Array.from(S.polityAt).filter((p) => p >= 0))
+}
+
+/** lane ts0: the throne stories of a run, and whether the player was told how each ended. */
+function storyMetrics(run: BotRun): RunMetrics['stories'] {
+  const S = run.history.seat?.stories ?? []
+  const texts = [...run.cards.flatMap((c) => (c.model.callbacks ?? []).map((x) => x.text)), ...run.messages.map((m) => m.text)].join('\n')
+  const ends = new Map(storyEndings(run.history, -1, run.history.years).map((e) => [e.d, e.text]))
+  return {
+    begun: S.length, ended: S.filter((x) => x.end >= 0).length, told: S.filter((x) => { const t = ends.get(x.cards[x.cards.length - 1]?.d ?? -1); return t !== undefined && texts.includes(t) }).length,
+    cards: S.reduce((n, x) => n + x.cards.length, 0), list: S.map((x) => `T${x.id}:${x.start}-${x.end} o${x.outcome} [${x.cards.map((c) => `${c.stage}/${c.key}`).join(' ')}]`),
+  }
 }
 
 export async function measure(run: BotRun, preset: string): Promise<RunMetrics> {
@@ -242,6 +256,7 @@ export async function measure(run: BotRun, preset: string): Promise<RunMetrics> 
     ambitionCards: Object.fromEntries(h.events.filter((e) => e.type === AMBITION_FULFILLED).map((e) => [String(e.value), ds.filter((d) => D.year[d] <= e.year).length])),
     warCards: ds.filter((d) => { for (let o = D.optStart[d]; o < D.optStart[d + 1]; o++) if (WAR_OPTION_KEYS.has(D.optKey[o])) return true; return false }).length,
     openings: ds.filter((d) => D.kind[d] === DecisionKind.Opening).length,
+    stories: storyMetrics(run),
     bigLosses: lc.losses, bigLossesSeen: lc.seen, bigLossKinds: lc.byKind, bigLossList: lc.list.map((x) => `${x.year} ${x.kind}${x.seen ? '' : ' UNSEEN'}`),
     strikes: strikeStats(h, shown).stats, // lane W1
   }

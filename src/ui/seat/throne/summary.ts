@@ -8,6 +8,7 @@ import { optionLabel, decisionTitle } from '../seatFormat.ts'
 import { callbacksAt, choiceClause, nYears, ordersOfDecisions, rulerTitle } from './callbacks.ts'
 import { crownedAs } from './heirs.ts'
 import { warsEnded } from './warEnd.ts' // lane W3
+import { storyEpitaphs } from '../stories.ts' // lane ts0
 
 export interface ReignSummary {
   ruler: number
@@ -137,6 +138,7 @@ export function reignSummary(h: History, r: Ruler, year: number): ReignSummary {
   // lane W3: the reign's wars and what each came to
   const wars = warsEnded(h, r.polity, r.acceded - 1, end)
   if (wars.length) lines.push(`${wars.length > 1 ? 'Its wars' : 'Its war'}: ${wars.slice(0, 4).map((w) => w.brief).join('. ').replace(/\. the/g, '. The')}${wars.length > 4 ? `. And ${wars.length - 4} more` : ''}.`)
+  lines.push(...storyEpitaphs(h, r.id, end)) // lane ts0
   return { ruler: r.id, title: `${rulerTitle(r)}${epithet ? ` ${epithet}` : ''}`, epithet, lines, callbacks: came.map((c) => c.d), year: end }
 }
 

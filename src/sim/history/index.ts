@@ -610,7 +610,7 @@ export function createRunner(world: World, optionsIn?: HistoryOptions, probe?: (
   s.why = why
   if (pol) pol.why = why
   // seat: the player's seat, only with HistoryOptions.seat (none: the history is exactly the one without it).
-  const seat: SeatState | null = options?.seat ? createSeatState(options.seat) : null
+  const seat: SeatState | null = options?.seat ? createSeatState(options.seat, seatRulesOf(optionsIn)) : null
   s.seatRules = seatRulesOf(optionsIn) // lane W1
   if (seat && lm) seat.lm = lm // (lane N3: the Monument ambition reads the landmarks' finished works)
 

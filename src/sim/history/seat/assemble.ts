@@ -3,6 +3,7 @@ import { DEFER_OPTIONS, OrderKind, SeatOptionKey } from '../../../contract.ts'
 import type { Order, SeatHistory } from '../../../contract.ts'
 import type { SeatState } from './state.ts'
 import { copySeat } from './state.ts'
+import { copyStories } from './stories/director.ts' // lane ts0
 
 /** History.seat at `years`; `orders` the run's orders so far (the Choice records give `chosen`). */
 export function assembleSeat(st: SeatState, orders: readonly Order[], years: number): SeatHistory {
@@ -37,5 +38,6 @@ export function assembleSeat(st: SeatState, orders: readonly Order[], years: num
     },
     ambitionYear: Int32Array.from(st.ambitionYear),
     lostYear: st.lostYear,
+    ...(st.stories !== null ? { stories: copyStories(st.stories) } : {}), // lane ts0 (absent before link version 5)
   }
 }
