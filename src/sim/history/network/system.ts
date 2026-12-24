@@ -50,7 +50,7 @@ function shut(s: HistoryState, nx: NetworkState, q: number, list: number[], coin
   push(s, EventType.NetCrackdown, s.pol!.pCapital[q], -1, q, list.length)
 }
 
-function yearOf(s: HistoryState, nx: NetworkState, people: number): void {
+function yearOf(s: HistoryState, nx: NetworkState, people: number, lastCard: number): void {
   const ps = s.pol!, R = s.rul, year = s.year
   // towns and realms gone
   for (const v of housesIn(s, nx)) if (!liveTown(s, nx.vTown[v])) closeHouse(s, nx, v, VenueEnd.TownGone)
@@ -171,7 +171,7 @@ function yearOf(s: HistoryState, nx: NetworkState, people: number): void {
       const last = nx.open.seasonAt[q] ?? -1
       if (last >= 0 && year - last >= OPEN.seasonYears) matter(s, nx, DecisionKind.NetPick, q, -1, 5)
     }
-    doorYear(s, nx, people)
+    doorYear(s, nx, people, lastCard)
   }
 }
 
@@ -293,7 +293,7 @@ export function networkYear(s: HistoryState, st: SeatState): void {
     found(s, nx)
     push(s, EventType.SeatTaken, st.opts.id, -1, st.opts.id, SeatKind.Network)
     st.taken = true
-  } else yearOf(s, nx, st.people)
+  } else yearOf(s, nx, st.people, st.lastCard)
   const open = housesIn(s, nx)
   if (open.length === 0) { lose(); return }
   // (the seat's people, the fog's knower: the founding town's while a house stands there, else the first open house's)

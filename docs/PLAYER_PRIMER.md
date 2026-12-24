@@ -797,8 +797,8 @@ year at most; `Esc` or "Do nothing — let the elders of the house decide" takes
 - **The first years** (`v=7` or later):
   - **What is this house for?** is the first card. *A merchant house*: officials can be bought and are paid every year. *A hidden order* of the town's faith: nobody is paid, ever,
     and nobody can be bought; only what they want most, or what you know, moves them; it grows by one a season (two after a great evening), and a quarter of the takings goes to the poor.
-  - **Someone at the door**, every four years or so until you first rule a realm: a small story from what goes on in the world (a general before a campaign, a pilgrim's letter, two
-    heirs at one table, a debt, a singer, the house across the street, a clerk with a second book, a family from a town that fell, a clerk who watches you). Each answer leads somewhere:
+  - **Someone at the door**, first in the year after you open and then every three or four until you first rule a realm: a small story from what goes on in the world (a general before a campaign, a pilgrim's letter, two
+    heirs at one table, a debt, a singer, the house across the street, a clerk with a second book, a family from a town that fell, a clerk who watches you). A house that is short of coin, or has had four quiet years, gets callers of its own: someone who bought your bills (borrow, sell a house, or ask where their coin came from), a parcel to keep for a week, a wedding with no roof. Each answer leads somewhere:
     someone who **owes you** (likelier to say yes, half the price), a **paper** on someone (much likelier when leaned on, a third of the price), an **enemy** who speaks against you
     while in office (exposure every year), an informer, a new house, coin, an honest name. Some come back years later with a second card. Bide our time lets it be.
   - **A season at the court** replaces "Whom shall we approach": it comes about seven years after you place an informer (sooner with a word used) (or the year after Look over the officials), and then about every seven years; each official you hold makes the next much dearer. One option asks two officials
