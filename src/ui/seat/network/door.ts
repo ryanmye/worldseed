@@ -47,6 +47,9 @@ export function doorTitle(h: History, t: NetTale, second: boolean, year: number)
     case T.Book: return 'The clerk with the second book'
     case T.Strangers: return second ? `${c.x} has a letter from home` : `A family from ${c.from}`
     case T.Watcher: return 'The clerk who watches us'
+    case T.Creditor: return 'The one who bought our bills'
+    case T.Favour: return 'A parcel for one week'
+    case T.Wedding: return 'A wedding with no roof'
   }
   return 'Someone at the door'
 }
@@ -71,6 +74,9 @@ export function doorWords(h: History, t: NetTale, second: boolean, year: number,
     case T.Street: return `${c.x}, ${c.age}, has opened a door opposite ours in ${c.town}: the same hours, cheaper wine, a better sign. Half our regulars are over there, and too polite to tell us.`
     case T.Book: return `A young clerk of the treasury of ${c.q} stands in our kitchen with two ledgers under one coat. ${cap(c.ruler)} is shown the first. The second is in the hand of ${c.x}, the treasurer, and adds up differently. The clerk has not slept, and would like somebody else to have it.`
     case T.Strangers: return `${c.from} has fallen to ${c.now}. A family of five came through the gate of ${c.town} tonight with one cart and a clock. ${c.x}, ${c.age}, kept the inn there. The officer at our gate has been told to write down such people, and pays for names.`
+    case T.Creditor: return `${c.x}, ${c.age}, has been to our baker, our brewer and the man who mends the roof, and bought what we owe them. Now ${c.x} sits in the warm corner at ${c.town}, orders the small beer, and looks at the ceiling as one looks at a horse.`
+    case T.Favour: return `${c.x}, ${c.age}, would like to leave a parcel in our cellar for one week. It is not heavy, it does not smell, and it is nobody’s business. It is also paid for in advance, which is more than can be said of the candles.${t.who2 >= 0 ? ` The string is tied the way they tie it at the office of ${c.y}, the ${c.yo}.` : ''}`
+    case T.Wedding: return `The roof of the guild hall has come down, and ${c.x}, ${c.age}, has two hundred guests, a bride and a roast ox standing in the rain at ${c.town}. Our tables are empty. So, as it happens, is our till.`
     case T.Watcher: return `${c.x}, ${c.age}, is paid by the crown to sit in our ${c.house} at ${c.town} and write down who comes. The pay is late, the wine is good, and tonight the notebook lies on the counter, open, and turned toward us.`
   }
   return ''
@@ -113,6 +119,13 @@ export function doorLabel(h: History, t: NetTale, n: number, year: number): stri
     case T.Watcher * 8: return `Pay ${c.x} better, and on time`
     case T.Watcher * 8 + 1: return `Help ${c.x} fill the notebook`
     case T.Watcher * 8 + 2: return `Offer ${c.x} a place with us`
+    case T.Creditor * 8: return `Borrow from ${c.x}`
+    case T.Creditor * 8 + 1: return `Sell ${c.x} a house`
+    case T.Creditor * 8 + 2: return `Ask ${c.x} where the coin came from`
+    case T.Favour * 8: return 'Take the parcel, and ask nothing'
+    case T.Favour * 8 + 1: return 'Take it, and untie the string'
+    case T.Wedding * 8: return 'Let them the house for three days'
+    case T.Wedding * 8 + 1: return 'Open the doors, and send no bill'
   }
   return 'Answer'
 }
@@ -158,6 +171,13 @@ export function doorNote(h: History, t: NetTale, n: number, o: Opt, c0: NetCard,
     case T.Watcher * 8: return j('From now on we read the reports first.', move)
     case T.Watcher * 8 + 1: return j(`${p(o.odds)} that the crown spends a year looking for a bishop with a wooden leg: exposure ${exp(o.exposure)}. If not, they look harder: ${bad}.`)
     case T.Watcher * 8 + 2: return j('They know every clerk at court, and what each is paid: an informer, for no price.', year0, move)
+    case T.Creditor * 8: return j('Coin on the table, and a paper to sign.', `It costs about ${marks(-o.yearly)} a year for ${OPEN.loanYears} years.`)
+    case T.Creditor * 8 + 1: return j(`The ${HOUSES[o.detail] ?? 'house'} that earns us least goes, at nearly what it cost.`, o.yearly <= -0.5 ? `We lose about ${marks(-o.yearly)} a year with it.` : 'It never paid for itself.')
+    case T.Creditor * 8 + 2: return j(`${p(o.odds)} that the question is unwelcome, the bills are torn up, and our suppliers are kinder for some years. If not, ${c.x} asks where ours comes from: ${bad}.`)
+    case T.Favour * 8: return j(`${p(o.odds)} that a week is a week. If not, two officers come for it first: ${bad}. The coin is ours either way.`)
+    case T.Favour * 8 + 1: return j(`No fee for a parcel that was opened. But we would know what ${c.y} keeps in other people’s cellars.`, PAPER(c.y))
+    case T.Wedding * 8: return j('Three days of fiddles, and every table paid for.', move)
+    case T.Wedding * 8 + 1: return `Half the court has a cousin at this wedding. For ${OPEN.favourYears} years officials are ${n0(100 * OPEN.favour)} points likelier to say yes, and one more can be asked in a season.`
   }
   return ''
 }
@@ -201,6 +221,13 @@ export function doorDone(h: History, t: NetTale, code: number, year: number): st
     case T.Watcher * 8: return `${c.x} writes that we are the dullest house in ${c.town}`
     case T.Watcher * 8 + 1: return well ? 'the crown is looking for a bishop with a wooden leg' : `${c.x} was asked to spell the bishop’s name`
     case T.Watcher * 8 + 2: return `${c.x} has two masters now, and one of them pays`
+    case T.Creditor * 8: return `${c.x} lent us the coin, and comes on the first of the month to admire the ceiling`
+    case T.Creditor * 8 + 1: return `${c.x} has a house now, and has already moved the clock`
+    case T.Creditor * 8 + 2: return well ? `${c.x} left the bills on the table, and the town` : `${c.x} has begun to ask the whole street about our coin`
+    case T.Favour * 8: return well ? 'the parcel was fetched after a week, by somebody else' : 'two officers came for the parcel, and stayed for the cellar'
+    case T.Favour * 8 + 1: return `there were letters in the parcel, in the hand of ${c.y}, and now there are copies`
+    case T.Wedding * 8: return 'the house smelled of roast ox until spring, and the baker was paid'
+    case T.Wedding * 8 + 1: return 'they danced until the candles gave out, and named the first child after the house'
   }
   return ''
 }
@@ -209,7 +236,7 @@ export function doorDone(h: History, t: NetTale, code: number, year: number): st
 export const doorWait = (t: NetTale | null, second: boolean): string => {
   if (t === null) return 'We let it be.'
   if (second) return 'We say that there is nothing to thank us for, and change the subject.'
-  return ['The bill is written up, and nobody mentions gravy.', 'It goes back into the coat, and the coat to the priest.', 'We stay in the kitchen. Someone else can carry the soup.', 'We let it stand in the book. Books are patient.', 'We say that the singer has a cold. The steward will find another.', 'We let them pour. There is thirst enough for two.', 'We send the clerk home with a bowl of soup and both books.', 'The gate is none of our business.', 'We turn a page for them, and say good night.'][t.id] ?? 'We let it be.'
+  return ['The bill is written up, and nobody mentions gravy.', 'It goes back into the coat, and the coat to the priest.', 'We stay in the kitchen. Someone else can carry the soup.', 'We let it stand in the book. Books are patient.', 'We say that the singer has a cold. The steward will find another.', 'We let them pour. There is thirst enough for two.', 'We send the clerk home with a bowl of soup and both books.', 'The gate is none of our business.', 'We turn a page for them, and say good night.', 'We bring the small beer, and talk about the weather.', 'We say that the cellar is damp.', 'We lend them a tarpaulin.'][t.id] ?? 'We let it be.'
 }
 
 // ---------- a season at court ----------

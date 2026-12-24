@@ -112,6 +112,8 @@ export const OPEN = {
   // the door's prices and odds (x the realm's size)
   kind: 6, xBack: 8, sellMap: 45, sellMapOdds: 0.6, xSellMap: 14, letterOdds: 0.7, xLetter: 7, sellLetter: 30, heir: 25, heirOther: 10, table: 8, tableOdds: 0.55, xTable: 6, debt: 30, forgiven: 85, singer: 35,
   buyStreet: 0.75, dealStreet: 10, taxOdds: 0.55, xTax: 9, trade: 4, tradeYears: 8, xWorkers: 2, book: 14, xCrown: 5, hide: 12, xOfficer: 8, watcher: 20, xWatcher: 14, feedOdds: 0.6, xFeed: 13, shown: 0.82, called: 0.88, abroadHalf: 0.5, xFavour: 15,
+  // a house short of coin (under poorUnder) that has had no card for quietYears gets a visitor of its own kind, whatever the hunt does; the same one again after poorAgain years
+  quietYears: 3, poorUnder: 45, poorAgain: 10, loan: 38, loanYear: 4, loanYears: 11, buyer: 0.9, xCreditor: 9, creditorOdds: 0.5, parcel: 30, parcelOdds: 0.7, xParcel: 11, wedding: 24, xWedding: 2,
   // a hidden order: nobody is paid and nobody is bought; it grows by one a season (two after a great evening), and the houses take less
   alms: 0.75,
 } as const

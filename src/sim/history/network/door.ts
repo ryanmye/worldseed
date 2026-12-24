@@ -2,7 +2,7 @@
 // in the world (a general before a campaign, two of the ruling house at one table, a family from a town that fell), with a choice that leads somewhere: a
 // friend, a paper, an enemy, a new house. And a season at court: several officials asked at once, in one of three ways, each of which suits other people.
 // Draws only from the network's own stream; nothing here changes the world. Every figure a card shows is the one the act uses (doorQuote, askOf).
-import { DecisionKind, EventType, NetLog, NetOffice, NetOrigin, NetStage, NetTaleId as T, NetWantKind as Want, NetWay, NetWeakKind as Weak, SeatOptionKey as K, VenueKind } from '../../../contract.ts'
+import { DecisionKind, EventType, NetLog, NetOffice, NetOrigin, NetStage, NetTaleId as T, NetWantKind as Want, NetWay, NetWeakKind as Weak, SeatOptionKey as K, VenueEnd, VenueKind } from '../../../contract.ts'
 import type { NetAsk, NetPerson, NetTale } from '../../../contract.ts'
 import type { HistoryState } from '../state.ts'
 import { RULERS } from '../rulers/params.ts'
@@ -12,7 +12,7 @@ import { NET, OPEN } from './params.ts'
 import type { NetworkState } from './state.ts'
 import { EAR, doorShut, goneFromRecord, holderOf, makeStranger, priceMul } from './people.ts'
 import { countBits, controls, fits, housesIn, hunts, livePolity, liveTown, officesIn, realmOf, takings, tieYear, tierMul, worldWealth, type Quote } from './reads.ts'
-import { addTie, hireEar, matter, netLog, openHouse, remember, setStage } from './acts.ts'
+import { addTie, closeHouse, hireEar, matter, netLog, openHouse, remember, setStage } from './acts.ts'
 
 const clamp = (x: number, a: number, b: number): number => (x < a ? a : x > b ? b : x)
 
@@ -153,6 +153,13 @@ function streetKind(s: HistoryState, nx: NetworkState, id: number): number {
   return k
 }
 
+/** The house a buyer would ask for: the poorest, when there is another (-1). */
+function poorest(s: HistoryState, nx: NetworkState): number {
+  const all = housesIn(s, nx), mean = worldWealth(s)
+  if (all.length < 2) return -1
+  const worth = (v: number): number => takings(s, nx.vTown[v], nx.vKind[v], mean) - NET.keep[nx.vKind[v]]
+  return all.reduce((a, v) => (worth(v) < worth(a) ? v : a))
+}
 /** Who could come to the door this year, and how likely each is. */
 function callers(s: HistoryState, nx: NetworkState, q: number, town: number): [number, number][] {
   const R = s.rul, out: [number, number][] = [], enemy = enemyOf(s, q), general = free(s, nx, q, NetOffice.Marshal)
@@ -171,7 +178,7 @@ function callers(s: HistoryState, nx: NetworkState, q: number, town: number): [n
 }
 
 /** Someone comes to the door of the network (after the year's hunt; the card comes when the year's one card is free). */
-export function doorYear(s: HistoryState, nx: NetworkState, people: number): void {
+export function doorYear(s: HistoryState, nx: NetworkState, people: number, lastCard: number): void {
   const o = nx.open!, year = s.year, N = s.terrain.cellCount
   for (; o.evAt < s.events.length; o.evAt++) {
     const e = s.events[o.evAt]
@@ -186,13 +193,25 @@ export function doorYear(s: HistoryState, nx: NetworkState, people: number): voi
     else if (x === null || x.from < 0) netLog(s, nx, NetLog.Tale, t.polity, i, 16)
   })
   const [q, town] = homeRealm(s, nx)
-  if (o.origin < 0 || !livePolity(s.pol, q) || nx.stage[q] >= NetStage.Watched || nx.matters.some((m) => m.kind === DecisionKind.NetDoor)) return
+  if (o.origin < 0 || !livePolity(s.pol, q) || nx.matters.some((m) => m.kind === DecisionKind.NetDoor)) return
+  // (poverty brings its own callers: no house short of coin is left alone for long)
+  if (year - lastCard >= OPEN.quietYears && nx.coin < OPEN.poorUnder * tierMul(s.pol, q)) {
+    const last = (id: number): number => o.tales.reduce((a, t) => (t.id === id ? Math.max(a, t.year) : a), -1000)
+    const id = [T.Creditor, T.Favour, T.Wedding].filter((k) => year - last(k) >= OPEN.poorAgain).sort((a, b) => last(a) - last(b) || a - b)[0]
+    if (id !== undefined) { tell(s, nx, id, q, town); return }
+  }
+  if (nx.stage[q] >= NetStage.Watched) return
   const held = nx.held.length > 0
   if (year - o.doorAt < (o.tales.length === 0 ? OPEN.doorFirst : held ? OPEN.doorLater : OPEN.doorEvery)) return
   const list = callers(s, nx, q, town)
   if (list.length === 0) return
   let u = nx.rng.next() * list.reduce((a, [, w]) => a + w, 0), id = list[0][0]
   for (const [k, w] of list) { id = k; u -= w; if (u < 0) break }
+  tell(s, nx, id, q, town)
+}
+/** Story `id` begins at the door of `town` in realm q. */
+function tell(s: HistoryState, nx: NetworkState, id: number, q: number, town: number): void {
+  const o = nx.open!, year = s.year
   const t: NetTale = { id, polity: q, year, town, who: -1, who2: -1, house: -1, born: -1, female: false, born2: -1, female2: false, foe: enemyOf(s, q), from: -1, chose: -1, well: false, next: -1, chose2: -1, well2: false }
   const R = s.rul!
   if (id === T.General) t.who = holderOf(nx, q, NetOffice.Marshal)
@@ -205,7 +224,9 @@ export function doorYear(s: HistoryState, nx: NetworkState, people: number): voi
     const [a, b] = twoHeirs(s, q)
     t.house = R.rDyn[R.cur[q]]; t.born = R.hBorn[a]; t.female = R.hFemale[a] === 1; t.born2 = R.hBorn[b]; t.female2 = R.hFemale[b] === 1
   } else if (id === T.Strangers) t.from = o.fell
-  if (id === T.Name || id === T.Singer || id === T.Street || id === T.Strangers || id === T.Watcher) t.who = makeStranger(s, nx, q)
+  else if (id === T.Creditor) { const v = poorest(s, nx); if (v >= 0) t.town = nx.vTown[v] }
+  if (id === T.Favour) t.who2 = [0, 1, 2, 3, 4].map((k) => free(s, nx, q, k)).find((h) => h >= 0) ?? -1
+  if (id >= T.Creditor || id === T.Name || id === T.Singer || id === T.Street || id === T.Strangers || id === T.Watcher) t.who = makeStranger(s, nx, q)
   o.tales.push(t); o.doorAt = year
   matter(s, nx, DecisionKind.NetDoor, q, (o.tales.length - 1) * 2, 4)
 }
@@ -223,6 +244,9 @@ export function doorOptions(t: NetTale, second: boolean): [number, number][] {
     case T.Book: return [[K.DoorKeep, 0], [K.DoorAgainst, 1], [K.DoorKind, 2]]
     case T.Strangers: return [[K.DoorKind, 0], [K.DoorDeal, 1], [K.DoorAgainst, 2]]
     case T.Watcher: return [[K.DoorDeal, 0], [K.DoorKeep, 1], [K.DoorTakeIn, 2]]
+    case T.Creditor: return [[K.DoorDeal, 0], [K.DoorSell, 1], [K.DoorAgainst, 2]]
+    case T.Favour: return [[K.DoorSell, 0], [K.DoorKeep, 1]]
+    case T.Wedding: return [[K.DoorSell, 0], [K.DoorKind, 1]]
   }
   return []
 }
@@ -239,6 +263,8 @@ export function doorOpen(s: HistoryState, nx: NetworkState, row: number, opt: nu
   if (t.id === T.General && opt === 2) return livePolity(s.pol, t.foe)
   if (t.id === T.Letter && opt === 2) return t.who2 >= 0
   if ((t.id === T.Name || t.id === T.Watcher) && opt === 2) return nx.ear[t.polity] < 0
+  if (t.id === T.Creditor && opt === 1) return poorest(s, nx) >= 0
+  if (t.id === T.Favour && opt === 1) return t.who2 >= 0 && free(s, nx, t.polity, nx.people[t.who2].role) === t.who2
   if (t.id === T.Street && opt === 0) return streetKind(s, nx, t.town) >= 0
   if (t.id === T.Strangers && opt === 4) return streetKind(s, nx, t.from) >= 0
   if (t.id === T.Strangers && opt === 5) { const r = realmOf(s, t.from); return r >= 0 && nx.ear[r] < 0 }
@@ -281,6 +307,11 @@ export function doorQuote(s: HistoryState, nx: NetworkState, row: number, opt: n
     case T.Watcher * 8: o.cost = C.watcher * m; o.exposure = at(-C.xWatcher); break
     case T.Watcher * 8 + 1: o.odds = C.feedOdds; o.exposure = at(-C.xWatcher); o.traced = at(C.xFeed); break
     case T.Watcher * 8 + 2: o.yearly = isOrder(nx) ? 0 : -NET.informerYear; o.exposure = at(3); break
+    case T.Creditor * 8: o.gain = C.loan * m; o.yearly = -C.loanYear * m; break
+    case T.Creditor * 8 + 1: { const v = poorest(s, nx); if (v >= 0) { o.gain = NET.open[nx.vKind[v]] * C.buyer; o.yearly = NET.keep[nx.vKind[v]] - takings(s, nx.vTown[v], nx.vKind[v], worldWealth(s)); o.detail = nx.vKind[v] } break }
+    case T.Creditor * 8 + 2: o.odds = C.creditorOdds; o.gain = 0; o.traced = at(C.xCreditor); break
+    case T.Favour * 8: o.gain = C.parcel * m; o.odds = C.parcelOdds; o.exposure = at(1); o.traced = at(C.xParcel); break
+    case T.Wedding * 8: o.gain = C.wedding * m; o.exposure = at(C.xWedding); break
   }
 }
 
@@ -320,6 +351,11 @@ export function doorGive(s: HistoryState, nx: NetworkState, row: number, opt: nu
     case T.Strangers * 8 + 2: remember(nx, -0.1, -1); break
     case T.Strangers * 8 + 4: openHouse(s, nx, t.from, u.detail ?? 0, -1); break
     case T.Strangers * 8 + 5: listens(x, realmOf(s, t.from)); break
+    case T.Creditor * 8: o.trade.push({ until: year + OPEN.loanYears, add: u.yearly }); break
+    case T.Creditor * 8 + 1: { const v = poorest(s, nx); if (v >= 0) closeHouse(s, nx, v, VenueEnd.Closed, -1); break }
+    case T.Creditor * 8 + 2: if (well) o.trade.push({ until: year + OPEN.tradeYears, add: OPEN.trade * tierMul(s.pol!, q) }); break
+    case T.Favour * 8 + 1: paper(nx.people[t.who2]); break
+    case T.Wedding * 8 + 1: o.favour[q] = Math.max(o.favour[q], year + OPEN.favourYears); break
   }
   return well
 }

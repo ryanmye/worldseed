@@ -211,6 +211,31 @@ describe('the shadow network', () => {
     N.tales!.forEach((t, i) => expect(N.tales!.some((u, j) => j < i && u.id === t.id && t.year - u.year < 45), `story ${t.id} of ${t.year}`).toBe(false)) // (nobody comes twice in a lifetime)
     expect([...netCallbacks(h, FROM, until).map((c) => c.text), ...netNews(h, FROM, until)].join(' ')).not.toMatch(/undefined|NaN/)
   }, 900_000)
+  it('lane z3: a poor network is never left alone for more than four years', () => {
+    const o7: HistoryOptions = { ...opts, presetVersion: OPEN_V }, house = pickNetworkSeat(SEED, FROM, o7)
+    for (const origin of [0, 1]) {
+      // (no house but the first, every purse carried to somebody, no bill ever refused)
+      const run = createHistoryRun(world(), { ...o7, seat: house }), until = FROM + 90
+      let h = run.advanceTo(run.year), last = -1, poor = 0
+      while (run.year < until) {
+        run.playSeat(until)
+        h = run.advanceTo(run.year)
+        if (h.seat!.lostYear >= 0) break
+        const D = h.seat!.decisions, N = h.seat!.network!
+        for (let d = 0; d < D.count; d++) if (D.year[d] === run.year) {
+          if (last >= 0) expect(run.year - last, `silence before ${run.year}`).toBeLessThanOrEqual(4)
+          last = run.year
+          if (N.cards[d].coin < 45) poor++
+          expect(JSON.stringify(decisionCardModel(h, d, 1, 1))).not.toMatch(/undefined|NaN/)
+          const keys = Array.from(D.optKey.subarray(D.optStart[d], D.optStart[d + 1]))
+          const i = D.kind[d] === DecisionKind.NetOrigin ? origin : [K.PlaceInformer, K.GoodName, K.GreatEvening, K.BuyOfficial, K.OfferWant, K.LeanOn, K.PutForward, K.PayInformer].map((k) => keys.indexOf(k)).find((x) => x >= 0) ?? keys.length - 1
+          run.addOrders(decisionOrders(h, d, i))
+        }
+      }
+      expect(poor, 'the policy is meant to be poor').toBeGreaterThan(3)
+      expect(h.seat!.network!.tales![0].year).toBe(FROM + 2)
+    }
+  }, 900_000)
   it('lane z3: version 6 has none of it', () => {
     const N = simulateHistory(world(), { ...opts, seat: theSeat(), years: FROM + 8 }).seat!.network!
     expect(N.tales).toBeUndefined()

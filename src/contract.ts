@@ -4015,7 +4015,7 @@ export const NetAnswer = { Pay: 0, Promise: 1, Refuse: 2, Calm: 3, Away: 4, Hold
 /** NetAfter's modes. */
 export const NetAfterMode = { Cover: 0, FillCourt: 1, StandBehind: 2, KeepAway: 3, Spoils: 4, LeaveSpoils: 5, SendFor: 6 } as const
 /** lane z3: who comes to the door (SeatNetwork.tales id). */
-export const NetTaleId = { General: 0, Letter: 1, Heirs: 2, Name: 3, Singer: 4, Street: 5, Book: 6, Strangers: 7, Watcher: 8 } as const
+export const NetTaleId = { General: 0, Letter: 1, Heirs: 2, Name: 3, Singer: 4, Street: 5, Book: 6, Strangers: 7, Watcher: 8, /** (to a house short of coin:) */ Creditor: 9, Favour: 10, Wedding: 11 } as const
 /** lane z3: what kind of house the network is. */
 export const NetOrigin = { House: 0, Order: 1 } as const
 /** NetAftermath's info: a removal (bit 0 done, bit 1 traced), a hold lost, a hold won, a war we started (16 + the war's id). */
