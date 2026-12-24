@@ -1,13 +1,14 @@
 // lane sn0: the shadow network's seat (sim/history/network): it changes nothing until it acts, replays from its URL, keeps to its rules, and its words
 // keep the owner's register. One seed at 48 subdivisions, short spans.
 import { describe, expect, it } from 'vitest'
-import { EventType, NetLog, SeatEnd, SeatKind, SeatOptionKey as K, decisionOrders, decodeOrders, decodeSeat, encodeOrders, encodeSeat } from '../../../contract.ts'
+import { EventType, NetLog, NetStage, SeatEnd, SeatKind, SeatOptionKey as K, decisionOrders, decodeOrders, decodeSeat, encodeOrders, encodeSeat } from '../../../contract.ts'
 import type { History, HistoryOptions, Order, SeatOptions } from '../../../contract.ts'
 import { createHistoryRun, generateWorld, simulateHistory } from '../../index.ts'
 import { decisionCardModel } from '../../../ui/seat/cardModel.ts'
 import { netCallbacks, netNews } from '../../../ui/seat/network/words.ts'
 import { hashAll, hashWithout } from '../seat/hashing.ts'
 import { LINK_VERSION, NETWORK_V, presetOptionsFromParams, seatRulesOf } from '../presets.ts'
+import { personName } from '../../../ui/seat/network/people.ts'
 import { NET, NET_RISK } from './params.ts'
 
 const SEED = 42, FROM = 700
@@ -67,7 +68,7 @@ describe('the shadow network', () => {
     expect(hashWithout(b, ['seat'], own)).toBe(hashWithout(a, ['seat'], own))
   }, 900_000)
   it('plays, replays from its orders, and shows only what is so', () => {
-    const { h, orders } = play(FROM + 110, [K.PullLevy, K.PutForward, K.PlaceInformer, K.RemoveRuler, K.OpenHouse, K.BuyOfficial, K.UseWord, K.BuySilence, K.SellWord])
+    const { h, orders } = play(FROM + 110, [K.PullLevy, K.PutForward, K.PlaceInformer, K.RemoveRuler, K.SaveThem, K.GiveMaster, K.StandBehind, K.OpenHouse, K.BuyOfficial, K.LookOver, K.UseWord, K.SellWord, K.GoHome])
     const again = simulateHistory(world(), { ...opts, years: h.years, seat: theSeat(), orders: decodeOrders(encodeOrders(orders)) })
     expect(hashAll(again)).toBe(hashAll(h))
     const N = h.seat!.network!, D = h.seat!.decisions
@@ -86,6 +87,16 @@ describe('the shadow network', () => {
       expect(text).not.toMatch(/undefined|NaN|\bnull years/)
       for (const o of m.options) expect(o.note.length, `${m.title}: ${o.label}`).toBeGreaterThan(8)
     }
+    // everyone named, and one name each
+    const names = N.people.filter((x) => x.source === 0).map((x) => personName(h, x))
+    expect(new Set(names).size).toBe(names.length)
+    for (const x of N.people) expect(personName(h, x)).toMatch(/^\p{Lu}/u)
+    // the crown that knows is no bluff: the year after, every house there is shut, unless the player's own act changed the hunt
+    for (const l of N.log) if (l.kind === NetLog.Stage && l.a === NetStage.Known && l.year < h.years) {
+      const next = N.log.filter((x) => x.polity === l.polity && x.year === l.year + 1)
+      const answered = next.some((x) => x.d >= 0 && (x.kind === NetLog.Silence || x.kind === NetLog.Given || x.kind === NetLog.Fled))
+      expect(answered || next.some((x) => x.kind === NetLog.Crackdown), `the crackdown of ${l.year + 1}`).toBe(true)
+    }
     // the ruler removed is a reign that ended so, and the deed is in the log
     const struck = N.log.filter((l) => l.kind === NetLog.Struck)
     expect(struck.length).toBeGreaterThan(0)
@@ -101,7 +112,7 @@ describe('the shadow network', () => {
 const SOURCES = import.meta.glob(['./*.ts', '!./*.test.ts', '../../../ui/seat/network/*.ts', '!../../../ui/seat/network/*.test.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>
 describe('the register', () => {
   it('names no means and nothing explicit, in text, code or comments', () => {
-    expect(Object.keys(SOURCES).length).toBeGreaterThanOrEqual(9)
+    expect(Object.keys(SOURCES).length).toBeGreaterThanOrEqual(11)
     const banned = /\b(poison\w*|dagger\w*|kni(fe|ves)|blade\w*|venom\w*|stab\w*|strangl\w*|throat\w*|garrott?e\w*|toxi\w*|arsenic|bomb\w*|explosive\w*|sniper\w*|brothel\w*|prostitut\w*|courtesan\w*|sex\w*|naked|erotic\w*|bed(room|chamber)s?)\b/i
     for (const [f, text] of Object.entries(SOURCES)) expect(text.match(banned)?.[0], f).toBeUndefined()
   })

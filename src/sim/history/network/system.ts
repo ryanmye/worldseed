@@ -74,7 +74,7 @@ function yearOf(s: HistoryState, nx: NetworkState): void {
     if (friend) netLog(s, nx, NetLog.Friend, q, r, kin !== undefined ? 2 : 1)
     if (kin !== undefined) losePerson(s, nx, kin.id, TieEnd.Crowned)
     const here = housesIn(s, nx, q).length + ours(nx, q).length, t = temperOf(s, nx, q)
-    const hunted = !friend && here > 0 && nx.exile[q] < 0 && (nx.stage[q] > 0 || t === NetTemper.Avenger || (R.rAbility[r] >= NET.hunterAble && nx.exp[q] >= NET.hunterSeen))
+    const hunted = !friend && here > 0 && nx.exile[q] < 0 && (nx.stage[q] >= NetStage.Watched || t === NetTemper.Avenger || (R.rAbility[r] >= NET.hunterAble && nx.exp[q] >= NET.hunterSeen))
     nx.hunter[q] = hunted ? r : -1
     sweep.set(q, friend ? 0.02 : hunted ? NET.hunterSweep : NET.tieSweep)
     if (hunted) { netLog(s, nx, NetLog.Hunter, q, r); matter(s, nx, DecisionKind.NetTarget, q, r) }
@@ -108,8 +108,8 @@ function yearOf(s: HistoryState, nx: NetworkState): void {
       if (u < NET.runs * (1.4 - x.loyal)) { nx.exp[q] += NET.xBetray; netLog(s, nx, NetLog.Informer, q, x.id, 2); losePerson(s, nx, x.id, TieEnd.Betrayed) } else { x.mood = NetMood.Calm; x.moodAt = year; x.loyal = Math.max(0, x.loyal - 0.1) }
       continue
     }
-    if (year - x.from < 3 || year - x.moodAt < 4) continue
-    const fear = nx.stage[q] >= NetStage.Watched || (hunts(s, nx, q) && nx.stage[q] > 0) ? NET.afraid * (x.weak === NetWeakKind.Nerves || x.want === NetWantKind.Safety ? 2.5 : 1) : 0
+    if (year - x.from < 4 || year - x.moodAt < NET.restYears) continue
+    const fear = nx.stage[q] >= NetStage.Watched || (hunts(s, nx, q) && nx.stage[q] > 0) ? NET.afraid * (x.weak === NetWeakKind.Nerves || x.want === NetWantKind.Safety ? 3 : 1) : 0
     const more = NET.wants * (x.want === NetWantKind.Coin || x.want === NetWantKind.Rank ? 1.8 : 1)
     if (u >= fear + more) continue
     x.mood = u < fear ? NetMood.Afraid : NetMood.Wants
@@ -173,13 +173,14 @@ function hunt(s: HistoryState, nx: NetworkState, q: number): void {
   const st = nx.stage[q]
   if (st !== now && st > now) matter(s, nx, DecisionKind.NetCrackdown, q, st, 1)
   // a house is watched: the one that draws the most eyes, until it is closed, emptied or raided
-  if (st >= NetStage.Watched && nx.watched[q] < 0) {
+  // (two years after one is shut, another)
+  if (st >= NetStage.Watched && nx.watched[q] < 0 && year - (nx.raidAt[q] ?? -1000) >= 2) {
     let v = -1
     for (const w of here) if (nx.vQuiet[w] <= year && (v < 0 || NET.drip[nx.vKind[w]] >= NET.drip[nx.vKind[v]])) v = w
     nx.watched[q] = v
   } else if (nx.watched[q] >= 0) {
     if (realmOf(s, nx.vTown[nx.watched[q]]) !== q) nx.watched[q] = -1
-    else if (nx.rng.next() < raidChance(s, nx, q)) { shut(s, nx, q, [nx.watched[q]], NET.raidCoin, NetLog.Raid); nx.exp[q] *= NET.raidKeep; matter(s, nx, DecisionKind.NetExposed, q, 1) }
+    else if (nx.rng.next() < raidChance(s, nx, q)) { shut(s, nx, q, [nx.watched[q]], NET.raidCoin, NetLog.Raid); nx.exp[q] *= NET.raidKeep; nx.raidAt[q] = year; matter(s, nx, DecisionKind.NetExposed, q, 1) }
   }
   // someone is missing
   if (st >= NetStage.Missing && people.length > 0 && year - nx.takenAt[q] >= NET.takenEvery) {

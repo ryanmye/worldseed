@@ -190,8 +190,8 @@ export function netSituation(h: History, d: number): string {
     }
     case D.NetPick: return `Our people have looked over the court of ${q}. ${c.informer ? 'We know what each of them wants.' : 'Without an informer at court we go by gossip, and are refused more often.'} ${bits(c.offices).length === 0 ? 'None is ours yet.' : `${cap(num(bits(c.offices).length))} ${bits(c.offices).length === 1 ? 'is' : 'are'} ours: each one more costs more, and is easier to notice.`}`
     case D.NetSuccession: return add(WORD[info]?.(h, c, d) ?? 'There is news.')
-    case D.NetTarget: return add(`${TEMPER[c.temper](rulerOf(h, c.reign), q)} While they reign, every errand of ours there draws two fifths more notice.`)
-    case D.NetCrackdown: return add(huntWords(h, c, d, info, y))
+    case D.NetTarget: return (`${TEMPER[c.temper](rulerOf(h, c.reign), q)} While they reign, every errand of ours there draws two fifths more notice.`)
+    case D.NetCrackdown: return (huntWords(h, c, d, info, y))
     case D.NetInformer: {
       if (!x) return ''
       const who = `${portraitWords(h, x, y)}. ${x.saved >= 0 ? `We got them out in ${x.saved}, and they have not forgotten. ` : ''}`
@@ -214,7 +214,7 @@ export function netSituation(h: History, d: number): string {
     case D.NetExile: return info === 1
       ? `${c.reign >= 0 ? `${rulerOf(h, c.reign)} reigns in ${q} now, and ` : ''}nobody at court remembers why our doors there were nailed shut in ${c.exile}. The shop is still in the family’s name. The roof has gone.`
       : `There is not a house of ours open in ${q}. ${c.coin >= 1 ? `We have ${marks(c.coin)} in a flour sack,` : 'We have the clothes we travelled in,'} ${c.others.some((o) => o.houses > 0) ? `and a door that still opens in ${list(c.others.filter((o) => o.houses > 0).slice(0, 3).map((o) => realm(h, o.polity)))}` : 'and a tavern under no crown at all'}. ${goneWords(h, c.polity, y)} We cannot open a house there again until the road home is safe.`
-    case D.NetExposed: return add(`${pick(d, 13, [`They came at dawn, with a ladder for the back window.`, `They came at dawn and were very polite, and took the door off its hinges.`])} The house is shut, and what coin was there is the crown’s. ${c.houses > 0 ? `${cap(num(c.houses))} ${c.houses === 1 ? 'is' : 'are'} still open in ${q}.` : `None is left in ${q}.`} The hunt has not ended; it has learned where to look.`)
+    case D.NetExposed: return (`${pick(d, 13, [`They came at dawn, with a ladder for the back window.`, `They came at dawn and were very polite, and took the door off its hinges.`])} The house is shut, and what coin was there is the crown’s. ${c.houses > 0 ? `${cap(num(c.houses))} ${c.houses === 1 ? 'is' : 'are'} still open in ${q}.` : `None is left in ${q}.`} The hunt has not ended; it has learned where to look.`)
     case D.NetLedger: return `The network costs ${marks(c.upkeep)} a year and brings in ${marks(c.income)}. ${info < 1 ? 'The purse is empty within the year' : `At this pace the purse is empty in about ${num(info)} year${info === 1 ? '' : 's'}`}; then the last one we hired goes unpaid, and talks.`
     case D.NetOffice: { const gone = lastHolder(h, c.polity, info, y); return `${gone ? `${gone} The chair` : `Our ${OFFICE_WORD[info]} in ${q} is gone. The chair`} will be filled within the season, by somebody of ours or by somebody else’s.${bits(c.offices).length === NET.control - 1 ? ' Leave it two years and our hold on the realm is lost.' : ''}` }
     case D.NetNudge: return add(`${pick(d, 14, [`${q} does what we wish, and the throne believes that it chose.`, `The council of ${q} met today. It voted as we had it written.`, `They have started to ask our ${OFFICE_WORD[bits(c.offices)[0] ?? 0]} what the weather will be.`])} What shall it do?`)

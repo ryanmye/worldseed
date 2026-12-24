@@ -51,7 +51,7 @@ export function originWords(h: History, x: NetPerson): string {
 /** One sentence about them. */
 export function portraitWords(h: History, x: NetPerson, year: number): string {
   const o = originWords(h, x)
-  return `${personName(h, x)}, ${ageOf(x, year)}${o ? `, ${o},` : ''} ${WANTS[x.want]}, and ${WEAK[x.weak]}`
+  return `${personName(h, x)}, ${ageOf(x, year)}${o ? `, ${o}` : ''}, ${WANTS[x.want]}, and ${WEAK[x.weak]}`
 }
 export const loyalWords = (x: NetPerson): string => (x.saved >= 0 && x.loyal >= 0.7 ? 'ours for life' : x.loyal >= 0.8 ? 'ours' : x.loyal >= 0.55 ? 'steady' : x.loyal >= 0.35 ? 'cool' : 'close to leaving')
 /** Their state in a word or two, for the panel ('' nothing to say). */

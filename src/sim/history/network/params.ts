@@ -8,7 +8,7 @@ export { NETWORK_V } from '../presets.ts'
 export const NET = {
   // the founding: the merchant house's purse, and what its honest trade brings a year; hoard: the share of the purse that hiding and
   // moving it costs a year
-  coin0: 80, trade: 8, hoard: 0.03,
+  coin0: 80, trade: 8, hoard: 0.045,
   // takings of a house: rate[kind] x size, size = k / (1 + k / sizeHalf) with k the town's hundreds of people (+ court in a capital: its petitioners), x its wealth a
   // head over the world's (richMin..richMax), x capitalMul in a capital (music and gaming houses)
   rate: { [VenueKind.Tavern]: 0.42, [VenueKind.GamingHouse]: 0.62, [VenueKind.WineHouse]: 0.46, [VenueKind.MusicHouse]: 0.58 } as Record<number, number>,
@@ -22,13 +22,13 @@ export const NET = {
   abroadMul: 1.4, farCells: 25,
   // prices by the realm's size (chiefdom, kingdom, empire)
   tier: [0.7, 1, 1.6] as readonly number[],
-  informer: 14, informerYear: 3, tie: 30, tieYear: 6.5, strike: 140, silence: 14, silencePer: 0.4, sell: 20, levy: 45,
+  informer: 14, informerYear: 3, tie: 30, tieYear: 7.5, strike: 140, silence: 14, silencePer: 0.4, sell: 20, levy: 45,
   // every official more in one realm costs more (those who take it know of the others): tie x (1 + tieMore n); each yearly tieYear x (1 + yearMore n)
-  tieMore: 0.45, yearMore: 0.12,
+  tieMore: 0.45, yearMore: 0.18,
   // exposure a year: the houses' drip, and the officials' (tieDrip x n (n + 1) / 2: a pattern is easier to see than a man), x hunterMul under a
   // ruler who hunts us, x spyMul with the spymaster ours, x lowMul while lying low; it keeps expKeep a year (lowKeep while lying low,
   // huntKeep while a hunt is on: people who look, remember); a hunt feeds itself: huntFeed x its stage a year
-  tieDrip: 0.55, talkMul: 1.5, hunterMul: 1.4, spyMul: 0.7, lowMul: 0.35, expKeep: 0.9, lowKeep: 0.86, huntKeep: 0.925, huntFeed: 0.7, lowYears: 6, lowTake: 0.6,
+  tieDrip: 0.4, talkMul: 1.5, hunterMul: 1.4, spyMul: 0.7, lowMul: 0.35, expKeep: 0.9, lowKeep: 0.86, huntKeep: 0.915, huntFeed: 0.4, lowYears: 6, lowTake: 0.6,
   // exposure of acts
   xOpen: 2, xInformer: 2, xTie: 4, xRefused: 9, xRefusedMore: 2, xPlace: 3, xStrike: 14, xTraced: 55, xSell: 6, xBetray: 18, xUnpaid: 8, xDropped: 4,
   xPull: [10, 5, 3, 8, 6] as readonly number[],
@@ -42,12 +42,12 @@ export const NET = {
   watchRaid: [0, 0, 0.16, 0.24, 0.24] as readonly number[], judgeMul: 0.5, wrathMul: 1.5, watchTake: 0.6, emptyYears: 5, emptyCost: 14, emptyOff: 12,
   raidCoin: 0.15, raidKeep: 0.9, crackCoin: 0.4, crackLeft: 30, asked: 38, known: 100,
   // someone of ours is taken at stage Missing, at most every takenEvery years; saving them, their family, what they say when nobody answers
-  takenEvery: 6, saveCost: 45, saveOdds: 0.65, saveJudge: 0.2, xSaveFail: 12, familyCost: 18, xTalk: 26, xCut: -8,
+  takenEvery: 6, saveCost: 50, saveOdds: 0.65, saveJudge: 0.2, xSaveFail: 12, familyCost: 18, xTalk: 26, xCut: -8,
   // giving the crown a master: exposure falls to masterLeft, the hunt to Questions; leaving the realm: exposure falls to fledLeft
   masterLeft: 42, fledLeft: 30,
   // officials consent with tieOdds (tieBlind without an informer) and by who they are (people.ts); our own for an empty chair: placeOdds, at placeMul of the price;
   // an official is lost with tieGone a year and tieSweep at a new reign (hunterSweep when the new ruler hunts us), less when they are more ours
-  tieOdds: 0.74, tieBlind: 0.46, tieHunter: 0.18, tieGone: 0.015, tieSweep: 0.14, hunterSweep: 0.3, placeOdds: 0.72, placeMul: 0.6, cutMemory: 20, cutOdds: 0.07,
+  tieOdds: 0.74, tieBlind: 0.46, tieHunter: 0.18, tieGone: 0.012, tieSweep: 0.09, hunterSweep: 0.2, placeOdds: 0.72, placeMul: 0.6, cutMemory: 20, cutOdds: 0.07,
   // a court in turmoil, or a word used: officials cost cheapMul for cheapYears
   cheapMul: 0.6, cheapYears: 3,
   // a ruler hunts us: able (hunterAble) where we are noticed (hunterSeen), or a hunt was on at the accession, or we struck at the throne and it is known
@@ -56,7 +56,7 @@ export const NET = {
   hit0: 0.46, hitTie: 0.03, hitSeen: 0.2, hitGuard: 0.1, hitGrudge: 0.08, guardYears: 30, hitMin: 0.08, hitMax: 0.85, hitMarshal: 0.12,
   trace0: 0.28, traceSeen: 0.3, traceTie: 0.04, traceMiss: 0.2, traceMin: 0.08, traceMax: 0.9,
   // people: how often one of ours wants more, or is afraid while a hunt is on; what they do when nobody answers within answerYears
-  wants: 0.03, afraid: 0.1, answerYears: 2, runs: 0.4, payMore: 9, calmCost: 7, awayYears: 3, loyalty: [0.5, 0.55, 0.6, 0.75, 0.65] as readonly number[],
+  wants: 0.03, afraid: 0.05, restYears: 9, answerYears: 2, runs: 0.4, payMore: 9, calmCost: 7, awayYears: 3, loyalty: [0.5, 0.55, 0.6, 0.75, 0.65] as readonly number[],
   // after a deed: covering our traces, standing behind the new ruler, sending for those who got away
   coverCost: 28, coverOff: 22, standCost: 40, awayOff: 8, sendCost: 20,
   // what a war we led brings: the share of the spoils when it was won

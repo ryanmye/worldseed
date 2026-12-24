@@ -25,7 +25,7 @@ export interface NetworkState {
   /** Per polity: the hold of the realm slipping since (-1); our attempts on its rulers. */
   slip: number[]; strikes: { year: number; done: boolean; traced: boolean }[][]
   /** Per polity: the hunt (NetStage), since; the house watched (-1); the year someone was last taken; silence bought (fading), and what of it comes back. */
-  stage: number[]; stageAt: number[]; watched: number[]; takenAt: number[]; bribes: number[]; owed: number[]
+  stage: number[]; stageAt: number[]; watched: number[]; takenAt: number[]; raidAt: number[]; bribes: number[]; owed: number[]
   /** Per polity: the reign of a ruler who is our friend (-1); the heir we named (birth year, -1); in exile from it since (-1); told the road home. */
   friend: number[]; heir: number[]; exile: number[]; road: number[]
   /** Per polity: an informer at court since (-1 none); who. */
@@ -47,7 +47,7 @@ export interface NetworkState {
 export function createNetwork(town: number, rng: Rng): NetworkState {
   return {
     rng, town, family: -1, coin: 0, vTown: [], vKind: [], vOpen: [], vClose: [], vEnd: [], vQuiet: [], tPol: [], tOff: [], tFrom: [], tTo: [], tEnd: [], tWho: [],
-    people: [], until: [], holder: [], exp: [], known: [], low: [], hunter: [], reign: [], cheap: [], slip: [], strikes: [], stage: [], stageAt: [], watched: [], takenAt: [], bribes: [], owed: [],
+    people: [], until: [], holder: [], exp: [], known: [], low: [], hunter: [], reign: [], cheap: [], slip: [], strikes: [], stage: [], stageAt: [], watched: [], takenAt: [], raidAt: [], bribes: [], owed: [],
     friend: [], heir: [], exile: [], road: [], ear: [], earWho: [], held: [], matters: [], wars: [], wordAt: [], focus: -1, cuts: [], log: [], cards: [], evSeen: 0,
   }
 }
@@ -57,7 +57,7 @@ export function ensureNet(nx: NetworkState, P: number): void {
   while (nx.exp.length < P) {
     nx.exp.push(0); nx.strikes.push([]); nx.stage.push(0); nx.bribes.push(0); nx.owed.push(0)
     for (const a of [nx.known, nx.low, nx.hunter, nx.reign, nx.cheap, nx.slip, nx.stageAt, nx.watched, nx.friend, nx.heir, nx.exile, nx.road, nx.ear, nx.earWho]) a.push(-1)
-    nx.takenAt.push(-1000); nx.wordAt.push(-1000)
+    nx.takenAt.push(-1000); nx.raidAt.push(-1000); nx.wordAt.push(-1000)
     for (let o = 0; o < 5; o++) nx.holder.push(-1)
   }
 }

@@ -82,16 +82,12 @@ Changelog:
 - v14 (2026-12-24, merge of the throne stories; primer v19, link version 5): every built story is in play; how each persona plays each is
   listed under "Throne stories" below, written from the stories' own files. Greedy Riches now gives a story's power away (Give the
   power whole 2): it costs no coin.
-- v15 (2026-12-24, lane/sn0; written as v14-v16 in the lane, renumbered at the merge after the stories’ v14; primer v20): the shadow network (a Network seat): stances on SeatOptionKey 60-80 and its nine
-  cards. Aggressive has rulers removed, leads captured realms to war and places informers; `greedy:1` (Unify) plays for
-  **control**: officials first, silence bought, lying low; `greedy:0` (Endure) stays unseen and opens houses abroad;
-  `greedy:3` (Riches) opens houses, sells word and raises levies; the other ambitions have little to say. Cautious takes the safest step
-  forward while exposure is under 30 and the purse fills, else the least risk (else it would only bide). Bots play it with
-  `--seat network --opts '{"presetVersion":6}'`.
-  Greedy buys no official while its network's purse gains under 5 marks a year (on seed 42 it bought
-  two at once from one house, went unpaid within 3 years and never got out of debt).
-  Aggressive saves for a ruler's removal once its network gains 5 marks a year (before, it spent every mark
-  and never had the price in 200 years on seed 42).
+- v15 to v17 (2026-12-24, lane/sn0, primer v20): the shadow network (a Network seat): stances on SeatOptionKey 60-103 and its thirteen
+  cards. Aggressive saves for a ruler's removal once the purse gains 5 marks a year, holds frightened people to it, cuts loose those who are taken
+  and leads captured realms to war. `greedy:1` (Unify) plays for **control**: looks over a court when the purse can pay (5 marks a year or more), takes
+  the official likeliest to say yes, empties a watched house, gets its people out, stands behind new rulers, names heirs. `greedy:0` (Endure)
+  stays unseen; `greedy:3` (Riches) opens houses, sells word, raises levies and takes spoils. Cautious takes the safest step forward while nobody is
+  looking and exposure is under 30, else the least risk. Bots play it with `--seat network --opts '{"presetVersion":6}'`.
 
 <!-- stories:begin -->
 - **T2 (kingmaker).** Cautious pays or outbids. Aggressive arrests at the second card. Greedy for Union takes the

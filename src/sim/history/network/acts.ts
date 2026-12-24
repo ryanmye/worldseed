@@ -100,7 +100,7 @@ export function losePerson(s: HistoryState, nx: NetworkState, id: number, end: n
 }
 function hire(s: HistoryState, nx: NetworkState, id: number): void {
   const x = nx.people[id]
-  x.from = s.year; x.to = -1; x.end = -1; x.mood = NetMood.Calm; x.moodAt = s.year
+  x.from = s.year; x.to = -1; x.end = -1; x.mood = NetMood.Calm; x.moodAt = s.year - 5
 }
 function addTie(s: HistoryState, nx: NetworkState, q: number, office: number, who: number, placed: number, d: number): void {
   hire(s, nx, who)
