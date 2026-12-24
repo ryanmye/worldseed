@@ -54,6 +54,8 @@ const GLYPH: Record<number, Glyph> = {
   // lane sn0: the shadow network (a ruler's removal is a night sky, no weapon)
   [K.OpenHouse]: lantern, [K.OpenAbroad]: lantern, [K.CloseHouse]: broken, [K.PlaceInformer]: eye, [K.PayInformer]: coins, [K.DropInformer]: road, [K.SellWord]: coins, [K.KeepWord]: hourglass,
   [K.UseWord]: seal, [K.BuyOfficial]: seal, [K.PutForward]: crown, [K.LetOfficeGo]: hourglass, [K.DropOfficial]: broken, [K.RemoveRuler]: moon, [K.LieLow]: hourglass, [K.Bide]: hourglass, [K.BuySilence]: coins,
+  [K.LookOver]: eye, [K.TurnTo]: road, [K.EmptyRooms]: lantern, [K.SaveThem]: linked, [K.CutLoose]: broken, [K.MindFamily]: coins, [K.PromiseThem]: seal, [K.RefuseThem]: broken, [K.SendAway]: road, [K.HoldThem]: scales, [K.GiveMaster]: scales,
+  [K.Flee]: sail, [K.PullHeir]: crown, [K.CoverTraces]: moon, [K.FillCourt]: seal, [K.StandBehind]: crown, [K.KeepAway]: hourglass, [K.TakeSpoils]: coins, [K.LeaveSpoils]: star, [K.SendForThem]: sail, [K.GoHome]: road, [K.MakeLife]: lantern, [K.NoOne]: hourglass,
   [K.PullWar]: sword, [K.PullPeace]: branch, [K.PullCalm]: coins, [K.PullLevy]: scroll,
   [K.StorySpare]: branch, [K.StoryExile]: road, [K.StoryProbe]: scales, [K.StoryRaise]: star, [K.StoryWed]: linked, [K.StoryNameHeir]: crown, [K.StoryMarch]: sword,
 }

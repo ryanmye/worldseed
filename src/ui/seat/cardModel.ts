@@ -18,7 +18,12 @@ import { netCardAt, type NetPanel } from './network/words.ts' // lane sn0
 import { smallTownWords } from './throne/freeTown.ts' // merge r5
 import { ambitionLine } from './throne/ambition.ts'
 
+/** lane sn0: a person's medallion on a network's card (throne/heraldry.ts portrait; `key` a stable id). */
+export interface CardFace { key: number; female: boolean; age: number; crowned: boolean; name: string }
+
 export interface CardOptionModel {
+  /** lane sn0: the person the option is about. */
+  face?: CardFace
   /** The option index the card's button sends (pick(option)). */
   option: number
   /** The glyph's option key (SeatOptionKey), drawn on the card. */
@@ -37,6 +42,8 @@ export interface CardOptionModel {
 }
 
 export interface CardModel {
+  /** lane sn0: the person the card is about, shown in place of its scene. */
+  face?: CardFace
   /** The decision row (what pick() is called for; the URL's Choice target d * 8 + option). */
   d: number
   title: string

@@ -10,7 +10,7 @@ import { seatEndWords, seatWords } from './seatFormat.ts'
 import { storyEndings } from './stories.ts' // merge r5
 import { lastWar } from './throne/warEnd.ts' // lane W3
 import { reignSummary } from './throne/summary.ts' // lane N3: the reign's end told
-import { netRuled } from './network/words.ts' // lane sn0
+import { netEpilogue, netRuled } from './network/words.ts' // lane sn0
 import { SeatKind } from '../../contract.ts'
 
 export type SeatRequest =
@@ -79,6 +79,8 @@ export function replayStart(from: number, orders: readonly Order[], viewFrom?: n
 export function createSeatController(deps: SeatControllerDeps): SeatController {
   const card = deps.card
   let seat: SeatOptions | null = null
+  /** lane sn0: the cradles the seat was started with (the loss screen's Try again). */
+  let seatCradles: number[] | undefined
   let lastPause = -1
   let prevPause = -1
   /** lane W6: a link's choices are being replayed: its first pause goes straight to the live card (see `replayStart`). */
@@ -111,6 +113,7 @@ export function createSeatController(deps: SeatControllerDeps): SeatController {
     get active() { return seat !== null },
     start(s, cradles, viewFrom) {
       seat = s
+      seatCradles = cradles
       replay = replayStart(s.from, deps.getOrders(), viewFrom)
       lastPause = replay.from
       deps.setUrlParam('seat', encodeSeat(s))
@@ -141,7 +144,14 @@ export function createSeatController(deps: SeatControllerDeps): SeatController {
         if (lost) {
           const end = h.events.filter((e) => e.type === 272).pop()
           if (h.seat?.network) { // lane sn0
-            card.message('The network is broken', `In ${h.seat.lostYear} ${seatEndWords(h, end?.extra ?? 0)}. So ends the story of ${seatWords(h)}.`, [{ label: 'Watch on', run: () => api.stop() }])
+            // (what undid it, told; and another go: from the first door, or from ten years before the end with the choices up to then)
+            const again = (orders: Order[]) => { const s = seat!; deps.setOrders(orders); deps.setUrlParam('year', null); api.start(s, seatCradles) }
+            const back = h.seat.lostYear - 10
+            card.message('The network is broken', netEpilogue(h), [
+              { label: 'Watch on', run: () => api.stop() },
+              ...(back > h.seat.seat.from + 3 ? [{ label: `Go back to ${back}`, run: () => again(deps.getOrders().filter((o) => o.year <= back)) }] : []),
+              { label: `Try again from ${h.seat.seat.from}`, run: () => again(deps.getOrders().filter((o) => o.year <= h.seat!.seat.from)) },
+            ])
             return
           }
           card.message('The seat is lost', `In ${h.seat?.lostYear ?? h.years} ${seatEndWords(h, end?.extra ?? 0)}: so ends the story of ${seatWords(h)}.${lastWar(h)}${storyEndings(h, prevPause, h.years).map((x) => ` ${x.text}`).join('')}`, [

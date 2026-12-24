@@ -1,39 +1,51 @@
 // network (lane sn0): the words of a Network seat: its cards (title, situation, options), what came of the choices, the news since the last card, and the
 // panel the decision screen, the dashboard and the bots read. DOM-free, from History.seat.network (NetCard: the figures the watcher recorded).
-// Register (the owner's, binding; words.test.ts checks it): the houses are places to drink, play, trade talk and hear music; a ruler's removal is told
+// Register (the owner's, binding; network.test.ts checks it): the houses are places to drink, play, trade talk and hear music; a ruler's removal is told
 // only as a sudden death and the talk of a plot, never how.
-import { DEFER_OPTIONS, DecisionKind as D, NET_OFFICE_COUNT, NetLog, NetPull, NetWordKind, OrderKind, SeatEnd, SeatOptionKey as K, TieEnd, VenueEnd } from '../../../contract.ts'
-import type { History, NetCard, SeatNetwork } from '../../../contract.ts'
+import { DecisionKind as D, EventType, NET_OFFICE_COUNT, NetAnswer, NetDeed, NetLog, NetMood, NetPull, NetStage, NetTemper, NetWordKind, OrderKind, SeatOptionKey as K, TieEnd, VenueEnd } from '../../../contract.ts'
+import type { History, NetCard, NetPerson, SeatNetwork } from '../../../contract.ts'
 import { NET, NET_RISK, isNetKind } from '../../../sim/history/network/params.ts'
 import { polityWord, townWord } from '../seatFormat.ts'
 import { HUD, hudRowOf, oddsOfRow, oddsPct } from '../throne/hudModel.ts'
 import { rulerTitle } from '../throne/callbacks.ts'
+import { hash, heirName } from '../throne/heirs.ts'
+import { OFFICE_WORD, WANTS_SHORT, WEAK_SHORT, Want, ageOf, loyalWords, moodWords, personName, personOf, portraitWords } from './people.ts'
 
-export { isNetKind }
+export { OFFICE_WORD, isNetKind }
 
 export const HOUSE_WORD: readonly string[] = ['tavern', 'gaming house', 'wine house', 'music house']
-export const OFFICE_WORD: readonly string[] = ['judge', 'spymaster', 'treasurer', 'chancellor', 'marshal']
 /** What each office does for the network, in a line. */
 export const OFFICE_DOES: readonly string[] = [
-  'with the judge ours, raids are half as likely', 'with the spymaster ours, we draw a third less notice', 'with the treasurer ours, a little of the crown’s purse sticks to our hands every year',
-  'with the chancellor ours, our officials keep their places longer', 'with the marshal ours, the palace guard looks away more easily',
+  'raids are half as likely, and our people are easier to get out', 'we draw a third less notice', 'coin from the crown’s purse every year', 'our people keep their places longer', 'the palace guard looks away: a ruler is easier to remove',
 ]
-/** The button word of each option key (the card names the town, the office, the price). */
+/** The button word of each option key (the card names the town, the person, the price). */
 export const NET_OPTION_LABEL: Record<number, string> = {
   [K.OpenHouse]: 'Open a house', [K.OpenAbroad]: 'Open a house abroad', [K.PlaceInformer]: 'Place an informer at court', [K.BuyOfficial]: 'Buy an official',
   [K.RemoveRuler]: 'Have the ruler removed', [K.LieLow]: 'Lie low', [K.Bide]: 'Bide our time', [K.BuySilence]: 'Buy silence', [K.CloseHouse]: 'Close a house',
-  [K.SellWord]: 'Sell the word', [K.KeepWord]: 'Keep it to ourselves', [K.UseWord]: 'Use it: buy an official cheaply', [K.PutForward]: 'Put our own man forward',
-  [K.LetOfficeGo]: 'Let the office go', [K.PayInformer]: 'Pay the informer more', [K.DropInformer]: 'Let the informer go', [K.PullWar]: 'Lead the realm to war',
+  [K.SellWord]: 'Sell the word', [K.KeepWord]: 'Keep it to ourselves', [K.UseWord]: 'Use it: look over the court', [K.PutForward]: 'Put our own forward',
+  [K.LetOfficeGo]: 'Let the office go', [K.PayInformer]: 'Pay them', [K.DropInformer]: 'Let them go', [K.PullWar]: 'Lead the realm to war',
   [K.PullPeace]: 'Have the realm make peace', [K.PullCalm]: 'Calm the towns', [K.PullLevy]: 'Raise a levy, and take our share', [K.DropOfficial]: 'Stop an official’s stipend',
+  [K.LookOver]: 'Look over the officials', [K.TurnTo]: 'Turn to another realm', [K.EmptyRooms]: 'Empty its back rooms', [K.SaveThem]: 'Get them out', [K.CutLoose]: 'Cut them loose',
+  [K.MindFamily]: 'Look after their family', [K.PromiseThem]: 'Promise it', [K.RefuseThem]: 'Refuse', [K.SendAway]: 'Send them away for a while', [K.HoldThem]: 'Hold them to it',
+  [K.GiveMaster]: 'Give them a master', [K.Flee]: 'Leave the realm', [K.PullHeir]: 'Name the heir', [K.CoverTraces]: 'Cover our traces', [K.FillCourt]: 'Fill the court while it grieves',
+  [K.StandBehind]: 'Stand behind the new ruler', [K.KeepAway]: 'Keep away from the palace', [K.TakeSpoils]: 'Take our share of the spoils', [K.LeaveSpoils]: 'Leave the spoils to the realm',
+  [K.SendForThem]: 'Send for those who got away', [K.GoHome]: 'Go home', [K.MakeLife]: 'Make a life here', [K.NoOne]: 'None of them',
 }
 
 const pct = (x: number): string => oddsPct(x)
-const n0 = (x: number): string => Math.round(x).toLocaleString('en-US')
+const n0 = (x: number): string => { const r = Math.round(x); return (r === 0 ? 0 : r).toLocaleString('en-US') }
 const marks = (x: number): string => `${n0(x)} mark${Math.round(x) === 1 ? '' : 's'}`
 const cap = (t: string): string => (t ? t[0].toUpperCase() + t.slice(1) : t)
+const lc = (t: string): string => (t ? t[0].toLowerCase() + t.slice(1) : t)
 const bits = (m: number): number[] => Array.from({ length: NET_OFFICE_COUNT }, (_, i) => i).filter((i) => m & (1 << i))
 const list = (xs: string[]): string => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`)
 const realm = (h: History, q: number): string => (q >= 0 ? polityWord(h, q) : 'no realm')
+const COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine']
+const num = (n: number): string => COUNT[n] ?? String(n)
+/** Exposure as shown: 0..100, never past it. */
+const exp = (x: number): string => n0(Math.min(NET.known, Math.max(0, x)))
+/** One of several ways to say it, the same for the same card. */
+const pick = (d: number, salt: number, xs: readonly string[]): string => xs[hash(d + 1, salt, xs.length) % xs.length]
 
 export const networkOf = (h: History): SeatNetwork | null => h.seat?.network ?? null
 /** The figures of decision d (null: not a network's card). */
@@ -55,18 +67,27 @@ function rulerOf(h: History, reign: number): string {
   const r = reign >= 0 ? h.rulers?.[reign] : undefined
   return r ? rulerTitle(r) : 'the ruler'
 }
+const rulerAge = (h: History, reign: number, y: number): number => { const r = reign >= 0 ? h.rulers?.[reign] : undefined; return r ? y - r.born : 0 }
+const houseName = (h: History, v: number, y: number): string => { const V = networkOf(h)?.venues[v]; return V ? `the ${HOUSE_WORD[V.kind]} at ${townWord(h, V.town, y)}` : 'a house' }
+/** Those of ours in realm q as of decision d's year. */
+const oursAt = (h: History, q: number, y: number): NetPerson[] => (networkOf(h)?.people ?? []).filter((x) => x.polity === q && x.from >= 0 && x.from <= y && (x.to < 0 || x.to > y))
 
 // ---------- the card ----------
 
+const STAGE_TITLE: readonly string[] = ['', 'Questions are asked in', 'We are watched in', 'The hunt closes in', 'The crown knows']
 export function netTitle(h: History, d: number): string {
   const S = h.seat!.decisions, c = netCardAt(h, d)
   const q = realm(h, S.subject[d]), info = S.info?.[d] ?? -1
   switch (S.kind[d]) {
     case D.NetVenue: return 'The back room'
+    case D.NetPick: return `Whom shall we buy in ${q}?`
     case D.NetSuccession: return `Word from the court of ${q}`
     case D.NetTarget: return `A ruler who hunts us: ${rulerOf(h, c?.reign ?? -1)}`
-    case D.NetCrackdown: return info === 1 ? `The crown of ${q} knows` : `Questions are asked in ${q}`
-    case D.NetInformer: return `An informer wants more: ${q}`
+    case D.NetCrackdown: return info === NetStage.Known ? `The crown of ${q} knows` : info === NetStage.Missing ? `The hunt closes in: ${q}` : `${STAGE_TITLE[info] ?? 'The hunt in'} ${q}`
+    case D.NetInformer: { const x = personOf(h, info); return x ? `${personName(h, x)} ${c && (c.options[0]?.who ?? -1) >= 0 && isAfraid(h, d) ? 'is afraid' : 'wants more'}` : 'One of ours' }
+    case D.NetTaken: { const x = personOf(h, info); return `${x ? personName(h, x) : 'Someone'} is missing` }
+    case D.NetAftermath: return info >= NetDeed.War ? 'What the war brought' : info === NetDeed.HoldLost ? `${q} slips from our hands` : info & 1 ? `The throne of ${q} is empty no longer` : `${rulerOf(h, c?.reign ?? -1)} lives`
+    case D.NetExile: return info === 1 ? `The road home to ${q}` : `Exile from ${q}`
     case D.NetExposed: return `They came at dawn: ${q}`
     case D.NetLedger: return 'The books do not balance'
     case D.NetOffice: return `An empty chair: the ${OFFICE_WORD[info] ?? 'official'} of ${q}`
@@ -74,83 +95,202 @@ export function netTitle(h: History, d: number): string {
   }
   return 'A matter of the house'
 }
+/** The person card is about fear (its answers are other ones than a demand's). */
+function isAfraid(h: History, d: number): boolean {
+  const S = h.seat!.decisions
+  for (let o = S.optStart[d]; o < S.optStart[d + 1]; o++) if (S.optKey[o] === K.SendAway || S.optKey[o] === K.HoldThem) return true
+  return false
+}
 
 /** What the informer knows: what the throne there would know of itself ('' without one). */
 export function informerWords(h: History, d: number): string {
   const c = netCardAt(h, d), r = c?.informer ? hudRowOf(h, d) : null
   if (!c || !r) return ''
-  const y = h.seat!.decisions.year[d], S = h.seat!.decisions
+  const S = h.seat!.decisions, y = S.year[d]
   const ruler = c.reign >= 0 ? h.rulers?.[c.reign] : undefined
   const out: string[] = []
   if (ruler) {
-    const heirs = S.heirStart && S.heirBorn && ruler.dynasty >= 0 ? S.heirStart[d + 1] - S.heirStart[d] : -1
-    const eldest = heirs > 0 ? y - Math.min(...S.heirBorn!.subarray(S.heirStart![d], S.heirStart![d + 1])) : -1
-    out.push(`${rulerTitle(ruler)} is ${y - ruler.born}${heirs === 0 ? ', with no heir' : heirs > 0 ? `, with ${heirs === 1 ? `one heir of ${eldest}` : `${heirs} possible heirs, the eldest ${eldest}`}` : ''}`)
+    const a = S.heirStart?.[d] ?? 0, b = S.heirStart?.[d + 1] ?? 0
+    const kids: number[] = []
+    let kin = 0
+    for (let i = a; i < b; i++) if ((S.heirFlags?.[i] ?? 0) & 4) kids.push(y - S.heirBorn![i]); else kin++
+    const heirs = ruler.dynasty < 0 ? '' : kids.length > 0 ? `, with ${kids.length === 1 ? `one child of ${kids[0]}` : `${num(kids.length)} children, the eldest ${Math.max(...kids)}`}` : kin > 0 ? ', childless, with kin who wait' : ', with nobody to follow'
+    out.push(`${rulerTitle(ruler)} is ${y - ruler.born}${heirs}`)
   }
   const odds = oddsOfRow(r)
-  if (Number.isFinite(odds)) out.push(`the court puts the throne’s chance of 50 quiet years at ${pct(odds)}`)
-  if (r[HUD.Wars] > 0) out.push(`it is at war, with a foe ${r[HUD.EnemyRatio] >= 1.15 ? 'stronger than itself' : r[HUD.EnemyRatio] <= 0.85 ? 'weaker than itself' : 'of its own strength'}`)
+  if (Number.isFinite(odds)) out.push(`the court gives the throne ${pct(odds)} for 50 quiet years`)
+  if (r[HUD.Wars] > 0) out.push(`it is at war with a foe ${r[HUD.EnemyRatio] >= 1.15 ? 'stronger than itself' : r[HUD.EnemyRatio] <= 0.85 ? 'weaker than itself' : 'of its own strength'}`)
   if (Number.isFinite(r[HUD.Treasury])) out.push(r[HUD.Treasury] < 0.05 ? 'its treasury is empty' : `its treasury holds ${r[HUD.Treasury].toFixed(1)} years of revenue`)
   if (r[HUD.Unrest] >= 0.7) out.push('its towns are close to rising')
-  return out.length ? `Our informer says: ${list(out)}.` : ''
+  const ear = networkOf(h)!.people.find((x) => x.polity === c.polity && x.role === 5 && x.from >= 0 && x.from <= y && (x.to < 0 || x.to > y))
+  return out.length ? `${ear ? personName(h, ear) : 'Our informer'} says: ${list(out)}.` : ''
 }
 
-const WORD: Record<number, (h: History, c: NetCard, y: number) => string> = {
-  [NetWordKind.NewReign]: (h, c) => `${rulerOf(h, c.reign)} is new on the throne of ${realm(h, c.polity)}, and the court does not yet know whom to trust.`,
-  [NetWordKind.War]: (h, c) => `${realm(h, c.polity)} is at war, and our informer has seen the muster rolls.`,
+const WORD: Record<number, (h: History, c: NetCard, d: number) => string> = {
+  [NetWordKind.NewReign]: (h, c, d) => pick(d, 1, [`${rulerOf(h, c.reign)} is new on the throne of ${realm(h, c.polity)}, and the court does not yet know whom to trust.`, `A new reign in ${realm(h, c.polity)}: ${rulerOf(h, c.reign)} keeps the old seals and none of the old friends.`]),
+  [NetWordKind.War]: (h, c, d) => pick(d, 2, [`${realm(h, c.polity)} is at war, and we have seen the muster rolls.`, `${realm(h, c.polity)} has gone to war. The rolls say one thing, the paymasters another.`]),
   [NetWordKind.Crisis]: (h, c) => `The succession of ${realm(h, c.polity)} is in doubt; the lords are counting their friends.`,
-  [NetWordKind.Treasury]: (h, c) => `The crown of ${realm(h, c.polity)} cannot pay its debts, and hides it.`,
-  [NetWordKind.OldRuler]: (h, c) => `${rulerOf(h, c.reign)} is failing, and the court of ${realm(h, c.polity)} looks past the throne.`,
+  [NetWordKind.Treasury]: (h, c, d) => pick(d, 3, [`The crown of ${realm(h, c.polity)} cannot pay its debts, and hides it.`, `The strongroom of ${realm(h, c.polity)} is guarded by twelve men, and there is nothing in it.`]),
+  [NetWordKind.OldRuler]: (h, c, d) => pick(d, 4, [`${rulerOf(h, c.reign)} is failing, and the court of ${realm(h, c.polity)} looks past the throne.`, `${rulerOf(h, c.reign)} slept through the council again. Nobody at court of ${realm(h, c.polity)} woke them.`]),
+}
+
+const TEMPER: Record<number, (who: string, q: string) => string> = {
+  [NetTemper.Easy]: (who, q) => `${who} has been told that ${q} has a second court, one that meets after dark. It is not a clever hunt, but it has soldiers.`,
+  [NetTemper.Wrathful]: (who) => `${who} does not send clerks. Doors are broken in first and questions come after: raids are likelier, and our people are harder to get out.`,
+  [NetTemper.Patient]: (who) => `${who} is in no hurry. There is a list, and somebody adds a line to it every week.`,
+  [NetTemper.Pious]: (who) => `${who} prays, and pays no attention to purses: silence costs far more under a ruler like this.`,
+  [NetTemper.Avenger]: (who) => `${who} knows what we tried, and has not slept well since. This is not about the law any more.`,
+}
+
+/** The hunt, step by step, in the realm of card c. */
+function huntWords(h: History, c: NetCard, d: number, stage: number, y: number): string {
+  const q = realm(h, c.polity), who = rulerOf(h, c.reign), w = c.watched >= 0 ? houseName(h, c.watched, y) : 'one of our houses'
+  const last = !c.others.some((o) => o.houses > 0) && c.free === 0
+  switch (stage) {
+    case NetStage.Questions: return pick(d, 5, [`Officers of the crown have been drinking slowly in our houses in ${q} and asking who owns them.`, `A clerk with clean boots has bought three rounds in ${q} this month, and asked the same question each time.`, `Somebody in ${q} is paying for gossip about us, and paying well.`]) + ` The next step is a watch on one of our doors, at exposure ${NET.steps[1]}.`
+    case NetStage.Watched: return pick(d, 6, [`A man has sold chestnuts across from ${w} for a month, and never lit the coals.`, `The shutters across from ${w} are never quite closed. Regulars have stopped coming.`, `Whoever leaves ${w} after dark is followed as far as the bridge.`]) + ` While it is watched it earns less, and any year it may be raided. If exposure reaches ${NET.steps[2]}, they start taking people.`
+    case NetStage.Missing: return pick(d, 7, [`${who} has a room under the courthouse where our people are asked about each other.`, `Two of our doors in ${q} have been marked with chalk. Our people cross the street when they see each other.`]) + ` At ${NET.known} the crown has our name.`
+    case NetStage.Known: return `${who} has our name, our doors and a date. Unless something changes, next year every house in ${q} is shut, everyone we have there is taken, and two fifths of the purse is gone. Waiting does not help: the order is signed.${last ? ' We have no house elsewhere: that would be the end of us.' : ''}`
+  }
+  return ''
+}
+
+/** The realm of town id by the snapshot at or after year y. */
+function polityAtEnd(h: History, id: number, y: number): number {
+  const S = h.settlements.length, k = Math.min(h.snapshotCount - 1, Math.ceil(y / h.snapshotInterval))
+  return h.polity[k * S + id] ?? -1
+}
+/** The war of a card's info, told: who won, what towns changed hands. */
+function warWords(h: History, w: number, q: number): string {
+  const W = h.wars
+  if (w < 0 || !W || w >= W.count) return ''
+  const foe = W.attacker[w] === q ? W.defender[w] : W.attacker[w], l = networkOf(h)?.log.find((x) => x.kind === NetLog.WarEnded && x.a === w)
+  const took = h.events.filter((e) => e.type === EventType.Conquered && e.value === w).map((e) => e.settlement)
+  const towns = [...new Set(took)].filter((id) => (polityAtEnd(h, id, W.endYear[w]) === q) === (l?.b === 1)).slice(0, 3).map((id) => townWord(h, id, W.endYear[w]))
+  const span = W.endYear[w] - W.startYear[w]
+  return `The war we led ${realm(h, q)} into, against ${realm(h, foe)}, is over after ${span < 1 ? 'less than a year' : `${span} year${span === 1 ? '' : 's'}`}. ${l?.b === 1 ? `${realm(h, q)} won${towns.length ? `, and took ${list(towns)}` : ''}.` : l?.b === -1 ? `${realm(h, q)} lost, and people ask whose war it was.` : 'Neither side won, and people ask what it was for.'}`
 }
 
 export function netSituation(h: History, d: number): string {
   const S = h.seat!.decisions, c = netCardAt(h, d)
   if (!c) return ''
   const y = S.year[d], q = realm(h, c.polity), info = S.info?.[d] ?? -1
-  const first = d === 0
   const spy = informerWords(h, d)
   const add = (t: string): string => [t, spy].filter(Boolean).join(' ')
+  const x = S.kind[d] === D.NetInformer || S.kind[d] === D.NetTaken ? personOf(h, info) : null
   switch (S.kind[d]) {
     case D.NetVenue: {
-      if (first) return `You are the head of ${houseWords(h)}: a respected name, honest shops, and a door behind them that is never on the bill. What is said over wine there is worth more than the wine. Four of the five great offices of a realm, bought quietly, would rule it; but officials are paid every year, so the houses come first.`
+      if (d === 0) return `You are the head of ${houseWords(h)}: a respected name, honest shops, and a door behind them that is never on the bill. Four of the five great offices of a realm, bought quietly, would rule it; officials are paid every year, so the houses come first. Be seen too often and you are hunted: when your last house is shut, it is over.`
       const n = bits(c.offices).length
-      const held = c.polity < 0 ? 'We answer to no crown here.' : n >= NET.control ? `${q} is ours from behind the throne.` : n > 0 ? `In ${q} ${n} of the five offices ${n === 1 ? 'is' : 'are'} ours (the ${list(bits(c.offices).map((i) => OFFICE_WORD[i]))}).` : `No office of ${q} is ours yet.`
+      const mood = c.stage >= NetStage.Watched ? `Nobody talks loudly in the back rooms of ${q} these days.` : c.stage === NetStage.Questions ? pick(d, 8, [`There are strangers at the bar in ${q}, and they listen.`, `Business goes on in ${q}, a little more quietly.`])
+        : c.exile >= 0 ? `We are strangers in ${q}.` : pick(d, 9, ['A quiet season.', 'The barges are late, the cellars are full, and nobody has asked for you by name.', 'Rain, good takings, and a song about a miller that will not go away.', 'The books are closed for the year, and for once they agree.', 'A slow month. Everyone who matters is in the country.'])
+      const held = c.polity < 0 ? 'We answer to no crown here.' : n >= NET.control ? `${q} is ours from behind the throne.` : n > 0 ? `In ${q} we have ${list(oursAt(h, c.polity, y).filter((p) => p.role < 5).map((p) => `${personName(h, p)} the ${OFFICE_WORD[p.role]}`)) || num(n)}.` : `No office of ${q} is ours yet.`
       const save = c.strike > c.coin ? ` To have ${rulerOf(h, c.reign)} removed would take ${marks(c.strike)}, more than we have.` : ''
-      return add(`A quiet season. ${held}${save}`)
+      return add(`${mood} ${held}${save}`)
     }
-    case D.NetSuccession: return add(WORD[info]?.(h, c, y) ?? 'There is news.')
-    case D.NetTarget: return add(`${rulerOf(h, c.reign)} has sworn to know what is done in the back rooms of ${q}. While they reign, every errand of ours there draws half as much notice again.`)
-    case D.NetCrackdown: return info === 1
-      ? add(`The crown of ${q} has our name. Bring exposure under ${NET.known} within the year, or every house we have there is shut, every official lost and two fifths of the purse seized.${c.others.some((o) => o.houses > 0) ? '' : ' We have no house elsewhere: that would be the end of us.'}`)
-      : add(`Officers of the crown have been drinking slowly in our houses in ${q} and asking who owns them. From ${NET.asked} on, a raid may come any year; at ${NET.known} the crown knows.`)
-    case D.NetInformer: return `Our informer at the court of ${q} has grown nervous, and expensive. Left unanswered, they may tell the crown what they know of us.`
-    case D.NetExposed: return add(`The authorities of ${q} shut ${info === 1 ? 'one of our houses' : `${info} of our houses`} and took what coin they found. ${c.houses > 0 ? `${c.houses === 1 ? 'One is' : `${c.houses} are`} still open there.` : `None is left there${c.others.some((o) => o.houses > 0) ? '; we have others abroad' : ''}.`}`)
-    case D.NetLedger: return `The network costs ${marks(c.upkeep)} a year and brings in ${marks(c.income)}. At this pace the purse is empty ${info < 1 ? 'within the year' : `in about ${info} year${info === 1 ? '' : 's'}`}; then the last official we bought goes unpaid, and talks.`
-    case D.NetOffice: return `Our ${OFFICE_WORD[info]} in ${q} no longer holds the office. A successor will be named within the season. ${cap(OFFICE_DOES[info] ?? '')}.`
-    case D.NetNudge: return add(`${n0(bits(c.offices).length)} of the five offices of ${q} are ours: the realm does what the network wishes, and the throne believes it chose. What shall it do?`)
+    case D.NetPick: return `Our people have looked over the court of ${q}. ${c.informer ? 'We know what each of them wants.' : 'Without an informer at court we go by gossip, and are refused more often.'} ${bits(c.offices).length === 0 ? 'None is ours yet.' : `${cap(num(bits(c.offices).length))} ${bits(c.offices).length === 1 ? 'is' : 'are'} ours: each one more costs more, and is easier to notice.`}`
+    case D.NetSuccession: return add(WORD[info]?.(h, c, d) ?? 'There is news.')
+    case D.NetTarget: return add(`${TEMPER[c.temper](rulerOf(h, c.reign), q)} While they reign, every errand of ours there draws two fifths more notice.`)
+    case D.NetCrackdown: return add(huntWords(h, c, d, info, y))
+    case D.NetInformer: {
+      if (!x) return ''
+      const who = `${portraitWords(h, x, y)}. ${x.saved >= 0 ? `We got them out in ${x.saved}, and they have not forgotten. ` : ''}`
+      return isAfraid(h, d)
+        ? `${who}Our ${OFFICE_WORD[x.role]} in ${q} ${pick(d, 10, ['came in by the kitchen door, twice, to ask whether anyone had followed.', 'has started to burn letters, including ones that were not ours.', 'cannot eat, and says it is the fish.'])} Left alone, they may go to the crown first.`
+        : `${who}Our ${OFFICE_WORD[x.role]} in ${q} ${[pick(d, 11, ['has worked out what they are worth, to the mark.', 'says that everything costs more this year.']), 'has seen who was raised last spring, and that it was not them.', 'wants something put aside, in case.', 'says that waiting is not what we promised.', 'has asked, politely, to be asked for less, or paid for more.'][x.want]} Left unanswered, they may talk.`
+    }
+    case D.NetTaken: {
+      if (!x) return ''
+      const talk = x.weak === 5 ? 'They will not say much.' : x.weak === 4 ? 'They will not last long in there.' : x.weak === 3 ? 'They have a family, and the family has been visited.' : x.weak === 1 ? 'They were never good at being quiet.' : `They are ${loyalWords(x)}.`
+      return `${personName(h, x)}, our ${OFFICE_WORD[x.role]} in ${q}, did not come home on ${pick(d, 12, ['Tuesday', 'market day', 'the night of the first frost'])}. The room was searched, and searched well. ${talk} The others are waiting to see what we do.`
+    }
+    case D.NetAftermath: {
+      if (info >= NetDeed.War) return add(warWords(h, info - NetDeed.War, c.polity))
+      if (info === NetDeed.HoldLost) return `We no longer hold ${q}. ${lostLately(h, c.polity, y)} The realm goes its own way again, and does not know that anything has changed.`
+      const age = rulerAge(h, c.reign, y), r = c.reign >= 0 ? h.rulers?.[c.reign] : undefined, old = r && r.predecessor >= 0 ? rulerOf(h, r.predecessor) : 'The ruler'
+      if (info & 1) return add(`${old} of ${q} died suddenly, and the bells rang for three days. ${rulerOf(h, c.reign)}, ${age}, ${age < 16 ? 'a child, was carried to the throne with a council behind it' : age < 25 ? 'too young for the robe, has taken the oath' : 'has taken the oath'}. ${info & 2 ? 'And they know. Somebody said our name at the graveside, quite calmly.' : 'Some at court speak of a plot. Nobody speaks of us.'}`)
+      return add(`It did not come off. ${rulerOf(h, c.reign)} is alive, and the guard at the palace of ${q} has been doubled. ${info & 2 ? 'Worse, it was traced: they have a name, and it is ours.' : 'Nobody knows whose hand it was; everybody is asking.'}`)
+    }
+    case D.NetExile: return info === 1
+      ? `${c.reign >= 0 ? `${rulerOf(h, c.reign)} reigns in ${q} now, and ` : ''}nobody at court remembers why our doors there were nailed shut in ${c.exile}. The shop is still in the family’s name. The roof has gone.`
+      : `There is not a house of ours open in ${q}. ${c.coin >= 1 ? `We have ${marks(c.coin)} in a flour sack,` : 'We have the clothes we travelled in,'} ${c.others.some((o) => o.houses > 0) ? `and a door that still opens in ${list(c.others.filter((o) => o.houses > 0).slice(0, 3).map((o) => realm(h, o.polity)))}` : 'and a tavern under no crown at all'}. ${goneWords(h, c.polity, y)} We cannot open a house there again until the road home is safe.`
+    case D.NetExposed: return add(`${pick(d, 13, [`They came at dawn, with a ladder for the back window.`, `They came at dawn and were very polite, and took the door off its hinges.`])} The house is shut, and what coin was there is the crown’s. ${c.houses > 0 ? `${cap(num(c.houses))} ${c.houses === 1 ? 'is' : 'are'} still open in ${q}.` : `None is left in ${q}.`} The hunt has not ended; it has learned where to look.`)
+    case D.NetLedger: return `The network costs ${marks(c.upkeep)} a year and brings in ${marks(c.income)}. ${info < 1 ? 'The purse is empty within the year' : `At this pace the purse is empty in about ${num(info)} year${info === 1 ? '' : 's'}`}; then the last one we hired goes unpaid, and talks.`
+    case D.NetOffice: { const gone = lastHolder(h, c.polity, info, y); return `${gone ? `${gone} The chair` : `Our ${OFFICE_WORD[info]} in ${q} is gone. The chair`} will be filled within the season, by somebody of ours or by somebody else’s.${bits(c.offices).length === NET.control - 1 ? ' Leave it two years and our hold on the realm is lost.' : ''}` }
+    case D.NetNudge: return add(`${pick(d, 14, [`${q} does what we wish, and the throne believes that it chose.`, `The council of ${q} met today. It voted as we had it written.`, `They have started to ask our ${OFFICE_WORD[bits(c.offices)[0] ?? 0]} what the weather will be.`])} What shall it do?`)
   }
   return ''
 }
+/** Who left the office last, and how. */
+function lastHolder(h: History, q: number, office: number, y: number): string {
+  const N = networkOf(h)!, t = [...N.ties].reverse().find((v) => v.polity === q && v.office === office && v.to >= 0 && v.to <= y)
+  const x = t ? personOf(h, t.who) : null
+  return t && x ? `${cap(endWords(h, x, t.end))}, after ${t.to - t.from < 1 ? 'less than a year' : `${t.to - t.from} year${t.to - t.from === 1 ? '' : 's'}`} with us.` : ''
+}
+function lostLately(h: History, q: number, y: number): string {
+  const N = networkOf(h)!, xs = N.ties.filter((t) => t.polity === q && t.to >= y - 4 && t.to <= y).map((t) => { const x = personOf(h, t.who); return x ? endWords(h, x, t.end) : '' }).filter(Boolean)
+  return xs.length ? `${cap(list(xs.slice(-3)))}.` : ''
+}
+function goneWords(h: History, q: number, y: number): string {
+  const xs = (networkOf(h)?.people ?? []).filter((x) => x.polity === q && x.end === TieEnd.Purged && x.to >= y - 2 && x.to <= y)
+  return xs.length ? `${cap(list(xs.slice(0, 4).map((x) => personName(h, x))))} ${xs.length === 1 ? 'was' : 'were'} there when it happened.` : ''
+}
+function endWords(h: History, x: NetPerson, end: number): string {
+  const n = `${personName(h, x)}, our ${OFFICE_WORD[x.role]},`
+  switch (end) {
+    case TieEnd.Died: return `${n} ${x.end === TieEnd.Died && x.to - x.born >= 60 ? 'has died in bed' : 'has left the office'}`
+    case TieEnd.Slain: return `${n} has fallen, or left the army`
+    case TieEnd.NewCourt: return `${n} was dismissed by the new court`
+    case TieEnd.Purged: return `${n} was taken in the crackdown`
+    case TieEnd.Unpaid: return `${n} went unpaid, and talked`
+    case TieEnd.LetGo: return `${n} was let go`
+    case TieEnd.Taken: return `${n} was not seen again`
+    case TieEnd.CutLoose: return `${n} was cut loose`
+    case TieEnd.Given: return `${n} was given up as the master of it all`
+    case TieEnd.Betrayed: return `${n} went to the crown`
+    case TieEnd.Left: return `${n} has walked out`
+    case TieEnd.Crowned: return `${n} has the crown`
+  }
+  return `${n} fell with the realm`
+}
 
-/** The option's object: the office, the realm, the house. */
+/** The option's object: the person, the realm, the house. */
 export function netOptionLabel(h: History, d: number, option: number): string | null {
   const S = h.seat?.decisions, c = S ? netCardAt(h, d) : null
   if (!S || !c || !isNetKind(S.kind[d])) return null
   const key = S.optKey[S.optStart[d] + option], o = c.options[option], y = S.year[d]
   if (!o) return NET_OPTION_LABEL[key] ?? null
-  const office = OFFICE_WORD[o.at] ?? 'official', q = realm(h, c.polity)
+  const office = OFFICE_WORD[o.at] ?? 'official', q = realm(h, c.polity), x = o.who >= 0 ? personOf(h, o.who) : null, n = x ? personName(h, x) : 'them'
   switch (key) {
     case K.OpenHouse: return `Open a ${HOUSE_WORD[o.detail]} at ${townWord(h, o.at, y)}`
     case K.OpenAbroad: return `Open a ${HOUSE_WORD[o.detail]} abroad, at ${townWord(h, o.at, y)}`
-    case K.BuyOfficial: return `Buy the ${office} of ${q}`
-    case K.UseWord: return `Use it: buy the ${office} cheaply`
-    case K.PutForward: return `Put our own man forward as ${office}`
+    case K.BuyOfficial: return `${x ? n : 'The official'}, ${office}`
+    case K.LookOver: return `Look over the officials of ${realm(h, o.at)}`
+    case K.UseWord: return `Use it: look over the court of ${realm(h, o.at)}`
+    case K.TurnTo: return `Turn to ${realm(h, o.at)}`
+    case K.PutForward: return `Put our own forward as ${office}`
     case K.RemoveRuler: return `Have ${rulerOf(h, c.reign)} removed`
     case K.LieLow: return `Lie low in ${q}`
     case K.CloseHouse: return `Close the ${HOUSE_WORD[o.detail]} at ${townWord(h, o.at, y)}`
-    case K.DropOfficial: return `Stop the ${office}’s stipend`
+    case K.EmptyRooms: return `Empty the back rooms of the ${HOUSE_WORD[o.detail]} at ${townWord(h, o.at, y)}`
+    case K.DropOfficial: return `Stop paying ${n}, ${office}`
+    case K.PayInformer: return isAfraid(h, d) ? `Calm ${n} with coin` : `Pay ${n} more`
+    case K.PromiseThem: return `Promise ${n} what they want`
+    case K.RefuseThem: return `Refuse ${n}`
+    case K.SendAway: return `Send ${n} away for a while`
+    case K.HoldThem: return `Hold ${n} to it`
+    case K.DropInformer: return `Let ${n} go`
+    case K.SaveThem: return `Get ${n} out`
+    case K.MindFamily: return x && x.weak === 3 ? `Look after ${n}’s family` : `Send word to ${n}: say nothing, and wait`
+    case K.CutLoose: return `Cut ${n} loose`
+    case K.Flee: return `Leave ${q} tonight`
+    case K.GiveMaster: return 'Give the crown a master'
+    case K.StandBehind: return `Stand behind ${rulerOf(h, c.reign)}`
+    case K.GoHome: return `Go home to ${realm(h, o.at)}`
+    case K.MakeLife: return o.at >= 0 ? `Make a life in ${realm(h, o.at)}` : 'Make a life here'
     case K.PullWar: return `Lead ${q} to war on ${realm(h, o.at)}`
     case K.PullPeace: return `Have ${q} make peace with ${realm(h, o.at)}`
+    case K.PullHeir: { const r = c.reign >= 0 ? h.rulers?.[c.reign] : undefined; return r ? `Name ${heirName(h, r.dynasty, o.at, o.detail === 1)} heir to ${q}` : 'Name the heir' }
   }
   return NET_OPTION_LABEL[key] ?? null
 }
@@ -158,35 +298,74 @@ export function netOptionLabel(h: History, d: number, option: number): string | 
 /** What the option does, costs and risks: every figure is the act's own quote (sim/history/network/reads.ts). */
 export function netOptionNote(h: History, d: number, option: number): string {
   const S = h.seat!.decisions, c = netCardAt(h, d)!
-  const key = S.optKey[S.optStart[d] + option], o = c.options[option]
-  const q = realm(h, c.polity)
-  const move = c.polity >= 0 && Math.abs(o.exposure - c.exposure) >= 0.5 ? `Exposure ${n0(c.exposure)} → ${n0(o.exposure)}.` : ''
-  const known = (x: number): string => (x >= NET.known ? ' (the crown would know: a crackdown within the year)' : x >= NET.asked ? ' (questions would be asked)' : '')
+  const key = S.optKey[S.optStart[d] + option], o = c.options[option], y = S.year[d]
+  const q = realm(h, c.polity), x = o.who >= 0 ? personOf(h, o.who) : null
+  const known = (v: number): string => (v >= NET.steps[3] ? ': the crown would know' : v >= NET.steps[2] && c.stage < 3 ? ': people would be taken' : v >= NET.steps[1] && c.stage < 2 ? ': a house would be watched' : '')
+  const move = c.polity >= 0 && Math.abs(o.exposure - c.exposure) >= 0.5 ? `Exposure ${exp(c.exposure)} → ${exp(o.exposure)}${o.exposure > c.exposure ? known(o.exposure) : ''}.` : ''
+  const fail = (what: string): string => (o.traced >= 0 ? `${what}: exposure ${exp(o.traced)}${known(o.traced)}.` : '')
+  const t = (...xs: string[]): string => xs.filter(Boolean).join(' ')
   switch (key) {
-    case K.OpenHouse: return `${yearWords(o.yearly)}, and it draws some notice every year. ${move}`.trim()
-    case K.OpenAbroad: return `${yearWords(o.yearly)}, the cost of running in one realm more counted. Somewhere to live if this realm closes on us.`
-    case K.PlaceInformer: return `We would know what the throne of ${q} knows: the ruler’s age, the heirs, the treasury, how safe the throne is. Officials are easier to buy, and nothing can be done about a ruler without one. ${yearWords(o.yearly)}. ${move}`.trim()
-    case K.BuyOfficial: case K.UseWord: return `${pct(o.odds)} that they take it. ${yearWords(o.yearly)}. Refused, half the coin is lost and exposure goes to ${n0(o.traced)}${known(o.traced)}. ${cap(OFFICE_DOES[o.at])}. ${bits(c.offices).length + 1} of 5 would be ours; ${NET.control} rule the realm.`
-    case K.PutForward: return `${pct(o.odds)} that our man is chosen. ${yearWords(o.yearly)}. ${cap(OFFICE_DOES[o.at])}.`
-    case K.LetOfficeGo: return 'The crown names whom it likes, and the office is one we no longer hold.'
-    case K.RemoveRuler: return `${pct(o.odds)} that the reign ends; ${pct(o.trace)} that it is traced to us, more if it fails. Exposure ${n0(c.exposure)} → ${n0(o.exposure)}, or ${n0(o.traced)} if traced${known(o.traced)}. A new court is easier to buy, and the hunt ends with the hunter.`
-    case K.LieLow: return `For ${NET.lowYears} years we draw far less notice there and take less at the tables.`
-    case K.Bide: return S.kind[d] === D.NetNudge ? 'The realm keeps its own course, and no one wonders who chose it.' : S.kind[d] === D.NetCrackdown ? `Nothing changes: ${aheadWords(c)}` : S.kind[d] === D.NetInformer ? 'They wait for an answer, and may not wait long.' : 'The houses pour, the purse fills or empties, and no one looks up.'
-    case K.BuySilence: return `The right people are paid to forget. ${move}`.trim()
-    case K.CloseHouse: return `Half of what it cost comes back, and there is less to see. ${move}`.trim()
-    case K.SellWord: return `Coin at once, from a court that would like to know. ${move}`.trim()
+    case K.OpenHouse: return t(`${yearWords(o.yearly)}.`, `${move.replace(/\.$/, '')}, and a little more every year.`)
+    case K.OpenAbroad: return `${yearWords(o.yearly)}, the cost of one realm more counted. Somewhere to live if ${q === 'no realm' ? 'this' : q} closes on us.`
+    case K.PlaceInformer: return t(`We would know what the throne of ${q} knows, what its officials want, and could reach its ruler. ${yearWords(o.yearly)}.`, move)
+    case K.LookOver: return `Next year we choose among them: each has a name, a price and a use.`
+    case K.UseWord: return `The court is unsettled: officials cost two fifths less for some years. Next year we choose among them.`
+    case K.BuyOfficial: return t(x ? `${ageOf(x, y)}; ${c.informer ? `${WANTS_SHORT[x.want]}, ${WEAK_SHORT[x.weak]}` : 'we know only the name'}${x.source === 1 ? '; a general' : x.source === 2 ? '; of the ruling house' : ''}.` : '', `${cap(OFFICE_DOES[o.at])}.`, `${pct(o.odds)} they take it. ${yearWords(o.yearly)}.`, fail('Refused'))
+    case K.NoOne: return 'The list goes back in the drawer.'
+    case K.TurnTo: { const r = c.others.find((v) => v.polity === o.at); return `The next quiet season is about ${realm(h, o.at)}${r ? `: ${num(r.houses)} house${r.houses === 1 ? '' : 's'}, ${num(bits(r.offices).length)} of its offices, exposure ${exp(r.exposure)}` : ''}.` }
+    case K.PutForward: return t(`${pct(o.odds)} that ours is chosen; ${yearWords(o.yearly).replace(/^It/, 'it')}.`, `${cap(OFFICE_DOES[o.at])}.`)
+    case K.LetOfficeGo: return 'The crown names whom it likes.'
+    case K.RemoveRuler: return t(`It comes off: ${pct(o.odds)}; traced even so, ${pct(o.trace)}. It fails: ${pct(1 - o.odds)}; traced then, ${pct(o.missed)}.`, `Unseen, exposure ${exp(o.exposure)}; traced, ${exp(o.traced)}${known(o.traced)}.`, c.attempts > 0 ? `The guard remembers ${c.attempts === 1 ? `our attempt of ${c.lastAttempt}` : `our ${num(c.attempts)} attempts, the last in ${c.lastAttempt}`}: ${10 * c.attempts} points worse for it.` : '', c.stage > 0 ? 'A new ruler may drop the hunt, or not.' : 'A new court is easier to buy.')
+    case K.LieLow: return `For ${NET.lowYears} years we draw a third of the notice there, and take less at the tables.`
+    case K.Bide: switch (S.kind[d]) {
+      case D.NetNudge: return 'The realm keeps its own course, and no one wonders who chose it.'
+      case D.NetCrackdown: return c.stage >= NetStage.Known ? `The order is carried out next year: every house in ${q} is shut.` : `We change nothing: ${aheadWords(c)}.`
+      case D.NetInformer: return 'They wait for an answer, and may not wait long.'
+      case D.NetTaken: return x || personOf(h, S.info?.[d] ?? -1) ? 'Nobody answers for them. They are lost to us either way, and will probably talk first.' : ''
+      case D.NetTarget: return 'The hunt goes on, and so do we.'
+      case D.NetExposed: return 'We sweep up the glass and open the others at the usual hour.'
+      default: return pick(d, 15, ['The houses pour, the purse fills or empties, and no one looks up.', 'We wait. It is most of the work.'])
+    }
+    case K.BuySilence: return t(`${c.stage >= NetStage.Known ? 'The order is lost in a drawer, for a price that hurts.' : 'The right people are paid to forget.'} Exposure ${exp(c.exposure)} → ${exp(o.exposure)}; some ${n0(o.back)} of it comes back within a few years.`, c.bribes >= 0.6 ? `They remember the last time: ${n0(70 * c.bribes)}% dearer for it.` : 'The next time will cost more.')
+    case K.CloseHouse: return t('Half of what it cost comes back.', `${o.yearly < -0.5 ? `We lose about ${marks(-o.yearly)} a year.` : ''}`, move)
+    case K.EmptyRooms: return t(`For ${NET.emptyYears} years it is an honest house: they find nothing, it earns less, and the watch goes home.`, move)
+    case K.GiveMaster: { const g = scapegoat(h, c.polity, y); return t(`${g ? personName(h, g) : 'One of ours'} is given up as the head of it all, and one house with them. The hunt goes back to questions.`, move, 'Everyone else we have will remember it.') }
+    case K.Flee: return t(`Every house there closes tonight${o.gain > 0 ? `, for ${marks(o.gain)}` : ''}; everyone we have there is left behind. The purse and the name are saved${c.others.some((v) => v.houses > 0) ? '' : ', and one new door is opened abroad'}.`)
+    case K.SellWord: return t('Coin at once, from a court that would like to know.', move)
     case K.KeepWord: return 'What we know stays with us.'
-    case K.PayInformer: return 'They calm down, and keep listening.'
-    case K.DropInformer: return `We would hear nothing more from that court. ${move}`.trim()
-    case K.DropOfficial: return `They keep the office and forget us, mostly. ${yearWords(o.yearly)}. ${move}`.trim()
-    case K.PullWar: return `${o.detail >= 125 ? 'It is the stronger at the border' : o.detail >= 95 ? 'The two are about even at the border' : 'It is the weaker at the border'}. The war is the realm’s, and so are the dead. ${move}`.trim()
-    case K.PullPeace: return `Envoys seek terms. ${move}`.trim()
-    case K.PullCalm: return `Gold for the restive: the throne is safer for some years, and the towns calmer. ${move}`.trim()
-    case K.PullLevy: return `Its towns are squeezed and grumble, and part of what is gathered never reaches the treasury. ${move}`.trim()
+    case K.PayInformer: return isAfraid(h, d) ? 'Coin, a locked door and a friendly face. They stay, a little steadier.' : t('They stay, and are more ours for it.', x?.want === Want.Coin ? 'It is the one thing they asked for.' : '')
+    case K.PromiseThem: return `It costs nothing today. ${pct(o.odds)} that they believe us; if not, they are colder than before.`
+    case K.RefuseThem: return x?.weak === 2 ? 'They will not forget it. They forget nothing.' : 'They stay, for now, and think less of us.'
+    case K.SendAway: return `${cap(num(NET.awayYears))} years in the country. We lose what they do for us, and nobody can ask them anything.`
+    case K.HoldThem: return t(`${pct(o.odds)} that they hold.`, fail('If not, they go to the crown'))
+    case K.DropInformer: return t(x && x.role < 5 ? 'They keep the office, and forget us, mostly.' : 'We would hear nothing more from that court.', move)
+    case K.DropOfficial: return t(`They keep the office, and forget us, mostly. ${yearWords(o.yearly)}.`, move)
+    case K.SaveThem: return t(`${pct(o.odds)} that they are home by morning, and ours for life; the others hear of it.`, fail('If it fails they are lost'))
+    case K.MindFamily: return t(`${pct(o.odds)} that they say nothing and come back to us in time.`, fail('If they talk'))
+    case K.CutLoose: return t('We never knew them.', move, 'The others will remember, and new ones will ask about it.')
+    case K.CoverTraces: return t('Those who knew are paid to live far away.', move)
+    case K.StandBehind: return 'Gold for the coronation, and friends when friends are scarce: this ruler will not hunt us, and keeps our people in their places.'
+    case K.FillCourt: return 'Officials cost two fifths less while the court mourns. Next year we choose among them.'
+    case K.KeepAway: return t('No one of ours is seen near the palace for a season.', move)
+    case K.TakeSpoils: return t('Carts come home at night, and some come to us.', move)
+    case K.LeaveSpoils: return 'Those who serve us see where the money went, and are more ours for it.'
+    case K.SendForThem: return `Somebody got out of ${q} by the river. They would hear things for us there, and hold nothing back. ${yearWords(o.yearly)}.`
+    case K.GoHome: return `The hunt there is forgotten. We may open houses in ${realm(h, o.at)} again, and start from nothing.`
+    case K.MakeLife: return 'There are worse towns. The river smells the same.'
+    case K.PullWar: return t(`${o.detail >= 125 ? `${q} is the stronger at the border` : o.detail >= 95 ? 'The two are about even at the border' : `${q} is the weaker at the border`}. Won, a share of the spoils is ours; lost, people ask whose war it was.`, move)
+    case K.PullPeace: return t('Envoys seek terms.', move)
+    case K.PullHeir: return t(`${y - o.at}, and passed over by the law. Crowned, they would owe it to us: a friend on the throne, who hunts nobody.`, move)
+    case K.PullCalm: return t('Gold for the restive: the throne is safer for some years, and the towns calmer.', move)
+    case K.PullLevy: return t('Its towns are squeezed and grumble, and part of it never reaches the treasury.', move)
   }
   return ''
 }
-
+/** Whom we would give up: the least ours. */
+function scapegoat(h: History, q: number, y: number): NetPerson | null {
+  let best: NetPerson | null = null
+  for (const x of oursAt(h, q, y)) if (best === null || x.loyal < best.loyal) best = x
+  return best
+}
 const yearWords = (x: number): string => (x >= 0.5 ? `It brings about ${marks(x)} a year` : x <= -0.5 ? `It costs about ${marks(-x)} a year` : 'It pays for itself, no more')
 
 /** The corner badge: the price or the gain. */
@@ -201,12 +380,13 @@ export function netRiskWord(key: number, o: NetCard['options'][number]): string 
 }
 
 /** Where exposure is heading, in words. */
-export function aheadWords(c: Pick<NetCard, 'exposure' | 'ahead' | 'raid'>): string {
-  const to = `about ${n0(c.ahead)} in 5 years if nothing changes`
-  if (c.exposure >= NET.known) return `the crown knows; ${to}`
-  if (c.raid > 0) return `${to}; the chance of a raid next year is ${pct(c.raid)}`
-  return c.ahead >= NET.asked && c.exposure < NET.asked ? `${to}: questions begin at ${NET.asked}` : to
+export function aheadWords(c: Pick<NetCard, 'exposure' | 'ahead' | 'raid' | 'stage'>): string {
+  if (c.stage >= NetStage.Known) return 'the order is signed'
+  const next = NET.steps[c.stage], names = ['questions begin', 'a house is watched', 'people are taken', 'the crown knows']
+  const to = `heading for ${exp(c.ahead)} in 5 years`
+  return `${to}; ${names[c.stage]} at ${next}${c.raid > 0 ? `; a raid next year: ${pct(c.raid)}` : ''}`
 }
+const STAGE_WORD: readonly string[] = ['nobody is looking', 'questions are asked', 'a house is watched', 'people are taken', 'the crown knows']
 
 export interface NetPanel {
   coin: string
@@ -221,8 +401,11 @@ export interface NetPanel {
   realm: string
   exposure: number
   exposureText: string
-  /** The offices of the realm: each named, ours or not; the count, and what rules. */
-  offices: { name: string; ours: boolean }[]
+  /** The hunt there: 0 none .. 4 the crown knows (NetStage), and its word. */
+  stage: number
+  stageText: string
+  /** The offices of the realm: each named, who holds it for us and how they are; the count, and what rules. */
+  offices: { name: string; ours: boolean; who: string; mood: string }[]
   officesText: string
   houses: string
   others: string[]
@@ -233,21 +416,21 @@ export interface NetPanel {
 export function netPanel(h: History, d = -1): NetPanel | null {
   const N = networkOf(h)
   const c = N ? (d >= 0 ? netCardAt(h, d) : N.cards[N.cards.length - 1]) : null
-  if (!c) return null
-  const net = c.income - c.upkeep, n = bits(c.offices).length
+  if (!c || !N) return null
+  const y = h.seat!.decisions.year[c.d], net = Math.round(c.income - c.upkeep) || 0, n = bits(c.offices).length, left = net < 0 ? c.coin / -net : Infinity
+  const mine = oursAt(h, c.polity, y), ear = mine.find((x) => x.role === 5)
   return {
     coin: marks(c.coin),
-    flow: `${net >= 0 ? '+' : '−'}${n0(Math.abs(net))} a year${net < -0.5 ? `, ${c.coin / -net < 1 ? 'under a year' : `${Math.floor(c.coin / -net)} year${Math.floor(c.coin / -net) === 1 ? '' : 's'}`} left` : ''}`,
-    net: Math.round(net),
-    saving: c.strike > c.coin,
-    losing: net < -0.5,
+    flow: net === 0 ? 'breaking even' : `${net > 0 ? '+' : '−'}${n0(Math.abs(net))} a year${left < 30 ? `, ${left < 1 ? 'under a year' : `${Math.floor(left)} year${Math.floor(left) === 1 ? '' : 's'}`} left` : ''}`,
+    net, saving: c.strike > c.coin, losing: net < 0,
     realm: c.polity >= 0 ? realm(h, c.polity) : '',
     exposure: Math.min(NET.known, c.exposure),
-    exposureText: c.polity >= 0 ? `${n0(c.exposure)} of ${NET.known}: ${aheadWords(c)}` : 'no crown rules here to ask questions',
-    offices: OFFICE_WORD.map((name, i) => ({ name, ours: (c.offices & (1 << i)) !== 0 })),
-    officesText: `${n} of 5 offices ours${n >= NET.control ? ': we rule the realm' : ` (${NET.control} rule the realm)`}`,
-    houses: `${c.houses} house${c.houses === 1 ? '' : 's'}${c.informer ? ', an informer at court' : ''}`,
-    others: c.others.map((o) => `${realm(h, o.polity)}: exposure ${n0(o.exposure)}${o.raid > 0 ? ` (a raid next year: ${pct(o.raid)})` : ''}, ${o.houses} house${o.houses === 1 ? '' : 's'}, ${bits(o.offices).length} of 5 offices`),
+    exposureText: c.polity >= 0 ? `${exp(c.exposure)} of ${NET.known}, ${aheadWords(c)}` : 'no crown rules here to ask questions',
+    stage: c.stage, stageText: c.friend ? 'the throne is a friend' : STAGE_WORD[c.stage],
+    offices: OFFICE_WORD.slice(0, 5).map((name, i) => { const x = mine.find((v) => v.role === i); return { name, ours: (c.offices & (1 << i)) !== 0, who: x ? personName(h, x) : '', mood: x ? moodWords(x) : '' } }),
+    officesText: `${n} of 5${n >= NET.control ? ': we rule the realm' : ` (${NET.control} rule the realm)`}`,
+    houses: `${num(c.houses)} house${c.houses === 1 ? '' : 's'}${ear ? `; ${personName(h, ear)} listens at court${moodWords(ear) ? ` (${moodWords(ear)})` : ''}` : ''}${c.exile >= 0 ? `; shut out since ${c.exile}` : ''}`,
+    others: [...c.others.map((o) => `${realm(h, o.polity)}: exposure ${exp(o.exposure)}${o.stage > 0 ? `, ${STAGE_WORD[o.stage]}` : ''}; ${num(o.houses)} house${o.houses === 1 ? '' : 's'}, ${bits(o.offices).length} of 5 offices`), ...(c.free > 0 ? [`Under no crown: ${num(c.free)} house${c.free === 1 ? '' : 's'}`] : [])],
     low: c.low >= 0 ? `Lying low until ${c.low}.` : '',
   }
 }
@@ -256,51 +439,63 @@ export function netPanel(h: History, d = -1): NetPanel | null {
 
 function logLine(h: History, l: SeatNetwork['log'][number]): string {
   const N = networkOf(h)!, q = realm(h, l.polity)
-  const v = l.a >= 0 ? N.venues[l.a] : undefined
-  const house = v ? `the ${HOUSE_WORD[v.kind]} at ${townWord(h, v.town, l.year)}` : 'a house'
-  const t = l.a >= 0 ? N.ties[l.a] : undefined
+  const house = l.a >= 0 ? houseName(h, l.a, l.year) : 'a house'
+  const t = l.a >= 0 ? N.ties[l.a] : undefined, x = l.a >= 0 ? personOf(h, l.a) : null, n = x ? personName(h, x) : 'one of ours', role = x ? OFFICE_WORD[x.role] : ''
+  const tx = t ? personOf(h, t.who) : null
   switch (l.kind) {
     case NetLog.Opened: return `${house} opened its doors`
     case NetLog.Closed: return l.b === VenueEnd.Raided ? `${house} was shut by the authorities` : l.b === VenueEnd.TownGone ? `${house} went with its town` : l.b === VenueEnd.Starved ? `${house} was closed for want of coin` : `${house} was closed`
-    case NetLog.Informer: return [`the informer at the court of ${q} was let go`, `someone at the court of ${q} began to talk to us`, `our informer at the court of ${q} told the crown what they knew`, `our informer went with the court of ${q}`, `the informer at the court of ${q} was paid, and listens still`, `the informer at the court of ${q}, unpaid, stopped talking to us`][l.b] ?? ''
-    case NetLog.Tied: return `the ${OFFICE_WORD[t?.office ?? 0]} of ${q} is ours`
-    case NetLog.Refused: return l.b === 1 ? `another man was named ${OFFICE_WORD[l.a]} of ${q}` : `the ${OFFICE_WORD[l.a]} of ${q} would not be bought, and spoke of it`
-    case NetLog.TieLost: {
-      const o = `our ${OFFICE_WORD[t?.office ?? 0]} in ${q}`
-      return l.b === TieEnd.Died ? `${o} left the office` : l.b === TieEnd.NewCourt ? `${o} was dismissed by the new court` : l.b === TieEnd.Purged ? `${o} was dismissed in disgrace` : l.b === TieEnd.Unpaid ? `${o} went unpaid, and talked` : l.b === TieEnd.LetGo ? `${o} was let go` : `${o} fell with the realm`
-    }
-    case NetLog.Struck: return `${l.b & 1 ? `${rulerOf(h, l.a)} of ${q} died suddenly` : `${rulerOf(h, l.a)} of ${q} lives still; the attempt failed`}, ${l.b & 2 ? 'and it was traced to us' : 'and no one could say who was behind it'}`
-    case NetLog.Silence: return `the questions in ${q} grew fewer (exposure −${l.a})`
+    case NetLog.Informer: return l.b === 1 ? `${n} at the court of ${q} began to talk to us` : l.b === 2 ? `${n}, our ${role} in ${q}, told the crown what they knew` : l.b === 6 ? `${n} got back into ${q}, and listens there for us` : ''
+    case NetLog.Left: return x ? endWords(h, x, l.b) : ''
+    case NetLog.Tied: return tx ? `${personName(h, tx)}, ${OFFICE_WORD[tx.role]} of ${q}, is ours` : `an official of ${q} is ours`
+    case NetLog.Refused: return l.b === 1 ? `somebody else was named ${OFFICE_WORD[l.a]} of ${q}` : `the ${OFFICE_WORD[l.a]} of ${q} would not be bought, and spoke of it`
+    case NetLog.TieLost: return tx ? endWords(h, tx, l.b) : ''
+    case NetLog.Struck: return `${l.b & 1 ? `${rulerOf(h, l.a)} of ${q} died suddenly` : `${rulerOf(h, l.a)} of ${q} lives; the attempt failed`}, ${l.b & 2 ? 'and it was traced to us' : 'and no one could say who was behind it'}`
+    case NetLog.Silence: return `the questions in ${q} grew fewer (exposure −${l.a}, some of it only for a while)`
     case NetLog.LowBegan: return `our people in ${q} kept their heads down`
     case NetLog.Sold: return `what we knew of ${q} brought ${marks(l.a)}`
-    case NetLog.Raid: return `the authorities of ${q} raided us and took ${marks(l.b)}`
+    case NetLog.Raid: return `the authorities of ${q} raided the house they had watched, and took ${marks(l.b)}`
     case NetLog.Crackdown: return `the crown of ${q} shut every house we had there and took ${marks(l.b)}`
     case NetLog.Hunter: return `${rulerOf(h, l.a)} of ${q} began to hunt us`
     case NetLog.Control: return `${q} is ruled from our back room`
     case NetLog.ControlLost: return `our hold on ${q} was lost`
     case NetLog.Ruled: return `${NET.ruleYears} years behind the throne of ${q}`
-    case NetLog.Pulled: return l.a === NetPull.War ? `${q} was led toward war` : l.a === NetPull.Peace ? `${q} sent envoys for peace` : l.a === NetPull.Calm ? `the lords and towns of ${q} were given gold` : `${q} raised its levy, and our share came quietly`
-    case NetLog.Known: return `the crown of ${q} came to know of us`
+    case NetLog.Pulled: return [`${q} was led toward war`, `${q} sent envoys for peace`, `the lords and towns of ${q} were given gold`, `${q} raised its levy, and our share came quietly`, `${q} has an heir of our choosing`][l.a] ?? ''
+    case NetLog.Stage: return l.a > l.b ? [`questions were asked about us in ${q}`, `questions were asked about us in ${q}`, `one of our houses in ${q} was watched`, `the hunt in ${q} came close enough to take people`, `the crown of ${q} came to know of us`][l.a] : l.a === 0 ? `nobody in ${q} asked about us any more` : `the hunt in ${q} fell back a step`
+    case NetLog.Known: return ''
+    case NetLog.Taken: return `${n}, our ${role} in ${q}, was taken`
+    case NetLog.Saved: return l.b === 1 ? `${n} was home by morning, and is ours for life` : l.b === 2 ? `${n} said nothing, and is resting in the country` : `it went wrong, and ${n} was not seen again`
+    case NetLog.CutLoose: return `${n} was left to it, and the others noticed`
+    case NetLog.Mood: return l.b === NetMood.Afraid ? `${n}, our ${role} in ${q}, was afraid` : `${n}, our ${role} in ${q}, wanted more`
+    case NetLog.Answered: { const how = l.b >> 1, well = (l.b & 1) === 1; return [`${n} was paid, and stayed`, well ? `${n} believed us` : `${n} did not believe us`, `${n} took it badly`, `${n} slept better`, `${n} went to the country`, well ? `${n} held` : `${n} did not hold, and went to the crown`, `${n} was let go`][how === NetAnswer.LetGo ? 6 : how] ?? '' }
+    case NetLog.Emptied: return `they searched ${house}, and found cheese`
+    case NetLog.Given: return `${n} was called the master of it all, and the hunt fell back`
+    case NetLog.Fled: return `we left ${q} in one night, by the river`
+    case NetLog.Returned: return `the family’s name was painted over the door in ${q} again`
+    case NetLog.Friend: return l.b === 2 ? `one of ours has the crown of ${q}` : l.b === 1 ? `the heir we named, ${rulerOf(h, l.a)}, has the crown of ${q}` : `${rulerOf(h, l.a)} of ${q} knows who came to the coronation`
+    case NetLog.WarEnded: return l.b === -2 ? `the war we had wanted of ${q} never came` : l.b === 1 ? `${q} won the war we led it to` : l.b === -1 ? `${q} lost the war we led it to` : `the war we led ${q} to ended with nothing won`
+    case NetLog.After: return ['those who knew too much live by the sea now', 'the court was looked over while it wept', '', 'nobody of ours was seen near the palace', `${marks(l.a)} of the spoils came to us`, 'the spoils went where they should, and it was noticed'][l.b] ?? ''
+    case NetLog.Turned: return `we turned to ${q}`
   }
   return ''
 }
 
-/** What came of the player's choices after `since` and up to `year`: "Because you chose to ... in 712, ...". */
+/** What came of the player's choices after `since` and up to `year`: "You chose ...: ...". */
 export function netCallbacks(h: History, since: number, year: number): { d: number; text: string }[] {
   const N = networkOf(h), S = h.seat?.decisions
   if (!N || !S) return []
-  const out: { d: number; text: string }[] = []
+  const by = new Map<number, string[]>()
   for (const l of N.log) {
-    if (l.d < 0 || l.year <= since || l.year > year || S.chosen[l.d] < 0) continue
-    const line = logLine(h, l), label = netOptionLabel(h, l.d, S.chosen[l.d]) ?? 'act'
-    if (line) out.push({ d: l.d, text: S.deferred[l.d] ? `The elders chose “${label}”: ${line}.` : `You chose “${label}”: ${line}.` })
+    if (l.d < 0 || l.year <= since || l.year > year || S.chosen[l.d] < 0 || l.kind === NetLog.Turned) continue
+    const line = logLine(h, l)
+    if (line) by.set(l.d, [...(by.get(l.d) ?? []), line])
   }
-  return out
+  return [...by].map(([d, xs]) => { const label = netOptionLabel(h, d, S.chosen[d]) ?? 'act'; return { d, text: `${S.deferred[d] ? 'The elders chose' : 'You chose'} “${label}”: ${xs.join('; ')}.` } })
 }
-/** What befell the network after `since` and up to `year`, not of a choice. */
+/** What befell the network after `since` and up to `year`, not of a choice (what a card tells anyway is left to it). */
 export function netNews(h: History, since: number, year: number): string[] {
   const N = networkOf(h)
-  return N ? N.log.filter((l) => l.d < 0 && l.year > since && l.year <= year && !(l.kind === NetLog.Opened)).map((l) => `${l.year}: ${logLine(h, l)}.`) : []
+  return N ? N.log.filter((l) => l.d < 0 && l.year > since && l.year <= year && l.kind !== NetLog.Opened && l.kind !== NetLog.Known && l.kind !== NetLog.Mood).map((l) => [l.year, logLine(h, l)] as const).filter(([, t]) => t !== '').map(([y, t]) => `${y}: ${t}.`) : []
 }
 
 /** The ending of the hand behind the throne, for a hold that reached NET.ruleYears after `since` and up to `year` (null: none). */
@@ -308,10 +503,14 @@ export function netRuled(h: History, since: number, year: number): { title: stri
   const N = networkOf(h)
   const x = N?.held.find((y) => y.ruled > since && y.ruled <= year && !N.held.some((z) => z !== y && z.polity === y.polity && z.ruled >= 0 && z.ruled < y.ruled)) // (once a realm)
   if (!N || !x) return null
-  const q = realm(h, x.polity), strikes = N.log.filter((l) => l.kind === NetLog.Struck && l.b & 1).length
+  const q = realm(h, x.polity), strikes = N.log.filter((l) => l.kind === NetLog.Struck && l.b & 1 && l.year <= year).length
+  const mine = oursAt(h, x.polity, x.ruled).filter((p) => p.role < 5).map((p) => `${personName(h, p)} the ${OFFICE_WORD[p.role]}`)
+  const lost = N.people.filter((p) => p.end === TieEnd.CutLoose || p.end === TieEnd.Given).map((p) => personName(h, p))
+  const pulled = N.log.filter((l) => l.kind === NetLog.Pulled && l.polity === x.polity && l.year <= year)
+  const wars = pulled.filter((l) => l.a === NetPull.War).length
   return {
     title: `The hand behind the throne of ${q}`,
-    text: `For ${NET.ruleYears} years, since ${x.from}, no one has sat in judgement, struck a coin or raised an army in ${q} without a word from the back room of ${houseWords(h)}. ${x.ruled - h.seat!.seat.from} years after the first door opened, the network rules a country${strikes > 0 ? `; ${strikes === 1 ? 'one ruler' : `${strikes} rulers`} died suddenly on the way` : ', and no ruler died for it'}. The chronicles name only the ruler.`,
+    text: `For ${NET.ruleYears} years no one has sat in judgement, struck a coin or raised an army in ${q} without a word from the back room of ${houseWords(h)}. It took ${x.ruled - h.seat!.seat.from} years.${mine.length ? ` ${cap(list(mine))} took the bows.` : ''}${wars > 0 ? ` ${cap(num(wars))} war${wars === 1 ? ' was' : 's were'} fought because you nodded.` : ''} ${strikes > 0 ? `${cap(strikes === 1 ? 'one ruler' : `${num(strikes)} rulers`)} died suddenly on the way.` : 'No ruler died for it.'}${lost.length ? ` Nobody mentions ${list(lost.slice(0, 3))}.` : ''} The chronicles name only the crown.`,
   }
 }
 /** The end of a broken network. */
@@ -322,11 +521,30 @@ export function netBrokenWords(h: History): string {
   const why = last && last.b === VenueEnd.Raided ? 'the authorities shut the last house' : last && last.b === VenueEnd.Starved ? 'the last house closed for want of coin' : last && last.b === VenueEnd.TownGone ? 'the last house went with its town' : 'the last house was closed'
   return `${why}, ${h.seat!.lostYear - h.seat!.seat.from} years after the first opened`
 }
-export const NET_END = SeatEnd.Broken
+/** The loss, told: how it ended, what undid it, what it had been. */
+export function netEpilogue(h: History): string {
+  const N = networkOf(h), S = h.seat!
+  if (!N) return ''
+  const y = S.lostYear, out: string[] = [`In ${y} ${netBrokenWords(h)}.`]
+  const struck = N.log.filter((l) => l.kind === NetLog.Struck), known = [...N.log].reverse().find((l) => l.kind === NetLog.Stage && l.a === NetStage.Known)
+  const crack = [...N.log].reverse().find((l) => l.kind === NetLog.Crackdown)
+  if (crack && known) {
+    const traced = struck.filter((l) => l.polity === crack.polity && l.b & 2 && known.year - l.year <= 6).pop()
+    const talked = N.log.filter((l) => l.kind === NetLog.Informer && l.b === 2 && l.polity === crack.polity && known.year - l.year <= 6).pop()
+    const who = talked ? personOf(h, talked.a) : null
+    out.push(traced ? `What undid us was ${traced.b & 1 ? `the death of ${rulerOf(h, traced.a)}` : `the attempt on ${rulerOf(h, traced.a)}`} in ${traced.year}: it was traced.` : who ? `What undid us was ${personName(h, who)}, who talked in ${talked!.year}.` : `Nobody betrayed us. We were simply seen too often in ${realm(h, crack.polity)}.`)
+    out.push(`The crown knew for a year before it came.`)
+  }
+  const best = N.held.reduce((m, x) => Math.max(m, (x.to < 0 ? y : x.to) - x.from), 0), top = N.held.find((x) => (x.to < 0 ? y : x.to) - x.from === best)
+  out.push(`We had opened ${num(N.venues.length)} house${N.venues.length === 1 ? '' : 's'} and bought ${num(N.ties.length)} official${N.ties.length === 1 ? '' : 's'}${top ? `, and ruled ${realm(h, top.polity)} for ${best} year${best === 1 ? '' : 's'}` : ''}.`)
+  const caught = N.people.filter((x) => x.to >= y - 1 && (x.end === TieEnd.Purged || x.end === TieEnd.Taken)).map((x) => personName(h, x))
+  if (caught.length) out.push(`${cap(list(caught.slice(0, 4)))} did not get out.`)
+  return out.join(' ')
+}
 
 // ---------- the chronicle ----------
 
-export const isNetOrderKind = (k: number): boolean => k === OrderKind.NetVenue || (k >= OrderKind.NetInformer && k <= OrderKind.NetAssassinate) || k === OrderKind.NetBribe || k === OrderKind.NetSellIntel || (k >= OrderKind.NetTie && k <= OrderKind.NetRacket)
+export const isNetOrderKind = (k: number): boolean => (k >= OrderKind.NetVenue && k <= OrderKind.NetAssassinate) || k === OrderKind.NetBribe || k === OrderKind.NetSellIntel || (k >= OrderKind.NetCutLoose && k <= OrderKind.NetAfter)
 /** The chronicle's line for a network order (k: its row in History.orders): what came of it, hedged; the choice's own line says the rest. */
 export function netOrderStory(h: History, k: number): string {
   const o = h.orders?.[k]
@@ -334,13 +552,13 @@ export function netOrderStory(h: History, k: number): string {
   let d = -1
   for (let j = k - 1; j >= 0 && h.orders![j].year === o.year; j--) if (h.orders![j].kind === OrderKind.Choice) { d = (h.orders![j].target ?? -8) >> 3; break }
   const l = networkOf(h)?.log.find((x) => x.d === d && x.year === o.year)
-  return l ? cap(logLine(h, l)) : 'A matter of the house'
+  return (l && cap(logLine(h, l))) || 'A matter of the house'
 }
 /** A network choice in the chronicle's register. */
 export function netChoiceWords(h: History, d: number, option: number, deferred: boolean): string | null {
   const label = netOptionLabel(h, d, option)
   if (label === null) return null
-  const t = `${label[0].toLowerCase()}${label.slice(1)}`
+  const key = h.seat!.decisions.optKey[h.seat!.decisions.optStart[d] + option]
+  const t = key === K.BuyOfficial ? `buy ${label}` : lc(label)
   return deferred ? `In the back room, the elders of the house settled it: ${t}` : `In the back room it was decided: ${t}`
 }
-export const NET_DEFER = DEFER_OPTIONS.defer

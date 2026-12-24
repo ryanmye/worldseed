@@ -2,7 +2,7 @@
 // throne's watcher for a Network seat. Pure reads of the world: it draws nothing and pushes no event; it records the decision row and the
 // figures the card shows (NetCard). Every option's order has passed the orders' own check, so it can be paid for and done. Fog: a realm
 // is only named when the network has a house, an official or an informer there, or its people have met it.
-import { DecisionKind as D, OrderKind as O, OrderReason, SeatOptionKey as K, type NetCard } from '../../../contract.ts'
+import { DecisionKind as D, NetDeed, NetLog, NetMood, NetStage, OrderKind as O, OrderReason, SeatOptionKey as K, type NetCard } from '../../../contract.ts'
 import type { HistoryState } from '../state.ts'
 import type { SeatState } from '../seat/state.ts'
 import { HUD_N, hudRow } from '../seat/hud.ts'
@@ -14,24 +14,26 @@ import { relIdx } from '../polity/relations.ts'
 import { bound } from '../polity/policy.ts'
 import { projAt, type PolityState } from '../polity/state.ts'
 import { WAR } from '../polity/params.ts'
-import { NET, NET_PRIORITY, NET_RISK, OFFICE_ORDER } from './params.ts'
+import { heirEligible, pickHeir } from '../rulers/hazards.ts'
+import { NET, NET_PRIORITY, NET_RISK } from './params.ts'
+import { ours } from './people.ts'
 import type { NetworkState } from './state.ts'
-import { bestHouse, books, controls, countBits, exposureNext, housesIn, livePolity, officesIn, quote, raidChance, realmOf, removable, takings, worldWealth } from './reads.ts'
+import { attempts, bestHouse, books, controls, countBits, exposureNext, housesIn, livePolity, officesIn, quote, raidChance, realmOf, removable, takings, temperOf, worldWealth } from './reads.ts'
 
 type Ord = [number, number, number]
 /** An option: its key, its orders (kind, actor, target), the figures of which order the card quotes (-1 the first), its object and detail. */
-interface Opt { key: number; orders: Ord[]; quote?: number; at?: number; detail?: number }
+interface Opt { key: number; orders: Ord[]; quote?: number; at?: number; detail?: number; who?: number }
 interface Ask { kind: number; polity: number; info: number; options: Opt[] }
 
-/** The realm the network cares for most now: the most officials, informer, houses; one already held only when there is no other. */
+/** The realm the network turns to: the player's choice while we have anything there, else the most officials, informer, houses. */
 function focus(s: HistoryState, nx: NetworkState): number {
   const ps = s.pol!
+  const has = (q: number): boolean => livePolity(ps, q) && (housesIn(s, nx, q).length > 0 || ours(nx, q).length > 0)
+  if (nx.focus >= 0 && nx.focus < nx.exp.length && has(nx.focus)) return nx.focus
   let best = -1, bs = -Infinity
   for (let q = 0; q < nx.exp.length; q++) {
-    if (!livePolity(ps, q)) continue
-    const n = housesIn(s, nx, q).length, m = countBits(officesIn(nx, q))
-    if (n + m === 0 && nx.ear[q] < 0) continue
-    const x = 3 * m + 2 * n + (nx.ear[q] >= 0 ? 2 : 0) + (q === realmOf(s, nx.town) ? 1 : 0) - (controls(nx, q) ? 100 : 0)
+    if (!has(q)) continue
+    const x = 3 * countBits(officesIn(nx, q)) + 2 * housesIn(s, nx, q).length + (nx.ear[q] >= 0 ? 2 : 0) + (q === realmOf(s, nx.town) ? 1 : 0)
     if (x > bs) { bs = x; best = q }
   }
   return best
@@ -39,30 +41,28 @@ function focus(s: HistoryState, nx: NetworkState): number {
 
 const net = (kind: number, target: number): Ord => [kind, 0, target]
 const bide: Opt = { key: K.Bide, orders: [] }
-const openOffice = (nx: NetworkState, q: number): number => { const m = officesIn(nx, q); for (const o of OFFICE_ORDER) if (!(m & (1 << o))) return o; return -1 }
-const official = (nx: NetworkState, q: number, key: number = K.BuyOfficial): Opt[] => { const o = openOffice(nx, q); return o < 0 ? [] : [{ key, orders: [net(O.NetTie, q * 8 + o)], at: o }] }
 const strike = (q: number): Opt => ({ key: K.RemoveRuler, orders: [net(O.NetAssassinate, q)] })
 const silence = (q: number): Opt => ({ key: K.BuySilence, orders: [net(O.NetBribe, q)] })
 const lieLow = (q: number): Opt => ({ key: K.LieLow, orders: [net(O.NetCutouts, q)] })
+const flee = (q: number): Opt => ({ key: K.Flee, orders: [net(O.NetRelocate, q * 8 + 1)], at: q })
+const after = (key: number, q: number, mode: number): Opt => ({ key, orders: [net(O.NetAfter, q * 8 + mode)], at: q })
+/** Look over the officials of q: the next card names each who is not ours. */
+const lookOver = (nx: NetworkState, q: number): Opt[] => (countBits(officesIn(nx, q)) < 5 ? [{ key: K.LookOver, orders: [net(O.NetFocus, q * 8 + 1)], at: q }] : [])
 
-/** The house of realm q the authorities look at most (the last opened of its town closes: only offered when it is that one). */
+/** The house that closes (NetVenue + 7 closes the last opened of its town): the watched one's town, or the poorest. */
 function closing(s: HistoryState, nx: NetworkState, q: number, poorest: boolean): Opt[] {
-  const mean = worldWealth(s)
   const all = housesIn(s, nx, q)
-  if (housesIn(s, nx).length < 2) return []
-  let best = -1, bs = -Infinity
-  for (const v of all) {
-    const x = poorest ? NET.keep[nx.vKind[v]] - takings(s, nx.vTown[v], nx.vKind[v], mean) : NET.drip[nx.vKind[v]]
-    if (x >= bs) { bs = x; best = v }
-  }
-  if (best < 0) return []
+  if (housesIn(s, nx).length < 2 || all.length === 0) return []
+  const mean = worldWealth(s)
+  let best = !poorest && nx.watched[q] >= 0 ? nx.watched[q] : -1, bs = -Infinity
+  if (best < 0) for (const v of all) { const x = poorest ? NET.keep[nx.vKind[v]] - takings(s, nx.vTown[v], nx.vKind[v], mean) : NET.drip[nx.vKind[v]]; if (x >= bs) { bs = x; best = v } }
   let last = best
-  for (const v of all) if (nx.vTown[v] === nx.vTown[best] && v > last) last = v // (NetVenue + 7 closes the town's last opened house)
+  for (const v of all) if (nx.vTown[v] === nx.vTown[best] && v > last) last = v
   return [{ key: K.CloseHouse, orders: [net(O.NetVenue, nx.vTown[last] * 8 + 7)], at: nx.vTown[last], detail: nx.vKind[last] }]
 }
 
-/** What the captured realm q can be made to do: war on the neighbour it stands best against, peace, calm, a levy. */
-function pulls(s: HistoryState, ps: PolityState, q: number, people: number): Opt[] {
+/** What the captured realm q can be made to do: war on the neighbour it stands best against, peace, an heir of our choosing, calm, a levy. */
+function pulls(s: HistoryState, nx: NetworkState, ps: PolityState, q: number, people: number): Opt[] {
   const out: Opt[] = []
   const hand = (m: number): Ord => net(O.NetRacket, q * 8 + m)
   let foe = -1, adv = 0, enemy = -1
@@ -83,42 +83,80 @@ function pulls(s: HistoryState, ps: PolityState, q: number, people: number): Opt
   }
   if (foe >= 0 && adv >= 0.8) out.push({ key: K.PullWar, orders: [[O.War, q, foe], hand(0)], quote: 1, at: foe, detail: Math.round(adv * 100) })
   if (enemy >= 0) out.push({ key: K.PullPeace, orders: [[O.Peace, q, enemy], hand(1)], quote: 1, at: enemy })
+  // (an heir who would owe us the crown: a grown one the law passes over)
+  const R = s.rul
+  if (R !== null && q < R.pcap && R.cur[q] >= 0 && R.rDyn[R.cur[q]] >= 0 && nx.heir[q] < 0) {
+    const law = ps.pPeople[q], first = pickHeir(R, q, R.law[law], R.cognatic[law] === 1, s.year)
+    let pick = -1
+    for (let k = 0; k < R.hN[q]; k++) { const i = q * RULERS.heirs + k; if (k !== first && heirEligible(R, i, R.cognatic[law] === 1, s.year) && s.year - R.hBorn[i] >= 16 && (pick < 0 || R.hBorn[i] > R.hBorn[pick])) pick = i }
+    if (pick >= 0) out.push({ key: K.PullHeir, orders: [[O.Designate, q, R.hBorn[pick]], hand(4)], quote: 1, at: R.hBorn[pick], detail: R.hFemale[pick] })
+  }
   out.push({ key: K.PullCalm, orders: [[O.Placate, q, -1], hand(2)], quote: 1 })
   out.push({ key: K.PullLevy, orders: [[O.Levy, q, -1], hand(3)], quote: 1 })
   return out
 }
 
+const say = (key: number, id: number, how: number): Opt => ({ key, orders: [net(O.NetWant, id * 8 + how)], who: id })
+
 /** The year's possible cards. */
 function asks(s: HistoryState, st: SeatState, nx: NetworkState): Ask[] {
   const ps = s.pol!, out: Ask[] = []
   const since = (k: number): number => s.year - st.lastKind[k]
+  const answers = (q: number, stage: number): Opt[] => stage >= NetStage.Known
+    ? [flee(q), { key: K.GiveMaster, orders: [net(O.NetSacrifice, q)] }, silence(q), strike(q), bide]
+    : stage >= NetStage.Watched ? [...(nx.watched[q] >= 0 ? [{ key: K.EmptyRooms, orders: [net(O.NetRelocate, q * 8)], at: nx.vTown[nx.watched[q]], detail: nx.vKind[nx.watched[q]] }] : []), ...closing(s, nx, q, false), silence(q), lieLow(q), strike(q), bide]
+      : [silence(q), lieLow(q), ...closing(s, nx, q, false), bide]
+  const hunted = new Set<number>()
+  for (const m of nx.matters) {
+    const q = m.polity
+    if (!livePolity(ps, q)) continue
+    const here = housesIn(s, nx, q).length > 0, x = nx.people[m.info]
+    switch (m.kind) {
+      case D.NetCrackdown: if (nx.stage[q] === m.info && !hunted.has(q)) { hunted.add(q); out.push({ ...m, options: answers(q, m.info) }) } break
+      case D.NetTaken: if (x.mood === NetMood.Taken) out.push({ ...m, options: [{ key: K.SaveThem, orders: [net(O.NetSave, x.id * 8)], who: x.id }, { key: K.MindFamily, orders: [net(O.NetSave, x.id * 8 + 1)], who: x.id }, { key: K.CutLoose, orders: [net(O.NetCutLoose, x.id)], who: x.id }, bide] }); break
+      case D.NetAftermath: {
+        const cover = after(K.CoverTraces, q, 0), away = after(K.KeepAway, q, 3)
+        if (m.info >= NetDeed.War) out.push({ ...m, options: nx.log.some((l) => l.kind === NetLog.WarEnded && l.a === m.info - NetDeed.War && l.b === 1) ? [after(K.TakeSpoils, q, 4), after(K.LeaveSpoils, q, 5), bide] : [cover, away, bide] })
+        else if (m.info === NetDeed.HoldLost) out.push({ ...m, options: [...lookOver(nx, q), ...turns(s, nx, q), away, bide] })
+        else if (m.info & 1) out.push({ ...m, options: [...(m.info & 2 ? [cover] : []), after(K.StandBehind, q, 2), ...(here && countBits(officesIn(nx, q)) < 5 ? [after(K.FillCourt, q, 1)] : []), away, bide] })
+        else out.push({ ...m, options: [cover, strike(q), away, bide] })
+        break
+      }
+      case D.NetExile:
+        if (nx.exile[q] < 0) break
+        out.push({ ...m, options: m.info === 1 ? [{ key: K.GoHome, orders: [net(O.NetFocus, q * 8 + 2)], at: q }, { key: K.MakeLife, orders: [], at: focus(s, nx) }]
+          : [after(K.SendForThem, q, 6), ...turns(s, nx, q).slice(0, 2), { key: K.MakeLife, orders: [], at: focus(s, nx) }] })
+        break
+      case D.NetExposed: out.push({ ...m, options: [lieLow(q), silence(q), ...(housesIn(s, nx, q).length > 0 ? [flee(q)] : []), strike(q), bide] }); break
+      case D.NetTarget: if (s.rul !== null && s.rul.cur[q] === m.info && nx.hunter[q] === m.info) out.push({ ...m, options: [strike(q), silence(q), lieLow(q), ...(nx.stage[q] > 0 ? [flee(q)] : []), bide] }); break
+      case D.NetPick: {
+        const off = officesIn(nx, q)
+        out.push({ ...m, options: [0, 1, 2, 3, 4].filter((o) => !(off & (1 << o))).map((o): Opt => ({ key: K.BuyOfficial, orders: [net(O.NetTie, q * 8 + o)], at: o })).concat([{ key: K.NoOne, orders: [] }]) })
+        break
+      }
+      case D.NetOffice: if (!(officesIn(nx, q) & (1 << m.info))) out.push({ ...m, options: [{ key: K.PutForward, orders: [net(O.NetRecommend, q * 8 + m.info)], at: m.info }, ...(officesIn(nx, q) !== 0x1f ? lookOver(nx, q) : []), { key: K.LetOfficeGo, orders: [], at: m.info }] }); break
+      case D.NetInformer:
+        if (x.mood === NetMood.Wants) out.push({ ...m, options: [say(K.PayInformer, x.id, 0), say(K.PromiseThem, x.id, 1), say(K.RefuseThem, x.id, 2), say(K.DropInformer, x.id, 6), { key: K.Bide, orders: [], who: x.id }] })
+        else if (x.mood === NetMood.Afraid) out.push({ ...m, options: [say(K.PayInformer, x.id, 3), say(K.SendAway, x.id, 4), say(K.HoldThem, x.id, 5), say(K.DropInformer, x.id, 6), { key: K.Bide, orders: [], who: x.id }] })
+        break
+      case D.NetSuccession: if (nx.ear[q] >= 0) out.push({ ...m, options: [{ key: K.SellWord, orders: [net(O.NetSellIntel, q)], at: q }, ...(here && countBits(officesIn(nx, q)) < 5 ? [{ key: K.UseWord, orders: [net(O.NetFocus, q * 8 + 1)], at: q }] : []), { key: K.KeepWord, orders: [] }] }); break
+    }
+  }
+  // the hunt goes on: asked again every few years while it is close
   for (let q = 0; q < nx.exp.length; q++) {
-    if (nx.exp[q] < NET.asked || !livePolity(ps, q) || housesIn(s, nx, q).length === 0) continue
-    const known = nx.known[q] >= 0
-    if (!known && since(D.NetCrackdown) < NET.askEvery) continue
-    const ask: Ask = { kind: D.NetCrackdown, polity: q, info: known ? 1 : 0, options: [silence(q), lieLow(q), ...closing(s, nx, q, false), ...(known ? [strike(q)] : []), bide] }
-    if (known || nx.exp[q] >= NET.known) out.unshift(ask); else out.push(ask)
+    const g = nx.stage[q]
+    if (g === 0 || hunted.has(q) || !livePolity(ps, q) || (g < NetStage.Known && (g < NetStage.Watched || since(D.NetCrackdown) < NET.huntEvery))) continue
+    out.push({ kind: D.NetCrackdown, polity: q, info: g, options: answers(q, g) })
   }
   const b = books(s, nx)
   if (b.income < b.upkeep && nx.coin < NET.runway * (b.upkeep - b.income) && since(D.NetLedger) >= NET.ledgerEvery) {
     const f = focus(s, nx)
-    let drop: Opt[] = []
-    for (let i = nx.tPol.length - 1; i >= 0 && drop.length === 0; i--) if (nx.tTo[i] < 0) drop = [{ key: K.DropOfficial, orders: [net(O.NetRetrench, nx.tPol[i] * 8 + nx.tOff[i])], at: nx.tOff[i] }]
-    let sell: Opt[] = []
-    for (let q = 0; q < nx.ear.length && sell.length === 0; q++) if (nx.ear[q] >= 0 && livePolity(ps, q)) sell = [{ key: K.SellWord, orders: [net(O.NetSellIntel, q)], at: q }]
-    out.push({ kind: D.NetLedger, polity: f, info: Math.max(0, Math.floor(nx.coin / (b.upkeep - b.income))), options: [...closing(s, nx, f, true), ...drop, ...sell, bide] })
+    const last = ours(nx).filter((x) => x.role < 5).sort((x, y) => x.loyal - y.loyal || y.id - x.id)[0]
+    const ear = nx.ear.findIndex((y, q) => y >= 0 && livePolity(ps, q))
+    out.push({ kind: D.NetLedger, polity: f, info: Math.max(0, Math.floor(nx.coin / (b.upkeep - b.income))), options: [...closing(s, nx, f, true),
+      ...(last ? [{ key: K.DropOfficial, orders: [net(O.NetRetrench, last.polity * 8 + last.role)], at: last.role, who: last.id }] : []), ...(ear >= 0 ? [{ key: K.SellWord, orders: [net(O.NetSellIntel, ear)], at: ear }] : []), bide] })
   }
-  for (const m of nx.matters) {
-    const q = m.polity
-    if (!livePolity(ps, q)) continue
-    const here = housesIn(s, nx, q).length > 0
-    if (m.kind === D.NetExposed) out.push({ ...m, options: [lieLow(q), silence(q), strike(q), bide] })
-    else if (m.kind === D.NetTarget && s.rul !== null && s.rul.cur[q] === m.info) out.push({ ...m, options: [strike(q), silence(q), lieLow(q), bide] })
-    else if (m.kind === D.NetOffice && !(officesIn(nx, q) & (1 << m.info))) out.push({ ...m, options: [{ key: K.PutForward, orders: [net(O.NetRecommend, q * 8 + m.info)], at: m.info }, { key: K.LetOfficeGo, orders: [], at: m.info }] })
-    else if (m.kind === D.NetInformer && nx.waver[q] >= 0) out.push({ ...m, options: [{ key: K.PayInformer, orders: [net(O.NetInformer, q * 8 + 1)] }, { key: K.DropInformer, orders: [net(O.NetInformer, q * 8 + 2)] }, bide] })
-    else if (m.kind === D.NetSuccession && nx.ear[q] >= 0) out.push({ ...m, options: [{ key: K.SellWord, orders: [net(O.NetSellIntel, q)], at: q }, ...(here ? official(nx, q, K.UseWord) : []), { key: K.KeepWord, orders: [] }] })
-  }
-  if (since(D.NetNudge) >= NET.nudgeEvery) for (let q = 0; q < nx.exp.length; q++) if (livePolity(ps, q) && controls(nx, q)) out.push({ kind: D.NetNudge, polity: q, info: 0, options: [...pulls(s, ps, q, st.people), bide] })
+  if (since(D.NetNudge) >= NET.nudgeEvery) for (let q = 0; q < nx.exp.length; q++) if (livePolity(ps, q) && controls(nx, q)) out.push({ kind: D.NetNudge, polity: q, info: 0, options: [...pulls(s, nx, ps, q, st.people).slice(0, 5), bide] })
   if (s.year - st.lastCard >= NET.planEvery) {
     const q = focus(s, nx)
     const list: Opt[] = []
@@ -126,17 +164,29 @@ function asks(s: HistoryState, st: SeatState, nx: NetworkState): Ask[] {
       const [t, k] = bestHouse(s, nx, q, abroad, st.people)
       if (t >= 0) list.push({ key: abroad ? K.OpenAbroad : K.OpenHouse, orders: [net(O.NetVenue, t * 8 + k)], at: t, detail: k })
     }
+    if (q >= 0 && nx.stage[q] > 0) list.push(silence(q))
+    if (q >= 0 && nx.stage[q] > 1) list.push(lieLow(q))
     house(false)
     if (q >= 0) {
       if (nx.ear[q] < 0) list.push({ key: K.PlaceInformer, orders: [net(O.NetInformer, q * 8)] })
-      if (housesIn(s, nx, q).length > 0) list.push(...official(nx, q))
+      if (housesIn(s, nx, q).length > 0) list.push(...lookOver(nx, q))
       list.push(strike(q))
-      if (nx.exp[q] >= 0.6 * NET.asked) list.push(lieLow(q))
     }
     house(true)
-    out.push({ kind: D.NetVenue, polity: q, info: -1, options: [...feasible(s, list).slice(0, 5), bide] })
+    const t = feasible(s, turns(s, nx, q)).slice(0, 1)
+    out.push({ kind: D.NetVenue, polity: q, info: -1, options: [...feasible(s, list).slice(0, 5 - t.length), ...t, bide] })
   }
   return out
+}
+
+/** The other realms the network could turn to, the ones it has most in first. */
+function turns(s: HistoryState, nx: NetworkState, but: number): Opt[] {
+  const all: [number, number][] = []
+  for (let q = 0; q < nx.exp.length; q++) {
+    const n = housesIn(s, nx, q).length, m = ours(nx, q).length
+    if (q !== but && livePolity(s.pol, q) && n + m > 0) all.push([q, 10 * nx.stage[q] + 3 * m + n])
+  }
+  return all.sort((a, b) => b[1] - a[1] || a[0] - b[0]).map(([q]) => ({ key: K.TurnTo, orders: [net(O.NetFocus, q * 8)], at: q }))
 }
 
 const feasible = (s: HistoryState, opts: Opt[]): Opt[] => opts.filter((o) => o.orders.every(([k, a, t]) => orderCheck(s, k, a, t) === OrderReason.None))
@@ -146,7 +196,8 @@ export function networkWatch(s: HistoryState, st: SeatState, nx: NetworkState): 
   st.newRows = 0
   if (s.year <= st.opts.from || st.lostYear >= 0 || s.pol === null) return
   const all = asks(s, st, nx)
-  const rank = (a: Ask): number => NET_PRIORITY.indexOf(a.kind)
+  // (what cannot wait first: the crown knows; someone taken)
+  const rank = (a: Ask): number => (a.kind === D.NetCrackdown ? (a.info >= NetStage.Known ? -2 : a.info === NetStage.Questions ? 5.5 : 1.5) : a.kind === D.NetTaken ? -1 : NET_PRIORITY.indexOf(a.kind))
   const order = all.map((_, i) => i).sort((a, b) => rank(all[a]) - rank(all[b]) || a - b)
   for (const i of order) {
     const a = all[i]
@@ -195,25 +246,29 @@ function record(s: HistoryState, st: SeatState, nx: NetworkState, a: Ask, opts: 
   // the card's figures
   const b = books(s, nx)
   const x0 = q >= 0 ? nx.exp[q] : 0
-  let ahead = x0
-  if (q >= 0) for (let i = 1; i <= 5; i++) ahead = exposureNext(s, nx, q, ahead, year + i)
+  let ahead = x0, owed = q >= 0 ? nx.owed[q] : 0
+  if (q >= 0) for (let i = 1; i <= 5; i++) { ahead = exposureNext(s, nx, q, ahead, year + i, owed); owed *= 1 - NET.backShare }
   const others: NetCard['others'] = []
   for (let r = 0; r < nx.exp.length; r++) {
     if (r === q || !livePolity(ps, r)) continue
     const n = housesIn(s, nx, r).length, m = officesIn(nx, r)
-    if (n > 0 || m > 0 || nx.ear[r] >= 0) others.push({ polity: r, exposure: nx.exp[r], raid: raidChance(nx, r, nx.exp[r]), offices: m, houses: n })
+    if (n > 0 || m > 0 || nx.ear[r] >= 0) others.push({ polity: r, exposure: nx.exp[r], raid: raidChance(s, nx, r), offices: m, houses: n, stage: nx.stage[r] })
   }
   nx.cards.push({
-    d, polity: q, coin: nx.coin, income: b.income, upkeep: b.upkeep, exposure: x0, ahead, raid: q >= 0 ? raidChance(nx, q, exposureNext(s, nx, q, x0)) : 0,
+    d, polity: q, coin: nx.coin, income: b.income, upkeep: b.upkeep, exposure: x0, ahead, raid: q >= 0 ? raidChance(s, nx, q) : 0,
     offices: q >= 0 ? officesIn(nx, q) : 0, informer: ear, reign: R !== null && q >= 0 && q < R.pcap ? R.cur[q] : -1,
     hunter: R !== null && q >= 0 && q < R.pcap && nx.hunter[q] >= 0 && nx.hunter[q] === R.cur[q], low: q >= 0 && nx.low[q] > year ? nx.low[q] : -1,
+    stage: q >= 0 ? nx.stage[q] : 0, stageAt: q >= 0 ? nx.stageAt[q] : -1, temper: temperOf(s, nx, q), watched: q >= 0 ? nx.watched[q] : -1, bribes: q >= 0 ? nx.bribes[q] : 0,
+    friend: R !== null && q >= 0 && q < R.pcap && nx.friend[q] >= 0 && nx.friend[q] === R.cur[q], exile: q >= 0 ? nx.exile[q] : -1,
+    attempts: attempts(s, nx, q), lastAttempt: q >= 0 && nx.strikes[q].length > 0 ? nx.strikes[q][nx.strikes[q].length - 1].year : -1, free: housesIn(s, nx, -1).length,
     others, houses: q >= 0 ? housesIn(s, nx, q).length : housesIn(s, nx).length,
     strike: ear && removable(s, q) >= 0 ? quote(s, nx, O.NetAssassinate, q).cost : -1,
     options: opts.map((o) => {
       const at0 = o.at ?? -1, detail = o.detail ?? -1
-      if (o.orders.length === 0) return { cost: 0, gain: 0, yearly: 0, odds: -1, trace: -1, exposure: x0, traced: -1, at: at0, detail }
+      if (o.orders.length === 0) return { cost: 0, gain: 0, yearly: 0, odds: -1, trace: -1, missed: -1, exposure: x0, traced: -1, back: 0, at: at0, detail, who: o.who ?? -1 }
       const [k, , t] = o.orders[o.quote ?? 0]
-      return { ...quote(s, nx, k, t), at: at0, detail }
+      const u = quote(s, nx, k, t)
+      return { ...u, at: at0, detail, who: o.who ?? u.who }
     }),
   })
 }

@@ -11,6 +11,7 @@ import { isCompact } from '../compact.ts'
 import { decisionCardModel, type CardModel } from './cardModel.ts'
 import { glyphInner, optionGlyph } from './art/glyphs.ts'
 import { decisionScene, optionArt } from './art/scenes.ts'
+import { portrait } from './throne/heraldry.ts' // lane sn0
 import { networkPanel } from './network/panel.ts' // lane sn0
 import './seat.css'
 
@@ -96,6 +97,7 @@ export function createDecisionCard(parent: HTMLElement): DecisionCard {
       screen.classList.remove('hidden')
       const compact = isCompact()
       screen.classList.toggle('seat-compact', compact)
+      screen.classList.toggle('seat-net', h.seat!.network !== undefined) // lane sn0
       const D = h.seat!.decisions
       const model = decisionCardModel(h, d, n, total) // (the screen's content: cardModel.ts, the bots read the same)
       const title = model.title
@@ -104,7 +106,7 @@ export function createDecisionCard(parent: HTMLElement): DecisionCard {
       const banner = el('div', 'seat-banner')
       banner.append(el('h2', 'seat-banner-title', title), el('div', 'seat-banner-sub', model.sub))
       const sit = el('div', 'seat-situation')
-      sit.append(svgHost('seat-scene-frame', decisionScene(D.kind[d], d)), el('p', 'seat-situation-text', model.situation))
+      sit.append(model.face ? svgHost('seat-scene-frame net-face', portrait(h.seat!.seat.id, model.face.key, model.face.female, model.face.age, model.face.crowned, 'var(--seat-line)', 84)) : svgHost('seat-scene-frame', decisionScene(D.kind[d], d)), el('p', 'seat-situation-text', model.situation))
       // cards
       let court = -1
       let done = false
@@ -129,7 +131,7 @@ export function createDecisionCard(parent: HTMLElement): DecisionCard {
         const head = el('span', 'seat-opt-head')
         head.append(el('span', 'seat-opt-num', String(order.length)), el('span', 'seat-opt-label', m.label))
         const risk = el('span', `seat-opt-risk risk-${m.stakes.risk}`, `Risk: ${m.stakes.risk}`)
-        b.append(badge, head, svgHost('seat-opt-frame', optionArt(glyphInner(m.key), d * 8 + i)), el('span', 'seat-opt-tag', m.tag), el('span', 'seat-opt-note', m.note), risk, ...(m.stakes.odds ? [el('span', 'seat-opt-odds', m.stakes.odds)] : []))
+        b.append(badge, head, m.face ? svgHost('seat-opt-frame net-face', portrait(h.seat!.seat.id, m.face.key, m.face.female, m.face.age, false, 'var(--seat-line)', compact ? 42 : 96)) : svgHost('seat-opt-frame', optionArt(glyphInner(m.key), d * 8 + i)), el('span', 'seat-opt-tag', m.tag), el('span', 'seat-opt-note', m.note), risk, ...(m.stakes.odds ? [el('span', 'seat-opt-odds', m.stakes.odds)] : []))
         b.addEventListener('click', () => choose(i, true))
         row.append(b)
       }

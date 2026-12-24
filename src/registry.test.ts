@@ -113,7 +113,7 @@ describe('reserved order and decision rows (R40)', () => {
     const D = describeDecisionKinds()
     expect(D.length).toBe(DECISION_KIND_COUNT)
     expect(DECISION_KIND_COUNT).toBe(126)
-    D.forEach((d, i) => { expect(d.kind).toBe(i); if (i < 18 || (i >= 80 && i < 86) || [56, 59, 60, 61, 62, 72, 74, 75, 76].includes(i) || (i >= 102 && i < 115) || i === 125) { expect(d.reserved).toBeUndefined(); expect(d.key.length).toBeGreaterThan(0) } else { expect(d.reserved).toBe(true); expect(d.reservedFor?.length).toBeGreaterThan(0) } })
+    D.forEach((d, i) => { expect(d.kind).toBe(i); if (i < 18 || (i >= 80 && i < 86) || [56, 58, 59, 60, 61, 62, 63, 64, 65, 72, 74, 75, 76].includes(i) || (i >= 102 && i < 115) || i === 125) { expect(d.reserved).toBeUndefined(); expect(d.key.length).toBeGreaterThan(0) } else { expect(d.reserved).toBe(true); expect(d.reservedFor?.length).toBeGreaterThan(0) } })
     expect(D[0].key).toBe('warOnUs')
     expect(D[17].key).toBe('idea')
     expect(D[18].reservedFor).toBe('court-politics: Estates')

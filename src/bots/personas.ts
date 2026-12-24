@@ -161,7 +161,7 @@ export const HANDLED_DECISION_KINDS: ReadonlySet<number> = new Set([
   DecisionKind.FreeTown,
   // v13: lane ts0's throne stories (judged by their option keys; each story's file says how a persona should play it)
   // v14: lane sn0's shadow network
-  DecisionKind.NetVenue, DecisionKind.NetSuccession, DecisionKind.NetTarget, DecisionKind.NetCrackdown, DecisionKind.NetInformer, DecisionKind.NetExposed, DecisionKind.NetLedger, DecisionKind.NetOffice, DecisionKind.NetNudge,
+  DecisionKind.NetVenue, DecisionKind.NetPick, DecisionKind.NetTaken, DecisionKind.NetAftermath, DecisionKind.NetExile, DecisionKind.NetSuccession, DecisionKind.NetTarget, DecisionKind.NetCrackdown, DecisionKind.NetInformer, DecisionKind.NetExposed, DecisionKind.NetLedger, DecisionKind.NetOffice, DecisionKind.NetNudge,
   DecisionKind.StoryCourt, DecisionKind.StoryCaptain, DecisionKind.StoryKin, DecisionKind.StoryClaim, DecisionKind.StoryCrown, DecisionKind.StoryRealm,
 ])
 

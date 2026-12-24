@@ -1,16 +1,24 @@
-// network (lane sn0): the network's acts as orders (OrderKind 85-112), given only by a Network seat's cards: the check when a card offers one or it is
+// network (lane sn0): the network's acts as orders (OrderKind 85-116), given only by a Network seat's cards: the check when a card offers one or it is
 // given, and what it does at give. Each is done at once, against the quote the card showed (reads.ts quote), and draws only from the network's
 // own stream. Removing a ruler is an abstract hazard: a price, odds, a chance of being traced; its one effect on the world is the end of
 // the reign (rulers' R.kill, as an epidemic or a sack does), and the succession follows the rulers' own rules.
-import { NetLog, NetPull, OrderKind, OrderReason, OrderStatus, ReignEnd, TieEnd, VenueEnd } from '../../../contract.ts'
+import { DecisionKind, NetAfterMode, NetAnswer, NetDeed, NetLog, NetMood, NetPull, NetStage, NetWantKind, NetWeakKind, OrderKind, OrderReason, OrderStatus, ReignEnd, TieEnd, VenueEnd } from '../../../contract.ts'
 import type { HistoryState } from '../state.ts'
 import type { OrdersState } from '../orders/state.ts'
 import type { NetworkState } from './state.ts'
 import { NET } from './params.ts'
-import { controls, fits, lastHouse, livePolity, liveTown, officesIn, quote, realmOf, removable } from './reads.ts'
+import { EAR, fillOffices, holderOf, makeInformer, ours, placeOwn } from './people.ts'
+import { bestHouse, controls, fits, housesIn, lastHouse, livePolity, liveTown, officesIn, quote, realmOf, removable } from './reads.ts'
 
-export const isNetOrder = (k: number): boolean => k === OrderKind.NetVenue || k === OrderKind.NetInformer || k === OrderKind.NetAssassinate || k === OrderKind.NetBribe
-  || k === OrderKind.NetSellIntel || (k >= OrderKind.NetTie && k <= OrderKind.NetRacket)
+const K = OrderKind
+const KINDS: ReadonlySet<number> = new Set([K.NetVenue, K.NetFocus, K.NetInformer, K.NetAssassinate, K.NetBribe, K.NetSellIntel, K.NetCutLoose, K.NetSave, K.NetWant, K.NetRelocate, K.NetTie, K.NetRecommend, K.NetCutouts, K.NetRetrench, K.NetRacket, K.NetSacrifice, K.NetAfter])
+export const isNetOrder = (k: number): boolean => KINDS.has(k)
+
+/** A matter for the player, kept until the year's one card is free (at most `years`). */
+export function matter(s: HistoryState, nx: NetworkState, kind: number, polity: number, info: number, years: number = NET.matterYears): void {
+  if (nx.matters.some((m) => m.kind === kind && m.polity === polity && m.info === info)) return
+  nx.matters.push({ kind, polity, info, until: s.year + years })
+}
 
 /** Why a network order could not act now (None when it may). */
 export function netCheck(s: HistoryState, kd: number, t: number): number {
@@ -18,27 +26,55 @@ export function netCheck(s: HistoryState, kd: number, t: number): number {
   if (nx === null || s.pol === null) return R.SystemOff
   if (t < 0) return R.NoTarget
   const lo = t & 7
-  if (kd === OrderKind.NetVenue) {
+  const paid = (): number => (quote(s, nx, kd, t).cost <= nx.coin ? R.None : R.TooWeak)
+  if (kd === K.NetVenue) {
     const id = t >> 3
     if (!liveTown(s, id)) return R.NoTarget
     if (lo === 7) return lastHouse(nx, id) >= 0 ? R.None : R.NoTarget
-    if (!fits(s, nx, id, lo)) return R.Unfit
-    return quote(s, nx, kd, t).cost <= nx.coin ? R.None : R.TooWeak
+    return fits(s, nx, id, lo) ? paid() : R.Unfit
   }
-  const plain = kd === OrderKind.NetAssassinate || kd === OrderKind.NetBribe || kd === OrderKind.NetSellIntel || kd === OrderKind.NetCutouts
+  if (kd === K.NetSave || kd === K.NetWant || kd === K.NetCutLoose) {
+    const x = nx.people[kd === K.NetCutLoose ? t : t >> 3]
+    if (x === undefined || x.from < 0 || x.to >= 0) return R.NoTarget
+    if ((kd !== K.NetWant) !== (x.mood === NetMood.Taken)) return R.AlreadyDone
+    return paid()
+  }
+  const plain = kd === K.NetAssassinate || kd === K.NetBribe || kd === K.NetSellIntel || kd === K.NetCutouts || kd === K.NetSacrifice
   const q = plain ? t : t >> 3
   if (!livePolity(s.pol, q) || q >= nx.exp.length) return R.NoTarget
   const ear = nx.ear[q] >= 0, off = officesIn(nx, q)
   switch (kd) {
-    case OrderKind.NetInformer: if (lo === 0 ? ear : !ear) return R.AlreadyDone; break
-    case OrderKind.NetTie: case OrderKind.NetRecommend: if (lo > 4) return R.NoTarget; if (off & (1 << lo)) return R.AlreadyDone; break
-    case OrderKind.NetRetrench: if (!(off & (1 << lo))) return R.NoTarget; break
-    case OrderKind.NetAssassinate: if (!ear) return R.Unknown; if (removable(s, q) < 0) return R.NoTarget; break // (it takes someone inside)
-    case OrderKind.NetSellIntel: if (!ear) return R.Unknown; break
-    case OrderKind.NetCutouts: if (nx.low[q] > s.year + 1) return R.AlreadyDone; break
-    case OrderKind.NetRacket: if (!controls(nx, q)) return R.NotMember; break
+    case K.NetInformer: if (ear) return R.AlreadyDone; break
+    case K.NetTie: if (lo > 4 || holderOf(nx, q, lo) < 0) return R.NoTarget; if (off & (1 << lo)) return R.AlreadyDone; break
+    case K.NetRecommend: if (lo > 4) return R.NoTarget; if (off & (1 << lo)) return R.AlreadyDone; break
+    case K.NetRetrench: if (!(off & (1 << lo))) return R.NoTarget; break
+    case K.NetAssassinate: if (!ear) return R.Unknown; if (removable(s, q) < 0) return R.NoTarget; break // (it takes someone inside)
+    case K.NetSellIntel: if (!ear) return R.Unknown; break
+    case K.NetCutouts: if (nx.low[q] > s.year + 1) return R.AlreadyDone; break
+    case K.NetRacket: if (!controls(nx, q)) return R.NotMember; break
+    case K.NetFocus: if (lo === 2 && nx.exile[q] < 0) return R.AlreadyDone; break
+    case K.NetRelocate:
+      if (lo === 0) { if (nx.watched[q] < 0) return R.NoTarget }
+      else if (housesIn(s, nx, q).length === 0) return R.NoTarget
+      else if (housesIn(s, nx).length === housesIn(s, nx, q).length && refuge(s, nx, q)[0] < 0) return R.NoTarget // (somewhere to go)
+      break
+    case K.NetSacrifice: if (ours(nx, q).length === 0 || housesIn(s, nx).length < 2) return R.NoTarget; break
+    case K.NetAfter: if (lo === NetAfterMode.SendFor && (ear || gotAway(nx, q) < 0)) return R.NoTarget; break
   }
-  return quote(s, nx, kd, t).cost <= nx.coin ? R.None : R.TooWeak
+  return paid()
+}
+
+/** Where a network with no house elsewhere would open its next one on leaving q, with half of its houses' worth: [town, kind]. */
+function refuge(s: HistoryState, nx: NetworkState, q: number): [number, number] {
+  const home = housesIn(s, nx, q)[0]
+  const [t, k] = bestHouse(s, nx, q, true, home === undefined ? -1 : s.people[nx.vTown[home]])
+  return t >= 0 && NET.open[k] * NET.abroadMul <= nx.coin + quote(s, nx, K.NetRelocate, q * 8 + 1).gain ? [t, k] : [-1, -1]
+}
+/** The best of those lost when q shut us out, who could be sent for (-1). */
+function gotAway(nx: NetworkState, q: number): number {
+  let best = -1
+  for (const x of nx.people) if (x.polity === q && x.from >= 0 && x.end === TieEnd.Purged && x.source === 0 && (best < 0 || x.loyal > nx.people[best].loyal)) best = x.id
+  return best
 }
 
 export function netLog(s: HistoryState, nx: NetworkState, kind: number, polity: number, a = -1, b = -1, d = -1): void {
@@ -46,25 +82,47 @@ export function netLog(s: HistoryState, nx: NetworkState, kind: number, polity: 
 }
 
 export function openHouse(s: HistoryState, nx: NetworkState, town: number, kind: number, d = -1): void {
-  nx.vTown.push(town); nx.vKind.push(kind); nx.vOpen.push(s.year); nx.vClose.push(-1); nx.vEnd.push(-1)
+  nx.vTown.push(town); nx.vKind.push(kind); nx.vOpen.push(s.year); nx.vClose.push(-1); nx.vEnd.push(-1); nx.vQuiet.push(-1)
   netLog(s, nx, NetLog.Opened, realmOf(s, town), nx.vTown.length - 1, kind, d)
 }
 export function closeHouse(s: HistoryState, nx: NetworkState, v: number, end: number, d = -1): void {
   nx.vClose[v] = s.year; nx.vEnd[v] = end
+  for (let q = 0; q < nx.watched.length; q++) if (nx.watched[q] === v) nx.watched[q] = -1
   netLog(s, nx, NetLog.Closed, realmOf(s, nx.vTown[v]), v, end, d)
 }
-export function loseTie(s: HistoryState, nx: NetworkState, i: number, end: number, d = -1): void {
-  nx.tTo[i] = s.year; nx.tEnd[i] = end
-  netLog(s, nx, NetLog.TieLost, nx.tPol[i], i, end, d)
+/** One of ours is ours no more: an official's office is lost with them (unless they keep it), an informer's ear too. */
+export function losePerson(s: HistoryState, nx: NetworkState, id: number, end: number, d = -1): void {
+  const x = nx.people[id]
+  x.to = s.year; x.end = end; x.mood = NetMood.Calm
+  if (x.role === EAR) { nx.ear[x.polity] = -1; nx.earWho[x.polity] = -1; netLog(s, nx, NetLog.Left, x.polity, id, end, d); return }
+  for (let i = 0; i < nx.tPol.length; i++) if (nx.tTo[i] < 0 && nx.tWho[i] === id) { nx.tTo[i] = s.year; nx.tEnd[i] = end; netLog(s, nx, NetLog.TieLost, x.polity, i, end, d) }
+  if (end !== TieEnd.LetGo && end !== TieEnd.Unpaid && nx.holder[x.polity * 5 + x.role] === id) nx.holder[x.polity * 5 + x.role] = -1
 }
-function addTie(s: HistoryState, nx: NetworkState, q: number, office: number, placed: number, d: number): void {
-  nx.tPol.push(q); nx.tOff.push(office); nx.tFrom.push(s.year); nx.tTo.push(-1); nx.tEnd.push(-1)
+function hire(s: HistoryState, nx: NetworkState, id: number): void {
+  const x = nx.people[id]
+  x.from = s.year; x.to = -1; x.end = -1; x.mood = NetMood.Calm; x.moodAt = s.year
+}
+function addTie(s: HistoryState, nx: NetworkState, q: number, office: number, who: number, placed: number, d: number): void {
+  hire(s, nx, who)
+  nx.tPol.push(q); nx.tOff.push(office); nx.tFrom.push(s.year); nx.tTo.push(-1); nx.tEnd.push(-1); nx.tWho.push(who)
   netLog(s, nx, NetLog.Tied, q, nx.tPol.length - 1, placed, d)
+}
+function hireEar(s: HistoryState, nx: NetworkState, q: number, who: number): void { hire(s, nx, who); nx.ear[q] = s.year; nx.earWho[q] = who }
+export function setStage(s: HistoryState, nx: NetworkState, q: number, stage: number): void {
+  if (nx.stage[q] === stage) return
+  netLog(s, nx, NetLog.Stage, q, stage, nx.stage[q])
+  nx.stage[q] = stage; nx.stageAt[q] = s.year
+  if (stage < NetStage.Watched) nx.watched[q] = -1
+  nx.known[q] = stage === NetStage.Known ? s.year : -1
+}
+/** The others see what became of one of ours. */
+function remember(nx: NetworkState, dl: number, but: number): void {
+  for (const x of ours(nx)) if (x.id !== but) { x.loyal += dl * (x.weak === NetWeakKind.Pride ? 1.4 : 1); if (x.loyal < 0) x.loyal = 0; if (x.loyal > 1) x.loyal = 1 }
 }
 
 /** The decision behind order k (the Choice given just before it the same year), -1. */
 function decisionOf(ox: OrdersState, k: number): number {
-  for (let j = k - 1; j >= 0 && ox.year[j] === ox.year[k]; j--) if (ox.kind[j] === OrderKind.Choice) return ox.target[j] >> 3
+  for (let j = k - 1; j >= 0 && ox.year[j] === ox.year[k]; j--) if (ox.kind[j] === K.Choice) return ox.target[j] >> 3
   return -1
 }
 
@@ -72,66 +130,181 @@ function decisionOf(ox: OrdersState, k: number): number {
 export function netGive(s: HistoryState, ox: OrdersState, k: number): number {
   const nx = s.net!
   const kd = ox.kind[k], t = ox.target[k], lo = t & 7, d = decisionOf(ox, k)
-  const u = quote(s, nx, kd, t)
+  const u = quote(s, nx, kd, t), draw = nx.rng
   ox.acted[k] = s.year
   nx.coin += u.gain - u.cost
+  const DONE = OrderStatus.Fulfilled
   const refused = (): number => { ox.reason[k] = OrderReason.Refused; return OrderStatus.Failed }
   switch (kd) {
-    case OrderKind.NetVenue: {
+    case K.NetVenue: {
       const id = t >> 3, q = realmOf(s, id)
       if (lo === 7) closeHouse(s, nx, lastHouse(nx, id), VenueEnd.Closed, d)
       else openHouse(s, nx, id, lo, d)
       if (q >= 0) nx.exp[q] = u.exposure
-      return OrderStatus.Fulfilled
+      return DONE
     }
-    case OrderKind.NetInformer: {
+    case K.NetFocus: {
       const q = t >> 3
-      nx.waver[q] = -1
-      if (lo !== 1) nx.ear[q] = lo === 0 ? s.year : -1
+      nx.focus = q
+      if (lo === 1) { fillOffices(s, nx, q); matter(s, nx, DecisionKind.NetPick, q, -1, 1) }
+      else if (lo === 2) { nx.exile[q] = -1; nx.road[q] = -1; nx.exp[q] = Math.min(nx.exp[q], 10); setStage(s, nx, q, NetStage.Quiet); netLog(s, nx, NetLog.Returned, q, -1, -1, d) }
+      else netLog(s, nx, NetLog.Turned, q, -1, -1, d)
+      return DONE
+    }
+    case K.NetInformer: {
+      const q = t >> 3
+      hireEar(s, nx, q, makeInformer(s, nx, q))
       nx.exp[q] = u.exposure
-      netLog(s, nx, NetLog.Informer, q, -1, lo === 0 ? 1 : lo === 1 ? 4 : 0, d)
-      return OrderStatus.Fulfilled
+      netLog(s, nx, NetLog.Informer, q, nx.earWho[q], 1, d)
+      return DONE
     }
-    case OrderKind.NetTie: case OrderKind.NetRecommend: {
+    case K.NetTie: case K.NetRecommend: {
       const q = t >> 3
-      if (nx.rng.next() < u.odds) { addTie(s, nx, q, lo, kd === OrderKind.NetTie ? 0 : 1, d); nx.exp[q] = u.exposure; return OrderStatus.Fulfilled }
+      if (draw.next() < u.odds) { addTie(s, nx, q, lo, kd === K.NetTie ? u.who : placeOwn(s, nx, q, lo), kd === K.NetTie ? 0 : 1, d); nx.exp[q] = u.exposure; return DONE }
       nx.coin += u.cost / 2 // (half the purse comes back)
       nx.exp[q] = u.traced
-      netLog(s, nx, NetLog.Refused, q, lo, kd === OrderKind.NetTie ? 0 : 1, d)
+      netLog(s, nx, NetLog.Refused, q, lo, kd === K.NetTie ? 0 : 1, d)
       return refused()
     }
-    case OrderKind.NetRetrench: {
+    case K.NetRetrench: {
       const q = t >> 3
-      for (let i = 0; i < nx.tPol.length; i++) if (nx.tTo[i] < 0 && nx.tPol[i] === q && nx.tOff[i] === lo) loseTie(s, nx, i, TieEnd.LetGo, d)
+      losePerson(s, nx, u.who, TieEnd.LetGo, d)
       nx.exp[q] = u.exposure
-      return OrderStatus.Fulfilled
+      return DONE
     }
-    case OrderKind.NetAssassinate: {
+    case K.NetAssassinate: {
       const reign = removable(s, t)
-      const done = nx.rng.next() < u.odds
-      const traced = nx.rng.next() < Math.min(1, u.trace + (done ? 0 : NET.traceMiss))
-      nx.strikes[t].push(s.year)
+      const done = draw.next() < u.odds
+      const traced = draw.next() < (done ? u.trace : u.missed)
+      nx.strikes[t].push({ year: s.year, done, traced })
       if (done) { s.rul!.kill[t] = ReignEnd.Murdered; nx.cheap[t] = s.year + NET.cheapYears } // (the reign ends at this year's rulers' step)
       nx.exp[t] = traced ? u.traced : u.exposure
       netLog(s, nx, NetLog.Struck, t, reign, (done ? 1 : 0) + (traced ? 2 : 0), d)
-      return done ? OrderStatus.Fulfilled : refused()
+      matter(s, nx, DecisionKind.NetAftermath, t, traced ? (done ? NetDeed.DoneTraced : NetDeed.FailedTraced) : done ? NetDeed.DoneUnseen : NetDeed.FailedUnseen, 1)
+      return done ? DONE : refused()
     }
-    case OrderKind.NetBribe:
-      netLog(s, nx, NetLog.Silence, t, Math.round(nx.exp[t] - u.exposure), -1, d)
+    case K.NetBribe:
+      netLog(s, nx, NetLog.Silence, t, Math.round(Math.min(NET.known, nx.exp[t]) - u.exposure), Math.round(u.back), d)
       nx.exp[t] = u.exposure
-      return OrderStatus.Fulfilled
-    case OrderKind.NetCutouts:
+      nx.owed[t] += u.back
+      nx.bribes[t]++
+      if (nx.stage[t] === NetStage.Known) setStage(s, nx, t, NetStage.Missing)
+      return DONE
+    case K.NetCutouts:
       nx.low[t] = s.year + NET.lowYears
       netLog(s, nx, NetLog.LowBegan, t, -1, -1, d)
-      return OrderStatus.Fulfilled
-    case OrderKind.NetSellIntel:
+      return DONE
+    case K.NetSellIntel:
       nx.exp[t] = u.exposure
       netLog(s, nx, NetLog.Sold, t, Math.round(u.gain), -1, d)
-      return OrderStatus.Fulfilled
-    case OrderKind.NetRacket:
-      nx.exp[t >> 3] = u.exposure
-      netLog(s, nx, NetLog.Pulled, t >> 3, lo <= NetPull.Levy ? lo : NetPull.Calm, -1, d)
-      return OrderStatus.Fulfilled
+      return DONE
+    case K.NetSave: {
+      const x = nx.people[t >> 3], q = x.polity, well = draw.next() < u.odds
+      if (well) {
+        x.mood = lo === 0 ? NetMood.Calm : NetMood.Away; x.moodAt = s.year; x.saved = s.year
+        x.loyal = 1
+        remember(nx, lo === 0 ? 0.12 : 0.06, x.id)
+        netLog(s, nx, NetLog.Saved, q, x.id, lo === 0 ? 1 : 2, d)
+        return DONE
+      }
+      nx.exp[q] = u.traced
+      netLog(s, nx, NetLog.Saved, q, x.id, 0, d)
+      losePerson(s, nx, x.id, TieEnd.Taken)
+      return refused()
+    }
+    case K.NetCutLoose: {
+      const x = nx.people[t], q = x.polity
+      nx.exp[q] = u.exposure
+      nx.cuts.push(s.year)
+      netLog(s, nx, NetLog.CutLoose, q, t, -1, d)
+      losePerson(s, nx, t, TieEnd.CutLoose)
+      remember(nx, -0.2, t)
+      return DONE
+    }
+    case K.NetWant: return answer(s, nx, nx.people[t >> 3].id, lo, u, d) ? DONE : refused()
+    case K.NetRelocate: {
+      const q = t >> 3
+      if (lo === 0) {
+        const v = nx.watched[q]
+        nx.vQuiet[v] = s.year + NET.emptyYears
+        nx.watched[q] = -1
+        nx.exp[q] = u.exposure
+        netLog(s, nx, NetLog.Emptied, q, v, -1, d)
+        return DONE
+      }
+      const [rt, rk] = housesIn(s, nx).length === housesIn(s, nx, q).length ? refuge(s, nx, q) : [-1, -1]
+      const list = housesIn(s, nx, q)
+      netLog(s, nx, NetLog.Fled, q, list.length, -1, d)
+      if (rt >= 0) { nx.coin -= NET.open[rk] * NET.abroadMul; openHouse(s, nx, rt, rk, d); nx.focus = realmOf(s, rt) }
+      for (const v of list) closeHouse(s, nx, v, VenueEnd.Closed)
+      for (const x of ours(nx, q)) losePerson(s, nx, x.id, TieEnd.Purged)
+      nx.exp[q] = u.exposure; nx.owed[q] = 0
+      setStage(s, nx, q, NetStage.Quiet)
+      exiled(s, nx, q)
+      return DONE
+    }
+    case K.NetSacrifice: {
+      let x = ours(nx, t)[0]
+      for (const y of ours(nx, t)) if (y.loyal < x.loyal) x = y
+      const v = housesIn(s, nx, t).pop() ?? -1
+      nx.exp[t] = u.exposure
+      nx.cuts.push(s.year)
+      netLog(s, nx, NetLog.Given, t, x.id, v, d)
+      losePerson(s, nx, x.id, TieEnd.Given)
+      if (v >= 0) closeHouse(s, nx, v, VenueEnd.Raided)
+      remember(nx, -0.25, x.id)
+      setStage(s, nx, t, NetStage.Questions)
+      return DONE
+    }
+    case K.NetRacket: {
+      const q = t >> 3
+      nx.exp[q] = u.exposure
+      if (lo === NetPull.War) for (let j = k - 1; j >= 0 && ox.year[j] === ox.year[k]; j--) if (ox.kind[j] === K.War) { nx.wars.push({ polity: q, foe: ox.target[j], year: s.year, war: -1, done: false }); break }
+      if (lo === NetPull.Heir) for (let j = k - 1; j >= 0 && ox.year[j] === ox.year[k]; j--) if (ox.kind[j] === K.Designate) { nx.heir[q] = ox.target[j]; break }
+      netLog(s, nx, NetLog.Pulled, q, lo, -1, d)
+      return DONE
+    }
+    case K.NetAfter: {
+      const q = t >> 3
+      nx.exp[q] = u.exposure
+      if (lo === NetAfterMode.FillCourt) { nx.focus = q; fillOffices(s, nx, q); matter(s, nx, DecisionKind.NetPick, q, -1, 1) }
+      else if (lo === NetAfterMode.StandBehind) { const r = s.rul!.cur[q]; nx.friend[q] = r; nx.hunter[q] = -1; if (nx.stage[q] > NetStage.Questions) setStage(s, nx, q, NetStage.Questions); netLog(s, nx, NetLog.Friend, q, r, 3, d); return DONE }
+      else if (lo === NetAfterMode.LeaveSpoils) remember(nx, 0.1, -1)
+      else if (lo === NetAfterMode.SendFor) { const w = gotAway(nx, q); hireEar(s, nx, q, w); nx.people[w].loyal = 0.9; netLog(s, nx, NetLog.Informer, q, w, 6, d); return DONE }
+      netLog(s, nx, NetLog.After, q, Math.round(u.gain), lo, d)
+      return DONE
+    }
   }
-  return OrderStatus.Fulfilled
+  return DONE
+}
+
+/** The network is shut out of q (it lives on elsewhere, or not at all). */
+export function exiled(s: HistoryState, nx: NetworkState, q: number): void {
+  nx.exile[q] = s.year
+  nx.road[q] = s.rul !== null && q < s.rul.pcap ? s.rul.cur[q] : -1
+  if (nx.focus === q) nx.focus = -1
+  if (housesIn(s, nx).length > 0) matter(s, nx, DecisionKind.NetExile, q, 0, 2)
+}
+
+/** What one of ours is told (NetWant). Returns whether it went well. */
+function answer(s: HistoryState, nx: NetworkState, id: number, how: number, u: { odds: number; exposure: number; traced: number }, d: number): boolean {
+  const x = nx.people[id], A = NetAnswer
+  let well = true
+  x.moodAt = s.year
+  const up = (dl: number): void => { x.loyal = Math.min(1, Math.max(0, x.loyal + dl)) }
+  if (how === A.Pay) { x.mood = NetMood.Calm; up(x.want === NetWantKind.Coin ? 0.3 : 0.18) }
+  else if (how === A.Calm) { x.mood = NetMood.Calm; up(0.12) }
+  else if (how === A.Promise) { well = nx.rng.next() < u.odds; x.mood = NetMood.Calm; up(well ? 0.12 : -0.25) }
+  else if (how === A.Refuse) { x.mood = NetMood.Calm; up(x.weak === NetWeakKind.Pride ? -0.4 : -0.22) }
+  else if (how === A.Away) x.mood = NetMood.Away
+  else if (how === A.Hold) {
+    well = nx.rng.next() < u.odds
+    x.mood = NetMood.Calm; up(-0.15)
+    if (!well) nx.exp[x.polity] = u.traced
+  }
+  netLog(s, nx, NetLog.Answered, x.polity, id, how * 2 + (well ? 1 : 0), d)
+  if (how === A.LetGo) { nx.exp[x.polity] = u.exposure; losePerson(s, nx, id, TieEnd.LetGo) }
+  else if (how === A.Hold && !well) losePerson(s, nx, id, TieEnd.Betrayed)
+  else if (x.loyal < 0.12) losePerson(s, nx, id, TieEnd.Left)
+  return well
 }
