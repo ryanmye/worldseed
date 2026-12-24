@@ -210,7 +210,7 @@ export function callbacksAt(h: History, year: number, since: number, span = 25, 
   return [...ends, ...out.sort((a, b) => b.year - a.year || b.d - a.d)].slice(0, max)
 }
 
-export interface NewsItem { year: number; kind: 'succession' | 'reign' | 'war' | 'ambition' | 'milestone' | 'callback' | 'works' | 'loss' | 'rival'; text: string; ruler?: number; /** Merge r6d: the war begun. */ war?: number }
+export interface NewsItem { year: number; kind: 'succession' | 'reign' | 'war' | 'ambition' | 'milestone' | 'callback' | 'works' | 'loss' | 'rival' | /** lane v8b */ 'goal' | 'house' | 'debt'; text: string; ruler?: number; /** Merge r6d: the war begun. */ war?: number; /** lane v8b: the towns a line about the goal names. */ names?: string[] }
 
 /** lane N3c: a commissioned work by name ("the Laiku Market"), or "the work at Laiku" before it is begun. */
 function workName(h: History, id: number, town: number, year: number): string {
@@ -267,7 +267,8 @@ export function realmNews(h: History, p: number, from: number, to: number, wars 
       const kin = pred && r.parent === pred.id ? (r.female ? `, daughter of ${pred.name},` : `, son of ${pred.name},`) : pred && r.dynasty !== pred.dynasty ? ', of a new house,' : ''
       const given = r.dynasty >= 0 ? heirName(h, r.dynasty, r.born, r.female) : r.name
       const known = r.how === 1 && given !== r.name ? ` (known as ${given} before the crown)` : ''
-      out.push({ year: r.acceded, kind: 'succession', ruler: r.id, text: `${r.acceded}: ${rulerTitle(r)}${known}${kin} ${HOW_WORDS[r.how] ?? 'takes the throne'}, aged ${r.acceded - r.born}.` })
+      const lost = pred !== null && pred.polity === p && pred.dynasty >= 0 && r.dynasty >= 0 && r.dynasty !== pred.dynasty // lane v8b: (it was a small line among others)
+      out.push({ year: r.acceded, kind: lost ? 'house' : 'succession', ruler: r.id, text: `${r.acceded}: ${lost ? 'your house loses the throne: ' : ''}${rulerTitle(r)}${known}${kin} ${HOW_WORDS[r.how] ?? 'takes the throne'}, aged ${r.acceded - r.born}.` })
     }
   }
   const W = h.wars

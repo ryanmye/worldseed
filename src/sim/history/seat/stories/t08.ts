@@ -43,9 +43,16 @@ function widowed(v: StoryView, a: readonly number[]): boolean {
   return false
 }
 
+/** What came with the consort (lane v8b, AI play-test #8: "forty attendants, two hounds and a cold" in two worlds): one of these a story, kept through its cards. */
+const TRAIN: readonly { came: string; short: string; pets: string; one: string; the: string; mark: string }[] = [
+  { came: 'forty attendants, two hounds and a cold', short: 'a cold and two hounds', pets: 'hounds', one: 'one of the hounds', the: 'the hound', mark: 'the hound’s paw' },
+  { came: 'one old nurse, eleven chests and three cats', short: 'eleven chests and three cats', pets: 'cats', one: 'one of the cats', the: 'the cat', mark: 'a cat’s paw' },
+  { came: 'sixty riders, a cook and a blind old mare', short: 'a cook and a blind mare', pets: 'the mare', one: 'the blind mare', the: 'the mare', mark: 'a hoofprint' },
+  { came: 'a dozen singers, a great many hats and a goat', short: 'twelve singers and a goat', pets: 'the goat', one: 'the goat', the: 'the goat', mark: 'the marks of the goat’s teeth' },
+]
 function who(w: StoryWords, a: readonly number[]) {
   const f = a[3] === 1
-  return { c: nameOther(w, a[2], f), ...w.pronouns(f), q: w.realm(a[0]), sp: a[4] ? w.kin(a[4], a[5] === 1) : w.name, clerk: nameOther(w, a[2] + 1, false, nameOther(w, a[2], f)) }
+  return { t: TRAIN[Number(w.pick(9, TRAIN.map((_, i) => String(i))))], c: nameOther(w, a[2], f), ...w.pronouns(f), q: w.realm(a[0]), sp: a[4] ? w.kin(a[4], a[5] === 1) : w.name, clerk: nameOther(w, a[2] + 1, false, nameOther(w, a[2], f)) }
 }
 
 export const story: StoryDef = {
@@ -107,21 +114,27 @@ export const story: StoryDef = {
     if (stage === 0) return {
       title: `The letters: ${c} of ${g.q}`,
       situation: `${w.pick(1, [
-        `${c} came from ${g.q} to marry ${ruler ? w.ruler : `${g.sp}, of ${me}’s house,`} with forty attendants, two hounds and a cold. ${cap1(g.he)} is polite to everyone. Once a week ${g.he} writes home, on thin paper, in very small writing.`,
+        `${c} came from ${g.q} to marry ${ruler ? w.ruler : `${g.sp}, of ${me}’s house,`} with ${g.t.came}. ${cap1(g.he)} is polite to everyone. Once a week ${g.he} writes home, on thin paper, in very small writing.`,
+        `${ruler ? w.ruler : `${g.sp}, of ${me}’s house,`} is married, to ${c} of ${g.q}, who arrived with ${g.t.came} and has learnt the names of all the cooks. Every week a letter goes home to ${g.q}, and it is never a short one.`,
+        `The palace is still finding room for what ${c} of ${g.q} brought to the wedding of ${ruler ? w.ruler : g.sp}: ${g.t.came}. ${cap1(g.he)} gives no trouble. ${cap1(g.he)} asks what things are called, writes the words down, and every week sends some of them home.`,
         `It is some time since the wedding of ${ruler ? w.ruler : g.sp} and ${c} of ${g.q}, and the last of the guests have been found and sent home. ${c} has a room above the garden. The lamp in it burns late, because ${g.he} is writing a letter, as ${g.he} does every week.`,
-      ])} ${g.clerk}, who sees to the palace post, has brought the latest to ${me}. It is sealed. He has not opened it, he says, and only wishes to point out that nobody in ${w.capital} knows what the ruler of ${g.q} is being told about it. ${c} has asked for one thing since the wedding: that ${g.his} letters should go quickly.`,
+      ])} ${w.pick(2, [
+        `${g.clerk}, who sees to the palace post, has brought the latest to ${me}. It is sealed. He has not opened it, he says, and only wishes to point out that nobody in ${w.capital} knows what the ruler of ${g.q} is being told about it.`,
+        `This week’s lies on ${me}’s table, where ${g.clerk}, who sees to the palace post, has put it without a word. The seal is whole. Asked what is in it, he says that this is just what he would like to be told.`,
+        `${g.clerk}, who sees to the palace post, has begun to weigh them. This one, he tells ${me}, is the heaviest yet, and nobody in ${w.capital} can say what there is here to write so much about.`,
+      ])} ${c} has asked for one thing since the wedding: that ${g.his} letters should go quickly.`,
       options: {
         [K.StoryProbe]: { label: 'Have the letters opened, copied and sealed again', likely: `It wants six clerks and a good forger, and the towns will pay for them. The court will know what ${g.q} knows. So will ${c}, if anyone is clumsy.`, came: () => `an office was set up behind the kitchens, and the first copy said that ${c} missed the bread` },
         [K.StoryRaise]: { label: `Give ${c}’s people places at court`, likely: `The presents and posts cost money. ${c} will have friends in the palace, and ${g.q} will have ears in it.`, came: (ok) => ok ? `a cook, a falconer and a tutor from ${g.q} were given keys, and ${c} was heard to laugh at supper` : `the places were promised and the treasury could not pay for them, and the falconer went home` },
         [K.StoryWait]: { label: `Send the letters on unopened, and let ${c} know it`, likely: `Some at court will say that the palace post is no longer the crown’s. If there is ever trouble with ${g.q}, somebody will ask why nobody looked.`, came: () => `${g.clerk} handed the letter back to ${c} in person, still sealed, and ${g.he} looked at the seal, and then at him, for some time` },
       },
     }
-    const letters = a[7] === FIRST.Opened ? `There are now two boxes of copies behind the kitchens: weather, hounds, bread, and a joke about ${me}’s singing.` : a[7] === FIRST.Placed ? `The falconer from ${g.q} has the run of the palace, and is liked.` : a[7] === FIRST.Promised ? `The places at court are still promised, and the falconer still sends to ask.` : `The letters still go unopened. ${c} has taken to reading ${me} pieces of the answers at supper.`
+    const letters = a[7] === FIRST.Opened ? `There are now two boxes of copies behind the kitchens: weather, ${g.t.pets}, bread, and a joke about ${me}’s singing.` : a[7] === FIRST.Placed ? `The falconer from ${g.q} has the run of the palace, and is liked.` : a[7] === FIRST.Promised ? `The places at court are still promised, and the falconer still sends to ask.` : `The letters still go unopened. ${c} has taken to reading ${me} pieces of the answers at supper.`
     if (a[9]) return {
       title: `War with ${g.q}: ${c}`,
       situation: `${w.us} is at war with ${g.q}, and ${c}’s family is on the other side of it. ${cap1(g.he)} came down to supper as usual, and nobody knew where to look. ${letters} The lords would like to know what is to be done about ${g.him}. ${c} would like to be allowed to write one more letter.`,
       options: {
-        [K.StoryRaise]: { label: `Send ${c} to ${g.q} to ask for peace`, likely: `They may listen to one of their own. They may also keep ${g.him}. Until it is settled, the captains will not know whether they are fighting.`, came: () => `${c} rode out between the two armies with one of the hounds, and both sides stopped to look at the hound` },
+        [K.StoryRaise]: { label: `Send ${c} to ${g.q} to ask for peace`, likely: `They may listen to one of their own. They may also keep ${g.him}. Until it is settled, the captains will not know whether they are fighting.`, came: () => `${c} rode out between the two armies with ${g.t.one}, and both sides stopped to look at ${g.t.the}` },
         [K.StoryGuard]: { label: `Put a guard on ${c}’s door`, likely: `The towns pay for more soldiers, and the lords sleep better. ${c} will not come down to supper.`, came: () => `a guard was put on the door, and that evening the lamp above the garden was not lit` },
         [K.StoryWait]: { label: `Pass ${c} the bread, and change nothing`, likely: `The lords will mutter. The war will go its own way, and ${c} will still be here when it is over.`, came: () => `${me} passed the bread, and after a moment the rest of the table went on eating` },
       },
@@ -130,7 +143,7 @@ export const story: StoryDef = {
       title: `${c} asks for something`,
       situation: `${c} has been here for some years, and has not asked for anything since the matter of the letters. ${letters} Now ${g.he} has asked for an hour of ${me}’s time and brought two sheets of paper. One is a treaty between ${w.us} and ${g.q}, in ${g.his} own small writing, and it is better than the last one the lawyers made. The other is about a younger brother, who is a good boy and is getting into trouble at home.`,
       options: {
-        [K.StoryShare]: { label: `Send ${c}’s treaty to ${g.q}`, likely: `Courts seldom sign unless they have an enemy in common. If this one does, ${w.us} has an ally, and an ally’s wars. If not, ${c} will have been refused by both ${g.his} countries.`, came: () => `the treaty went to ${g.q} in the small handwriting, with the hound’s paw on one corner of it, by accident` },
+        [K.StoryShare]: { label: `Send ${c}’s treaty to ${g.q}`, likely: `Courts seldom sign unless they have an enemy in common. If this one does, ${w.us} has an ally, and an ally’s wars. If not, ${c} will have been refused by both ${g.his} countries.`, came: () => `the treaty went to ${g.q} in the small handwriting, with ${g.t.mark} on one corner of it, by accident` },
         [K.StoryBuy]: { label: `Find a post here for the brother`, likely: `The post and what goes with it cost money. ${c} will be grateful, and the lords will count how many of them there are now.`, came: (ok) => ok ? `the brother came, was given a harbour to look after, and was found to be good at it` : `the post was found, but there was nothing to pay him with, and ${c} wrote to tell him so ${g.he === 'she' ? 'herself' : 'himself'}` },
         [K.StoryWait]: { label: 'Keep to the terms of the marriage', likely: `Nothing was promised beyond the wedding. ${c} will fold up both sheets, and thank ${me} for the hour.`, came: () => `${c} folded up both sheets, said thank you, and was at supper as usual` },
       },
@@ -149,7 +162,7 @@ export const story: StoryDef = {
       case OUT.NoTreaty: return `No answer to the treaty ever came from ${g.q}. ${c} watched the post for a year, and then stopped. ${letters}`
       case OUT.Brother: return `${c}’s brother has married a merchant’s daughter in ${w.us}, and speaks of ${g.q} as “over there”. The lords have stopped counting. ${letters}`
       case OUT.Terms: return `${c} never asked for anything again. ${cap1(g.he)} was at supper every evening, and the terms of the marriage were kept to the letter, on both sides. ${letters}`
-      case OUT.Crowned: return `${asCrowned(w, a[4], a[5] === 1)} has the throne of ${w.us}, and ${c}, who came from ${g.q} with a cold and two hounds, sits beside it. ${a[7] === FIRST.Opened ? `The first thing ${g.he} asked to see was the office behind the kitchens. ${cap1(g.he)} thanked the clerks for their trouble.` : a[7] === FIRST.Placed ? `Half the palace has been ${g.his} friend for years.` : a[7] === FIRST.Promised ? `The falconer has been sent for.` : `${g.clerk} still carries the letters to the post himself, sealed.`}`
+      case OUT.Crowned: return `${asCrowned(w, a[4], a[5] === 1)} has the throne of ${w.us}, and ${c}, who came from ${g.q} with ${g.t.short}, sits beside it. ${a[7] === FIRST.Opened ? `The first thing ${g.he} asked to see was the office behind the kitchens. ${cap1(g.he)} thanked the clerks for their trouble.` : a[7] === FIRST.Placed ? `Half the palace has been ${g.his} friend for years.` : a[7] === FIRST.Promised ? `The falconer has been sent for.` : `${g.clerk} still carries the letters to the post himself, sealed.`}`
       case OUT.NewReign: return `${w.ruler} no longer rules in ${w.us}, and the new court has its own ideas about ${c}. ${a[8] === LAST.None ? `${cap1(g.he)} wrote home about it, and the letter went out with the rest.` : `${cap1(g.he)} moved to a smaller room, which still has a view of the garden.`} ${letters}`
       case OUT.Widowed: return `${g.sp} is dead, and there is nothing now to keep ${c} in ${w.us} except that ${g.he} has lived there. ${cap1(g.q)} sent an escort to bring ${g.him} back. ${a[7] === FIRST.Opened ? `${cap1(g.he)} was packed before it arrived.` : `${cap1(g.he)} gave the escort supper, and sent it home with a letter.`}`
       case OUT.Untied: return `The house ${c} came from no longer counts for anything in ${g.q}, and the marriage ties ${w.us} to nobody. The letters come back now, unopened by anyone. ${a[7] === FIRST.Opened ? `The copies behind the kitchens are the only ones there are, and ${me} had them sent up to ${g.him}.` : `${me} was seen sitting with ${g.him} while ${g.he} read one of the old ones aloud.`}`

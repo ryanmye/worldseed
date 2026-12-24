@@ -1,7 +1,7 @@
 // Merge v6 (AI play-test #6: "won the ambition after 40 years: told as the third line on a routine card"): an ambition fulfilled has a
 // screen of its own at the next pause, before its cards: what was done, and what it took. DOM-free; link version 6 and later (the
 // ambitions counted by sim/history/seat/goals.ts). Every figure is the record's.
-import { AmbitionKind, DecisionKind, EventType, OrderKind, OrderStatus } from '../../../contract.ts'
+import { AmbitionKind, DecisionKind, EventType, OrderKind, OrderStatus, WarKind } from '../../../contract.ts'
 import type { History } from '../../../contract.ts'
 import { landmarkNameSaid } from '../../languageData.ts'
 import { townWord } from '../seatFormat.ts'
@@ -31,6 +31,17 @@ function townsWon(h: History, p: number, from: number, year: number): number[] {
   return [...out].filter((t) => t >= 0 && townPolity(h, t, year) === p)
 }
 
+/** Town t was ours when the ambition was taken up, or until the rebels of a civil war had it: won back, not won. */
+function ownFirst(h: History, p: number, t: number, from: number): boolean {
+  const W = h.wars
+  if (townPolity(h, t, from) === p) return true
+  return h.events.some((e) => e.type === EventType.Conquered && e.settlement === t && e.year > from && W.kind[e.value] === WarKind.CivilWar && h.polity[Math.floor((W.startYear[e.value] - 1) / h.snapshotInterval) * h.settlements.length + t] === p)
+}
+function ownWords(h: History, home: number[], won: number[], need: number, at: number): string {
+  const other = won.filter((t) => !home.includes(t))
+  return `${cap(many(home.length, 'town'))} of our own came back to the crown${home.length <= 4 ? `: ${list(home.map((t) => townWord(h, t, at)))}` : ''}, and the count of ${num(need)} takes them for won. ${other.length ? `New to the crown ${other.length === 1 ? 'is' : 'are'} ${list(other.slice(0, 6).map((t) => townWord(h, t, at)))}${other.length > 6 ? ', and more' : ''}.` : 'No town is new to it.'}`
+}
+
 /** The ambition fulfilled in (since, year], told as a screen (null: none, or an older link). */
 export function ambitionWon(h: History, since: number, year: number): { title: string; lines: string[]; text: string; year: number } | null {
   const S = h.seat, A = S?.seat.ambitions ?? []
@@ -41,8 +52,11 @@ export function ambitionWon(h: History, since: number, year: number): { title: s
   const L = h.landmarks, R = (h.rulers ?? []).filter((r) => r.polity === p && r.acceded <= at && (r.ended < 0 || r.ended > from))
   const now = R.find((r) => r.ended < 0 || r.ended > at) ?? R[R.length - 1]
   const won = kind === AmbitionKind.Unify ? townsWon(h, p, from, at) : []
+  // lane v8b (AI play-test #8: "Eight towns won, and held", when they were our own, taken back from rebels in a war nobody had ordered): the count is the rule's, the words are the record's
+  const home = won.filter((t) => ownFirst(h, p, t, from))
   const work = kind === AmbitionKind.Monument ? Array.from({ length: L?.count ?? 0 }, (_, k) => k).find((k) => L.completedYear[k] === at && townPolity(h, L.settlement[k], at) === p) ?? -1 : -1
-  const done = kind === AmbitionKind.Unify ? `${cap(many(g.need, 'town'))} won, and held${won.length > 0 ? `${won.length >= g.need ? ': ' : ', among them '}${list(won.slice(0, 9).map((t) => townWord(h, t, at)))}${won.length > 9 ? ', and more' : ''}` : ''}.`
+  const done = kind === AmbitionKind.Unify && home.length > 0 && won.length - home.length < g.need ? ownWords(h, home, won, g.need, at)
+    : kind === AmbitionKind.Unify ? `${cap(many(g.need, 'town'))} won, and held${won.length > 0 ? `${won.length >= g.need ? ': ' : ', among them '}${list(won.slice(0, 9).map((t) => townWord(h, t, at)))}${won.length > 9 ? ', and more' : ''}` : ''}.`
     : kind === AmbitionKind.Endure ? `One house has kept the throne for ${g.need} years.`
     : kind === AmbitionKind.Riches ? `For ${g.need} years running, no crown has been richer.`
     : kind === AmbitionKind.Faith ? `The holy city of ${h.faiths?.[g.who]?.name ?? 'the faith'} is ours, and the crown kneels to its faith.`

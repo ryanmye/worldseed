@@ -10,6 +10,7 @@ import { rivalEpitaphs } from './rival.ts' // lane Y2
 import { goalNow } from './ambition.ts' // lane Y2
 import { callbacksAt, choiceClause, nYears, ordersOfDecisions, rulerTitle } from './callbacks.ts'
 import { crownedAs } from './heirs.ts'
+import { houseLost } from './houseLost.ts' // lane v8b
 import { warsEnded } from './warEnd.ts' // lane W3
 import { isStoryKind, storyEpitaphs } from '../stories.ts' // lane ts0
 
@@ -181,7 +182,8 @@ export function reignSummary(h: History, r: Ruler, year: number): ReignSummary {
   const best = moments.filter((m) => m.score >= 7).sort((a, b) => b.score - a.score)[0]
   const who = crownedAs(h, r)
   const how = r.end === 2 && r.ended - r.born < 16 ? 'was killed in the fighting' : END[r.end] ?? 'left the throne' // (lane N3d: a child does not lead the army)
-  const reign = `${who}${who.includes(', crowned as') ? ',' : ''} reigned ${nYears(end - r.acceded)} (${r.acceded}–${end})${r.ended >= 0 ? ` and ${how}, aged ${r.ended - r.born}` : ''}.`
+  const next = r.ended >= 0 ? houseLost(h, r.polity, r.ended - 1, r.ended) : null // lane v8b: the house went with the ruler
+  const reign = `${who}${who.includes(', crowned as') ? ',' : ''} reigned ${nYears(end - r.acceded)} (${r.acceded}–${end})${r.ended >= 0 ? ` and ${how}, aged ${r.ended - r.born}` : ''}.${next && next.old.id === r.id ? ` Your house lost the throne with ${r.female ? 'her' : 'him'}: ${rulerTitle(next.now)} is of another.` : ''}`
   const also = [...other.map((w) => `${w.year}: ${cap(w.brief)}.`), ...works, ...epitaphs].map(cap).filter((t) => !best || t !== cap(best.text))
   const left = rows.filter((x) => x !== best?.row)
   const lead = best ? cap(best.text) : ''

@@ -33,14 +33,14 @@ function optionExtra(m: CardModel): number {
   const note = o.stakes.win ? wrap(`Gain. ${o.stakes.win}`) + wrap(`Price. ${o.stakes.price}`) : wrap(o.note)
   return Math.max(0, note + (o.goal ? wrap(o.goal) : 0) + (o.stakes.odds ? 1 : 0) - OPTION) + tableLines(m)
 }
-const RANK: Record<NewsItem['kind'], number> = { reign: 3, succession: 3, loss: 4, war: 5, works: 8, milestone: 7, ambition: 7, callback: 6, rival: 4 }
+const RANK: Record<NewsItem['kind'], number> = { reign: 3, succession: 3, loss: 4, war: 5, works: 8, milestone: 7, ambition: 7, callback: 6, rival: 4, goal: 0.8, house: 0.4, debt: 0.7 }
 /** "King Mechil II" in a news line ('' none). */
 const rulerIn = (t: string): string => /(?:King|Queen) \S+?(?: [IVX]+)?(?=[ ,(])/.exec(t)?.[0] ?? ''
 
 export function sinceOf(m: CardModel, watched: Watched | null): Since {
   const short = m.brief !== undefined && m.brief !== null && !m.brief.whole, most = short ? SHORT_ITEMS : MAX_ITEMS
-  const items: { rank: number; at: number; n: number; item: SinceItem; folded?: SinceItem }[] = []
-  const add = (rank: number, item: SinceItem, folded?: SinceItem) => items.push({ rank, at: items.length, n: lines(item.text) + (item.title ? 1 : 0), item, folded })
+  const items: { rank: number; at: number; n: number; item: SinceItem; folded?: SinceItem; names?: string[] }[] = []
+  const add = (rank: number, item: SinceItem, folded?: SinceItem, names?: string[]) => items.push({ rank, at: items.length, n: lines(item.text) + (item.title ? 1 : 0), item, folded, names })
   const told = `${m.title} ${m.situation}`
   for (const w of m.warEnds) {
     const whole: SinceItem = { kind: 'war', title: w.title, result: w.result, text: w.text }, head: SinceItem = { ...whole, text: '' }
@@ -49,26 +49,28 @@ export function sinceOf(m: CardModel, watched: Watched | null): Since {
     else add(1, whole, head)
   }
   for (const x of m.newsItems) {
-    const r = x.kind === 'reign' || x.kind === 'succession' ? rulerIn(x.text) : ''
+    const r = x.kind === 'reign' || x.kind === 'succession' || x.kind === 'house' ? rulerIn(x.text) : ''
     if (r && x.year === m.year && told.includes(r)) continue
+    if (x.kind === 'house' && /lost the throne|new house|another house|usurper|seized/i.test(told)) continue // lane v8b: (the card is about it)
     if (x.kind === 'reign' && watched && watched.reign >= 0 && x.ruler === watched.reign) continue
     if (x.kind === 'succession' && x.ruler !== undefined && m.callbacks.some((c) => c.text.includes(`took the throne in ${x.year}`))) continue
     if (x.kind === 'war' && x.war !== undefined && (m.warEnds.some((w) => w.war === x.war) || (watched && watched.war === x.war) || (x.year === m.year && /declared war|declares war/i.test(told)))) continue
-    add(RANK[x.kind], { kind: 'news', text: x.text })
+    add(RANK[x.kind], { kind: 'news', text: x.text }, undefined, x.names)
   }
   for (const t of m.newsRest) add(6, { kind: 'news', text: t })
   // (a story's ending comes without a "Because": the payoff, before all else)
   for (const c of m.callbacks) add(!/^Because /.test(c.text) ? 0 : c.gamble ? 0.5 : 6, { kind: 'callback', text: c.text })
-  if (m.hud?.oddsWhy) add(9, { kind: 'news', text: m.hud.oddsWhy })
+  if (m.hud?.oddsWhy && (!m.hud.oddsNote || m.hud.oddsWhy.includes(' in spite of '))) add(9, { kind: 'news', text: m.hud.oddsWhy })
   items.sort((a, b) => a.rank - b.rank || a.at - b.at)
   const out: Since = { now: [], more: [] }
   let room = Math.max(LEAST - Math.min(2, optionExtra(m)), Math.min(MOST, ROOM - lines(m.situation)) - optionExtra(m))
   let words = 0
   for (const x of items) {
-    if (short && out.now.length > 0 && words + wordsOf(x.item.title ?? '') + wordsOf(x.item.text) > SHORT_WORDS) { out.more.push(x.folded && x.item.text === '' ? x.folded : x.item); continue }
+    if (x.names?.length && x.names.every((t) => out.now.some((y) => `${y.title ?? ''} ${y.text}`.includes(t)))) { out.more.push(x.item); continue } // lane v8b: (the town of the goal is named above)
+    if (short && out.now.length > 0 && !x.names && words + wordsOf(x.item.title ?? '') + wordsOf(x.item.text) > SHORT_WORDS) { out.more.push(x.folded && x.item.text === '' ? x.folded : x.item); continue }
     words += wordsOf(x.item.title ?? '') + wordsOf(x.item.text)
     const folded = x.item.title !== undefined && x.item.text === ''
-    if (out.now.length < most && (x.n <= room || (out.now.length === 0 && !x.folded))) {
+    if (out.now.length < most && (x.n <= room || x.names !== undefined || (out.now.length === 0 && !x.folded))) {
       out.now.push(x.item); room -= x.n
       if (folded && x.folded) out.more.push(x.folded)
     } else if (x.folded && !folded && out.now.length < most && room >= 1) { out.now.push(x.folded); room -= 1; out.more.push(x.item) } // (no room for the report: its headline)

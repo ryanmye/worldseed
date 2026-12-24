@@ -1,6 +1,6 @@
 # worldseed player primer
 
-Version: 30 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
+Version: 31 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
 this file, and nothing else, to learn how to play. Each item was checked against the code named beside it. A lane that
 changes the UI controls, the cards, the orders or the seat options updates this file and bumps the version (see
 _LANE_BRIEF.md "Bots and primer"). `src/bots/coverage.test.ts` fails when a keyboard shortcut or a decision kind is missing here.
@@ -202,6 +202,10 @@ Changelog:
 - v30 (2026-12-25, lane/z1b; version 7): the numbers of a war mean what they say. Before a war, and when one is declared on you: the chance that you **win more towns than you lose**
   (for good, when it is over, with the wars its friends bring), that you lose more than you win, and in how many of ten neither side gains; the danger to the capital is told in a word (some, a real, a great, every danger): that it falls **before the war is
   over**. A captain's temperament and hired men now change a war, and the option says by how much.
+- v31 (2026-12-25, lane/v8b, display only, after AI play-test #8; no history, card or option changes): **Give the army to X** and **Hire soldiers** say the chance of **the next battle** with them and without
+  (that one battle, by the plain count: nothing is promised of the war). A town that joins or leaves the count of Lord of the whole land is named. A house that loses the throne is told so. A war won on lost
+  fields says by what. The chest says when five years' tolls came in at once, and Press on says when the court will borrow. The odds give their reason beside the figure when they move by 5 points. An arrest that
+  can cost the throne is **grave** on every card.
 
 ## 1. Starting a world
 
@@ -633,6 +637,7 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
 - **Low Authority**: under 70 a war, a march, walls or taxes you order may not be carried out (the option says the chance; the next card says "the lords did not carry it out"); under 55 the lords keep back part of the taxes;
   a coup is up to 3.5 times as likely. From 85 a coup is a third less likely.
 - **Under 60 the lords act for themselves**: they may start a war of their own ("The lords have marched on Lothitri without you") or swear a league (below). At 60 and above your court starts no war you did not order; an oath to an ally can still bring you into one.
+- **Tolls and duties** come in every fifth year (years ending in 4 and 9), five years at once: the chest jumps by several years of revenue, and is thin before.
 - **The chest**: the court eats a tenth of what lies above two years, every year, and wars cost a third more than before. Above four years the hoard itself makes a coup likelier and your rival dearer.
 - **A full chest** (from 4½ years, at most every 55 years, at peace): **Open the chest to the lords** (Authority), **Arm and drill the levies** (army +20% for 12 years), a great work, or keep it shut.
 - **The chest is empty** (with a war on, or soldiers unpaid): **Borrow from the lenders** (2 years' revenue now, 2¾ in ten years), Raise taxes, or live on what comes in.
@@ -708,13 +713,13 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
 - **Terms** (the button says what they would sign for today: "Offer peace as things stand", "Offer peace, and silver", "Offer peace, and Tezu", "Offer peace, and bow to them", "Ask for
   silver to end it", "Ask for Tezu to end it"; in tables Seek terms): the answer comes the same year, with the chance shown. The price follows how the war stands: the
   next fields, the wear on both sides, the towns taken. They sign more readily when worn, late in a war, and when a captive goes home with it.
-- **Give the army to X** (Change the captain): a named person with an age, a record and a temperament, and what next year would be with them beside what it is now. Bold: strikes a third
+- **Give the army to X** (Change the captain): a named person with an age, a record and a temperament, and the next battle and next year with them beside what they are now. Bold: strikes a third
   harder, guards a fifth worse, wears the realm faster. Cautious: the other way round. Cunning: better against walls and capitals, a little weaker in the open. Beloved: a tenth better
   at both, and a town minds if they are sent away. Steady: as the army is.
 - **Hold the line, and give up X** (Hold the line): X is theirs at once; behind the line your towns are more than twice as hard to take (the card gives the chance that
   the next one falls), the war wears you half as much, you attack no more (up to 8 years), and each quiet year they may go home (3 in 10).
-- **Hire soldiers**: a year's revenue, 40% stronger for 3 years; the option says what that does to next year. **Buy X back** (Buy our captain back) and **Sell X back to them** (Sell their captain back): half a year's revenue.
-- **Press on**: nothing changes. Its risk word is the danger to the next town and to the capital. While a line is held it reads **Keep to the line**.
+- **Hire soldiers**: a year's revenue, 40% stronger for 3 years; the option says what that does to the next battle and to next year. **Buy X back** (Buy our captain back) and **Sell X back to them** (Sell their captain back): half a year's revenue.
+- **Press on**: nothing changes. Its risk word is the danger to the next town and to the capital. A war the chest cannot pay is fought on credit: the court borrows at interest without asking, and the option says so. While a line is held it reads **Keep to the line**.
 
 ### Throne stories (link version 5 and later; sim/history/seat/stories)
 

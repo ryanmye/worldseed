@@ -24,6 +24,7 @@ import { bindAt, reckonOption, reckonSituation, reckonTitle, sumBadge, warCostBa
 import { BIND } from '../../sim/history/seat/bindParams.ts' // lane Z2
 import { oathOf, paysLords } from '../../sim/history/seat/bindParams.ts' // lane Z2
 import { aimOption } from './throne/ambition.ts' // lane Y2
+import { houseLost, houseLostWords, type HouseLost } from './throne/houseLost.ts' // lane v8b
 import { isStoryKind, storyAt, storyAuthority, storyDeed, storyOption, storySituation, storyTitle } from './stories.ts' // lane ts0
 import { friendsWords, truceBroken, weakWords, matchedClaimWords, openingTitle, openingWords, seekAllyLabel, warOnUsWords, warOptionWords, marchWords } from './throne/warWords.ts' // lane W1
 import { asked, revenueWords, weighed } from './throne/bargain.ts' // lane Y3
@@ -186,7 +187,7 @@ export function decisionTitle(h: History, d: number): string {
   const D = h.seat!.decisions
   const info = D.info?.[d] ?? -1
   if (isNetKind(D.kind[d])) return netTitle(h, d) // lane sn0
-  if (D.kind[d] === DecisionKind.Ambition) return (D.info?.[d] ?? 0) > 0 ? 'What will your house do next?' : 'What will this reign be for?' // lane Y2
+  if (D.kind[d] === DecisionKind.Ambition) return (D.info?.[d] ?? 0) > 0 ? (houseGone(h, d) ? 'Your house has lost the throne' : 'What will your house do next?') : 'What will this reign be for?' // lane Y2
   const told = storyTitle(h, d) ?? rivalTitle(h, d) ?? steerTitle(h, d) ?? reckonTitle(h, d) // lane Z1; lane ts0, lane Y2
   if (told !== null) return told
   const hidden = hiddenTitle(h, d) // lane R1
@@ -475,12 +476,21 @@ function situationNow(h: History, d: number): string {
   return `In ${y}, a matter for the court.`
 }
 
+/** lane v8b: on the card that asks for another ambition: the seat's house has lost the throne since the last one was won (null: it has not). */
+function houseGone(h: History, d: number): HouseLost | null {
+  const S = h.seat!, D = S.decisions, n = D.info?.[d] ?? 0, A = S.ambitionYear ?? []
+  const met = n > 0 ? A[A.length - n] ?? -1 : -1 // (newest first: the one asked about here is the n-th from the end)
+  return met >= 0 ? houseLost(h, D.polity[d], met, D.year[d]) : null
+}
 /** lane Y2: who you are, in three sentences: the first card of a throne never said (play-test #5: "Nothing says who you are, what you want or who threatens you"). */
 function ambitionSituation(h: History, d: number): string {
   const D = h.seat!.decisions, y = D.year[d], p = D.polity[d], r = reignAt(h, p, y), us = polityWord(h, p)
   const n = Math.round(D.hud?.[d * HUD_N + HUD.Towns] ?? NaN), pop = D.hud?.[d * HUD_N + HUD.Pop] ?? NaN, age = y - (h.polities?.[p]?.foundedYear ?? y)
   const who = r ? `You are ${rulerTitleOf(r)} of ${us}, ${y - r.born} years old.` : `You rule ${us}.`
   const what = Number.isFinite(n) ? ` ${n === 1 ? 'One town answers' : `${n} towns`}${n === 1 ? '' : ' answer'} to you${pop >= 1000 ? `, some ${roundMen(pop)} people` : ''}, in a realm ${age} years old.` : ''
+  // lane v8b (AI play-test #8): another house sits there since the last ambition was won: the loss is told, and nobody is congratulated
+  const gone = houseGone(h, d)
+  if (gone) { const w = houseLostWords(gone); return `${w.how} ${w.passed} ${r ? `You are ${rulerTitleOf(r)} of ${us} now, ${y - r.born} years old, the first of a new house.` : `You rule ${us} for a new house now.`} What the old one won stays in the chronicle. The new one has set itself nothing yet.` }
   if ((D.info?.[d] ?? 0) > 0) return `${who} What your house set out to do is done, and the poets are paid. The young lords want to know what comes next.`
   return `${who}${what} Rulers die and are forgotten by the dozen; the ones who are remembered wanted something. When you die your heir takes up the crown, and this with it. Every card will show how far you have come.`
 }

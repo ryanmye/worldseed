@@ -44,10 +44,16 @@ const COIN: Record<Cw, [string, string]> = { // (what fills it, what empties it)
   [Cw.Credit]: ['borrowed for the war', 'debts'], [Cw.Paid]: ['paid to us', 'paid out'], [Cw.Loan]: ['the lenders’ loan', 'the lenders'],
 }
 /** "war −2.1, interest −0.4": what moved the chest since the last card, the greatest first, from a fifth of a year's revenue on ('' nothing). */
-export function spentWords(x: SeatBind): string {
+export function spentWords(x: SeatBind, since = NaN, year = NaN): string {
   const xs = x.spent.filter(([, n]) => Math.abs(n) >= 0.2).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 3)
-  return xs.map(([w, n]) => `${COIN[w][n > 0 ? 0 : 1]} ${n > 0 ? '+' : '−'}${Math.abs(n).toFixed(1)}`).join(', ')
+  // lane v8b (AI play-test #8: "taxes +5.6" in one year, on a meter of years of revenue): the tolls of five years come in one
+  const five = (w: Cw, n: number) => w === Cw.Taxes && tollYear(year) > since && n >= 1.5 * (year - since)
+  return xs.map(([w, n]) => `${five(w, n) ? 'five years’ tolls in one' : COIN[w][n > 0 ? 0 : 1]} ${n > 0 ? '+' : '−'}${Math.abs(n).toFixed(1)}`).join(', ')
 }
+/** Years between two countings of the tolls and duties (sim/history/polity/outlaw.ts ACCOUNTS; bind.test.ts holds them together): paid to the crown at once, in the last year of each. */
+export const TOLLS = 5
+/** The last year up to `year` in which they came in. */
+export const tollYear = (year: number): number => year - (((year + 1) % TOLLS) + TOLLS) % TOLLS
 /** What Authority does as it stands, for the meter's explanation. */
 export function authorityWhy(x: SeatBind, body: string): string {
   const now = [
@@ -59,8 +65,8 @@ export function authorityWhy(x: SeatBind, body: string): string {
   return `Authority is what your word is worth without silver. ${now} It falls with every new ruler, lost wars, broken debts, orders defied and matters left to ${body}; it comes back with years, victories, great works and gifts.`
 }
 /** What the chest does as it stands. */
-export function chestWhy(x: SeatBind, debt = 0): string {
-  return `${x.chest < 0 ? 'The soldiers’ pay is behind.' : `The chest holds ${yrs(x.chest)} of revenue.`} The court eats a tenth of whatever lies above ${BIND.eatFrom} years, every year. A full chest makes the lords dearer${x.chest > BIND.hoard ? ', and is worth a throne: a coup is likelier while it stands above four' : ''}.${x.owed > 0 ? ` We owe ${yrs(x.owed)}, due in ${x.due}.` : ''}${debt >= OWES ? ` The crown’s ${x.owed > 0 ? 'other ' : ''}debts, most of them for its wars, stand at ${yrs(debt)} of revenue, and ask interest every year.` : ''}`
+export function chestWhy(x: SeatBind, debt = 0, year = NaN): string {
+  return `${x.chest < 0 ? 'The soldiers’ pay is behind.' : `The chest holds ${yrs(x.chest)} of revenue.`}${Number.isFinite(year) ? ` The tolls of trade are counted every ${TOLLS === 5 ? 'fifth' : `${TOLLS}th`} year, and five years’ worth comes in at once: last in ${tollYear(year)}, next in ${tollYear(year) + TOLLS}.` : ''} The court eats a tenth of whatever lies above ${BIND.eatFrom} years, every year. A full chest makes the lords dearer${x.chest > BIND.hoard ? ', and is worth a throne: a coup is likelier while it stands above four' : ''}.${x.owed > 0 ? ` We owe ${yrs(x.owed)}, due in ${x.due}.` : ''}${debt >= OWES ? ` The crown’s ${x.owed > 0 ? 'other ' : ''}debts, most of them for its wars, stand at ${yrs(debt)} of revenue, and ask interest every year.` : ''}`
 }
 /** What walls against a rival cost, in years of revenue (seat/rival.ts RIVAL.works). */
 const WORKS = 0.5
@@ -68,6 +74,17 @@ const WORKS = 0.5
 const OWES = 0.1
 /** The crown's debts at decision d beside the lenders' loan, in years of revenue (0 none known). */
 export const debtAt = (h: History, d: number): number => { const r = hudRowOf(h, d), x = r ? r[HUD.Debt] : 0; return Number.isFinite(x) ? x : 0 }
+/**
+ * lane v8b (AI play-test #8: "my court borrowed 2.8 years of revenue without asking"): a crown at war borrows by itself when its chest is under a
+ * year of the war's cost (finance/system.ts, FIN.chest). For the option that lets a war go on: '' while the chest carries this year and the next.
+ */
+export function creditWords(x: SeatBind | null, ours: boolean, debt: number): string {
+  const year = BIND.war * (ours ? FIN.warAtt : FIN.warDef)
+  if (!x || x.chest >= year + FIN.chest * year) return ''
+  return `What the chest cannot pay, the court borrows at interest, without asking${debt >= OWES ? `: we owe ${debt.toFixed(1)} years of revenue already` : ''}.`
+}
+/** What was borrowed for a war since the last card, in years of revenue (0 none worth a word). */
+export const borrowedAt = (x: SeatBind | null): number => { const n = x?.spent.find(([w]) => w === Cw.Credit)?.[1] ?? 0; return n >= 0.2 ? n : 0 }
 /** The chest in a few words for the meter: "Chest 4.2 yr", "Chest empty", and what is owed (merge v7, AI play-test: "Chest 2.8 yr" beside a debt of four). */
 export const chestShort = (x: SeatBind, debt = 0): string => { const o = debt + x.owed; return `${x.chest < 0.05 ? 'empty' : `${x.chest.toFixed(1)} yr`}${o >= OWES ? `, owes ${o.toFixed(1)}` : ''}` }
 
@@ -150,7 +167,7 @@ export function reckonOption(h: History, d: number, option: number): ReckonOptio
     case K.RepudiateDebts: return { label: 'Send them away unpaid', win: `The chest keeps its ${yrs(Math.max(0, x.chest))}, and we owe nobody.`, price: `Authority −${BIND.refused}, and no loan for ${BIND.loanAgain} years. Lords who hear of it wonder what their own papers are worth.`, risk: 'high', badge: 'Credit', tag: 'Coin', tint: 'coin' }
     case K.GrantRights: return { label: 'Sign their charter', win: `${cap(chanceWords(BIND.rightsSign))} that enough of them sign, and the league is over.`, price: `If they do, ${pc(BIND.rightsShare)} of the revenue is theirs for ${BIND.rightsYears} years, and Authority −${BIND.rights}.`, risk: 'some', badge: 'Rights', tag: 'Court', tint: 'court' }
     case K.Placate: return { label: 'Buy them out of it', win: `${cap(chanceWords(BIND.leaguePaid))} that the league falls apart. Enough of them must take it. A coup is ${pc(1 - x.cover)} less likely while the gold is remembered.`, price: `${cap(revenueWords(leaguePriceOf(x.price)))}.${x.paid ? ` They were paid ${times(x.paid)} in living memory: each time is dearer, and quiets fewer.` : ''}`, risk: 'some', badge: sumBadge(leaguePriceOf(x.price)), tag: 'Coin', tint: 'coin' }
-    case K.Purge: return { label: 'Arrest its leaders', win: 'The league is over, and no coup for twelve years.', price: `At least 1 chance in 7 that they strike first, and that is the throne lost. It is more under a weak ruler. The army is a tenth weaker, and Authority −${BIND.purge}.`, risk: 'high', badge: 'Risk', tag: 'Court', tint: 'court' }
+    case K.Purge: return { label: 'Arrest its leaders', win: 'The league is over, and no coup for twelve years.', price: `At least 1 chance in 7 that they strike first, and that is the throne lost. It is more under a weak ruler. The army is a tenth weaker, and Authority −${BIND.purge}.`, risk: 'grave', badge: 'Risk', tag: 'Court', tint: 'court' }
     case K.Endure: return { label: 'Wait', win: `Nothing is given away.${league ? ` If Authority is back at ${BIND.leagueEnd}, they may simply go home.` : ''}`, price: `${cap(chanceWords(x.peril))} a year that they take the throne.`, risk: x.peril >= 0.08 ? 'grave' : 'high', badge: 'Wait', tag: 'Court', tint: 'court' }
     case K.Retrench: return info === Rw.Full
       ? { label: 'Keep it shut', win: 'Enough to carry a war. Or to answer whatever comes next.', price: `The court eats into it every year${x.chest > BIND.hoard ? `, and a coup is ${pc(BIND.hoardCoup * (x.chest - BIND.hoard))} likelier` : ''}. It eats a tenth of what lies above ${BIND.eatFrom} years.`, risk: 'some', badge: 'Wait', tag: 'Coin', tint: 'coin' }

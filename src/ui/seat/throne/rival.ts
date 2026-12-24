@@ -315,6 +315,21 @@ function big(h: History, id: number, year: number): boolean {
   return id >= 0 && h.population[q * S + id] >= ORDERS.fortifyPop * WALLS.pop
 }
 
+/**
+ * lane v8b (AI play-test #8: "the wall I built twice is gone"): the years this court had a ditch dug round the town against a rival before decision d.
+ * The ditch and its garrison last as long as the quarrel they were made for (seat/rival.ts `works`); only walls of stone stay, and then none are offered.
+ */
+export function worksBefore(h: History, d: number, town: number): number[] {
+  const D = h.seat!.decisions, out: number[] = []
+  if (town < 0) return out
+  for (let e = 0; e < d; e++) {
+    if (D.kind[e] !== DecisionKind.Rival || D.polity[e] !== D.polity[d] || D.chosen[e] < 0) continue
+    const o = D.optStart[e] + D.chosen[e]
+    if (D.optKey[o] === K.Fortify && rivalAt(h, e)?.c.want === town) out.push(D.year[e] + 1)
+  }
+  return out
+}
+
 export interface RivalOption { label: string; note: string; risk: string; badge: string; tag: string; tint: 'war' | 'diplomacy' | 'court' | 'coin' | 'works' }
 
 /** Option `option` of Rival card d: its button, what it costs and could win, its risk (null: not a Rival card). */
@@ -333,7 +348,7 @@ export function rivalOption(h: History, d: number, option: number): RivalOption 
     case K.OfferMatch: return { label: `Offer ${w.short} a marriage`, note: `A dowry of ${revenue(c.price * (heir ? 1 : RIVAL.dowry))}, paid whether or not ${w.he} ${w.plural ? 'agree' : 'agrees'}: ${chanceWords(c.match)}. If the houses marry, the quarrel is over; and one day their heirs may claim our throne, or ours theirs.`, risk: 'some', badge: 'Dowry', tag: 'Diplomacy', tint: 'diplomacy' }
     case K.Refuse: return { label: `Refuse ${w.him}`, note: `It costs nothing today. ${cap(w.he)} will remember it: expect raids${realm ? ', and one day an army' : `, and trouble in ${want}`}.`, risk: 'some', badge: 'Free today', tag: 'Court', tint: 'court' }
     case K.Reprisal: { const t = D.orderTarget[D.orderStart[o]]; return { label: `Burn ${townWord(h, t, y)}`, note: `Our riders cross by night and take what they can carry: a fifth of the town’s wealth, if they get in. The captains give it ${chanceWords(c.chance)}. It shows ${w.him} we can bite, and ${w.he} will be the angrier for it.`, risk: 'high', badge: 'Raid', tag: 'War', tint: 'war' } }
-    case K.Fortify: return { label: muster ? `Wall ${want}` : `Refuse ${w.him}, and wall ${want}`, note: `Half a year’s revenue: a ditch, a palisade and a garrison by autumn${big(h, c.want, y) ? ', and stone in two years, which stays' : ''}.${odds(1, RIVAL.walls)}`, risk: 'low', badge: '−½ yr revenue', tag: 'Works', tint: 'works' }
+    case K.Fortify: { const old = worksBefore(h, d, c.want); return { label: `${muster ? 'W' : `Refuse ${w.him}, and w`}all ${want}${old.length ? ' again' : ''}`, note: `Half a year’s revenue: ${old.length ? `the ditch of ${old.length > 2 ? old[old.length - 1] : old.join(' and ')} has fallen in, and its garrison went home when that quarrel ended. A new one` : 'a ditch, a palisade and a garrison'} by autumn${big(h, c.want, y) ? ', and stone in two years, which stays' : ''}.${odds(1, RIVAL.walls)}`, risk: 'low', badge: '−½ yr revenue', tag: 'Works', tint: 'works' } }
     case K.Crush: return { label: `Send a garrison to ${want}`, note: `Soldiers in the market, and walls to follow. ${muster ? `${want} rises with ${cut(RIVAL.garrison)}, not ${chanceWords(c.chance).replace('about ', '')}.` : `${cap(w.he)} will find it harder to raise the town.`} No one there will thank us.`, risk: 'low', badge: 'Garrison', tag: 'Works', tint: 'works' }
     case K.Levy: return { label: 'Call up the levies', note: `Every town sends men and money, and complains of both.${odds(2, RIVAL.levies)}`, risk: 'some', badge: 'Unrest', tag: 'War', tint: 'war' }
     case K.SeekAlly: { const q = D.orderTarget[D.orderStart[o]], f = otherWord(h, q, x.us); return { label: `Seek an ally: ${f}`, note: `${cap(f)} has its own reasons to fear ${w.place}, and will say yes with ${chanceWords(c.hold[4] ?? 0)}. An army on two fronts is half an army.${odds(3, RIVAL.ally).replace(' If ', ' With its word, if ')}`, risk: 'some', badge: 'Ally', tag: 'Diplomacy', tint: 'diplomacy' } }

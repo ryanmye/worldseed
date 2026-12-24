@@ -20,7 +20,9 @@ import { smallTownWords } from './throne/freeTown.ts' // merge r5
 import { ambitionLine, ambitionParts, goalMove, goalNow } from './throne/ambition.ts'
 import { rivalLine, rivalShort } from './throne/rival.ts' // lane Y2
 import { steerStand, type WarStand } from './throne/steer.ts' // lane Z1
-import { authorityWhy, bindAt, chestShort, chestWhy, debtAt, movedWords, spentWords, sumBadge, tooDear } from './throne/bind.ts' // lane Z2
+import { goalTownWords } from './throne/goalTowns.ts' // lane v8b
+import { revenueWords } from './throne/bargain.ts' // lane v8b
+import { authorityWhy, bindAt, borrowedAt, chestShort, chestWhy, debtAt, movedWords, spentWords, sumBadge, tooDear } from './throne/bind.ts' // lane Z2
 import { briefOf, type Brief } from './throne/brief.ts' // lane Z2
 
 /** lane sn0: a person's medallion on a network's card (throne/heraldry.ts portrait; `key` a stable id). */
@@ -189,6 +191,11 @@ export function decisionCardModel(h: History, d: number, n: number, total: numbe
   for (let e = d - 1; e >= 0 && chosen < 0; e--) if (D.kind[e] === DecisionKind.Ambition) chosen = D.year[e]
   const g = D.kind[d] === DecisionKind.Ambition || chosen === D.year[d] ? null : goalNow(h, D.year[d]), g0 = g && prev >= 0 && chosen < prev ? goalNow(h, prev) : null
   const z = bindAt(h, d), situation = decisionSituation(h, d) // lane Z2
+  // lane v8b (AI play-test #8): a war paid with borrowed money says so when it has happened
+  const lent = first ? borrowedAt(z) : 0
+  if (lent) newsItems.push({ year: D.year[d], kind: 'debt', text: `The court borrowed ${revenueWords(lent)} for the war, without asking.` })
+  // lane v8b (AI play-test #8): the town that joined or left the count under the title is named
+  if (first && g && g.met < 0) newsItems.push(...goalTownWords(h, D.polity[d], Math.max(since, chosen), D.year[d], decisionTitle(h, d)).map((x) => ({ year: x.year, kind: 'goal' as const, text: x.text, names: x.names })))
   const short = tooDear(h, d)
   // (merge v7, AI play-test: a story's gold was offered by a crown with an empty chest: shown greyed, as every price that cannot be paid)
   if (z && isStoryKind(D.kind[d])) for (let i = options.length - 1; i >= 0 && options.length > 1; i--) {
@@ -201,7 +208,7 @@ export function decisionCardModel(h: History, d: number, n: number, total: numbe
   }
   return {
     brief: briefOf(D.kind[d], situation, options.map((o) => ({ win: o.stakes.win, price: o.stakes.price, note: o.note }))),
-    chest: z ? { text: chestShort(z, debtAt(h, d)), share: Math.max(0, Math.min(1, z.chest / 8)), why: chestWhy(z, debtAt(h, d)), moved: spentWords(z) } : null,
+    chest: z ? { text: chestShort(z, debtAt(h, d)), share: Math.max(0, Math.min(1, z.chest / 8)), why: chestWhy(z, debtAt(h, d), D.year[d]), moved: spentWords(z, since, D.year[d]) } : null,
     ...(short.length ? { short } : {}),
     callbacks, news, warEnds: ends.full.map((r) => ({ year: r.year, result: r.result, title: r.title, text: r.text, d: r.d, war: r.war })), hud: hudModel(h, d, D.year[d]), ambition: g === null && (D.kind[d] === DecisionKind.Ambition || chosen === D.year[d]) ? '' : ambitionLine(h, D.year[d]), newsItems, newsRest: ends.rest, ambitionShort: chosen === D.year[d] ? '' : ambitionParts(h, D.year[d]).line, ambitionMore: chosen === D.year[d] ? '' : ambitionParts(h, D.year[d]).more,
     goal: g ? { name: g.name, short: g.met >= 0 ? `done in ${g.met}` : g.short, share: Math.min(1, g.n / g.need), moved: g0 && g0.kind === g.kind ? g.n - g0.n : 0 } : null,
