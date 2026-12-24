@@ -312,7 +312,7 @@ export function netOptionNote(h: History, d: number, option: number): string {
     case K.UseWord: return `The court is unsettled: officials cost two fifths less for some years. Next year we choose among them.`
     case K.BuyOfficial: return t(x ? `${ageOf(x, y)}; ${c.informer ? `${WANTS_SHORT[x.want]}, ${WEAK_SHORT[x.weak]}` : 'we know only the name'}${x.source === 1 ? '; a general' : x.source === 2 ? '; of the ruling house' : ''}.` : '', `${cap(OFFICE_DOES[o.at])}.`, `${pct(o.odds)} they take it. ${yearWords(o.yearly)}.`, fail('Refused'))
     case K.NoOne: return 'The list goes back in the drawer.'
-    case K.TurnTo: { const r = c.others.find((v) => v.polity === o.at); return `The next quiet season is about ${realm(h, o.at)}${r ? `: ${num(r.houses)} house${r.houses === 1 ? '' : 's'}, ${num(bits(r.offices).length)} of its offices, exposure ${exp(r.exposure)}` : ''}.` }
+    case K.TurnTo: { const r = c.others.find((v) => v.polity === o.at); return `The next quiet season is about ${realm(h, o.at)}${r ? `: ${num(r.houses)} house${r.houses === 1 ? '' : 's'}, ${bits(r.offices).length === 0 ? 'none' : num(bits(r.offices).length)} of its offices, exposure ${exp(r.exposure)}` : ''}.` }
     case K.PutForward: return t(`${pct(o.odds)} that ours is chosen; ${yearWords(o.yearly).replace(/^It/, 'it')}.`, `${cap(OFFICE_DOES[o.at])}.`)
     case K.LetOfficeGo: return 'The crown names whom it likes.'
     case K.RemoveRuler: return t(`It comes off: ${pct(o.odds)}; traced even so, ${pct(o.trace)}. It fails: ${pct(1 - o.odds)}; traced then, ${pct(o.missed)}.`, `Unseen, exposure ${exp(o.exposure)}; traced, ${exp(o.traced)}${known(o.traced)}.`, c.attempts > 0 ? `The guard remembers ${c.attempts === 1 ? `our attempt of ${c.lastAttempt}` : `our ${num(c.attempts)} attempts, the last in ${c.lastAttempt}`}: ${10 * c.attempts} points worse for it.` : '', c.stage > 0 ? 'A new ruler may drop the hunt, or not.' : 'A new court is easier to buy.')
@@ -502,7 +502,8 @@ export function netCallbacks(h: History, since: number, year: number): { d: numb
 export function netNews(h: History, since: number, year: number): string[] {
   const N = networkOf(h)
   // (told once: the raid tells the house it shut, and what happened to a person tells that they are gone)
-  const twice = (l: SeatNetwork['log'][number]): boolean => (l.kind === NetLog.Closed && l.b === VenueEnd.Raided) || (l.kind === NetLog.Stage && l.a > l.b) || ((l.kind === NetLog.TieLost || l.kind === NetLog.Left) && (l.b === TieEnd.Betrayed || l.b === TieEnd.CutLoose || l.b === TieEnd.Given || (l.b === TieEnd.Purged)))
+  const left = (l: SeatNetwork['log'][number]): boolean => N!.log.some((x) => (x.kind === NetLog.Fled || x.kind === NetLog.Crackdown) && x.year === l.year && x.polity === l.polity)
+  const twice = (l: SeatNetwork['log'][number]): boolean => (l.kind === NetLog.Closed && (l.b === VenueEnd.Raided || (l.b === VenueEnd.Closed && left(l)))) || (l.kind === NetLog.Stage && l.a === 0 && left(l)) || (l.kind === NetLog.Stage && l.a > l.b) || ((l.kind === NetLog.TieLost || l.kind === NetLog.Left) && (l.b === TieEnd.Betrayed || l.b === TieEnd.CutLoose || l.b === TieEnd.Given || (l.b === TieEnd.Purged)))
   return N ? N.log.filter((l) => l.d < 0 && !twice(l) && l.year > since && l.year <= year && l.kind !== NetLog.Opened && l.kind !== NetLog.Known && l.kind !== NetLog.Mood).map((l) => [l.year, logLine(h, l)] as const).filter(([, t]) => t !== '').map(([y, t]) => `${y}: ${t}.`) : []
 }
 
