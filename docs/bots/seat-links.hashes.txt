@@ -1,4 +1,4 @@
-# scripts/seat-replays.ts, main at link version 5 (merge r6d): a change that should leave shared links alone prints these lines again
+# scripts/seat-replays.ts, main at link version 6 (d9f23ed): a change that should leave shared links alone prints these lines again
 v=3 realistic 1 to 1000: 782640c5 cards 68
 v=3 realistic 42 to 1005: 9c1f9126 cards 27
 v=3 realistic 1234 to 703: 57ff0fd9 cards 4
@@ -27,3 +27,12 @@ v=5 realistic 1 to 1000: ddaef15f cards 56 STORIES 4
 v=5 realistic 42 to 1000: ec6e9d9b cards 43 STORIES 5
 v=5 dramatic 42 to 1000: d06a3e06 cards 46 STORIES 4
 v=5 dramatic 61343 to 860: a77cd02f cards 33 STORIES 2
+v=6 realistic 1 to 1000: db85becf cards 67 STORIES 5
+v=6 dramatic 42 to 1000: 45532184 cards 48 STORIES 6
+v=6 realistic 1234 to 1000: 76e1cda5 cards 64 STORIES 5
+v=6 dramatic 3 to 1005: 21d78293 cards 70 STORIES 5
+v=6 realistic 61343 to 1005: b90be35a cards 54 STORIES 2
+v=6 dramatic 7 to 1005: 34177c97 cards 71 STORIES 6
+v=6 realistic 2024 to 1203: 85e281f9 cards 115
+v=6 realistic 42 to 903: fcc0b949 cards 93
+v=6 dramatic 1 to 900: 626380e8 cards 112
