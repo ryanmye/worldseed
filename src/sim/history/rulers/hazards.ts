@@ -16,6 +16,7 @@ import { socContest, socOverthrowMul } from '../society/api.ts' // society:
 import { seatOverthrow } from '../orders/hooks.ts' // seat:
 import { deferContestMul, deferOverthrowMul } from './deference.ts' // rulers: deference
 import { battleCoup } from '../battles/commanders.ts' // battles:
+import { bindCoup } from '../seat/bind.ts' // lane Z2
 
 const H = RULERS.heirs
 
@@ -93,6 +94,7 @@ export function overthrowHazard(s: HistoryState, ps: PolityState, R: RulerState,
   let o = s.orders !== null ? seatOverthrow(s.orders, p) : undefined // seat: Placate, Purge (C3 order factor, after the clamp)
   const dm = s.defer !== null ? deferOverthrowMul(s, p) : undefined // rulers: deference (a throne ruled without its ruler; a reclaim's risk)
   if (dm !== undefined) o = o === undefined ? dm : o * dm
+  if (s.bind !== null) { const b = bindCoup(s, p); if (b !== 1) o = o === undefined ? b : o * b } // lane Z2 (seated runs of link version 7): Authority, a hoard, the lords paid again
   if (f === undefined && m === undefined && coup === undefined && o === undefined) return c3Overthrow(x)
   C3F.fin = f
   C3F.emp = m

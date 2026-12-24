@@ -114,10 +114,10 @@ export function deferenceRelease(s: HistoryState, p: number, keep: number): bool
   return was
 }
 
-export function deferenceTaken(s: HistoryState, p: number): void {
+export function deferenceTaken(s: HistoryState, p: number, keep: number = SEAT.deferTaken): void {
   const d = s.defer
   if (d === null || p < 0 || p >= d.value.length) return
-  d.value[p] *= SEAT.deferTaken
+  d.value[p] *= keep
   d.run[p]++
   if (d.figurehead[p] && d.run[p] >= SEAT.reassertRun) {
     d.figurehead[p] = 0

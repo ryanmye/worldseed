@@ -48,6 +48,8 @@ import { strikeBlocked } from '../orders/strike.ts'
 import type { OrdersState } from '../orders/state.ts'
 import { DeferenceCause, addDeference, deferenceOf, deferenceRelease } from '../rulers/deference.ts'
 import type { SeatState } from './state.ts'
+import { chestOf } from './bind.ts' // lane Z2
+import { BIND } from './bindParams.ts' // lane Z2
 import { SEAT } from './params.ts'
 import { doomed, foesOf } from './foes.ts'
 import { deathChance } from './hud.ts'
@@ -589,7 +591,7 @@ export function rivalYear(s: HistoryState, st: SeatState): void {
 // --- What we do about it -----------------------------------------------------------------------------------------------------
 
 /** What it asks to let the quarrel rest, in years of the crown's revenue: more each time it was paid; a dowry or a crowning gift is a share of it. */
-export const priceOf = (T: RivalState): number => RIVAL.price + RIVAL.again * T.paid
+export const priceOf = (T: RivalState, s?: HistoryState): number => { const x = RIVAL.price + RIVAL.again * T.paid; return s && s.bind !== null ? Math.round(4 * x * (1 + BIND.hoardRival * Math.max(0, chestOf(s, s.seatHeld) - BIND.hoard))) / 4 : x } // (lane Z2, link version 7: he can count too)
 /** Years of revenue as a sum (without finance: a share of the capital's wealth). */
 function sum(s: HistoryState, ps: PolityState, p: number, years: number): number {
   const r = finRevOrd(s, p), cap = ps.pCapital[p]
@@ -620,7 +622,7 @@ export function rivalOrderCheck(s: HistoryState, ps: PolityState, kd: number, a:
   if (x === null || x.us !== a || t < 0 || t >= s.count || s.abandoned[t] >= 0) return R.NoTarget
   switch (kd) {
     case OrderKind.CedeTown: return owner(ps, t) !== a || t === ps.pCapital[a] ? R.NotMember : R.None
-    case OrderKind.BuyPeace: case OrderKind.Dowry: return canPay(s, ps, a, priceOf(T) * (kd === OrderKind.Dowry ? RIVAL.dowry : T.ask === St.Heir ? RIVAL.gift : 1)) ? R.None : R.Refused
+    case OrderKind.BuyPeace: case OrderKind.Dowry: return canPay(s, ps, a, priceOf(T, s) * (kd === OrderKind.Dowry ? RIVAL.dowry : T.ask === St.Heir ? RIVAL.gift : 1)) ? R.None : R.Refused
     case OrderKind.Reprisal: return owner(ps, t) === a ? R.NoTarget : (ps.gNb[t] ?? []).some((u) => owner(ps, u) === a) ? R.None : R.NoBorder
   }
   return R.NoTarget
@@ -633,8 +635,8 @@ export function rivalOrderGive(s: HistoryState, ox: OrdersState, ps: PolityState
   ox.product[k] = t
   let ok = false
   const c = x.cards[x.cards.length - 1]
-  if (kd === OrderKind.BuyPeace) ok = pay(s, ps, a, t, c ? c.price : priceOf(T))
-  else if (kd === OrderKind.Dowry) { ok = pay(s, ps, a, t, (c ? c.price : priceOf(T)) * (c && c.stage === St.Heir ? 1 : RIVAL.dowry)); const r = relIdx(ps, a, x.polity); if (ok && r >= 0) ps.relR[r] *= RIVAL.soften }
+  if (kd === OrderKind.BuyPeace) ok = pay(s, ps, a, t, c ? c.price : priceOf(T, s))
+  else if (kd === OrderKind.Dowry) { ok = pay(s, ps, a, t, (c ? c.price : priceOf(T, s)) * (c && c.stage === St.Heir ? 1 : RIVAL.dowry)); const r = relIdx(ps, a, x.polity); if (ok && r >= 0) ps.relR[r] *= RIVAL.soften }
   else if (kd === OrderKind.CedeTown) {
     const q = x.kind === Kd.Realm ? x.polity : -1
     setPolity(s, ps, t, q, q >= 0 ? distNear(ps, q, t) : FAR)
@@ -772,7 +774,7 @@ function holds(s: HistoryState, st: SeatState, ps: PolityState, T: RivalState, x
 export function rivalShown(s: HistoryState, st: SeatState, d: number): void {
   const T = st.rival!, x = T.cur!
   const f = T.ask === St.Heir ? RIVAL.gift : 1
-  x.cards.push({ d, stage: T.ask, key: -1, year: s.year, price: priceOf(T) * f, chance: T.ask === St.Muster || T.ask === St.Eve ? chanceNow(s.pol!, T, x) : burnChance(s, s.pol!, x), match: x.kind === Kd.Realm ? matchChance(s, s.pol!, x.us, x.polity) : 0, hold: holds(s, st, s.pol!, T, x), ruler: x.ruler, born: x.born, female: x.female, heirs: x.heirs, kind: x.kind, want: x.want, town: x.town })
+  x.cards.push({ d, stage: T.ask, key: -1, year: s.year, price: priceOf(T, s) * f, chance: T.ask === St.Muster || T.ask === St.Eve ? chanceNow(s.pol!, T, x) : burnChance(s, s.pol!, x), match: x.kind === Kd.Realm ? matchChance(s, s.pol!, x.us, x.polity) : 0, hold: holds(s, st, s.pol!, T, x), ruler: x.ruler, born: x.born, female: x.female, heirs: x.heirs, kind: x.kind, want: x.want, town: x.town })
   T.ask = -1
   T.lastCard = s.year
   T.owed = Math.min(3, T.owed + 1)

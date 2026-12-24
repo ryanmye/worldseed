@@ -87,12 +87,23 @@ Live from link version 6 (`RIVAL_V`, presets.ts; until LINK_VERSION is 6 a run a
 Live from link version 7 (`STEER_V`, presets.ts; until LINK_VERSION is 7 a run asks for it with `presetVersion: 7`, a link with `v=7`). sim/history/seat/steer.ts, steerParams.ts, ui/seat/throne/steer.ts.
 | ids | in code | free |
 |---|---|---|
-| DecisionKind 128–129 | 128 WarTurn (`info` = the row of `History.seat.steers`; `subject` the enemy). `DECISION_KIND_COUNT` 129 | 129 |
-| SeatOptionKey 200–209 | 200 PressOn, 201 SeekTerms, 202 ChangeCaptain, 203 HoldLine, 204 HireMen, 205 RansomOurs, 206 SellTheirs | 207–209 |
+| DecisionKind 128–129 | 128 WarTurn (`info` = the row of `History.seat.steers`; `subject` the enemy). | 129 (lane Z2) |
+| SeatOptionKey 200–209 | 200 PressOn, 201 SeekTerms, 202 ChangeCaptain, 203 HoldLine, 204 HireMen, 205 RansomOurs, 206 SellTheirs | 207–209 (lane Z2) |
 | OrderKind 160–164 | 160 Terms, 161 Captain, 162 HoldLine, 163 HireMen, 164 Captive (161 and 164: target a row of History.commanders). `ORDER_KIND_COUNT` 165 | — |
 | EventType 476–478 | 476 TermsSigned | 477–478 |
 | new enums, columns | SteerWhy, TermsKind; SeatDecisions `foeCost`, `foeWin` (seat/foes.ts warOdds) | — |
 | RNG stream | `'history-steer'` (seated runs of link version 7 only) | — |
+
+## What binds a crown (lane/z2, 2026-12-24)
+Live from link version 7 (`BIND_V`, seat/bindParams.ts; asked for as Z1's `STEER_V` is). sim/history/seat/bind.ts, bindParams.ts, ui/seat/throne/bind.ts; the short card: ui/seat/throne/brief.ts (all links, display only).
+| ids | in code | free |
+|---|---|---|
+| DecisionKind 129 | Reckoning (`info` = ReckonWhy: 0 full chest, 1 empty chest, 2 the lenders' day, 3 the lords' league). `DECISION_KIND_COUNT` 130 | — |
+| SeatOptionKey 207–216 | 207 FaceDown, 208 OpenChest, 209 ArmLevies, 210 TakeLoan, 211 PayLenders, 212 GiveCustoms, 213 GrantRights | 214–216 |
+| OrderKind 165–168 | 165 Command, 166 Purse (target: a PurseDeed), 167 Rights. `ORDER_KIND_COUNT` 168 | 168 |
+| OrderReason | 41 Disobeyed | — |
+| new enums, columns | ReckonWhy, PurseDeed, BindWhy; `History.seat.binds` (SeatBind, one row per decision; absent before version 7); SeatEnd.Overthrown now also ends a Polity seat | — |
+| RNG stream | `'history-bind'` (seated runs of link version 7 only) | — |
 
 ## Throne stories (lane/ts0, 2026-12-24)
 Live from link version 5 (`STORIES_V`, presets.ts: version 4 plus the stories). The tables' numbers for these ids are in sim/history/seat/stories/params.ts, not in seat/params.ts.

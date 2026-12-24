@@ -227,7 +227,7 @@ const NUM = ['', 'a', 'two', 'three', 'four', 'five', 'six']
 export function revenue(y: number): string {
   const q = Math.max(1, Math.round(y * 4)), n = q >> 2, part = ['', 'a quarter', 'a half', 'three quarters'][q & 3]
   if (n === 0) return `${part === 'a half' ? 'half a' : `${part} of a`} year’s revenue`
-  if (n === 1) return part ? `a year and ${part}’s revenue` : 'a year’s revenue'
+  if (n === 1) return part ? `a year and ${part}${part.endsWith('s') ? '’' : '’s'} revenue` : 'a year’s revenue'
   return `${NUM[n] ?? n}${part ? ` and ${part}` : ''} years’ revenue`
 }
 

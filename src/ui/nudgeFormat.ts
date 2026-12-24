@@ -68,6 +68,8 @@ export function reasonWords(reason: number, kind: number): string {
       if (kind === OrderKind.Idea) return 'its faithful or its guilds would not have it'
       if (kind === OrderKind.Placate || kind === OrderKind.Borrow || kind === OrderKind.Levy) return 'the treasury could not pay for it'
       if (kind === OrderKind.Terms) return 'the enemy would not sign' // lane Z1
+      if (kind === OrderKind.Command) return 'the lords did not go' // lane Z2
+      if (kind === OrderKind.Purse) return 'the treasury could not pay for it'
       if (kind === OrderKind.HireMen || kind === OrderKind.Captive) return 'the treasury could not pay for it'
       if (kind === OrderKind.March) return 'the town held' // lane W1
       if (kind === OrderKind.Reprisal) return 'the riders were beaten off' // lane Y2
@@ -76,6 +78,7 @@ export function reasonWords(reason: number, kind: number): string {
       if (kind === OrderKind.Seat) return 'the ruler would not leave the old capital'
       if (kind === OrderKind.Faith) return 'the ruler would not turn from the old faith'
       return 'the ruler would not have it'
+    case OrderReason.Disobeyed: return 'the lords did not carry it out' // lane Z2
     case OrderReason.NotPort: return 'no port there'
     case OrderReason.Unskilled: return 'its people lack the craft of quarantine'
     case OrderReason.Absent: return 'too few of the realm follow it'
@@ -231,6 +234,9 @@ function doneWords(h: History, o: Order, r: OrderOutcome): string {
     case OrderKind.Betray: return 'makes its own peace'
     case OrderKind.March: return 'takes the town' // lane W1
     case OrderKind.Terms: return 'makes peace on its terms' // lane Z1
+    case OrderKind.Command: return 'sends the lords home' // lane Z2
+    case OrderKind.Purse: return 'has done with its silver as it was told'
+    case OrderKind.Rights: return 'signs the lords’ charter'
     case OrderKind.Captain: return 'has a new captain'
     case OrderKind.HoldLine: return 'holds its line'
     case OrderKind.HireMen: return 'hires its soldiers'

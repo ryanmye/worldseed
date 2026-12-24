@@ -12,7 +12,7 @@ import { NET_RISK } from '../sim/history/network/params.ts' // lane sn0
 import { WAR_KEYS } from './strikes.ts'
 import type { CardModel } from '../ui/seat/cardModel.ts'
 
-export const PERSONA_VERSION = 20
+export const PERSONA_VERSION = 21
 
 const K = SeatOptionKey
 export type PersonaId = 'cautious' | 'aggressive' | 'always-defer' | 'random' | 'greedy'
@@ -72,6 +72,8 @@ export const AGGRESSIVE: Stance = stance({
   [K.AimUnify]: 5, [K.AimEndure]: -1, [K.Reprisal]: 3, [K.YieldTown]: -4, [K.PayRival]: -2, [K.Refuse]: 1,
   // v19 (lane Z1): a war in the middle of it: on, with more men and a better captain; no line, no envoys (but see warSense)
   [K.PressOn]: 2, [K.HireMen]: 3, [K.RansomOurs]: 3, [K.ChangeCaptain]: 2.5, [K.SeekTerms]: -2, [K.HoldLine]: -2, [K.SellTheirs]: -1,
+  // v20 (lane Z2): a crown that commands; the chest is for spears
+  [K.FaceDown]: 3, [K.ArmLevies]: 4, [K.OpenChest]: 1, [K.TakeLoan]: 3, [K.PayLenders]: 1, [K.GiveCustoms]: 2, [K.GrantRights]: -1,
   // v13 (lane ts0): the throne stories: power is taken, not shared or bought
   [K.StoryTake]: 3, [K.StoryBreak]: 3, [K.StoryMarch]: 4, [K.StoryGuard]: 2, [K.StoryExile]: 1, [K.StoryRaise]: 1, [K.StoryEntrust]: -2, [K.StoryShare]: -1, [K.StoryWait]: -1, [K.StoryBuy]: -1, [K.StorySpare]: -1,
   // v14 (lane sn0): a shadow network: the covert arm first, then what feeds it
@@ -85,6 +87,7 @@ export const AGGRESSIVE: Stance = stance({
 export const AMBITION_STANCE: Record<number, Stance> = {
   [AmbitionKind.Endure]: stance({
     [K.SeekTerms]: 3, [K.HoldLine]: 2, [K.RansomOurs]: 1, [K.ChangeCaptain]: 1, [K.PressOn]: -1, // (v19: a war under way)
+    [K.FaceDown]: 1, [K.OpenChest]: 3, [K.ArmLevies]: 1, [K.TakeLoan]: -1, [K.PayLenders]: 4, [K.GiveCustoms]: 2, [K.GrantRights]: 3, // (v20: what binds a crown)
     [K.AimEndure]: 9, [K.PayRival]: 2, [K.Reprisal]: -2, [K.YieldTown]: -1, // (lane Y2)
     [K.LawDecides]: 2, [K.Placate]: 2, [K.Fortify]: 2, [K.Honour]: 1, [K.Quarantine]: 2, [K.SuePeace]: 2, [K.Pay]: 1, [K.StayOut]: 1,
     [K.SeekAlly]: 2, [K.Levy]: 1, [K.Borrow]: -1, [K.Retrench]: 1, [K.Endure]: 1, [K.StandBy]: 1, [K.KeepWays]: 1, [K.Arrange]: 1, [K.OfferMatch]: 1,
@@ -104,6 +107,7 @@ export const AMBITION_STANCE: Record<number, Stance> = {
   }),
   [AmbitionKind.Unify]: stance({
     [K.PressOn]: 2, [K.HireMen]: 3, [K.RansomOurs]: 2.5, [K.ChangeCaptain]: 2.5, [K.HoldLine]: -3, [K.SellTheirs]: -1, // (v19: a war under way)
+    [K.FaceDown]: 2, [K.ArmLevies]: 4, [K.OpenChest]: 2, [K.TakeLoan]: 2, [K.PayLenders]: 2, [K.GiveCustoms]: 2, [K.GrantRights]: 2, [K.Grant]: 3, // (v20: what binds a crown; a charter counts)
     [K.AimUnify]: 9, [K.Reprisal]: 1, [K.YieldTown]: -4, [K.PayRival]: -1, // (lane Y2)
     [K.Strike]: 4, [K.FightOn]: 3, [K.CrushPretender]: 2, [K.Crush]: 2, [K.Settle]: 3, [K.ExploreOn]: 1, [K.SeekAlly]: 1, [K.Honour]: 1,
     [K.Defy]: 2, [K.Fortify]: 1, [K.Levy]: 1, [K.Borrow]: 1, [K.Placate]: 2, [K.Arrange]: 1, [K.OfferMatch]: 1, [K.StandBy]: 1, // (v4: Placate 2, was 1)
@@ -120,6 +124,7 @@ export const AMBITION_STANCE: Record<number, Stance> = {
   }),
   [AmbitionKind.Faith]: stance({
     [K.SeekTerms]: 2, [K.HoldLine]: 1, [K.ChangeCaptain]: 1, // (v19: a war under way)
+    [K.FaceDown]: 1, [K.OpenChest]: 2, [K.PayLenders]: 3, [K.GiveCustoms]: 1, [K.GrantRights]: 2, // (v20)
     [K.AimFaith]: 9, [K.YieldTown]: -1, // (lane Y2)
     [K.Embrace]: 4, [K.Seek]: 1, [K.Fortify]: 1, [K.Placate]: 1, [K.LawDecides]: 1, [K.Quarantine]: 1,
     [K.KeepWays]: -3, [K.Strike]: -1, [K.Defy]: -1,
@@ -132,6 +137,7 @@ export const AMBITION_STANCE: Record<number, Stance> = {
   }),
   [AmbitionKind.Riches]: stance({
     [K.SeekTerms]: 3, [K.SellTheirs]: 2, [K.ChangeCaptain]: 1, [K.HireMen]: -1, [K.PressOn]: -1, // (v19: a war under way)
+    [K.FaceDown]: 2, [K.OpenChest]: 1, [K.PayLenders]: 3, [K.GiveCustoms]: -2, [K.GrantRights]: 1, [K.TakeLoan]: -1, // (v20)
     [K.AimRiches]: 9, [K.PayRival]: 1, [K.Reprisal]: 1, [K.YieldTown]: -3, // (lane Y2)
     [K.TakeUp]: 4, [K.Seek]: 3, [K.Settle]: 2, [K.ExploreOn]: 1, [K.Retrench]: 2, [K.Quarantine]: 2, [K.SuePeace]: 2, [K.StayOut]: 2,
     [K.Pay]: 1, [K.Honour]: 1, [K.Arrange]: 1, [K.OfferMatch]: 1, [K.Levy]: 1, [K.Fortify]: 1, [K.Grant]: 3,
@@ -149,6 +155,7 @@ export const AMBITION_STANCE: Record<number, Stance> = {
   }),
   [AmbitionKind.Union]: stance({
     [K.SeekTerms]: 2, [K.HoldLine]: 1, [K.ChangeCaptain]: 1, // (v19: a war under way)
+    [K.FaceDown]: 1, [K.OpenChest]: 2, [K.PayLenders]: 3, [K.GiveCustoms]: 1, [K.GrantRights]: 2, // (v20)
     [K.AimUnion]: 9, [K.YieldTown]: -1, // (lane Y2)
     [K.OfferMatch]: 4, [K.Arrange]: 4, [K.Honour]: 1, [K.NameHeir]: 1, [K.LawDecides]: 1, [K.Strike]: 1, [K.SeekAlly]: 1,
     [K.Decline]: -2, [K.Renounce]: -2, [K.Defy]: -1,
@@ -161,6 +168,7 @@ export const AMBITION_STANCE: Record<number, Stance> = {
   }),
   [AmbitionKind.Monument]: stance({
     [K.SeekTerms]: 3, [K.HoldLine]: 1, [K.ChangeCaptain]: 1, [K.HireMen]: -1, [K.PressOn]: -1, // (v19: a war under way: peace for the masons)
+    [K.FaceDown]: 1, [K.OpenChest]: 1, [K.PayLenders]: 3, [K.GiveCustoms]: 1, [K.GrantRights]: 2, [K.TakeLoan]: 1, // (v20)
     [K.AimMonument]: 9, [K.PayRival]: 1, [K.Reprisal]: -2, [K.YieldTown]: -1, // (lane Y2)
     [K.Retrench]: 2, [K.SuePeace]: 2, [K.StayOut]: 2, [K.Fortify]: 2, [K.TakeUp]: 2, [K.Seek]: 2, [K.Pay]: 1, [K.Quarantine]: 1,
     [K.LawDecides]: 1, [K.Placate]: 1, [K.Strike]: -2, [K.MoveCourt]: -3, [K.Defy]: -2, [K.RepudiateDebts]: -1, [K.Borrow]: -1,
@@ -194,6 +202,8 @@ export const HANDLED_DECISION_KINDS: ReadonlySet<number> = new Set([
   DecisionKind.Ambition, DecisionKind.Rival,
   // v19: lane Z1's war under way
   DecisionKind.WarTurn,
+  // v20: lane Z2's reckoning
+  DecisionKind.Reckoning,
   // v13: lane ts0's throne stories (judged by their option keys; each story's file says how a persona should play it)
   // v14: lane sn0's shadow network
   DecisionKind.NetOrigin, DecisionKind.NetDoor, DecisionKind.NetVenue, DecisionKind.NetPick, DecisionKind.NetApproach, DecisionKind.NetTaken, DecisionKind.NetAftermath, DecisionKind.NetExile, DecisionKind.NetSuccession, DecisionKind.NetTarget, DecisionKind.NetCrackdown, DecisionKind.NetInformer, DecisionKind.NetExposed, DecisionKind.NetLedger, DecisionKind.NetOffice, DecisionKind.NetNudge,
@@ -258,6 +268,29 @@ function warSense(card: CardModel, o: CardModel['options'][number]): number {
   return 0
 }
 
+/** A chance as an option's words give it ("About 7 chances in 10 that they obey": 0.7), NaN not said. */
+const said = (t: string, what: RegExp): number => { const m = new RegExp(`(\\d+) chances? in (\\d+)[^.]*${what.source}`, 'i').exec(t); return m ? Number(m[1]) / Number(m[2]) : NaN }
+/** The years of revenue a badge asks ("−1¼ yr revenue"; 0 none). */
+const askedOf = (badge: string): number => { const m = /^−(\d*(?:\.\d+)?)([¼½¾]?) yrs? revenue/.exec(badge); return m ? Number(m[1] || 0) + ({ '¼': 0.25, '½': 0.5, '¾': 0.75 }[m[2]] ?? 0) : 0 }
+/**
+ * v20 (lane Z2, link version 7): the two meters over the card, read as a player reads them: nothing is ordered of lords who will likely not do it,
+ * they are told to go home when they likely will, coin is not spent to the last, a full chest is for spending, and a poor heir is passed over by a crown that is feared.
+ */
+function bindSense(card: CardModel, o: CardModel['options'][number]): number {
+  if (!card.chest) return 0
+  const chest = card.chest.text === 'empty' ? 0 : Number(card.chest.text.split(' ')[0]) || 0, a = 100 * card.authority.value, sum = askedOf(o.badge)
+  let x = 0
+  if (sum > 0) x += chest - sum < 0.4 ? -2 : chest - sum < 1 ? -1 : chest > 4 * sum ? 1 : 0
+  if (o.key === K.FaceDown) { const c = said(o.note, /that they obey/); if (!Number.isNaN(c)) x += (c - 0.6) * 12 }
+  const obey = said(o.note, /that the lords carry it out/)
+  if (!Number.isNaN(obey) && obey < 0.8) x -= (0.8 - obey) * 8
+  if (o.key === K.OpenChest) x += (75 - a) / 12
+  if (o.key === K.NameHeir && /Authority/.test(o.badge)) x += /A poor ruler/.test(o.note) && a >= 55 ? 2.5 : -1
+  if (o.key === K.LawDecides && /slow, and signs|drinks/.test(o.note)) x -= 1
+  if (o.key === K.Endure && /that they take the throne/.test(o.note)) x -= 3
+  return x
+}
+
 function make(id: PersonaId, goal: string, choose: Persona['choose']): Persona {
   return { id, goal, choose }
 }
@@ -268,7 +301,7 @@ export const PERSONAS: Record<PersonaId, (ambition?: number) => Persona> = {
     (card) => {
       // (v14: a network that only waits is no network: unseen (exposure under 30) and in funds, the safest step forward; else the least risk)
       const forward = card.network !== undefined && card.network.stage === 0 && card.network.exposure < 30 && !card.network.losing
-      const b = best(card, (o) => (card.war ? WAR_RISK[o.stakes.risk] ?? 0.5 : 0) * -1 - Math.max(risk(o.key), card.network === undefined ? 0 : o.stakes.risk === 'grave' ? 0.95 : o.stakes.risk === 'high' ? 0.7 : 0) - (isWait(o) ? (forward ? 0.4 : 0.05) : 0) - (idle(o) ? 0.3 : 0))
+      const b = best(card, (o) => (card.war ? WAR_RISK[o.stakes.risk] ?? 0.5 : 0) * -1 - Math.max(risk(o.key), card.network === undefined ? 0 : o.stakes.risk === 'grave' ? 0.95 : o.stakes.risk === 'high' ? 0.7 : 0) - (isWait(o) ? (forward ? 0.4 : 0.05) : 0) - (idle(o) ? 0.3 : 0) + 0.12 * bindSense(card, o))
       const pick = card.options.find((o) => o.option === b.i)!
       if (routine(card) && card.defer.pickLabel === pick.label && authorityLeft(card) >= 0.8) return { option: DEFER_OPTIONS.defer, why: `routine; the court would also ${pick.label}`, blind: noInfo(card), lever: true }
       return { option: b.i, why: `least risky: ${pick.label}`, blind: noInfo(card), lever: true }
@@ -279,7 +312,7 @@ export const PERSONAS: Record<PersonaId, (ambition?: number) => Persona> = {
       // (v16: the back room says what removing the ruler would cost: with a purse that gains, it saves for it)
       const wait = card.network?.saving && card.network.net >= 5 ? card.options.find((o) => o.key === K.Bide) : undefined
       if (wait) return { option: wait.option, why: 'saving for the covert arm', blind: false, lever: true }
-      const b = best(card, (o) => (AGGRESSIVE[o.key] + warSense(card, o)) * 10 + risk(o.key) - (isWait(o) ? 5 : 0))
+      const b = best(card, (o) => (AGGRESSIVE[o.key] + warSense(card, o) + 0.5 * bindSense(card, o)) * 10 + risk(o.key) - (isWait(o) ? 5 : 0))
       const pick = card.options.find((o) => o.option === b.i)!
       const lever = card.options.some((o) => AGGRESSIVE[o.key] > 0)
       // (v2, play-test #1: report a drought of levers: the cards since the last warlike one)
@@ -305,7 +338,7 @@ export const PERSONAS: Record<PersonaId, (ambition?: number) => Persona> = {
       // (v12, lane W1: a war the card calls the realm's possible end is no lever for an ambition: the option's risk word, grave)
       // (v15: a network's officials are paid every year: none is bought while the purse gains under 5 marks a year; the houses come first)
       const poor = card.network !== undefined && card.network.net < 5
-      const want = (o: CardModel['options'][number]) => ((poor && (o.key === K.Approach || o.key === K.UseWord || o.key === K.LookOver || o.key === K.GreatEvening || o.key === K.GoodName)) || drains(o) ? -1 : st[o.key] > 0 && WAR_KEYS.has(o.key) && o.stakes.risk === 'grave' ? -1 : idle(o) ? 0 : st[o.key] + warSense(card, o))
+      const want = (o: CardModel['options'][number]) => ((poor && (o.key === K.Approach || o.key === K.UseWord || o.key === K.LookOver || o.key === K.GreatEvening || o.key === K.GoodName)) || drains(o) ? -1 : st[o.key] > 0 && WAR_KEYS.has(o.key) && o.stakes.risk === 'grave' ? -1 : idle(o) ? 0 : st[o.key] + warSense(card, o) + bindSense(card, o))
       // (among a court's officials, the one likeliest to say yes)
       const b = best(card, (o) => want(o) * 10 - risk(o.key) - (isWait(o) ? 0.5 : 0) - authorityCost(o) + (card.network !== undefined && (o.key === K.Approach || o.key === K.BuyOfficial || o.key === K.OfferWant || o.key === K.LeanOn) ? takes(o) : 0))
       const pick = card.options.find((o) => o.option === b.i)!

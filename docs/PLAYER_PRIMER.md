@@ -1,6 +1,6 @@
 # worldseed player primer
 
-Version: 26 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
+Version: 27 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
 this file, and nothing else, to learn how to play. Each item was checked against the code named beside it. A lane that
 changes the UI controls, the cards, the orders or the seat options updates this file and bumps the version (see
 _LANE_BRIEF.md "Bots and primer"). `src/bots/coverage.test.ts` fails when a keyboard shortcut or a decision kind is missing here.
@@ -190,6 +190,9 @@ Changelog:
 - v26 (2026-12-24, lane/z3, written as v23 in the lane; **link version 7** and later; an older network link keeps its own cards and rules): **the network's first years** have a shape of their own:
   what the house is for, someone at the door, a season at court that asks several officials at once, three ways that each suit other people, and a purse that is hard
   to hide (section 6b, "The first years").
+- v27 (2026-12-25, lane/z2, written as v24 in the lane; **link version 7**; an older link keeps its own rules): **the chest and Authority bind** (section 6, "What binds a crown"):
+  the lords cost more each time, Authority moves with what happens and decides whether orders are carried out, a loan has a day on it, and the
+  lords can swear a league and take the throne. Heirs are spoken well or ill of. All links: **the card is short**, the rest under **Details**.
 
 ## 1. Starting a world
 
@@ -607,6 +610,30 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
   curated seat names its realm as the dashboard does; if Factions has no such realm at that year, the realm is gone.
 - **Your orders in the inspector** read "By the throne's order: Kidezi, ordered to raise walls" (a Nudge reads "Nudge: …,
   urged to …").
+
+### What binds a crown (link version 7 and later; seat/bind.ts, ui/seat/throne/bind.ts)
+
+- Two meters stand over the options. **Chest**: years of the crown's revenue. **Authority** (0 to 100): what your word is worth without silver, with what
+  moved it since the last card ("a new ruler −12, a war won +9"). Tap either for what it does now. Coin buys, Authority commands.
+- **The lords' price** (Pay the lords, Buy the towns' calm, Honour him; the sum is on the badge): from half a year's revenue; half as much again for each payment in the last 30
+  years, more for a chest above 2½ years, more at low Authority. Each further payment also quiets fewer of them and costs 4 Authority. An option you cannot pay for is shown greyed.
+- **Order them home** (on a crisis at court and on the league): free, with a chance the card says (about 8 in 10 at Authority 95, 4 in 10 at 40). Obeyed: the quarrel ends, Authority +6. Defied: −12.
+- **Authority falls** with every new ruler (−12; −5 if the lords had sworn to the heir; −22 a child, −18 disputed, −28 a usurper), a war lost (−10), a default (−15), soldiers unpaid,
+  a quarrel waited out (−7), heavy taxes (−5), arrests (−7), an heir against the law (−8), a march beaten (−6), a matter left to the court. **It rises** a little every year the soldiers are paid, with a war won (+9), a great work
+  finished (+10), relief sent (+3), the chest opened to the lords (+14).
+- **Low Authority**: under 70 a war, a march, walls or taxes you order may not be carried out (the option says the chance; the next card says "the lords did not carry it out"); under 55 the lords keep back part of the taxes;
+  a coup is up to 3.5 times as likely. From 85 a coup is a third less likely.
+- **The chest**: the court eats a tenth of what lies above two years, every year, and wars cost a third more than before. Above four years the hoard itself makes a coup likelier and your rival dearer.
+- **A full chest** (from 4½ years, at most every 55 years, at peace): **Open the chest to the lords** (Authority), **Arm and drill the levies** (army +20% for 12 years), a great work, or keep it shut.
+- **The chest is empty** (with a war on, or soldiers unpaid): **Borrow from the lenders** (2 years' revenue now, 2¾ in ten years), Raise taxes, or live on what comes in.
+- **The lenders' day**: **Pay them**, **Give them the customs** (15% of the revenue for 20 years), or send them away unpaid (Authority −15, no loan for 25 years).
+- **The lords swear a league** (only under Authority 60): while it stands the card says the chance a year that they take the throne. **That ends the seat.** **Sign their charter** (sure, but once in 60 years: lords who have a charter and swear again want the crown; 7% of the revenue for two
+  generations, Authority −12), Buy them out of it (3 in 4), Order them home, Arrest its leaders (1 in 7 or more that they strike first), or wait. It comes again every six years; above 65 they may go home by themselves.
+  A coup without a league is as before: a new house takes the throne and you go on.
+- **Heirs** from the age of 12 are spoken of: "quick, and the captains listen", or "slow", or "drinks". It is true: a poor ruler is weaker in war and likelier to be overthrown. Passing over the law's heir costs no silver but 8 Authority, and a disputed succession
+  is likelier for it, less so for a crown that is feared. The succession card also comes when the law's heir is a poor one and another is much better.
+- **A free town's charter** costs three quarters of a year, is likelier at high Authority, and counts for Lord of the whole land.
+- **Short cards** (all links): a card shows the first sentences of its situation, and each option's first Gain and Price; **Details ▾** opens the rest, and stays open for the next cards. Stories are told whole.
 
 ### Your ambition and your rival (link version 6 and later; seat/goals.ts, seat/rival.ts, ui/seat/throne/ambition.ts, rival.ts)
 

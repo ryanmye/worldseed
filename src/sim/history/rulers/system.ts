@@ -36,6 +36,7 @@ import { capitalFaith } from '../religion/system.ts' // religion:
 import { contestChanceOf, heirEligible, overthrowExposed, overthrowHazard, pickHeir } from './hazards.ts'
 import { designated } from '../orders/hooks.ts' // seat: Designate
 import { deferContestMul, deferenceK } from './deference.ts' // rulers: deference
+import { bindAbility, bindOver } from '../seat/bind.ts' // lane Z2
 import { SEAT } from '../seat/params.ts' // seat:
 import { finAccession } from '../finance/hooks.ts' // finance:
 import { socCivilMul, socContest, socCrisisPlus } from '../society/api.ts' // society:
@@ -206,7 +207,7 @@ export function accede(s: HistoryState, ps: PolityState, R: RulerState, p: numbe
       }
       v = R.dVigour[dyn]
     }
-    R.rAbility.push(clamp(v * (1 + RULERS.abilityNoise * (2 * rng.next() - 1)), RULERS.abilityMin, RULERS.abilityMax))
+    R.rAbility.push(clamp(v * (1 + RULERS.abilityNoise * (2 * rng.next() - 1)) * (s.bind !== null ? bindAbility(s, p, born) : 1), RULERS.abilityMin, RULERS.abilityMax)) // (lane Z2, seated runs of link version 7: what was said of the heir)
     R.rWar.push(dyn >= 0 ? 0.5 * R.dWar[dyn] + 0.5 * rng.next() : rng.next())
     R.rPiety.push(rng.next())
     R.rTol.push(rng.next())
@@ -544,7 +545,7 @@ export function succession(s: HistoryState, ps: PolityState, R: RulerState, ts: 
       const S = SUCCESSION
       let chance = contestChanceOf(ps, R, p, law, dead, heir, year) // hazards.ts
       if (s.soc !== null) chance += socContest(s, p) // (society h4: too many magnates)
-      if (named !== 0) chance *= named === 1 ? SEAT.designateLaw : SEAT.designateOver // seat: a designation against custom is contested more
+      if (named !== 0) chance *= named === 1 ? SEAT.designateLaw : s.bind !== null ? bindOver(s, p) : SEAT.designateOver // seat: a designation against custom is contested more
       if (s.defer !== null) chance *= deferContestMul(s, p) // rulers: deference: the deciding body and the rival centres are stronger (x1 at 0)
       if (s.gov !== null && GOV.contest[govOf(s.gov, p)] !== 0) chance += GOV.contest[govOf(s.gov, p)] // (governments: a confederation's khans, a signoria's lords contest more)
       const sons = law === 1 ? adultSons(R, p, dead, heir, year) : 0

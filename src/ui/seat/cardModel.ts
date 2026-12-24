@@ -19,6 +19,8 @@ import { smallTownWords } from './throne/freeTown.ts' // merge r5
 import { ambitionLine, ambitionParts, goalMove, goalNow } from './throne/ambition.ts'
 import { rivalLine, rivalShort } from './throne/rival.ts' // lane Y2
 import { steerStand, type WarStand } from './throne/steer.ts' // lane Z1
+import { authorityWhy, bindAt, chestShort, chestWhy, movedWords, tooDear } from './throne/bind.ts' // lane Z2
+import { briefOf, type Brief } from './throne/brief.ts' // lane Z2
 
 /** lane sn0: a person's medallion on a network's card (throne/heraldry.ts portrait; `key` a stable id). */
 export interface CardFace { key: number; female: boolean; age: number; crowned: boolean; name: string }
@@ -43,6 +45,8 @@ export interface CardOptionModel {
   stakes: Stakes
   /** lane Y2: what it does for the ambition ("If the town falls, that makes 4 of 8 towns."; '' nothing). */
   goal: string
+  /** lane Z2: the ambition's line or the odds say little that is new here: they wait under Details. */
+  quiet?: { goal: boolean; odds: boolean }
 }
 
 export interface CardModel {
@@ -56,7 +60,7 @@ export interface CardModel {
   year: number
   situation: string
   /** The Authority meter: 0..1 now, and what leaving the matter would take away (0..1). */
-  authority: { value: number; cost: number; body: string; why: string }
+  authority: { value: number; cost: number; body: string; why: string; /** lane Z2: what moved it since the last card ("a new ruler −12"). */ moved?: string }
   options: CardOptionModel[]
   /** "Do nothing — let <body> decide", the court's pick and the hint (the option sent: DEFER_OPTIONS.defer). */
   defer: { option: number; words: string; pickLabel: string; hint: string; note: string }
@@ -87,6 +91,10 @@ export interface CardModel {
   rival: string
   /** Merge v6: the rival in a few words, on the row that opens the rest of the box ('' none). */
   rivalShort: string
+  /** lane Z2: what the card shows at once (the rest under Details), one entry per option in order (null: a network's card, shown whole). */
+  brief: Brief | null
+  /** lane Z2 (link version 7): the crown's chest beside the Authority meter: its words, its share of eight years, what it does; and what moved Authority since the last card. */
+  chest: { text: string; share: number; why: string } | null
   /** lane Z1: how the war stands, on a card about one of our wars under way (null: another card). */
   war: WarStand | null
 }
@@ -95,13 +103,15 @@ export interface CardModel {
 export function authorityOf(h: History, d: number): CardModel['authority'] {
   const D = h.seat!.decisions
   const p = D.polity[d]
-  const dv = h.deference && p >= 0 && p < h.deference.count ? h.deference.value[p] : 0
+  const z = bindAt(h, d) // lane Z2 (link version 7)
+  const dv = z ? ((100 - z.authority) * SEAT.deferFull) / 100 : h.deference && p >= 0 && p < h.deference.count ? h.deference.value[p] : 0
   const auth = Math.max(0, 1 - dv / SEAT.deferFull)
   const cost = deferCost(D.divisive[d]) / SEAT.deferFull // (lane N3d: what seat/system.ts adds)
   const body = deciderName(h, h.seat!.seat, D.year[d])
   // (lane N3d: the cost is what the next year takes; the meter then recovers a fiftieth of what is lost each year and a tenth with
   // each decision you take, so the next card may show a little less: play-test #2 read "−8" and then saw −6)
   const why = `Authority: how far the realm still waits on you. Each matter you leave to ${body} lowers it, routine business least, a grave matter most (its blame they bear). It recovers a little each year, and each decision you take yourself restores a tenth of what is lost. Low, ${body} rule in all but name, and the throne is less safe.`
+  if (z) return { value: auth, cost, body, why: authorityWhy(z, body), moved: movedWords(z) }
   return { value: auth, cost, body, why }
 }
 
@@ -132,6 +142,8 @@ export function deferHint(h: History, d: number): string {
 }
 const roundDead = (x: number) => (x >= 1000 ? Math.round(x / 100) * 100 : x >= 100 ? Math.round(x / 10) * 10 : Math.round(x)).toLocaleString('en-US')
 
+/** lane Z2: an option's odds move by three points or more. */
+const oddsMove = (t: string): boolean => { const m = /: [<>]?(\d+)% → [<>]?(\d+)%/.exec(t); return m !== null && Math.abs(Number(m[1]) - Number(m[2])) >= 3 }
 /** The decision screen for decision d (`n` of `total` this year). */
 export function decisionCardModel(h: History, d: number, n: number, total: number): CardModel {
   if (netCardAt(h, d) !== null) return networkCardModel(h, d, n, total) // lane sn0
@@ -146,7 +158,7 @@ export function decisionCardModel(h: History, d: number, n: number, total: numbe
     // (lane N3: an option without orders says what happens, not "the court keeps its own counsel"; one with orders adds the likely outcome)
     const note = stakes.win ? stakes.likely : m.court ? // (lane Y3: what it can win and what it costs, throne/bargain.ts)
       stakes.likely : [optionExpects(h, d, i), stakes.likely].filter(Boolean).join(' ')
-    options.push({ option: i, key: m.key, label, tag: m.tag, tint: m.tint, badge: m.badge, note, court: m.court, stakes, goal: goalMove(h, d, i), aria: `${options.length + 1}. ${label}. ${m.tag}. ${note} Risk: ${stakes.risk}.${stakes.odds ? ` ${stakes.odds}.` : ''}${goalMove(h, d, i) ? ` Your ambition: ${goalMove(h, d, i)}` : ''}${m.badge ? ` (${m.badge})` : ''}` })
+    options.push({ option: i, key: m.key, label, tag: m.tag, tint: m.tint, badge: m.badge, note, court: m.court, stakes, goal: goalMove(h, d, i), quiet: { goal: !/\d+ of \d+ (?!years)/.test(goalMove(h, d, i)), odds: !oddsMove(stakes.odds) }, aria: `${options.length + 1}. ${label}. ${m.tag}. ${note} Risk: ${stakes.risk}.${stakes.odds ? ` ${stakes.odds}.` : ''}${goalMove(h, d, i) ? ` Your ambition: ${goalMove(h, d, i)}` : ''}${m.badge ? ` (${m.badge})` : ''}` })
   }
   const words = deciderButton(h, h.seat!.seat, D.year[d])
   const pickLabel = optionLabel(h, d, D.courtPick[d])
@@ -167,7 +179,12 @@ export function decisionCardModel(h: History, d: number, n: number, total: numbe
   let chosen = -1
   for (let e = d - 1; e >= 0 && chosen < 0; e--) if (D.kind[e] === DecisionKind.Ambition) chosen = D.year[e]
   const g = D.kind[d] === DecisionKind.Ambition || chosen === D.year[d] ? null : goalNow(h, D.year[d]), g0 = g && prev >= 0 && chosen < prev ? goalNow(h, prev) : null
+  const z = bindAt(h, d), situation = decisionSituation(h, d) // lane Z2
+  const short = tooDear(h, d)
   return {
+    brief: briefOf(D.kind[d], situation, options.map((o) => ({ win: o.stakes.win, price: o.stakes.price, note: o.note }))),
+    chest: z ? { text: chestShort(z), share: Math.max(0, Math.min(1, z.chest / 8)), why: chestWhy(z) } : null,
+    ...(short.length ? { short } : {}),
     callbacks, news, warEnds: ends.full.map((r) => ({ year: r.year, result: r.result, title: r.title, text: r.text, d: r.d, war: r.war })), hud: hudModel(h, d, D.year[d]), ambition: g === null && (D.kind[d] === DecisionKind.Ambition || chosen === D.year[d]) ? '' : ambitionLine(h, D.year[d]), newsItems, newsRest: ends.rest, ambitionShort: chosen === D.year[d] ? '' : ambitionParts(h, D.year[d]).line, ambitionMore: chosen === D.year[d] ? '' : ambitionParts(h, D.year[d]).more,
     goal: g ? { name: g.name, short: g.met >= 0 ? `done in ${g.met}` : g.short, share: Math.min(1, g.n / g.need), moved: g0 && g0.kind === g.kind ? g.n - g0.n : 0 } : null,
     rival: D.kind[d] === DecisionKind.Rival || D.kind[d] === DecisionKind.Ambition ? '' : rivalLine(h, D.year[d]),
@@ -176,11 +193,11 @@ export function decisionCardModel(h: History, d: number, n: number, total: numbe
     title: decisionTitle(h, d),
     sub: `${D.year[d]}${total > 1 ? ` · decision ${n} of ${total}` : ''}`,
     year: D.year[d],
-    situation: decisionSituation(h, d),
+    situation,
     war: steerStand(h, d),
     authority: authorityOf(h, d),
     options,
-    defer: { option: DEFER_OPTIONS.defer, words, pickLabel, hint, note: `They would choose: ${pickLabel}. ${hint}` },
+    defer: { option: DEFER_OPTIONS.defer, words, pickLabel, hint, note: `They would choose: ${pickLabel}. Authority −${Math.round(100 * Math.min(authorityOf(h, d).value, authorityOf(h, d).cost))}.` }, // (lane Z2: short; the button's own hint says how grave it is)
     place: D.place[d],
   }
 }
