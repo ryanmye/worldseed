@@ -41,6 +41,8 @@ describe('throne slice (lane N3)', () => {
       const r = D.hud!.subarray(d * HUD_N, (d + 1) * HUD_N)
       expect(r[HUD.Towns]).toBeGreaterThan(0)
       for (const k of [HUD.Overthrow, HUD.Revolt, HUD.Breakaway]) if (Number.isFinite(r[k])) { expect(r[k]).toBeGreaterThanOrEqual(0); expect(r[k]).toBeLessThanOrEqual(1) }
+      // (lane W2: Contest is 0 in a crisis only for its years; ContestCalm keeps the next succession's chance)
+      if (Number.isFinite(r[HUD.Contest])) expect(r[HUD.Contest]).toBe(r[HUD.Crisis] > 0 ? 0 : r[HUD.ContestCalm])
       const o = oddsOfRow(r)
       expect(o).toBeGreaterThanOrEqual(0)
       expect(o).toBeLessThanOrEqual(1)

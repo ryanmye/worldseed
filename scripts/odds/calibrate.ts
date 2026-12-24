@@ -3,6 +3,7 @@
 // Run: node --experimental-strip-types --no-warnings scripts/odds/calibrate.ts <dataDir> [--json out.json]
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { HUD, warLossYearly } from '../../src/sim/history/seat/hud.ts'
+import { SUCCESSION } from '../../src/sim/history/rulers/params.ts'
 import { ODDS, oddsOfRow, oddsParts } from '../../src/ui/seat/throne/odds.ts'
 
 export const FIT = [7, 11, 23, 42, 61343, 1234], HELD = [1, 3, 99, 500, 2024, 31337]
@@ -13,7 +14,8 @@ interface File { rows: Row[]; blows: [number, number, string, number][]; ends: n
 /** The odds as they were before lane W2 (main 8cd9a7f, hudModel.ts oddsOfRow). */
 function before(r: number[]): number {
   const v = (i: number) => (Number.isFinite(r[i]) ? r[i] : 0)
-  const rate = v(HUD.Overthrow) + v(HUD.Contest) * v(HUD.DeathYear) + Math.min(0.05, v(HUD.Default)) + Math.min(1, 4 * v(HUD.LostShare)) + (v(HUD.EnemyRatio) > 0 ? Math.min(0.15, 0.03 * v(HUD.EnemyRatio) ** 2) : 0)
+  const contest = v(HUD.Contest) === SUCCESSION.extinctContested ? 0 : v(HUD.Contest) // (a house without an heir read as 0 then)
+  const rate = v(HUD.Overthrow) + contest * v(HUD.DeathYear) + Math.min(0.05, v(HUD.Default)) + Math.min(1, 4 * v(HUD.LostShare)) + (v(HUD.EnemyRatio) > 0 ? Math.min(0.15, 0.03 * v(HUD.EnemyRatio) ** 2) : 0)
   return Math.exp(-50 * rate) * (r[HUD.Crisis] > 0 ? 0.7 : 1) * (r[HUD.Default] >= 0.5 ? 0.5 : 1)
 }
 interface S { seed: number; preset: string; war: boolean; grid: boolean; hot: boolean; crisis: boolean; usurped: boolean; ratio: number; was: number; now: number; ok: number; alive: number; parts: Record<string, number>; real: Record<string, number> }
