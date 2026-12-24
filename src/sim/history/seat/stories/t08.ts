@@ -66,7 +66,7 @@ export const story: StoryDef = {
       card: { stage: 0, options: [
         { key: K.StoryProbe, orders: levy(v) },
         { key: K.StoryRaise, orders: placate(v), effects: [['defer', 0.4]] },
-        { key: K.StoryWait, orders: [] },
+        { key: K.StoryWait, orders: [], effects: [['defer', 0.3]] },
       ] },
     }
   },
@@ -88,7 +88,7 @@ export const story: StoryDef = {
       return { card: { stage: 1, options: [
         { key: K.StoryRaise, orders: [[OrderKind.Peace, v.p, q]] },
         { key: K.StoryGuard, orders: levy(v) },
-        { key: K.StoryWait, orders: [] },
+        { key: K.StoryWait, orders: [], effects: [['defer', 0.3]] },
       ] } }
     }
     if (!v.R.mActive.includes(a[1])) return { end: OUT.Untied }
@@ -97,7 +97,7 @@ export const story: StoryDef = {
     return { card: { stage: 1, options: [
       { key: K.StoryShare, orders: [[OrderKind.Ally, v.p, q]] },
       { key: K.StoryBuy, orders: placate(v), effects: [['defer', 0.4]] },
-      { key: K.StoryWait, orders: [] },
+      { key: K.StoryWait, orders: [], effects: [['defer', 0.3]] },
     ] } }
   },
 
@@ -112,7 +112,7 @@ export const story: StoryDef = {
       options: {
         [K.StoryProbe]: { label: 'Have the letters opened, copied and sealed again', likely: `It wants six clerks and a good forger, and the towns will pay for them. The court will know what ${g.q} knows. So will ${c}, if anyone is clumsy.`, came: () => `an office was set up behind the kitchens, and the first copy said that ${c} missed the bread` },
         [K.StoryRaise]: { label: `Give ${c}’s people places at court`, likely: `The presents and posts cost money. ${c} will have friends in the palace, and ${g.q} will have ears in it.`, came: (ok) => ok ? `a cook, a falconer and a tutor from ${g.q} were given keys, and ${c} was heard to laugh at supper` : `the places were promised and the treasury could not pay for them, and the falconer went home` },
-        [K.StoryWait]: { label: `Send the letters on unopened, and let ${c} know it`, likely: `It costs nothing. If there is ever trouble with ${g.q}, somebody will ask why nobody looked.`, came: () => `${g.clerk} handed the letter back to ${c} in person, still sealed, and ${g.he} looked at the seal, and then at him, for some time` },
+        [K.StoryWait]: { label: `Send the letters on unopened, and let ${c} know it`, likely: `Some at court will say that the palace post is no longer the crown’s. If there is ever trouble with ${g.q}, somebody will ask why nobody looked.`, came: () => `${g.clerk} handed the letter back to ${c} in person, still sealed, and ${g.he} looked at the seal, and then at him, for some time` },
       },
     }
     const letters = a[7] === FIRST.Opened ? `There are now two boxes of copies behind the kitchens: weather, hounds, bread, and a joke about ${me}’s singing.` : a[7] === FIRST.Placed ? `The falconer from ${g.q} has the run of the palace, and is liked.` : `The letters still go unopened. ${c} has taken to reading ${me} pieces of the answers at supper.`
@@ -167,6 +167,6 @@ export const story: StoryDef = {
     return ''
   },
 
-  primer: '**The consort.** After a match with another realm’s house, the bride or groom writes home every week, and nobody knows what. Reading the letters costs the towns a levy, giving the consort’s people places at court costs gold and a little Authority, trusting costs nothing until something goes wrong. If war comes with the consort’s country, the consort can be sent to ask for peace; if it does not, the consort may offer a treaty, which their court may refuse.',
+  primer: '**The consort.** After a match with another realm’s house, the bride or groom writes home every week, and nobody knows what. Reading the letters costs the towns a levy, giving the consort’s people places at court costs gold and a little Authority, trusting costs a little Authority, and more questions if something goes wrong. If war comes with the consort’s country, the consort can be sent to ask for peace; if it does not, the consort may offer a treaty, which their court may refuse.',
   persona: 'Cautious sends the letters on. Aggressive reads them and guards the door. Greedy for Union treats the treaty as a step to the claim. Always-defer trusts by neglect, which the consort takes for trust.',
 }

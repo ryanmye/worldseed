@@ -15,7 +15,7 @@ import { CommanderFate as Fate, DecisionKind, EventType, OrderKind, SeatOptionKe
 import { cap1, famed, fateOf, num, secondTown, toppled } from './court.ts'
 import { End, type CardWords, type StoryDef, type StoryOption, type StoryRun, type StoryView, type StoryWords } from './types.ts'
 
-const FAME = 1.3, LATELY = 15, CHILD = 12, TWELVE = 12, HOLD = 4, KEPT = 7
+const FAME = 0.7, LATELY = 20, CHILD = 12, TWELVE = 12, HOLD = 4, KEPT = 7
 const NOTE = { None: 0, Sent: 1, Told: 2, Silent: 3 } as const
 const WAY = { None: 0, Walked: 1, Arrested: 2, Bought: 3, Signed: 4, Unpaid: 5 } as const
 export const OUT = {
@@ -47,7 +47,7 @@ export const story: StoryDef = {
     const B = v.s.bat, age = v.year - v.R.rBorn[v.r]
     if (B === null || v.house < 0 || age > CHILD) return null
     const c = famed(v, FAME, LATELY)
-    if (c < 0 || v.year - B.cBorn[c] > 50) return null
+    if (c < 0 || v.year - B.cBorn[c] > 54) return null
     let crowned = 0
     for (let e = v.from; e < v.s.events.length; e++) { const x = v.s.events[e]; if (x.type === EventType.Regency && x.value === v.r) crowned = 1 }
     return {

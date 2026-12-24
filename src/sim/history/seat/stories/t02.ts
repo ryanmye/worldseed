@@ -10,12 +10,12 @@
 //
 // data: 0 the captain (History.commanders row), 1 a woman, 2 the kinsman's birth year (0 none), 3 a woman, 4 the heir betrothed
 // (birth year, 0 none), 5 a woman, 6 cards whose answer was read, 7 the first answer (HOW), 8 the second (HOW), 9 battles fought at the
-// arrest, 10 the new ruler is the kinsman
+// arrest, 10 the new ruler is the kinsman, 11 the kinsman is the law's own heir
 import { CommanderFate as Fate, AccessionHow, DecisionKind, EventType, OrderKind, SeatOptionKey as K } from '../../../../contract.ts'
 import { cap1, famed, fateOf, heirsNow, lawHeir, toppled } from './court.ts'
 import { End, type CardWords, type StoryDef, type StoryOption, type StoryRun, type StoryView, type StoryWords } from './types.ts'
 
-const FAME = 1.5, LATER = 2, LATEST = 6, AFTER = 4, HOLD = 6
+const FAME = 1.2, LATER = 2, LATEST = 8, AFTER = 4, HOLD = 6
 const HOW = { None: 0, Chair: 1, Wed: 2, Paid: 3, Laughed: 4, Broken: 5, Named: 6, Outbid: 7, Dined: 8 } as const
 export const OUT = {
   ChoseAgain: 1, Kin: 2, Rose: 3, Struck: 4, Broken: 5, Fetched: 6, Chair: 7, Named: 8, Outbid: 9, Dined: 10, Fell: 11, Old: 12, Beaten: 13, Turned: 14, Buried: 15, BrokenDied: 16,
@@ -72,12 +72,12 @@ export const story: StoryDef = {
     const y = kinsman(v), h = lawHeir(v), R = v.R
     const wed = h >= 0 && v.year - R.hBorn[h] >= 3 && v.year - R.hBorn[h] <= 30
     return {
-      data: [c, B.cFemale[c], y >= 0 ? R.hBorn[y] : 0, y >= 0 ? R.hFemale[y] : 0, wed ? R.hBorn[h] : 0, wed ? R.hFemale[h] : 0, 0, HOW.None, HOW.None, 0, 0],
+      data: [c, B.cFemale[c], y >= 0 ? R.hBorn[y] : 0, y >= 0 ? R.hFemale[y] : 0, wed ? R.hBorn[h] : 0, wed ? R.hFemale[h] : 0, 0, HOW.None, HOW.None, 0, 0, 0],
       card: { stage: 0, options: [
         { key: K.StoryEntrust, orders: placate(v), effects: [['defer', 1.3]] },
         ...(wed ? [{ key: K.StoryWed, orders: [[OrderKind.Designate, v.p, R.hBorn[h]]], effects: [['defer', 0.5]] } as StoryOption] : []),
         { key: K.StoryBuy, orders: levy(v) },
-        { key: K.StoryWait, orders: [] },
+        { key: K.StoryWait, orders: [], effects: [['defer', 0.3]] },
       ] },
     }
   },
@@ -106,7 +106,7 @@ export const story: StoryDef = {
     if (last.stage === 1) return v.year < last.year + HOLD ? null : { end: a[8] === HOW.Broken ? OUT.Broken : a[8] === HOW.Named ? OUT.Named : a[8] === HOW.Outbid ? OUT.Outbid : a[7] === HOW.Chair ? OUT.Chair : OUT.Dined }
     if (v.year < last.year + AFTER) return null
     const y = kinsman(v)
-    a[2] = y >= 0 ? v.R.hBorn[y] : 0; a[3] = y >= 0 ? v.R.hFemale[y] : 0
+    a[2] = y >= 0 ? v.R.hBorn[y] : 0; a[3] = y >= 0 ? v.R.hFemale[y] : 0; a[11] = y >= 0 && y === lawHeir(v) ? 1 : 0
     return { card: { stage: 1, options: [
       { key: K.StoryBreak, orders: purge(v), effects: [['ease', 0.4]] },
       ...(y >= 0 ? [{ key: K.StoryNameHeir, orders: [[OrderKind.Designate, v.p, v.R.hBorn[y]]], effects: [['ease', 0.8]] } as StoryOption] : []),
@@ -122,12 +122,12 @@ export const story: StoryDef = {
       situation: `${w.pick(1, [
         `${x} tells the story of the crowning at every feast. In the first telling ${g.he} had held the palace gate for ${w.ruler}. By midsummer ${g.he} had held the gate and picked the day. Last night ${g.he} had held the gate, picked the day, and picked ${me}. Then ${g.he} passed a sheet of paper across the table, still laughing.`,
         `There were others who might have had the throne of ${w.us}, and everyone at court knows it was ${x}’s soldiers who settled the matter. ${x} knows it best of all. This morning ${g.he} sent ${w.ruler} a sheet of paper with a ribbon round it, and has asked twice since whether it had come.`,
-      ])} It is an account. So many horses, so many nights’ bread, so much silver to three lords who had needed help to make up their minds; and at the foot, “owed by ${me} to ${x}: one crown.” ${cap1(g.he)} says it is a joke. ${cap1(g.he)} would like to sit at ${w.his} right hand in council, and to be asked about things before they are done.`,
+      ])} It is an account. So many horses, so many nights’ bread, so much silver to three lords who had needed help to make up their minds; and at the foot, “owed by ${me} to ${x}: one crown.” ${cap1(g.he)} says it is a joke. ${cap1(g.he)} would like to sit at ${me}’s right hand in council, and to be asked about things before they are done.`,
       options: {
         [K.StoryEntrust]: { label: `Give ${x} the chair at your right hand`, likely: `The gifts that go with it cost the treasury. While ${x} is asked first, nobody will dare to be second. People may begin to ask ${g.him} and stop there.`, came: (ok) => ok ? `${x} tried the chair, had it moved a little nearer, and began that afternoon` : `the treasury could not pay for what went with the chair, and ${x} sat in it with ${g.his} arms folded` },
         [K.StoryWed]: { label: `Betroth ${g.heir} to a child of ${x}’s, and name ${g.heir} your heir`, likely: `The succession is settled in front of the lords. ${x}’s grandchildren may sit where ${g.he} only put somebody, and ${g.he} will count on it.`, came: () => `${x} wept at the betrothal, and told the story of the crowning twice, with ${g.heir} in it` },
         [K.StoryBuy]: { label: 'Pay the account, to the last horse', likely: `The towns will have to find the money. ${x} will have been paid, which is not at all what ${g.he} asked for.`, came: () => `the money was counted out in front of ${x}, who signed for it, and did not stay to supper` },
-        [K.StoryWait]: { label: 'Laugh, and pass the wine', likely: `It costs nothing tonight. ${x} will laugh too, and will keep the copy.`, came: () => `the whole table laughed, ${x} loudest, and the paper was gone from beside the wine when the servants came to clear` },
+        [K.StoryWait]: { label: 'Laugh, and pass the wine', likely: `Nobody has to pay tonight. ${x} will laugh too, and will keep the copy.`, came: () => `the whole table laughed, ${x} loudest, and the paper was gone from beside the wine when the servants came to clear` },
       },
     }
     const before = a[7] === HOW.Chair ? `The council looks at the chair on the right before it looks at the throne.` : a[7] === HOW.Wed ? `${g.heir}’s betrothal has been in the story for years now. It is no longer the end of it.` : a[7] === HOW.Paid ? `Nobody mentions the money, except that ${x} calls the new stable “the crown”.` : `The account with the ribbon has been seen again, on ${x}’s own table. There is a line added at the foot.`
@@ -144,7 +144,7 @@ export const story: StoryDef = {
         ])} ${before}`,
       options: {
         [K.StoryBreak]: { label: `Arrest ${x}`, likely: `${x} knows every guard on the palace gate, because ${g.he} put them there. If they obey, the throne is safe for years and the army poorer. If they do not, there will be another crowning.`, came: (ok) => ok ? `the guards at the gate obeyed, though one of them begged ${x}’s pardon first` : `the guards at the gate remembered who had put them there` },
-        [K.StoryNameHeir]: { label: `Name ${g.y} your heir`, likely: `${g.y} need only wait for what ${x} was offering. ${g.heir && a[7] === HOW.Wed && a[2] !== a[4] ? `It breaks the word given over ${g.heir}, and ${x} will say so.` : `Whoever stood nearer the throne will not forget it.`}`, came: () => `${g.y} was named before the lords, sent the horse back to ${x} with thanks, and dined at home` },
+        [K.StoryNameHeir]: { label: `Name ${g.y} your heir`, likely: `${g.y} need only wait for what ${x} was offering. ${g.heir && a[7] === HOW.Wed && a[2] !== a[4] ? `It breaks the word given over ${g.heir}, and ${x} will say so.` : a[11] ? `The law already leaned that way. Said aloud, before the lords, it leaves ${x} with nothing to offer.` : `Whoever stood nearer the throne will not forget it.`}`, came: () => `${g.y} was named before the lords, sent the horse back to ${x} with thanks, and dined at home` },
         [K.StoryBuy]: { label: g.y ? `Give ${g.y} and ${x} each more than the other can offer` : `Give ${x} a great estate, a long way from the throne`, likely: g.y ? `It is dear, and works for as long as each of them thinks the other got less.` : `It is dear. ${x} will have a hall of ${g.his} own to tell the story in.`, came: (ok) => ok ? (g.y ? `${g.y} got a town’s tolls and ${x} got a forest, and each asked quietly what the other had been given` : `${x} went to look at the estate, and was heard to say that the chair in the hall was very comfortable`) : `the treasury had promises in it and not much else, and ${x} was the one who said so aloud` },
         [K.StoryWait]: { label: g.y ? 'Let them dine' : 'Have the throne dusted, and say nothing', likely: `Perhaps it is only a story. It has one more listener every month.`, came: () => g.y ? `the dinners went on, and it was noticed at the palace how early the streets emptied on those nights` : `nothing was said, and ${x} was perfectly at ease, which was noticed too` },
       },
@@ -171,7 +171,7 @@ export const story: StoryDef = {
       case OUT.Beaten: return `${x} lost ${g.his} command. A captain who makes rulers has to go on winning, and ${g.he} knew that better than anyone. ${a[7] === HOW.Chair ? `The chair at the right hand was moved back to the wall.` : `The feasts at ${g.his} house grew smaller, and the story shorter.`}`
       case OUT.Turned: return `${x} went over to the enemy, and took a town along. ${cap1(g.he)} is said to have told their ruler at supper about a crowning ${g.he} once arranged. Their ruler is said to have listened with care.`
       case OUT.Buried: return `${w.ruler} is dead, and ${x} held the palace gate while the next was crowned. ${a[7] === HOW.Laughed ? `${cap1(g.he)} had a sheet of paper in ${g.his} coat.` : a[7] === HOW.Chair ? `The chair at the right hand did not have to be moved.` : a[7] === HOW.Wed ? `This time the choice had been made years before, and ${g.he} had been at the betrothal.` : `Nobody had asked ${g.him} to, and nobody had liked to ask ${g.him} not to.`} That makes two.`
-      case End.Swept: return `The house ${x} had put on the throne of ${w.us} is off it again. ${run.cards[run.cards.length - 1]?.failed && a[8] !== HOW.None && run.cards[run.cards.length - 1].key === K.StoryBreak ? `The guards had been told to arrest ${g.him}, and thought better of it.` : `In ${w.capital} they say that what is given can be taken back, and look to see how ${x} takes the joke.`}`
+      case End.Swept: return `The house ${x} had put on the throne of ${w.us} is off it again. ${run.cards[run.cards.length - 1]?.failed && run.cards[run.cards.length - 1].key === K.StoryBreak ? `The guards had been told to arrest ${g.him}, and thought better of it.` : `In ${w.capital} they say that what is given can be taken back, and look to see how ${x} takes the joke.`}`
     }
     return `The account was never settled, and never quite forgotten. ${x} and ${me} grew older on either side of it, and ${w.us} was ruled well enough by the two of them.`
   },
@@ -189,6 +189,6 @@ export const story: StoryDef = {
     return ''
   },
 
-  primer: '**The kingmaker.** After a disputed accession the captain whose soldiers settled it sends in the account. The chair at your right hand buys fifteen quiet years and costs Authority; a betrothal settles the succession; paying the account squeezes the towns; laughing is free and is remembered. A few years later a grown kinsman of yours is dining with the captain. Naming that kinsman heir takes away the captain’s candidate; arresting the captain may fail, and the guards on your gate are the captain’s own.',
+  primer: '**The kingmaker.** After a disputed accession the captain whose soldiers settled it sends in the account. The chair at your right hand buys fifteen quiet years and costs Authority; a betrothal settles the succession; paying the account squeezes the towns; laughing costs almost nothing and is remembered. A few years later a grown kinsman of yours is dining with the captain. Naming that kinsman heir takes away the captain’s candidate; arresting the captain may fail, and the guards on your gate are the captain’s own.',
   persona: 'Cautious pays or outbids. Aggressive arrests at the second card. Greedy for Union takes the betrothal, for Endure settles the heir. Always-defer laughs, lets them dine, and learns how the story ends.',
 }

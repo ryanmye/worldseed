@@ -15,7 +15,7 @@ describe('T2 the kingmaker', () => {
   it('begins after a disputed accession with a famed captain, not after a quiet one', () => {
     expect(story.begin(at(800))!.card.options.map((o) => o.key)).toEqual([K.StoryEntrust, K.StoryWed, K.StoryBuy, K.StoryWait])
     expect(story.begin(at(800, { events: [] }))).toBe(null)
-    expect(story.begin(at(800, { fame: 1 }))).toBe(null)
+    expect(story.begin(at(800, { fame: 0.8 }))).toBe(null)
   })
   it('the answers lead to different ends', () => {
     const ends = ([[K.StoryEntrust, K.StoryWait], [K.StoryWait, K.StoryWait], [K.StoryWait, K.StoryNameHeir], [K.StoryBuy, K.StoryBuy], [K.StoryWait, K.StoryBreak]] as const).map(([a, b]) => {

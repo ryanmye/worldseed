@@ -85,7 +85,7 @@ export const story: StoryDef = {
         { key: K.StoryRaise, orders: placate(v), effects: [['defer', 0.4]] },
         { key: K.StoryGuard, orders: levy(v), effects: [['ease', 0.8]] },
         { key: K.StoryBreak, orders: purge(v), effects: [['ease', 0.7]] },
-        { key: K.StoryWait, orders: [] },
+        { key: K.StoryWait, orders: [], effects: [['defer', 0.3]] },
       ] },
     }
   },
@@ -117,7 +117,7 @@ export const story: StoryDef = {
       return { card: { stage: 2, options: [
         { key: K.StorySpare, orders: placate(v), effects: [['defer', 0.5]] },
         { key: K.StoryGuard, orders: levy(v) },
-        { key: K.StoryWait, orders: [] },
+        { key: K.StoryWait, orders: [], effects: [['defer', 0.3]] },
       ] } }
     }
     if (last.stage === 1) return v.year >= last.year + QUIET ? { end: OUT.Loyal } : null
