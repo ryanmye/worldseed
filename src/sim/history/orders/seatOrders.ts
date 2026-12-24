@@ -51,14 +51,15 @@ import { cardOrder } from './strike.ts' // lane Y3
 import { commissionCheck, commissionGive } from './commission.ts'
 import { recallCandidate, recallGeneral } from '../battles/recall.ts' // lane R5
 import { isRivalOrder, rivalOrderCheck, rivalOrderGive } from '../seat/rival.ts' // lane Y2
+import { isSteerOrder, steerCheck, steerGive } from '../seat/steer.ts' // lane Z1
 import { claimOpen, exileHome, exileRises } from '../rulers/claimants.ts' // lane tsB
 
 const H = RULERS.heirs
 
 /** Kinds handled here (11-20, 22; lane N3c: 143 Commission). */
-export const isSeatKind = (k: number): boolean => (k >= OrderKind.Repudiate && k <= OrderKind.Levy) || k === OrderKind.Betray || k === OrderKind.Commission || k === OrderKind.Recall || k === OrderKind.March || k === OrderKind.ExileRises || k === OrderKind.ExileHome || isRivalOrder(k)
+export const isSeatKind = (k: number): boolean => (k >= OrderKind.Repudiate && k <= OrderKind.Levy) || k === OrderKind.Betray || k === OrderKind.Commission || k === OrderKind.Recall || k === OrderKind.March || k === OrderKind.ExileRises || k === OrderKind.ExileHome || isRivalOrder(k) || isSteerOrder(k)
 /** Seat kinds whose target is a polity (the Repudiate of the crown's debts names the actor itself). */
-export const seatPolityTarget = (k: number): boolean => k === OrderKind.Repudiate || k === OrderKind.Defy || k === OrderKind.Submit || k === OrderKind.Ally || k === OrderKind.Marry || k === OrderKind.Betray
+export const seatPolityTarget = (k: number): boolean => k === OrderKind.Repudiate || k === OrderKind.Defy || k === OrderKind.Submit || k === OrderKind.Ally || k === OrderKind.Marry || k === OrderKind.Betray || k === OrderKind.Terms || k === OrderKind.HoldLine || k === OrderKind.HireMen
 /** Seat kinds that act while in force and are done when their time runs out having acted (Fulfilled, not Partly). */
 export const seatInForce = (k: number): boolean => k === OrderKind.Placate || k === OrderKind.Purge || k === OrderKind.Levy
 
@@ -117,6 +118,7 @@ export function seatCheck(s: HistoryState, ps: PolityState, kd: number, a: numbe
   }
   if (seatPolityTarget(kd) && (t === a || !livePolity(ps, t))) return R.NoTarget
   if (isRivalOrder(kd)) return rivalOrderCheck(s, ps, kd, a, t) // lane Y2
+  if (isSteerOrder(kd)) return s.steer === null ? R.SystemOff : steerCheck(s, ps, a) ? R.None : R.NotAtWar // lane Z1
   const rul = s.rul
   switch (kd) {
     case OrderKind.Repudiate: return allianceBond(ps, a, t) >= 0 || tieOf(s, a, t) >= 0 ? R.None : R.NoBond
@@ -164,6 +166,7 @@ export function seatGive(s: HistoryState, ox: OrdersState, ps: PolityState, k: n
   const kd = ox.kind[k], a = ox.actor[k], t = ox.target[k]
   const cap = ps.pCapital[a]
   if (isRivalOrder(kd)) return rivalOrderGive(s, ox, ps, k) // lane Y2
+  if (isSteerOrder(kd)) return steerGive(s, ox, ps, k) // lane Z1
   switch (kd) {
     case OrderKind.Repudiate: {
       if (t === a) return OrderStatus.Active // (the crown's debts: this year's fiscal step)

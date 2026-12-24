@@ -13,6 +13,7 @@ import { hiddenLikely, oldCourt } from './hiddenText.ts' // lane R1
 import { isStoryKind, storyAuthority, storyOdds, storyOption } from '../stories.ts' // lane ts0
 import { STORY_RISK } from '../../../sim/history/seat/stories/params.ts' // lane ts0
 import { rivalOption } from './rival.ts' // lane Y2
+import { steerOption } from './steer.ts' // lane Z1
 import { aimOption } from './ambition.ts' // lane Y2
 import { bargain, weighed } from './bargain.ts' // lane Y3
 import { BARGAIN } from '../../../sim/history/seat/bargainParams.ts' // lane Y3
@@ -187,6 +188,8 @@ export function stakesOf(h: History, d: number, option: number): Stakes {
   }
   const mine = rivalOption(h, d, option), aim = aimOption(h, d, option) // lane Y2: the rival's options and the ambitions say it themselves
   if (mine !== null) return { likely: mine.note, win: '', price: '', risk: mine.risk, odds: '', oddsAfter: NaN }
+  const war = steerOption(h, d, option) // lane Z1
+  if (war !== null) return { likely: `${war.win} ${war.price}`, win: war.win, price: war.price, risk: war.risk, odds: '', oddsAfter: NaN }
   if (aim !== null) return { likely: aim.note, win: '', price: '', risk: riskWord(key), odds: '', oddsAfter: NaN }
   const r0 = hudRowOf(h, d)
   const now = r0 ? oddsOfRow(r0) : NaN

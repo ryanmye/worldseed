@@ -6,6 +6,7 @@
 import { BondKind, CommanderFate, EventType, OrderKind, ReignEnd, SeatOptionKey, WarKind } from '../../../contract.ts'
 import type { History } from '../../../contract.ts'
 import { otherWord, townWord } from '../seatFormat.ts'
+import { termsSentence } from './steer.ts' // lane Z1
 import { choiceClause, nYears, ordersOfDecisions, rulerTitle } from './callbacks.ts'
 
 export type WarResult = 'won' | 'lost' | 'drawn'
@@ -216,6 +217,8 @@ export function warReport(h: History, p: number, w: number): WarReport | null {
     if (C.fate[c] === CommanderFate.Slain) s.push(`${nm} was killed at ${townWord(h, B.target[f], C.fateYear[c])} (${C.fateYear[c]}).`)
     else s.push(`${nm} was taken prisoner at ${townWord(h, B.target[f], C.fateYear[c])} (${C.fateYear[c]}).`)
   }
+  const signed = termsSentence(h, w) // lane Z1
+  if (signed) s.push(signed)
   if (W.dead[w] >= 10) s.push(`Some ${round(W.dead[w])} died, both sides counted.`)
   const ch = choiceBehind(h, p, w, foe)
   if (ch) s.push(ch.text)

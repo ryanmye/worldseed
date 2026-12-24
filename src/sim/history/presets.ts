@@ -42,6 +42,8 @@ export const RIVAL_V = 6
  * lane sn0: link version 6 is version 5 with the shadow network's seat (sim/history/network; `seat=network:<town>:<year>`).
  */
 export const NETWORK_V = 6
+/** lane Z1: link version 7 is version 6 with the war steered in the middle of it (seat/steer.ts): only seated runs differ. Until LINK_VERSION is 7 a run asks for it with `presetVersion: 7`, a link with `v=7`. */
+export const STEER_V = 7
 
 /** The boolean HistoryOptions switches a preset sets, in URL order (each is also a URL key: `<key>=1` / `<key>=0`). */
 export const PRESET_SWITCHES = [
@@ -167,7 +169,7 @@ export function presetOptionsFromParams(params: URLSearchParams): Pick<HistoryOp
   const v = Number.parseInt(params.get('v') ?? '1', 10)
   if (p === 'dramatic' || p === 'off') o.preset = p
   else if (p !== 'realistic' && !(v >= 2)) o.preset = 'off'
-  if (v >= 2 && v < LINK_VERSION && o.preset !== 'off') o.presetVersion = v // (lane R5: an older link replays its own version's expansion)
+  if (v >= 2 && (v < LINK_VERSION || v === STEER_V) && v !== LINK_VERSION && o.preset !== 'off') o.presetVersion = v // (lane R5: an older link replays its own version's expansion)
   for (const k of PRESET_SWITCHES) {
     const x = params.get(k)
     if (x === '1') o[k] = true

@@ -190,7 +190,7 @@ import { assembleBattles, emptyBattleHistory } from './battles/assemble.ts'
 import { nameBattles, nameCommanders } from './battles/names.ts'
 import { BATTLES_ON } from './battles/params.ts'
 import { createNetwork } from './network/state.ts' // lane sn0
-import { NETWORK_V, RIVAL_V, expandPreset, presetParams, seatRulesOf } from './presets.ts'
+import { NETWORK_V, RIVAL_V, STEER_V, expandPreset, presetParams, seatRulesOf } from './presets.ts'
 import { createBattles } from './battles/state.ts'
 import type { BattleDiag } from './battles/state.ts'
 // religion: faiths, conversion, state churches, schism, persecution, holy war (religion/).
@@ -265,6 +265,7 @@ import { absenteeYear, createAbsentee } from './rulers/absentee.ts' // absentee:
 import type { AbsenteeDiag } from './rulers/absentee.ts'
 import { seatWatch } from './seat/watch.ts'
 import { createRival, rivalYear } from './seat/rival.ts' // lane Y2
+import { createSteer, steerYear } from './seat/steer.ts' // lane Z1
 import { assembleSeat } from './seat/assemble.ts'
 
 /** Grows a Float32 buffer, keeping its contents. */
@@ -618,6 +619,7 @@ export function createRunner(world: World, optionsIn?: HistoryOptions, probe?: (
   s.net = net
   const seat: SeatState | null = options?.seat ? createSeatState(options.seat, seatRulesOf(optionsIn), net) : null
   s.seatRules = seatRulesOf(optionsIn) // lane W1
+  if (seat && pol && s.net === null && seat.opts.kind !== SeatKind.Network && s.seatRules >= STEER_V) s.steer = createSteer(createRng(seed, 'history-steer')) // lane Z1
   if (seat && pol && s.net === null && seat.opts.kind !== SeatKind.Network && s.seatRules >= RIVAL_V) s.rival = seat.rival = createRival(createRng(seed, 'history-rival'), seat.opts.from) // lane Y2
   if (seat && lm) seat.lm = lm // (lane N3: the Monument ambition reads the landmarks' finished works)
 
@@ -769,7 +771,7 @@ export function createRunner(world: World, optionsIn?: HistoryOptions, probe?: (
     if (fx) familiesYear(s, fx, lm) // families: shares of the year's merchant capital, heads, shocks, branches, marriages, patronage (reads only while FAMILY.feedback is off)
     if (dx) disasterYearEnd(s, dx) // disasters: droughts, epochs, the climate series
     if (ox) ordersEnd(s, ox) // orders: the year's events matched against the orders in force; lapses
-    if (seat) { seatYear(s, seat); rivalYear(s, seat); seatWatch(s, seat) } // seat: the polity the seat holds (SeatTaken, SeatPassed, SeatLost; ambitions; the choices' deference); the decisions offered (pure reads) the polity the seat holds (SeatTaken, SeatPassed, SeatLost; ambitions); the decisions offered (pure reads)
+    if (seat) { seatYear(s, seat); rivalYear(s, seat); steerYear(s, seat); seatWatch(s, seat) } // seat: the polity the seat holds (SeatTaken, SeatPassed, SeatLost; ambitions; the choices' deference); the decisions offered (pure reads) the polity the seat holds (SeatTaken, SeatPassed, SeatLost; ambitions); the decisions offered (pure reads)
     if (year % interval === 0) snapshot()
     if (year % landInterval === 0) landSnapshot()
     if (year % tradeInterval === 0) tradeSnapshot()
@@ -900,7 +902,7 @@ export function createRunner(world: World, optionsIn?: HistoryOptions, probe?: (
         ...(scrHist ? { scripts: scrHist.scripts, scriptUse: scrHist.scriptUse } : {}), // typology: writing systems (absent when off)
         ...(ox ? assembleOrders(ox, years) : {}), // orders: (absent without orders)
         why: whyHist, // causes:
-        ...(seat ? { seat: assembleSeat(seat, ox ? ox.given : [], years) } : {}), // seat: (absent without a seat)
+        ...(seat ? { seat: assembleSeat(seat, ox ? ox.given : [], years, s.steer) } : {}), // seat: (absent without a seat)
         ...(s.defer !== null ? { deference: assembleDeference(s) } : {}), // rulers: deference (absent when nothing fed it)
         ...(cradles.wish ? { cradleWish: cradles.wish.wish.slice(), cradleCell: cradles.wish.cell.slice(), cradlePlaced: cradles.wish.placed.slice(), cradleCrowded: cradles.wish.crowded.slice() } : {}), // cradle wishes: (absent without a wish)
       },

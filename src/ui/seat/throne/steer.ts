@@ -1,0 +1,212 @@
+// lane Z1: the war in the middle of it (link version 7; sim/history/seat/steer.ts): the card's words, its table of how the war stands, its
+// options with what each can win and what it costs, and what came of the answer. DOM-free; everything is read from History.seat.steers, the
+// war as our court knew it when the card was dealt.
+import { CommanderTrait, DecisionKind, EventType, SeatOptionKey as K, SteerWhy as Y, TermsKind as Tk } from '../../../contract.ts'
+import type { History, SeatSteer } from '../../../contract.ts'
+import { STEER } from '../../../sim/history/seat/steer.ts'
+import { VASSAL, WAR } from '../../../sim/history/polity/params.ts'
+import { HUD, hudRowOf } from './hudModel.ts'
+import { commanderName, traitWord } from '../../battleFormat.ts'
+import { otherWord, townWord } from '../seatFormat.ts'
+import type { OptionTint } from '../seatFormat.ts'
+import { chanceWords } from './warWords.ts'
+import { revenueWords } from './bargain.ts'
+import { rulerTitle } from './callbacks.ts'
+
+const cap = (t: string) => (t ? t[0].toUpperCase() + t.slice(1) : t)
+const list = (xs: readonly string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`)
+const num = (x: number) => (x >= 1000 ? Math.round(x / 100) * 100 : x >= 100 ? Math.round(x / 10) * 10 : Math.round(x)).toLocaleString('en-US')
+const pc = (x: number) => `${Math.round(100 * Math.min(1, x))}%`
+
+/** The row behind WarTurn decision d, null for another card. */
+export function steerAt(h: History, d: number): SeatSteer | null {
+  const D = h.seat?.decisions
+  return D && D.kind[d] === DecisionKind.WarTurn ? h.seat!.steers?.[D.info?.[d] ?? -1] ?? null : null
+}
+
+interface Who { name: string; he: string; him: string; his: string; king: boolean; age: number; fought: number; won: number }
+/** A captain as our court knows them at `year`: the record is counted from the battles until then. */
+function who(h: History, c: number, year: number): Who {
+  const C = h.commanders, B = h.battles, f = C.female[c] === 1, king = C.reign[c] >= 0
+  let fought = 0, won = 0
+  for (let b = 0; b < B.count && B.year[b] <= year; b++) if (B.cmdA[b] === c || B.cmdD[b] === c) { fought++; if ((B.winner[b] === 0) === (B.cmdA[b] === c)) won++ }
+  return { name: king ? rulerTitle(h.rulers![C.reign[c]]) : commanderName(h, c), he: f ? 'she' : 'he', him: f ? 'her' : 'him', his: f ? 'her' : 'his', king, age: year - C.born[c], fought, won }
+}
+const TRAIT: Record<number, (w: Who) => string> = {
+  [CommanderTrait.Steady]: (w) => `A steady hand: ${w.he} does nothing foolish, and nothing brilliant.`,
+  [CommanderTrait.Bold]: (w) => `Bold: ${w.his} men stand longer than they should, and more of them die when it goes wrong.`,
+  [CommanderTrait.Cautious]: (w) => `Cautious: ${w.he} picks ${w.his} ground, is seldom surprised, and brings more men home from a lost field; but ${w.he} breaks off early.`,
+  [CommanderTrait.Cunning]: (w) => `Cunning: ${w.he} surprises an enemy half again as often as others do.`,
+  [CommanderTrait.Beloved]: (w) => `${cap(w.his)} men love ${w.him}, and stand longest of all.`,
+}
+const record = (w: Who) => (w.fought === 0 ? `${w.he} has never led an army` : `${w.he} has won ${w.won} of ${w.fought} ${w.fought === 1 ? 'field' : 'fields'}`)
+const trait = (h: History, c: number) => h.commanders.trait?.[c] ?? 0
+
+export function steerTitle(h: History, d: number): string | null {
+  const x = steerAt(h, d)
+  if (!x) return null
+  const them = otherWord(h, x.foe, x.us), t = x.at >= 0 ? townWord(h, x.at, x.year) : ''
+  switch (x.why) {
+    case Y.TownLost: return `${t} is lost`
+    case Y.TownWon: return `${t} is ours`
+    case Y.CaptainLost: return `${cap(who(h, x.at, x.year).name)} is dead`
+    case Y.CaptainTaken: return `${cap(who(h, x.at, x.year).name)} is taken`
+    case Y.TheirCaptain: return x.captive === x.at ? 'Their captain is in our hands' : 'Their captain is dead'
+    case Y.Beaten: return `A field lost to ${them}`
+    case Y.ChestEmpty: return `No silver for the war with ${them}`
+    case Y.AllyGone: return `${cap(otherWord(h, x.at, x.us))} goes home`
+    case Y.Lull: return `The war with ${them} stands still`
+    case Y.Worn: return `Tired of the war with ${them}`
+  }
+  return `The war with ${them}`
+}
+
+/** The WarTurn card before this one in the same war (null: the first). */
+const before = (h: History, x: SeatSteer): SeatSteer | null => { const S = h.seat!.steers!; for (let i = S.length - 1; i >= 0; i--) if (S[i].war === x.war && S[i].year < x.year) return S[i]; return null }
+
+export function steerSituation(h: History, d: number): string | null {
+  const x = steerAt(h, d)
+  if (!x) return null
+  const them = otherWord(h, x.foe, x.us), y0 = h.wars.startYear[x.war], n = x.year - y0, was = before(h, x)
+  const out: string[] = []
+  const at = x.at >= 0 && (x.why === Y.TownLost || x.why === Y.TownWon) ? townWord(h, x.at, x.year) : ''
+  switch (x.why) {
+    case Y.TownLost: out.push(`The gates of ${at} were opened from inside, or broken; the stories differ. The men of ${them} hold it now.`); break
+    case Y.TownWon: out.push(`Our men are in ${at}, and the bells were rung here for it.`); break
+    case Y.CaptainLost: { const w = who(h, x.at, x.year); out.push(`${cap(w.name)} was killed in the field at ${w.age}. ${w.fought > 1 ? `${cap(w.he)} had won ${w.won} of ${w.fought} fields for us.` : ''}`.trim()); break }
+    case Y.CaptainTaken: { const w = who(h, x.at, x.year); out.push(`${cap(w.name)} was taken alive${w.fought > 1 ? `, after ${w.fought} fields` : ''}. ${cap(them)} feeds ${w.him} well, and waits to hear what ${w.he} is worth to us.`); break }
+    case Y.TheirCaptain: { const w = who(h, x.at, x.year); out.push(x.captive === x.at ? `${cap(w.name)}, who led the men of ${them}, sits in our tower and has asked for writing paper.` : `${cap(w.name)}, who led the men of ${them}, was killed.`); break }
+    case Y.Beaten: { const w = who(h, x.at, x.year); out.push(`${cap(w.name)} met the men of ${them} and lost the day${x.captain === x.at ? `. ${cap(w.he)} has written to say whose fault it was.` : x.captain < 0 ? `, and has been sent home for it.` : '.'}`); break }
+    case Y.ChestEmpty: out.push(`The paymaster has brought the chest to show that it is empty. The soldiers have not been told.`); break
+    case Y.AllyGone: out.push(`${cap(otherWord(h, x.at, x.us))} has made its own peace with ${them}. What is left of the war is ours alone.`); break
+    case Y.Lull: out.push(`Nobody has taken a town or fought a field for some time. Both armies are being fed.`); break
+    case Y.Worn: out.push(`Every town has buried someone. ${x.worn >= 1 ? 'The realm cannot carry this another year.' : 'The levies come in late now, and fewer.'}`); break
+  }
+  // (what the captain believes, and what came of the last thing he believed)
+  if (x.captain >= 0) {
+    const w = who(h, x.captain, x.year), t = traitWord(h, x.captain)
+    const same = was && was.captain === x.captain ? was : null
+    let since = ''
+    if (same) { const B = h.battles; for (let b = 0; b < B.count; b++) if (B.war[b] === x.war && B.year[b] > same.year && B.year[b] <= x.year && (B.cmdA[b] === x.captain || B.cmdD[b] === x.captain)) { since = `; ${w.he} said ${Math.round(same.belief * 10)} the last time, and ${(B.winner[b] === 0) === (B.cmdA[b] === x.captain) ? 'won' : 'lost'}`; break } }
+    out.push(`${cap(w.name)}${t ? `, ${t.startsWith('beloved') ? t : `a ${t} captain`},` : ''} gives us ${chanceWords(x.belief)} next year${since}.`)
+  } else if (n >= 1) out.push('The army has no captain.')
+  if (x.next >= 0 && x.peril >= 0.15) out.push(`If they come again they come for ${townWord(h, x.next, x.year)}${x.next === capital(h, x.us, x.year) ? ', our capital' : ''}: ${chanceWords(x.peril)} that it falls.`)
+  if (x.gate >= 0.1 && x.next !== capital(h, x.us, x.year)) out.push(`They hold towns next to our capital: ${chanceWords(x.gate)} a year that they take it.`)
+  return out.join(' ')
+}
+function capital(h: History, p: number, y: number): number {
+  const P = h.polities?.[p]
+  let c = -1
+  if (P) for (let i = 0; i < P.capitals.length && P.capitalYears[i] <= y; i++) c = P.capitals[i]
+  return c
+}
+
+/** How the war stands, a row each: the label, ours, theirs (cardModel.ts CardModel.war; the screen draws it as a small table). */
+export interface WarStand { title: string; us: string; them: string; rows: { label: string; us: string; them: string }[] }
+export function steerStand(h: History, d: number): WarStand | null {
+  const x = steerAt(h, d)
+  if (!x) return null
+  const n = x.year - h.wars.startYear[x.war], towns = (ids: readonly number[]) => (ids.length === 0 ? 'none' : ids.length <= 2 ? list(ids.map((t) => townWord(h, t, x.year))) : `${ids.length} towns`)
+  return {
+    title: `${n <= 1 ? 'The first year' : `Year ${n + 1}`} of the war${x.dead >= 10 ? `, some ${num(x.dead)} dead` : ''}`, us: 'We', them: cap(otherWord(h, x.foe, x.us)),
+    rows: [
+      { label: 'Have taken', us: towns(x.won), them: towns(x.lost) },
+      ...(x.men > 0 ? [{ label: 'Can field', us: `${num(x.men)} men`, them: `perhaps ${num(x.foeMen)}` }] : []),
+      { label: 'Are worn', us: pc(x.worn), them: pc(x.foeWorn) },
+    ],
+  }
+}
+
+export interface SteerOption { label: string; win: string; price: string; risk: string; badge: string; tag: string; tint: OptionTint }
+const danger = (x: number) => (x >= 0.6 ? 'grave' : x >= 0.4 ? 'high' : x >= 0.15 ? 'some' : 'low')
+
+export function steerOption(h: History, d: number, option: number): SteerOption | null {
+  const x = steerAt(h, d)
+  if (!x) return null
+  const D = h.seat!.decisions, o = D.optStart[d] + option, key = D.optKey[o], y = x.year
+  const r = hudRowOf(h, d), T = r ? r[HUD.Treasury] : NaN
+  const chest = Number.isFinite(T) ? ` The treasury holds ${T.toFixed(1)}.` : ''
+  const target = D.orderStart[o] < D.orderStart[o + 1] ? D.orderTarget[D.orderStart[o]] : -1
+  const lost = list(x.lost.slice(0, 3).map((t) => townWord(h, t, y))) + (x.lost.length > 3 ? ` and ${x.lost.length - 3} more` : ''), won = list(x.won.slice(0, 3).map((t) => townWord(h, t, y))) + (x.won.length > 3 ? ` and ${x.won.length - 3} more` : '')
+  const people = (t: number) => { const S = h.settlements.length, q = Math.max(0, Math.min(h.snapshotCount - 1, Math.floor(y / h.snapshotInterval))), n = h.population[q * S + t]; return n >= 20 ? ` (${num(n)} people)` : '' }
+  switch (key) {
+    case K.PressOn: {
+      const falls = x.next >= 0 && x.peril >= 0.15 ? `${cap(chanceWords(x.peril))} that ${townWord(h, x.next, y)} falls next year.` : 'Another year of dead.'
+      const spent = x.worn >= 0.5 ? ` We are ${pc(x.worn)} worn; at 100% the war ends as it stands that day.` : ''
+      return { label: 'Press on', win: x.foeWorn >= 0.5 && x.foeWorn > x.worn ? `They are ${pc(x.foeWorn)} worn, more than we are: they may break first.` : `No terms, no silver. What we hold at the end is ours.`, price: falls + spent, risk: danger(Math.max(x.peril, x.gate * 2)), badge: 'Wait', tag: 'War', tint: 'war' }
+    }
+    case K.SeekTerms: {
+      const t = x.terms
+      if (!t) return null
+      const at = t.town >= 0 ? townWord(h, t.town, y) : ''
+      const L: Record<number, [string, string, string]> = {
+        [Tk.AsWeStand]: ['Offer peace as things stand', x.lost.length ? `${lost} ${x.lost.length === 1 ? 'stays' : 'stay'} theirs.` : x.won.length ? 'We take no more.' : 'Nobody has won anything, and people will ask what it was for.', 'Peace'],
+        [Tk.WePay]: ['Offer peace, and silver', `${cap(revenueWords(t.price))}, if they sign.${chest}${x.lost.length ? ` ${lost} ${x.lost.length === 1 ? 'stays' : 'stay'} theirs.` : ''}`, `−${t.price} yr revenue`],
+        [Tk.WeCede]: [`Offer peace, and ${at}`, `${at}${people(t.town)} is theirs${x.lost.length ? `, and so is what they took` : ''}. They will not take less.`, '−1 town'],
+        [Tk.WeBow]: ['Offer peace, and bow to them', `A tenth of what our capital takes in, every year for ${VASSAL.tributeYears} years. They will not take less.`, 'Tribute'],
+        [Tk.TheyPay]: ['Ask for silver to end it', 'What we have not taken, we will not have.', `+${t.price} yr revenue`],
+        [Tk.TheyCede]: [`Ask for ${at} to end it`, 'The rest of what we might have taken stays theirs.', '+1 town'],
+      }
+      const [label, price, badge] = L[t.kind]
+      const gain = t.kind === Tk.TheyPay ? ` They pay ${revenueWords(t.price)}.` : t.kind === Tk.TheyCede ? ` ${at}${people(t.town)} is ours without a blow.` : ''
+      const keep = x.won.length ? ` ${won} ${x.won.length === 1 ? 'stays' : 'stay'} ours.` : ''
+      const home = t.home >= 0 ? ` ${cap(who(h, t.home, y).name)} rides home with our envoys, which helps.` : ''
+      return { label, win: `${cap(chanceWords(t.chance))} that they sign this year${t.all ? ', and their friends with them' : ''}, and swear to ${WAR.truce} years of truce.${gain}${keep}${home}`, price: `${price} Refused, the war goes on, and they know we asked.`, risk: t.kind === Tk.WeCede || t.kind === Tk.WeBow ? 'some' : 'low', badge, tag: 'Diplomacy', tint: 'diplomacy' }
+    }
+    case K.ChangeCaptain: {
+      const w = who(h, target, y), old = x.captain >= 0 ? who(h, x.captain, y) : null
+      const loved = x.captain >= 0 && trait(h, x.captain) === CommanderTrait.Beloved
+      return { label: old?.king ? `Come home, and give the army to ${w.name}` : `Give the army to ${w.name}`, win: `${w.name} is ${w.age}; ${record(w)}. ${TRAIT[trait(h, target)]?.(w) ?? ''}`, price: old === null ? 'The lords had someone else in mind.' : loved ? `${cap(old.name)}’s men will not like it, and they are armed.` : `${cap(old.name)} loses the army, and tells everyone why ${old.he} should not have.`, risk: w.fought === 0 ? 'some' : 'low', badge: 'New captain', tag: 'War', tint: 'war' }
+    }
+    case K.HoldLine: {
+      const away = list(x.beyond.map((t) => townWord(h, t, y) + people(t)))
+      return { label: `Hold the line, and give up ${list(x.beyond.map((t) => townWord(h, t, y)))}`, win: `Behind the line our towns are ${Math.round(100 * (STEER.line - 1))}% harder to take, and a year of war wears us half as much. Each quiet year there are ${chanceWords(x.quits).replace('about ', '')} that they go home.`, price: `${away} ${x.beyond.length === 1 ? 'is' : 'are'} theirs, at once. We attack no more for as long as we hold, up to ${STEER.lineYears} years.`, risk: danger(Math.max(x.gate, x.peril * 0.5)), badge: `−${x.beyond.length} town${x.beyond.length === 1 ? '' : 's'}`, tag: 'War', tint: 'works' }
+    }
+    case K.HireMen: return { label: 'Hire soldiers', win: `Our army is ${Math.round(100 * (STEER.hired - 1))}% stronger for ${STEER.hireYears} years.`, price: `${cap(revenueWords(x.hire))}.${chest} Then they go home, whoever is winning.`, risk: 'some', badge: `−${x.hire} yr revenue`, tag: 'Coin', tint: 'coin' }
+    case K.RansomOurs: { const w = who(h, x.captive, y); return { label: `Buy ${w.name} back`, win: `${cap(w.name)} has the army again by spring; ${record(w)}. ${TRAIT[trait(h, x.captive)]?.(w) ?? ''}`, price: `${cap(revenueWords(x.ransom))}, and they will spend it on the war.${chest}`, risk: 'low', badge: `−${x.ransom} yr revenue`, tag: 'Coin', tint: 'coin' } }
+    case K.SellTheirs: { const w = who(h, x.captive, y); return { label: `Sell ${w.name} back to them`, win: `${cap(revenueWords(x.ransom))} for one ${w.he === 'she' ? 'woman' : 'man'}.${chest}`, price: `${cap(w.he)} will lead them again; ${record(w)}. And we have one thing fewer to bargain with.`, risk: 'some', badge: `+${x.ransom} yr revenue`, tag: 'Coin', tint: 'coin' } }
+  }
+  return null
+}
+
+/** What came of WarTurn card d's answer by `year`, for the "Because you…" line ('' nothing to tell). */
+export function steerCame(h: History, d: number, year: number): string {
+  const x = steerAt(h, d)
+  if (!x || x.key < 0) return ''
+  const them = otherWord(h, x.foe, x.us), W = h.wars, end = W.endYear[x.war] >= 0 && W.endYear[x.war] <= year ? W.endYear[x.war] : -1
+  const y1 = end >= 0 ? end : year
+  let lost = 0, won = 0
+  const P = new Set([...x.lost])
+  for (const e of h.events) if (e.type === EventType.Conquered && e.value === x.war && e.year > x.year + (x.key === K.HoldLine ? 1 : 0) && e.year <= y1) { if (P.has(e.settlement) || x.won.includes(e.settlement) === false && ownerBefore(h, e.settlement, e.year) === x.foe) won++; else lost++ }
+  const towns = `${lost ? `${lost} more town${lost === 1 ? '' : 's'} fell` : ''}${lost && won ? ', and ' : ''}${won ? `${won} ${won === 1 ? 'was' : 'were'} taken from them` : ''}`
+  switch (x.key) {
+    case K.SeekTerms: return x.done ? `they signed (${x.year + 1})` : `${them} sent our envoys home (${x.year + 1})`
+    case K.PressOn: return towns || (end >= 0 ? '' : 'no town changed hands')
+    case K.HoldLine: return lost ? `the line did not hold: ${towns}` : end >= 0 ? `the line held, and they went home (${end})` : 'the line has held so far'
+    case K.HireMen: return x.done === false ? 'the chest could not pay them, and they did not come' : towns ? `the hired men came: ${towns}` : 'the hired men came, ate, and saw no town change hands'
+    case K.ChangeCaptain: { if (x.pick < 0) return ''; const w = who(h, x.pick, y1), f = fields(h, x.pick, x.war, x.year, y1); return f[0] === 0 ? `${w.name} has the army, and has not fought yet` : `${w.name} has won ${f[1]} of ${f[0]} field${f[0] === 1 ? '' : 's'} since` }
+    case K.RansomOurs: return x.done === false ? 'the chest could not pay it' : `${who(h, x.captive, year).name} came home thinner, and took the army back`
+    case K.SellTheirs: return x.done === false ? 'they would not pay' : `they paid, and ${who(h, x.captive, year).name} leads them again`
+  }
+  return ''
+}
+function ownerBefore(h: History, t: number, year: number): number {
+  const N = h.settlements.length, q = Math.max(0, Math.min(h.snapshotCount - 1, Math.floor((year - 1) / h.snapshotInterval)))
+  return h.polity[q * N + t]
+}
+function fields(h: History, c: number, w: number, from: number, to: number): [number, number] {
+  const B = h.battles
+  let n = 0, won = 0
+  for (let b = 0; b < B.count; b++) if (B.war[b] === w && B.year[b] > from && B.year[b] <= to && (B.cmdA[b] === c || B.cmdD[b] === c)) { n++; if ((B.winner[b] === 0) === (B.cmdA[b] === c)) won++ }
+  return [n, won]
+}
+
+/** The terms our envoys carried that ended war w, a sentence for its report ('' none). */
+export function termsSentence(h: History, w: number): string {
+  for (const x of h.seat?.steers ?? []) {
+    if (x.war !== w || x.key !== K.SeekTerms || !x.done || !x.terms) continue
+    const t = x.terms, them = otherWord(h, x.foe, x.us), at = t.town >= 0 ? townWord(h, t.town, x.year) : ''
+    return `Our envoys ended it: ${t.kind === Tk.AsWeStand ? 'each side kept what it held' : t.kind === Tk.WePay ? `we paid ${revenueWords(t.price)}` : t.kind === Tk.WeCede ? `we gave up ${at}` : t.kind === Tk.WeBow ? `we bowed to ${them}` : t.kind === Tk.TheyPay ? `${them} paid us ${revenueWords(t.price)}` : `${them} gave us ${at}`}.`
+  }
+  return ''
+}

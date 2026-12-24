@@ -18,6 +18,7 @@ import { reignAt } from './throne/heirs.ts'
 import { hiddenLabel, hiddenSituation, hiddenTitle, oldCourt } from './throne/hiddenText.ts' // lane R1
 import { freeTownWords } from './throne/freeTown.ts' // merge r5
 import { rivalDeed, rivalOption, rivalSituation, rivalTitle, rivalWarWords, rivalWho } from './throne/rival.ts' // lane Y2
+import { steerOption, steerSituation, steerTitle } from './throne/steer.ts' // lane Z1
 import { aimOption } from './throne/ambition.ts' // lane Y2
 import { isStoryKind, storyAt, storyDeed, storyOption, storySituation, storyTitle } from './stories.ts' // lane ts0
 import { friendsWords, weakWords, matchedClaimWords, openingTitle, openingWords, seekAllyLabel, warOnUsWords, warOptionWords, marchWords } from './throne/warWords.ts' // lane W1
@@ -39,7 +40,7 @@ registerDrama(278, { cat: DramaCat.Nudge, base: 4 }) // TributeOffered
 registerDrama(279, { cat: DramaCat.Nudge, base: 2 }) // LevyRaised
 registerDrama(182, { cat: DramaCat.Nudge, base: 6 }) // SeatDeclined: the court rules in all but name
 registerDrama(183, { cat: DramaCat.Nudge, base: 5 }) // SeatReasserted
-registerDrama(EventType.RivalRose, { cat: DramaCat.Nudge, base: 5 }); registerDrama(EventType.RivalActed, { cat: DramaCat.Nudge, base: 3 }); registerDrama(EventType.RivalEnded, { cat: DramaCat.Nudge, base: 5 }) // lane Y2
+registerDrama(EventType.RivalRose, { cat: DramaCat.Nudge, base: 5 }); registerDrama(EventType.RivalActed, { cat: DramaCat.Nudge, base: 3 }); registerDrama(EventType.RivalEnded, { cat: DramaCat.Nudge, base: 5 }); registerDrama(EventType.TermsSigned, { cat: DramaCat.Nudge, base: 4 }) // lane Y2
 registerDrama(184, { cat: DramaCat.Nudge, base: 2 }) // DeferBlamed
 
 
@@ -73,6 +74,7 @@ export const OPTION_LABEL: Record<number, string> = {
   // lane Y2 (the cards name the rival and the town: throne/rival.ts, throne/ambition.ts)
   [SeatOptionKey.AimEndure]: 'A house that lasts', [SeatOptionKey.AimUnify]: 'Lord of the whole land', [SeatOptionKey.AimFaith]: 'Keeper of the faith',
   [SeatOptionKey.AimRiches]: 'The richest crown of all', [SeatOptionKey.AimUnion]: 'Two crowns, one house', [SeatOptionKey.AimMonument]: 'Something that outlasts us',
+  [SeatOptionKey.PressOn]: 'Press on', [SeatOptionKey.SeekTerms]: 'Seek terms', [SeatOptionKey.ChangeCaptain]: 'Change the captain', [SeatOptionKey.HoldLine]: 'Hold the line', [SeatOptionKey.HireMen]: 'Hire soldiers', [SeatOptionKey.RansomOurs]: 'Buy our captain back', [SeatOptionKey.SellTheirs]: 'Sell their captain back', // lane Z1
   [SeatOptionKey.PayRival]: 'Buy them off', [SeatOptionKey.YieldTown]: 'Give up the town', [SeatOptionKey.Reprisal]: 'Burn their town',
   // lane ts0: throne stories (a card's buttons are its story's own words: stories.ts storyOption)
   [SeatOptionKey.StoryEntrust]: 'Give the power whole', [SeatOptionKey.StoryShare]: 'Divide the power', [SeatOptionKey.StoryGuard]: 'Keep the means in hand',
@@ -131,6 +133,7 @@ export function subjectWord(h: History, kind: number, subject: number, year: num
     case DecisionKind.Crop: return h.species?.[subject]?.name ?? 'a crop'
     case DecisionKind.Idea: return h.ideas?.[subject]?.name ?? 'an idea'
     case DecisionKind.Frontier: return 'the new lands'
+    case DecisionKind.WarTurn: return us >= 0 ? otherWord(h, subject, us) : polityWord(h, subject) // lane Z1
     case DecisionKind.FreeTown: return townWord(h, subject, year) // lane W1
     case DecisionKind.Ambition: return '' // lane Y2
     case DecisionKind.Rival: return '' // lane Y2 (a realm or a town: throne/rival.ts names them)
@@ -177,7 +180,7 @@ export function decisionTitle(h: History, d: number): string {
   const info = D.info?.[d] ?? -1
   if (isNetKind(D.kind[d])) return netTitle(h, d) // lane sn0
   if (D.kind[d] === DecisionKind.Ambition) return (D.info?.[d] ?? 0) > 0 ? 'What will your house do next?' : 'What will this reign be for?' // lane Y2
-  const told = storyTitle(h, d) ?? rivalTitle(h, d) // lane ts0, lane Y2
+  const told = storyTitle(h, d) ?? rivalTitle(h, d) ?? steerTitle(h, d) // lane Z1; lane ts0, lane Y2
   if (told !== null) return told
   const hidden = hiddenTitle(h, d) // lane R1
   if (hidden !== null) return hidden
@@ -322,7 +325,7 @@ function situationNow(h: History, d: number): string {
   const name = subjectWord(h, k, subj, y, D.polity[d])
   if (isNetKind(k)) return netSituation(h, d) // lane sn0
   if (k === DecisionKind.Ambition) return ambitionSituation(h, d) // lane Y2
-  const told = storySituation(h, d) ?? rivalSituation(h, d) // lane ts0, lane Y2
+  const told = storySituation(h, d) ?? rivalSituation(h, d) ?? steerSituation(h, d) // lane Z1; lane ts0, lane Y2
   if (told !== null) return told
   const hidden = hiddenSituation(h, d) // lane R1
   if (hidden !== null) return hidden
@@ -475,7 +478,7 @@ function atWarAt(h: History, d: number): boolean {
 export function optionExpects(h: History, d: number, option: number): string {
   const D = h.seat!.decisions
   const o = D.optStart[d] + option
-  if (isStoryKind(D.kind[d]) || D.kind[d] === DecisionKind.Rival || D.kind[d] === DecisionKind.Ambition) return '' // (lane ts0: the story says what is likely itself; lane Y2: so does the rival's card)
+  if (isStoryKind(D.kind[d]) || D.kind[d] === DecisionKind.Rival || D.kind[d] === DecisionKind.Ambition || D.kind[d] === DecisionKind.WarTurn) return '' // (lane ts0: the story says what is likely itself; lane Y2: so does the rival's card)
   if (D.orderStart[o] === D.orderStart[o + 1]) return COURT_EXPECTS
   const kind = D.orderKind[D.orderStart[o]]
   const n = D.orderStart[o + 1] - D.orderStart[o]
@@ -512,7 +515,7 @@ export function optionLabel(h: History, d: number, option: number): string {
   if (plot !== null) return plot
   const told = storyOption(h, d, option) // lane ts0
   if (told !== null) return told.label
-  const mine = rivalOption(h, d, option) ?? aimOption(h, d, option) // lane Y2
+  const mine = rivalOption(h, d, option) ?? aimOption(h, d, option) ?? steerOption(h, d, option) // lane Y2, lane Z1
   if (mine !== null) return mine.label
   const hidden = hiddenLabel(h, d, option) // lane R1: the ally, the enemy named
   if (hidden !== null) return hidden
@@ -811,6 +814,7 @@ export const CHOICE_PHRASES: Record<number, Record<number, readonly [string, str
 // lane Y2: the ambition's and the rival's options as the tables know them (the lines told are throne/ambition.ts's and throne/rival.ts's own: choiceWords)
 Object.assign(CHOICE_PHRASES, {
   [DecisionKind.Ambition]: Object.fromEntries([K.AimEndure, K.AimUnify, K.AimFaith, K.AimRiches, K.AimUnion, K.AimMonument].map((k) => [k, ['{year}: the court of {us} is said to have set itself one great aim.', '{us} chose what it would be remembered for.']])),
+  [DecisionKind.WarTurn]: Object.fromEntries([K.PressOn, K.SeekTerms, K.ChangeCaptain, K.HoldLine, K.HireMen, K.RansomOurs, K.SellTheirs].map((k) => [k, ['{year}: the court of {us} is recorded giving orders for its war with {them}.', '{us} took its war with {them} in hand.']])), // lane Z1
   [DecisionKind.Rival]: Object.fromEntries([K.YieldTown, K.PayRival, K.OfferMatch, K.Refuse, K.Reprisal, K.Fortify, K.Crush, K.Levy, K.SeekAlly, K.Strike, K.MarchOn, K.Placate, K.Endure].map((k) => [k, ['{year}: the court of {us} is recorded giving its rival an answer.', '{us} answered its rival.']])),
 })
 
@@ -827,7 +831,7 @@ export function choiceWords(h: History, d: number, option: number, legend: boole
   if (!D || d < 0 || d >= D.count) return null
   const key = D.optKey[D.optStart[d] + option]
   if (isNetKind(D.kind[d])) return netChoiceWords(h, d, option, deferred) // lane sn0
-  const tale = storyOption(h, d, option) ?? rivalOption(h, d, option) ?? (aimOption(h, d, option) ? { label: `Set the reign on one thing: ${aimOption(h, d, option)!.label.toLowerCase()}` } : null) // lane ts0: a story's choice in its own words; lane Y2
+  const tale = storyOption(h, d, option) ?? rivalOption(h, d, option) ?? steerOption(h, d, option) ?? (aimOption(h, d, option) ? { label: `Set the reign on one thing: ${aimOption(h, d, option)!.label.toLowerCase()}` } : null) // lane ts0: a story's choice in its own words; lane Y2
   if (tale !== null) {
     const what = tale.label.charAt(0).toLowerCase() + tale.label.slice(1), realm = polityWord(h, D.polity[d])
     const said = legend ? `In ${realm} the choice was to ${what}` : `The court of ${realm} is said to have chosen to ${what}`
@@ -897,12 +901,13 @@ function crisisPurge(h: History, p: number, year: number): number {
 }
 
 /** Whether an event type is a seat event (270-279). */
-export const isSeatEvent = (t: number): boolean => (t >= 270 && t <= 279) || (t >= 182 && t <= 184) || (t >= 473 && t <= 475) || t === EventType.NetCrackdown
+export const isSeatEvent = (t: number): boolean => (t >= 270 && t <= 279) || (t >= 182 && t <= 184) || (t >= 473 && t <= 476) || t === EventType.NetCrackdown
 
 /** Chronicle line of a seat event (270-273; the court kinds' events with their steps). */
 export function describeSeatEvent(h: History, e: { year: number; type: number; settlement: number; other: number; value: number; extra?: number }): string | null {
   if (!isSeatEvent(e.type)) return null
   const at = townWord(h, e.settlement, e.year)
+  if (e.type === EventType.TermsSigned) return `${capFirst(at)} signs terms with ${townWord(h, e.other, e.year)}: the war is over` // lane Z1
   if (e.type >= EventType.RivalRose) { // lane Y2
     const x = h.seat?.rivals?.[e.value]
     if (!x) return `At ${at}, a quarrel with the realm`
@@ -981,6 +986,7 @@ const OPTION_KIND: Record<number, readonly [string, OptionTint, string]> = {
   [OrderKind.March]: ['War', 'war', 'March'], // lane W1
   [OrderKind.ExileRises]: ['War', 'war', 'Risk'], // lane tsB
   [OrderKind.ExileHome]: ['Court', 'court', 'Heir'], // lane tsB
+  [OrderKind.Terms]: ['Diplomacy', 'diplomacy', 'Peace'], [OrderKind.Captain]: ['War', 'war', 'New captain'], [OrderKind.HoldLine]: ['War', 'works', 'Line'], [OrderKind.HireMen]: ['Coin', 'coin', 'Revenue'], [OrderKind.Captive]: ['Coin', 'coin', 'Ransom'], // lane Z1
   [OrderKind.BuyPeace]: ['Coin', 'coin', 'Revenue'], [OrderKind.CedeTown]: ['Diplomacy', 'court', '−1 town'], [OrderKind.Dowry]: ['Diplomacy', 'diplomacy', 'Dowry'], [OrderKind.Reprisal]: ['War', 'war', 'Raid'], // lane Y2
 }
 
@@ -990,7 +996,7 @@ export function optionMeta(h: History, d: number, option: number): { tag: string
   const D = h.seat!.decisions
   const o = D.optStart[d] + option
   const key = D.optKey[o]
-  const mine = rivalOption(h, d, option) // lane Y2
+  const mine = rivalOption(h, d, option) ?? steerOption(h, d, option) // lane Y2, lane Z1
   if (mine !== null) return { tag: mine.tag, tint: mine.tint, badge: mine.badge, key, court: D.orderStart[o] === D.orderStart[o + 1] }
   if (D.kind[d] === DecisionKind.Ambition) return { tag: 'Ambition', tint: AIM_TINT[key] ?? 'court', badge: aimOption(h, d, option)?.badge ?? '', key, court: false }
   if (storyDeed(h, d, option)) return { tag: 'Court', tint: 'court', badge: 'Risk', key, court: false } // lane ts0

@@ -67,6 +67,8 @@ export function reasonWords(reason: number, kind: number): string {
       // (lane N3: by kind; "the ruler would not" was read as a truncated line)
       if (kind === OrderKind.Idea) return 'its faithful or its guilds would not have it'
       if (kind === OrderKind.Placate || kind === OrderKind.Borrow || kind === OrderKind.Levy) return 'the treasury could not pay for it'
+      if (kind === OrderKind.Terms) return 'the enemy would not sign' // lane Z1
+      if (kind === OrderKind.HireMen || kind === OrderKind.Captive) return 'the treasury could not pay for it'
       if (kind === OrderKind.March) return 'the town held' // lane W1
       if (kind === OrderKind.Reprisal) return 'the riders were beaten off' // lane Y2
       if (kind === OrderKind.BuyPeace || kind === OrderKind.Dowry) return 'the treasury could not pay for it'
@@ -228,6 +230,11 @@ function doneWords(h: History, o: Order, r: OrderOutcome): string {
     case OrderKind.Defy: return 'stops the tribute'
     case OrderKind.Betray: return 'makes its own peace'
     case OrderKind.March: return 'takes the town' // lane W1
+    case OrderKind.Terms: return 'makes peace on its terms' // lane Z1
+    case OrderKind.Captain: return 'has a new captain'
+    case OrderKind.HoldLine: return 'holds its line'
+    case OrderKind.HireMen: return 'hires its soldiers'
+    case OrderKind.Captive: return 'settles for the captive'
     case OrderKind.BuyPeace: return 'pays the rival off' // lane Y2
     case OrderKind.CedeTown: return 'gives the town away'
     case OrderKind.Dowry: return 'pays the dowry'

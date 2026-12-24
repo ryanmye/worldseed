@@ -17,6 +17,7 @@ import type { PolityState } from '../polity/state.ts'
 import { tierOf } from '../polity/state.ts'
 import { gauss } from '../weather.ts'
 import { BATTLE } from './params.ts'
+import { steerTrait } from '../seat/steer.ts' // lane Z1
 import type { BattleState } from './state.ts'
 
 function clampSkill(x: number): number {
@@ -88,6 +89,7 @@ export function commanderOf(s: HistoryState, bs: BattleState, ps: PolityState, w
     const retire = BATTLE.retireMin + Math.floor(rng.next() * BATTLE.retireSpan)
     c = newRow(bs, s, ps, p, -1, kin && R !== null && reign >= 0 ? R.rDyn[reign] : -1, s.year - age, female, skill, retire)
     if (bs.terms.traits) setTrait(bs, c, pickTrait(bs.crng!.next())) // lane R5: one course draw at appointment
+    else if (s.steer !== null && p === s.seatHeld) setTrait(bs, c, steerTrait(s.steer)) // lane Z1 (seated runs of link version 7): the seat's own captains, by its own stream
   }
   bs.wCmd[2 * w + side] = c
   return c

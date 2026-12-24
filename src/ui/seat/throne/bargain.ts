@@ -51,7 +51,7 @@ function coups(r: ArrayLike<number>): { now: number; gold: number; held: boolean
 export function bargain(h: History, d: number, option: number): Bargain | null {
   const D = h.seat!.decisions
   const kind = D.kind[d], info = D.info?.[d] ?? -1, y = D.year[d], us = D.polity[d], subj = D.subject[d]
-  if (isStoryKind(kind) || kind === DK.Rival || kind === DK.Ambition) return null
+  if (isStoryKind(kind) || kind === DK.Rival || kind === DK.Ambition || kind === DK.WarTurn) return null
   const row = hudRowOf(h, d)
   if (!row) return null
   const r = row, o = D.optStart[d] + option, key = D.optKey[o], own = D.orderStart[o] === D.orderStart[o + 1]
