@@ -3,7 +3,7 @@
 //   find --seeds 1,42 [--out cand.jsonl]                starts in the histories of these seeds (one simulation a seed, about 15-30 s)
 //   candidates [--per 8]                                the ones worth trying, one a line
 //   try <seed:polity:from:theme>... [--out tries.jsonl] [--bots cautious,...]   the bots play a start
-//   write                                                src/scenario/picks.ts from the tries (favourites.txt first)
+//   write [--per 4] [--from <date>] [--keep-six]         src/scenario/picks.ts from the tries (favourites.txt first), with a new edition of the daily
 //   check                                                every pick still offers what its words say
 // For a new link version: find, candidates, try, write, then npx vitest run src/scenario.
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
@@ -13,10 +13,10 @@ import { NET_PLAYERS, playNetwork } from './netPlayers.ts'
 import { runBot } from '../src/bots/headless.ts'
 import { personaOf } from '../src/bots/personas.ts'
 import { LINK_VERSION } from '../src/sim/history/presets.ts'
-import { findStarts, goalOf, promise, SPAN, THEMES, type Theme } from '../src/scenario/finder.ts'
+import { findStarts, goalOf, promise, SPAN, THEMES, type Found, type Theme } from '../src/scenario/finder.ts'
 import { judge, type Start } from '../src/scenario/goals.ts'
 import { seatOf, type Pick } from '../src/scenario/scenarios.ts'
-import { dayKey, nextDay, round, type Edition } from '../src/scenario/daily.ts'
+import { dailyPick, dayKey, nextDay, round, type Edition } from '../src/scenario/daily.ts'
 import { polityWord } from '../src/ui/seat/seatFormat.ts'
 import { rulerTitle } from '../src/ui/seat/throne/callbacks.ts'
 import { reignAt } from '../src/ui/seat/throne/heirs.ts'
@@ -34,6 +34,19 @@ function namesAt(h: History, p: number, y: number, f: Record<string, number>): P
   const r = reignAt(h, p, y)
   return { realm: polityWord(h, p), ruler: r ? rulerTitle(r) : 'The ruler', ...(f.foe !== undefined ? { foe: polityWord(h, f.foe) } : {}) }
 }
+/** strings: any capital will do, so the finder offers none: the capital of the realm with the most towns, every 75 years. */
+function crowns(h: History, seed: number): Found[] {
+  const out: Found[] = [], seen = new Set<number>()
+  for (let y = 600; y <= 900; y += 75) {
+    let best: Found | null = null
+    for (const P of h.polities ?? []) {
+      const c = P.capitals.filter((_, i) => P.capitalYears[i] <= y).at(-1) ?? -1, facts = c >= 0 && !seen.has(c) ? promise(h, 'strings', c, y) : null
+      if (facts && facts.foe === P.id && facts.towns > (best?.facts.towns ?? 0)) best = { seed, polity: c, from: y, span: SPAN.strings, goal: goalOf('strings', facts), theme: 'strings', facts, fate: 'open' }
+    }
+    if (best) { seen.add(best.polity); out.push(best) }
+  }
+  return out
+}
 interface Try { start: string; bot: string; score: number; state: string; cards: number; facts: Record<string, number>; names: Pick['names'] }
 /** Written by hand, best first: taken for the six while they still offer their theme and can be won and lost. */
 const FAVOURITES: string[] = (existsSync(new URL('../src/scenario/favourites.txt', import.meta.url)) ? readFileSync(new URL('../src/scenario/favourites.txt', import.meta.url), 'utf8') : '').split('\n').map((x) => x.split('#')[0].trim()).filter(Boolean)
@@ -45,7 +58,7 @@ if (step === 'find') {
     if (done.has(seed)) continue
     const t = performance.now()
     const h = simulateHistory(generateWorld(seed, { subdivisions: 48 }), { ...opts, years: 1500 })
-    const f = findStarts(h, seed)
+    const f = [...findStarts(h, seed), ...crowns(h, seed)]
     appendFileSync(out, JSON.stringify({ seed, ms: Math.round(performance.now() - t), found: f }) + '\n')
     console.log(seed, `${((performance.now() - t) / 1000).toFixed(0)} s`, Object.entries(f.reduce<Record<string, number>>((a, x) => ({ ...a, [x.theme]: (a[x.theme] ?? 0) + 1 }), {})).map(([k, v]) => `${k} ${v}`).join(', '))
   }
@@ -98,16 +111,30 @@ if (step === 'find') {
   const PAGE = THEMES.filter((t) => t !== 'lion')
   const six = PAGE.map((t) => { const c = fit.filter((x) => x.p.theme === t ).sort((a, b) => a.off - b.off); return FAVOURITES.map((f) => c.find((x) => x.spec === f)).find(Boolean) ?? c[0] })
   for (const [i, t] of PAGE.entries()) console.log(t, six[i] ? `${six[i]!.spec} ${six[i]!.p.tests.filter((x) => x >= 100).length} of ${six[i]!.p.tests.length}` : 'NONE FIT', `pool ${fit.filter((x) => x.p.theme === t && x !== six[i]).length}`)
-  // (at most four of a theme, the best balanced: the daily's round should not be mostly one kind)
-  const pool = THEMES.flatMap((t) => fit.filter((x) => x.p.theme === t).sort((a, b) => a.off - b.off || (a.spec < b.spec ? -1 : 1)).slice(0, 4)).map((x) => x.p)
+  const FILE = new URL('../src/scenario/picks.ts', import.meta.url)
+  const was = existsSync(FILE) ? (await import('../src/scenario/picks.ts')) as { SIX?: readonly Pick[]; EDITIONS?: readonly Edition[] } : {}
+  const old: Edition[] = [...was.EDITIONS ?? []]
+  if (argv.includes('--replace')) old.pop()
+  // at most --per of a theme and two of a world, none that an edition before had. Each time the start least like the theme's others: another
+  // number of test reigns won it, a realm of another size, another world; then the best balanced
+  const per = Number(arg('per', '4')), had = new Set(old.flatMap((e) => e.pool).map((p) => `${p.seed}:${p.polity}:${p.from}`)), worlds = new Map<number, number>(), pool: Pick[] = []
+  const won = (p: Pick) => p.tests.filter((x) => x >= 100).length, size = (p: Pick) => (p.facts.towns < 10 ? 0 : p.facts.towns < 25 ? 1 : 2)
+  for (let k = 0; k < per; k++) for (const t of THEMES) {
+    const mine = pool.filter((p) => p.theme === t), like = (p: Pick) => 2 * mine.filter((q) => won(q) === won(p)).length + mine.filter((q) => size(q) === size(p)).length + 2 * (worlds.get(p.seed) ?? 0)
+    const c = fit.filter((x) => x.p.theme === t && !pool.includes(x.p) && !had.has(`${x.p.seed}:${x.p.polity}:${x.p.from}`) && (worlds.get(x.p.seed) ?? 0) < 2).sort((a, b) => like(a.p) - like(b.p) || a.off - b.off || (a.spec < b.spec ? -1 : 1))[0]
+    if (c) { pool.push(c.p); worlds.set(c.p.seed, (worlds.get(c.p.seed) ?? 0) + 1) }
+  }
   // a new edition of the daily begins three days on, when phones have fetched the release; the editions before it stay as they are
   // (--from <date>: another day; --replace: the last edition is rewritten, for one never released)
-  const old: Edition[] = existsSync(new URL('../src/scenario/picks.ts', import.meta.url)) ? [...((await import('../src/scenario/picks.ts')) as { EDITIONS?: readonly Edition[] }).EDITIONS ?? []] : []
-  if (argv.includes('--replace')) old.pop()
   const today = dayKey(new Date()), from = arg('from', nextDay(today, 3))
   if (old.length && (from <= today || from <= old.at(-1)!.from)) throw new Error(`an edition must begin after today and after the last one (${old.at(-1)!.from}): days already played keep their throne`)
+  // (the day after the last edition's last day must be another kind of throne too)
+  const order = round(pool), eve = old.length ? dailyPick(nextDay(from, -1), old).theme : null
+  while (eve && order[0]?.theme === eve && order.some((p) => p.theme !== eve)) order.push(order.shift()!)
+  // (--keep-six: the start page keeps its six)
+  const page = argv.includes('--keep-six') && was.SIX ? was.SIX : six.filter((x) => !!x).map((x) => x!.p)
   const row = (p: Pick) => `  ${JSON.stringify(p)},`
-  writeFileSync(new URL('../src/scenario/picks.ts', import.meta.url), `// Written by scripts/scenarios.ts write: do not edit. The starts on the start page, and the daily's editions (daily.ts Edition).\nimport type { Edition } from './daily.ts'\nimport type { Pick } from './scenarios.ts'\n\nexport const SIX: readonly Pick[] = [\n${six.filter((x) => !!x).map((x) => row(x!.p)).join('\n')}\n]\nexport const EDITIONS: readonly Edition[] = [\n${[...old, { from, pool: round(pool) }].map((e) => `{ from: '${e.from}', pool: [\n${e.pool.map(row).join('\n')}\n] },`).join('\n')}\n]\n`)
+  writeFileSync(FILE, `// Written by scripts/scenarios.ts write: do not edit. The starts on the start page, and the daily's editions (daily.ts Edition).\nimport type { Edition } from './daily.ts'\nimport type { Pick } from './scenarios.ts'\n\nexport const SIX: readonly Pick[] = [\n${page.map(row).join('\n')}\n]\nexport const EDITIONS: readonly Edition[] = [\n${[...old, { from, pool: order }].map((e) => `{ from: '${e.from}', pool: [\n${e.pool.map(row).join('\n')}\n] },`).join('\n')}\n]\n`)
 } else if (step === 'check') {
   const { SIX, EDITIONS } = await import('../src/scenario/picks.ts'), { broken } = await import('../src/scenario/check.ts')
   let bad = 0
