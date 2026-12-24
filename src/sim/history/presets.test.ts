@@ -2,11 +2,13 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { generateWorld } from '../index.ts'
 import { simulateHistory } from './index.ts'
 import { hashValue } from '../../historyCache.ts'
-import { G0_GOLDENS, G0_OFF_GOLDENS, G0_V2_GOLDENS, G0_V3_GOLDENS, G0_V4_GOLDENS, G0_V5_GOLDENS, G0_YEARS, hashBase } from '../../hashBase.ts'
+import { G0_GOLDENS, G0_OFF_GOLDENS, G0_V2_GOLDENS, G0_V3_GOLDENS, G0_V4_GOLDENS, G0_V5_GOLDENS, G0_V6_GOLDENS, G0_YEARS, hashBase } from '../../hashBase.ts'
 import {
   expandPreset, LINK_VERSION, PRESET_DEFAULT, presetOptionsFromParams, presetParams, PRESETS, PRESET_SWITCHES, PRESET_URL_KEYS, seatRulesOf, STORIES_V, RIVAL_V, NETWORK_V, STEER_V,
 } from './presets.ts'
 import type { HistoryOptions, PresetName } from '../../contract.ts'
+import { BIND_V } from './seat/bindParams.ts'
+import { OPEN_V } from './network/params.ts'
 
 // (the suite's default preset is 'off', src/test/setup.ts; tests of the shipped default set PRESET_DEFAULT and restore it)
 const suiteDefault = PRESET_DEFAULT.name
@@ -59,16 +61,16 @@ describe('presets', () => {
     expect(expandPreset(e)).toEqual(e)
   })
 
-  it('URL: a link without v is version 1 (preset off); v=6 without preset is the default (written as none); v=2 to v=5 keep their version', () => {
+  it('URL: a link without v is version 1 (preset off); v=7 without preset is the default (written as none); v=2 to v=6 keep their version', () => {
     const P = (q: string) => presetOptionsFromParams(new URLSearchParams(q))
-    expect(LINK_VERSION).toBe(6)
+    expect(LINK_VERSION).toBe(7)
     expect(P('seed=7')).toEqual({ preset: 'off' })
     expect(P('seed=7&seat=polity:0:700&o=1000:explore:5:12345')).toEqual({ preset: 'off' })
-    expect(P('seed=7&v=6')).toEqual({})
-    expect(P('seed=7&v=6&preset=realistic')).toEqual({})
+    expect(P('seed=7&v=7')).toEqual({})
+    expect(P('seed=7&v=7&preset=realistic')).toEqual({})
     expect(P('seed=7&preset=realistic')).toEqual({})
-    expect(P('seed=7&v=6&preset=dramatic&battles=0&causes=1')).toEqual({ preset: 'dramatic', battles: false, causes: true })
-    expect(P('seed=7&v=6&preset=off')).toEqual({ preset: 'off' })
+    expect(P('seed=7&v=7&preset=dramatic&battles=0&causes=1')).toEqual({ preset: 'dramatic', battles: false, causes: true })
+    expect(P('seed=7&v=7&preset=off')).toEqual({ preset: 'off' })
     // lane R5: a v=2 link (deployed) replays link version 2's expansion
     expect(P('seed=7&v=2')).toEqual({ presetVersion: 2 })
     expect(P('seed=7&v=2&preset=dramatic&battles=0')).toEqual({ preset: 'dramatic', battles: false, presetVersion: 2 })
@@ -82,18 +84,23 @@ describe('presets', () => {
     expect(P('seed=7&v=5')).toEqual({ presetVersion: 5 })
     expect(P('seed=7&v=5&preset=dramatic')).toEqual({ preset: 'dramatic', presetVersion: 5 })
     expect(P('seed=7&v=5&preset=off')).toEqual({ preset: 'off' })
-    // merge v6: v=6 is version 5 with the ambition, the rival and the shadow network's seat; later versions are unknown
-    expect(P('seed=7&v=7')).toEqual(LINK_VERSION < STEER_V ? { presetVersion: STEER_V } : {}) // (lane Z1: asked for before it is the current version)
+    // merge v6: v=6 is version 5 with the ambition, the rival and the shadow network's seat
+    expect(P('seed=7&v=6')).toEqual({ presetVersion: 6 })
+    expect(P('seed=7&v=6&preset=dramatic')).toEqual({ preset: 'dramatic', presetVersion: 6 })
+    expect(P('seed=7&v=6&preset=off')).toEqual({ preset: 'off' })
+    // merge v7: v=7 is version 6 with the war steered, the chest and Authority binding, and the network's first years; later versions are unknown
+    expect(P('seed=7&v=8')).toEqual({})
+    for (const preset of ['realistic', 'dramatic'] as const) expect(presetParams({ preset, presetVersion: 6 })).toEqual(presetParams({ preset }))
     for (const preset of ['realistic', 'dramatic'] as const) expect(presetParams({ preset, presetVersion: 5 })).toEqual(presetParams({ preset, presetVersion: 4 }))
     for (const preset of ['realistic', 'dramatic'] as const) expect(presetParams({ preset, presetVersion: 6 })).toEqual(presetParams({ preset, presetVersion: 4 }))
     expect(P('seed=7&causes=1')).toEqual({ preset: 'off', causes: true }) // (an old causal-explorer link)
-    expect(P('v=6&preset=chaos&finance=yes')).toEqual({})
+    expect(P('v=7&preset=chaos&finance=yes')).toEqual({})
     expect(P('v=2&preset=chaos&finance=yes')).toEqual({ presetVersion: 2 })
     expect(PRESET_URL_KEYS).toContain('v')
   })
 
   it('URL round trip: a share or seat link built from the page address keeps v and the preset keys', () => {
-    for (const q of ['seed=61343&v=2&preset=dramatic&disasters=0&lang=1', 'seed=61343', 'seed=61343&v=2', 'seed=61343&v=3', 'seed=61343&v=4', 'seed=61343&v=5', 'seed=61343&v=6']) {
+    for (const q of ['seed=61343&v=2&preset=dramatic&disasters=0&lang=1', 'seed=61343', 'seed=61343&v=2', 'seed=61343&v=3', 'seed=61343&v=4', 'seed=61343&v=5', 'seed=61343&v=6', 'seed=61343&v=7']) {
       const page = new URL('https://x.test/?' + q)
       const seatLink = new URL(page.href)
       seatLink.searchParams.set('seat', 'polity:0:700') // (what the seat controller and the share buttons do)
@@ -148,5 +155,15 @@ describe('presets', () => {
     const run = (v: string) => hashBase(simulateHistory(generateWorld(42), { years: 900, ...at(v) }))
     expect(run('6')).toBe(run('5'))
     expect(G0_V5_GOLDENS).toEqual(G0_GOLDENS)
+  }, 900_000)
+
+  it('merge v7: a v=6 link has none of the rules of version 7, v=7 has them all, and an unseated history is the same in both', () => {
+    PRESET_DEFAULT.name = 'realistic'
+    const at = (v: string) => presetOptionsFromParams(new URLSearchParams(`seed=1&v=${v}`))
+    expect(seatRulesOf(at('6'))).toBeLessThan(STEER_V)
+    expect([seatRulesOf(at('7')), STEER_V, BIND_V, OPEN_V]).toEqual([7, 7, 7, 7])
+    const run = (v: string) => hashBase(simulateHistory(generateWorld(42), { years: 900, ...at(v) }))
+    expect(run('7')).toBe(run('6'))
+    expect(G0_V6_GOLDENS).toEqual(G0_GOLDENS)
   }, 900_000)
 })

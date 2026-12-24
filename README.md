@@ -189,11 +189,11 @@ useful ones:
 | `view` | Start in a view (`terrain`, `biomes`, `factions`, `faiths`, `fever`, ...) | [`?seed=42&year=1500&view=factions`](https://ryanmye.github.io/worldseed/?seed=42&year=1500&view=factions) |
 | `select` | Select a settlement by id | `?seed=42&select=<id>` |
 | `fly` | Open in the city view of a settlement by id | `?seed=42&fly=<id>` |
-| `preset`, `v` | `realistic` (default), `dramatic` (every merged system on) or `off`; `v=6` marks a link made with the current presets, `v=2` to `v=5` older ones (none: every new system off). See Presets below | [`?seed=42&preset=dramatic`](https://ryanmye.github.io/worldseed/?seed=42&preset=dramatic) |
+| `preset`, `v` | `realistic` (default), `dramatic` (every merged system on) or `off`; `v=7` marks a link made with the current presets, `v=2` to `v=6` older ones (none: every new system off). See Presets below | [`?seed=42&preset=dramatic`](https://ryanmye.github.io/worldseed/?seed=42&preset=dramatic) |
 | `oaths` … `causes` | One system on (`1`) or off (`0`), over the preset | `?seed=42&preset=dramatic&battles=0` |
 | `scenes=0` | No scenes of your wars while you rule | `?seed=61343&seat=polity:0:700&scenes=0` |
 | `prologue=0` | Play every year from the start | `?seed=42&prologue=0` |
-| `detcheck=1` | Debugging: hashes of this world at 2000 years (with `seat` and `o`: of the seated game up to its last choice), to compare browsers | `?seed=1&v=6&detcheck=1` |
+| `detcheck=1` | Debugging: hashes of this world at 2000 years (with `seat` and `o`: of the seated game up to its last choice), to compare browsers | `?seed=1&v=7&detcheck=1` |
 | `seat` | Take a throne: `polity:<id>:<year>` | [`?seed=61343&seat=polity:0:700`](https://ryanmye.github.io/worldseed/?seed=61343&seat=polity:0:700) |
 | `o` | Nudges: `year:kind:actor[:target]` joined by `;` | `?seed=42&o=1000:explore:5:12345;1000:fortify:14` |
 | `saga`, `legend=1` | Sagas subject (`world`, `people:<id>`, `state:<id>`, `city:<id>`, `house:<id>`) and register | [`?seed=42&saga=world&legend=1`](https://ryanmye.github.io/worldseed/?seed=42&saga=world&legend=1) |
@@ -286,13 +286,13 @@ There are three presets, and **Realistic is the default** (owner decision, 2026-
 Any switch can be set per link, and an explicit switch wins over the preset. The
 switches are `oaths= balance= arms= families= finance= society= beliefs= barriers=
 disasters= battles= coldWars= warRestraint= absentee= causes=`, each `1` or `0`. For example,
-`?seed=7&v=6&preset=dramatic&battles=0` is the dramatic world without battles.
+`?seed=7&v=7&preset=dramatic&battles=0` is the dramatic world without battles.
 The keys stay in the address, so share links and seat links (`seat=polity:0:700`)
 carry them. The start page has a Realistic / Dramatic toggle and an "Or take a
 throne" link.
 
-**Link version (`v=`).** New worlds write `v=6` (a throne's ambition and rival, its weighed
-choices, and the shadow network). A `v=2` to `v=5` link replays with its own version's presets and rules. A link without `v`, made before the
+**Link version (`v=`).** New worlds write `v=7` (a war of your own steered, a chest and an Authority
+that bind, the network's first years). A `v=2` to `v=6` link replays with its own version's presets and rules. A link without `v`, made before the
 presets, replays with `preset=off` unless it names a preset. Old share links and seat
 URLs therefore keep exactly the history they always had, and `src/sim/history/presets.test.ts`
 checks this against the pre-preset G0 hash. With `v=2` or later, a link without `preset` is

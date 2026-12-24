@@ -220,7 +220,7 @@ Changelog:
 - **Throne link:** the curated seat world is seed 61343, `seat=polity:0:700`, with the chosen preset: you rule a realm from
   year 700 and decisions come to you as cards. With the play paths shown, **Rule a kingdom** is the way to it (the separate
   "Or take a throne" link is hidden then).
-- **URL keys for presets:** new worlds write `v=6`; a `v=2` to `v=5` link keeps the rules and the history it was shared with. A link without `v` is an old
+- **URL keys for presets:** new worlds write `v=7`; a `v=2` to `v=6` link keeps the rules and the history it was shared with. A link without `v` is an old
   link and replays with every newer system off (preset `off`), so old share and seat links keep their history. With `v=2` or later,
   no `preset=` means realistic; `preset=dramatic` or `preset=off` pick the others. Each switch can be overridden over the
   preset with `<key>=1` or `<key>=0`: `oaths`, `balance`, `arms`, `families`, `finance`, `society`, `beliefs`, `barriers`,
