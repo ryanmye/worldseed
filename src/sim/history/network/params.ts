@@ -116,11 +116,10 @@ export const OPEN = {
   alms: 0.75,
 } as const
 
-/** The network's cards, the most pressing first (one a year). */
+/** The network's cards, the most pressing first (one a year). The watcher's ranks count on the places down to NetPick: a new kind goes after them. */
 export const NET_PRIORITY: readonly number[] = [
-  DecisionKind.NetOrigin,
   DecisionKind.NetAftermath, DecisionKind.NetCrackdown, DecisionKind.NetTaken, DecisionKind.NetExile, DecisionKind.NetExposed, DecisionKind.NetApproach, DecisionKind.NetPick, DecisionKind.NetLedger,
-  DecisionKind.NetTarget, DecisionKind.NetOffice, DecisionKind.NetInformer, DecisionKind.NetNudge, DecisionKind.NetSuccession, DecisionKind.NetDoor, DecisionKind.NetVenue,
+  DecisionKind.NetTarget, DecisionKind.NetOffice, DecisionKind.NetInformer, DecisionKind.NetNudge, DecisionKind.NetSuccession, DecisionKind.NetDoor, DecisionKind.NetVenue, DecisionKind.NetOrigin,
 ]
 export const isNetKind = (kind: number): boolean => NET_PRIORITY.indexOf(kind) >= 0
 
