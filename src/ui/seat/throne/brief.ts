@@ -8,20 +8,25 @@ import { isStoryKind } from '../stories.ts'
 export function sentences(t: string): string[] { return (t.match(/[^.!?]+(?:[.!?](?!\s|$|”|’\s)[^.!?]*)*[.!?]*[”’]?\s*/g) ?? []).map((x) => x.trim()).filter(Boolean) }
 export const wordsOf = (t: string): number => (t ? t.split(/\s+/).filter((x) => /[\p{L}\p{N}]/u.test(x)).length : 0)
 
-export interface Cut { now: string; more: string }
-/** As many whole sentences from the start as `most` words hold, one at least; the rest is held back. */
+/** What is shown at once, what is held back ('' nothing), and the whole text in its order. */
+export interface Cut { now: string; more: string; all: string }
+const CHANCE = /\d+ chances? in \d+/
+/** As many whole sentences from the start as `most` words hold, one at least, and the first that tells a chance if none of them does; the rest is held back. */
 export function cut(t: string, most: number): Cut {
   const xs = sentences(t)
+  const odds = xs.findIndex((x) => CHANCE.test(x))
+  if (odds > 0) most -= wordsOf(xs[odds])
   let n = 1, w = wordsOf(xs[0] ?? '')
   while (n < xs.length && w + wordsOf(xs[n]) <= most) { w += wordsOf(xs[n]); n++ }
-  return { now: xs.slice(0, n).join(' '), more: xs.slice(n).join(' ') }
+  const now = xs.filter((_, i) => i < n || i === odds), more = xs.filter((_, i) => i >= n && i !== odds)
+  return { now: now.join(' '), more: more.join(' '), all: t }
 }
 
 /** Words shown at once: the situation; an option's gain and price each; an option told in one text. A story is told whole, and so is the first card of a reign. */
 const SITUATION = 34, SIDE = 13, NOTE = 24
 export interface Brief { situation: Cut; options: { win: Cut; price: Cut; note: Cut }[]; /** Something is held back; the card is told whole. */ more: boolean; whole: boolean }
 export function briefOf(kind: number, situation: string, options: readonly { win: string; price: string; note: string }[]): Brief {
-  const whole = (t: string): Cut => ({ now: t, more: '' })
+  const whole = (t: string): Cut => ({ now: t, more: '', all: t })
   const told = isStoryKind(kind) || kind === DecisionKind.Ambition
   const S = told ? whole(situation) : cut(situation, SITUATION)
   const O = options.map((o) => ({ win: cut(o.win, SIDE), price: cut(o.price, SIDE), note: told ? whole(o.note) : cut(o.note, NOTE) }))

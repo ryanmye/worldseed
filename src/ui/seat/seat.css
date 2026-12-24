@@ -67,7 +67,7 @@
 .seat-meters { display: flex; justify-content: center; align-items: center; gap: 24px; }
 .seat-chest .seat-authority-bar { width: 90px; }
 .seat-chest .seat-authority-fill { background: var(--seat-tint-coin); }
-.seat-screen:not(.seat-long) .seat-detail { display: none; }
+.seat-screen:not(.seat-long) .seat-detail, .seat-long .seat-short { display: none; }
 .seat-details { align-self: center; min-height: 32px; padding: 0 12px; background: none; border: none; color: var(--seat-art-accent); font: inherit; font-size: 13px; cursor: pointer; }
 .seat-details:focus-visible { outline: 1px solid var(--accent, #5fb8d9); border-radius: 6px; }
 

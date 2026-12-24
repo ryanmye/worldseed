@@ -36,14 +36,15 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text?: s
   return e
 }
 /** An option's line of consequence; lane Y3: what it can win and what it costs, one under the other (throne/bargain.ts). */
+/** lane Z2: a text at its short length, and whole once Details is open. */
+const cutText = (c: Cut | undefined, t: string): (HTMLElement | Text)[] => (c && c.more ? [el('span', 'seat-short', c.now), el('span', 'seat-detail', c.all)] : [document.createTextNode(t)])
 function bargainNote(m: CardModel['options'][number], b: Brief['options'][number] | undefined): HTMLElement {
   // lane Z2: the first sentences at once, the rest under Details (throne/brief.ts)
-  const rest = (c: Cut | undefined) => (c && c.more ? [el('span', 'seat-detail', ` ${c.more}`)] : [])
-  if (!m.stakes.win) { const n = el('span', 'seat-opt-note', b ? b.note.now : m.note); n.append(...rest(b?.note)); return n }
+  if (!m.stakes.win) { const n = el('span', 'seat-opt-note'); n.append(...cutText(b?.note, m.note)); return n }
   const box = el('span', 'seat-opt-note')
   for (const [side, head, text] of [['win', 'Gain', m.stakes.win], ['price', 'Price', m.stakes.price]] as const) {
     const e = el('span', `seat-opt-${side}`)
-    e.append(el('strong', '', `${head}. `), document.createTextNode(b ? b[side].now : text), ...rest(b?.[side]))
+    e.append(el('strong', '', `${head}. `), ...cutText(b?.[side], text))
     box.append(e)
   }
   return box
@@ -98,8 +99,8 @@ function chestMeter(c: NonNullable<CardModel['chest']>): HTMLElement {
   return box
 }
 function situationText(m: CardModel): HTMLElement {
-  const p = el('p', 'seat-situation-text', m.brief ? m.brief.situation.now : m.situation)
-  if (m.brief?.situation.more) p.append(el('span', 'seat-detail', ` ${m.brief.situation.more}`))
+  const p = el('p', 'seat-situation-text')
+  p.append(...cutText(m.brief?.situation, m.situation))
   return p
 }
 /** Details open: kept from card to card while the page lives (a player who wants the long card wants it every time). */
