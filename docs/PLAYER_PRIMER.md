@@ -627,8 +627,8 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
 - **A full chest** (from 4½ years, at most every 55 years, at peace): **Open the chest to the lords** (Authority), **Arm and drill the levies** (army +20% for 12 years), a great work, or keep it shut.
 - **The chest is empty** (with a war on, or soldiers unpaid): **Borrow from the lenders** (2 years' revenue now, 2¾ in ten years), Raise taxes, or live on what comes in.
 - **The lenders' day**: **Pay them**, **Give them the customs** (15% of the revenue for 20 years), or send them away unpaid (Authority −15, no loan for 25 years).
-- **The lords swear a league** (only under Authority 60): while it stands the card says the chance a year that they take the throne. **That ends the seat.** **Sign their charter** (sure, but once in 60 years: lords who have a charter and swear again want the crown; 7% of the revenue for two
-  generations, Authority −12), Buy them out of it (3 in 4), Order them home, Arrest its leaders (1 in 7 or more that they strike first), or wait. It comes again every six years; above 65 they may go home by themselves.
+- **The lords swear a league** (only under Authority 60): while it stands the card says the chance a year that they take the throne. **That ends the seat.** **Sign their charter** (sure, but once in 100 years: lords who have a charter and swear again want the crown; 7% of the revenue for as
+  long, Authority −12), Buy them out of it (3 in 4), Order them home, Arrest its leaders (1 in 7 or more that they strike first), or wait. It comes again every six years; above 65 they may go home by themselves.
   A coup without a league is as before: a new house takes the throne and you go on.
 - **Heirs** from the age of 12 are spoken of: "quick, and the captains listen", or "slow", or "drinks". It is true: a poor ruler is weaker in war and likelier to be overthrown. Passing over the law's heir costs no silver but 8 Authority, and a disputed succession
   is likelier for it, less so for a crown that is feared. The succession card also comes when the law's heir is a poor one and another is much better.
