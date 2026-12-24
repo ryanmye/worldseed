@@ -830,8 +830,8 @@ export function seatWatch(s: HistoryState, st: SeatState): void {
     if (!urgent && s.year - st.lastCard < SEAT.minGap) continue
     if (!urgent && s.defer !== null && figureheadOf(s, st.polity)) continue // (rulers: deference: the deciding body rules; only urgent matters reach the throne)
     let opts = feasible(s, c.options)
-    // (lane W1: the first card of a seat never offers a war that would likely be the realm's end: seed 1234's Gufal, 701)
-    if (s.seatRules >= WAR_HONESTY_V && st.dYear.length === 0 && s.pol !== null && opts.some((o) => warTarget(o) >= 0 && doomed(foesOf(s, s.pol!, st.polity, warTarget(o), () => true)))) opts = opts.filter((o) => warTarget(o) < 0)
+    // (lane W1: the first year's cards of a seat never offers a war that would likely be the realm's end: seed 1234's Gufal, 701)
+    if (s.seatRules >= WAR_HONESTY_V && (st.dYear.length === 0 || st.dYear[0] === s.year) && s.pol !== null && opts.some((o) => warTarget(o) >= 0 && doomed(foesOf(s, s.pol!, st.polity, warTarget(o), () => true)))) opts = opts.filter((o) => warTarget(o) < 0)
     if (opts.length < 2 || opts.every((o) => o.orders.length > 0) || opts.length > 8) continue
     if (c.kind === DecisionKind.Patronage && !masons(c) && st.newRows > 0) continue // (lane N3c: only in a year with no other matter)
     seenKind.add(c.kind)
