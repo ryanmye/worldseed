@@ -711,11 +711,11 @@ export function rivalChoice(s: HistoryState, st: SeatState, d: number, option: n
 }
 const reprisalTown = (st: SeatState, d: number, o: number): number => st.orderTarget[st.orderStart[st.optStart[d] + o]] ?? -1
 
-/** The chance their court agrees to a match sent now with its dowry (rulers/marriage.ts marriageStep: asked at each slow step while the order holds). */
-function matchChance(s: HistoryState, ps: PolityState, p: number, q: number): number {
+/** The chance their court agrees to a match sent now with its dowry (rulers/marriage.ts marriageStep: asked at each slow step while the order holds; `soft`: what the rival's dowry leaves of the old anger). */
+export function matchChance(s: HistoryState, ps: PolityState, p: number, q: number, soft: number = RIVAL.soften): number {
   const r = relIdx(ps, p, q)
   if (r < 0) return 0
-  const no = (1 - MARRIAGE.chance) * (1 - SEAT.marryConsent * (1 - Math.min(1, ps.relR[r] * RIVAL.soften)))
+  const no = (1 - MARRIAGE.chance) * (1 - SEAT.marryConsent * (1 - Math.min(1, ps.relR[r] * soft)))
   let c = 1
   for (let y = s.year + 1; y <= s.year + 1 + MATCH_YEARS; y++) if (y % POLITY.slowStep === 0) c *= no
   return 1 - c

@@ -913,6 +913,7 @@ function watchYear(s: HistoryState, st: SeatState): void {
     if (!room && st.stories !== null && st.stories.owed >= 1 && !urgent && yieldsToStory(c.kind, c.info ?? -1, st.opts.ambitions?.[0] ?? -1)) { st.stories.owed -= 1; st.lastKind[c.kind] = s.year; continue }
     if (!room && st.rival !== null && st.rival.owed > 0 && (!urgent || warNoise(s, st, c)) && yieldsToRival(st, c)) { st.rival.owed -= 1; st.lastKind[c.kind] = s.year; continue } // lane Y2: nor beside the rival's
     if (!room && s.steer !== null && s.steer.owed > 0 && c.kind !== DecisionKind.WarTurn && !urgent && yieldsToRival(st, c)) { s.steer.owed -= 1; st.lastKind[c.kind] = s.year; continue } // lane Z1: nor beside the war's
+    if (!room && st.quiet !== null && st.quiet.owed > 0 && !urgent && yieldsToRival(st, c)) { st.quiet.owed -= 1; st.lastKind[c.kind] = s.year; continue } // lane v8a: nor beside what quiet years brought
     if (!room && s.bind !== null && s.bind.owed > 0 && c.kind !== DecisionKind.Reckoning && !urgent && (yieldsToRival(st, c) || c.kind === DecisionKind.General || (c.kind === DecisionKind.Opening && (st.opts.ambitions?.[0] ?? -1) !== AmbitionKind.Unify))) { s.bind.owed -= 1; st.lastKind[c.kind] = s.year; continue } // lane Z2: nor beside the reckoning
     seenKind.add(c.kind)
     if (c.story) c.info = storyShown(s, st, c.story, st.dYear.length, opts.map((o) => o.key)) // lane ts0

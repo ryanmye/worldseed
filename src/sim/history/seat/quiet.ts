@@ -23,17 +23,17 @@ import { polityOrder } from '../orders/hooks.ts'
 import { affords } from './choices6.ts'
 import { BARGAIN } from './bargainParams.ts'
 import { SEAT } from './params.ts'
-import { borderTown } from './rival.ts'
+import { borderTown, matchChance } from './rival.ts'
 import type { SeatState } from './state.ts'
 import { contacted, type Card, type Option } from './watch.ts'
 
 export const QUIET = {
   /** Years without a card after which a fresh matter is brought, and after which any is. */
-  fresh: 6, any: 7,
+  fresh: 7, any: 8,
   /** After this many, no routine matter is left to the court to make room for another (watch.ts, `owed`). */
-  room: 4,
+  room: 6,
   /** Years before the same matter comes again, and in which a kind already brought gives way (by `turn` each time). */
-  again: 45, lately: 60, turn: 2.5,
+  again: 45, lately: 70, turn: 3,
   /** A truce told this many years before its end; a neighbours' war, a new crown, our own new reign, a sickness this many years old at most. */
   truce: 3, war: 5, crown: 4, reign: 5, sick: 3,
   /** The heir's age. */
@@ -42,8 +42,9 @@ export const QUIET = {
   outgrown: 1.15, restless: 0.45,
 } as const
 
-export interface QuietState { runs: SeatTiding[]; ask: SeatTiding | null }
-export const createQuiet = (): QuietState => ({ runs: [], ask: null })
+/** `owed`: a matter of quiet years stands in for the next routine one, if that comes soon after (watch.ts). */
+export interface QuietState { runs: SeatTiding[]; ask: SeatTiding | null; owed: number }
+export const createQuiet = (): QuietState => ({ runs: [], ask: null, owed: 0 })
 export const copyTidings = (Q: QuietState): SeatTiding[] => Q.runs.map((x) => ({ ...x }))
 
 interface Found { x: SeatTiding; score: number; fresh: boolean; options: Option[] }
@@ -57,7 +58,10 @@ export function quietCard(s: HistoryState, st: SeatState, ps: PolityState, p: nu
   const found: Found[] = []
   const ok = (o: Option): boolean => o.orders.every(([kd, a, t]) => orderCheck(s, kd, a, t) === OrderReason.None)
   const add = (why: number, score: number, fresh: boolean, d: Partial<SeatTiding>, options: (Option | false)[], own: number = K.StayOut) => {
-    const x: SeatTiding = { d: -1, year: y, why: why as SeatTiding['why'], foe: -1, other: -1, town: cap, n: 0, born: -1, female: false, strength: 0, ...d }
+    const x: SeatTiding = { d: -1, year: y, why: why as SeatTiding['why'], foe: -1, other: -1, town: cap, n: 0, born: -1, female: false, strength: 0, strength2: 0, match: 0, match2: 0, ...d }
+    if (x.foe >= 0) x.match = matchChance(s, ps, p, x.foe, 1)
+    if (why === W.HeirGrown && x.other >= 0) x.match2 = matchChance(s, ps, p, x.other, 1)
+    if (why === W.OwnReign && near.length > 0) x.match = matchChance(s, ps, p, near[0].q, 1)
     // (the same matter in living memory; a kind brought lately gives way to one that was not)
     if (Q.runs.some((r) => r.why === why && y - r.year < QUIET.again && (why === W.Restless || why === W.Walls || why === W.Outgrown || why === W.Sickness ? r.town === x.town : why === W.OwnReign || why === W.HeirGrown ? r.born === x.born : r.foe === x.foe))) return
     const opts = options.filter((o): o is Option => o !== false && ok(o)).slice(0, 3)
@@ -111,7 +115,7 @@ export function quietCard(s: HistoryState, st: SeatState, ps: PolityState, p: nu
     }
     if (who >= 0) {
       const xs = near.filter((z) => !atWar(ps, p, z.q) && wed(z.q) !== false && ok(wed(z.q) as Option))
-      if (xs.length > 0) add(W.HeirGrown, 6.5 + (xs.length > 1 ? 1 : 0), true, { foe: xs[0].q, other: xs.length > 1 ? xs[1].q : -1, born: R.hBorn[who], female: R.hFemale[who] === 1, strength: xs[0].m }, xs.slice(0, 2).map((z) => wed(z.q)))
+      if (xs.length > 0) add(W.HeirGrown, 6 + (xs.length > 1 ? 0.5 : 0), true, { foe: xs[0].q, other: xs.length > 1 ? xs[1].q : -1, born: R.hBorn[who], female: R.hFemale[who] === 1, strength: xs[0].m, strength2: xs.length > 1 ? xs[1].m : 0 }, xs.slice(0, 2).map((z) => wed(z.q)))
     }
     // our own new ruler, whom nobody has asked for anything yet
     if (y - R.rAcc[r] <= QUIET.reign && y > R.rAcc[r]) add(W.OwnReign, 5, true, { born: R.rBorn[r], other: r, n: R.rAcc[r] }, [gold, levy, near.length > 0 && !atWar(ps, p, near[0].q) && wed(near[0].q)])
@@ -152,4 +156,5 @@ export function quietShown(st: SeatState, d: number): void {
   const Q = st.quiet!
   Q.runs.push({ ...Q.ask!, d })
   Q.ask = null
+  Q.owed = 1
 }

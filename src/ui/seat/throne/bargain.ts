@@ -2,7 +2,7 @@
 // play-test #5: "bold options list only risks; some options are simply worse"). The figures are the decision's own: its HUD row (sim/history/
 // seat/hud.ts), the foes and chances recorded with it (seat/foes.ts, choices6.ts), and the constants the orders act by. DOM-free. The
 // stories, the rival and the ambition say their own; null where the card's older words still serve.
-import { AmbitionKind, DecisionKind as DK, LandmarkKind, OrderKind, SeatOptionKey as K } from '../../../contract.ts'
+import { TidingWhy, AmbitionKind, DecisionKind as DK, LandmarkKind, OrderKind, SeatOptionKey as K } from '../../../contract.ts'
 import type { History } from '../../../contract.ts'
 import { SEAT } from '../../../sim/history/seat/params.ts'
 import { BARGAIN, charterChance } from '../../../sim/history/seat/bargainParams.ts'
@@ -184,7 +184,10 @@ export function bargain(h: History, d: number, option: number): Bargain | null {
       if (!x) return null
       if (own) return { win: `${unspent}.`, price: tidingLeft(h, d) }
       if (key === K.SeekAlly) return askAlly(target(OrderKind.Ally))
-      if (key === K.OfferMatch) return { win: `Our house and that of ${name(target(OrderKind.Marry))} joined, if they agree: allies come more easily, and when their line fails ours may claim the crown.`, price: `A dowry, ${revenueWords(BARGAIN.dowry)}, whether or not they say yes.${chest} It gives their line the same claim on ours.` }
+      if (key === K.OfferMatch) {
+        const q = target(OrderKind.Marry), two = q === x.other && x.why === TidingWhy.HeirGrown, m = two ? x.match2 : x.match, st = two ? x.strength2 : x.why === TidingWhy.HeirGrown ? x.strength : 0
+        return { win: `${Cap(chanceWords(m))} that they agree.${st > 0 ? ` ${Cap(name(q))} is ${strengthWords(st)}.` : ''} The two houses are joined then: allies come more easily, and when their line fails ours may claim the crown.`, price: `A dowry, ${revenueWords(BARGAIN.dowry)}, whether or not they say yes.${chest} It gives their line the same claim on ours.` }
+      }
       if (key === K.Placate) return { win: `${calm}.`, price: pays(SEAT.placateR) }
       if (key === K.Levy) return levy('')
       if (key === K.Crush) return { win: `Walls and a garrison at ${town}: harder to take, for a neighbour or for rebels.`, price: 'Its people carry the stones, for years, and say what they think of it.' }

@@ -3900,8 +3900,10 @@ export interface SeatTiding {
   town: number; n: number
   /** HeirGrown, OwnReign: the person's year of birth, and sex. */
   born: number; female: boolean
-  /** The army of `foe` beside ours, as we believe it (TheirWar: that of `other`). */
-  strength: number
+  /** The army of `foe` beside ours, as we believe it (TheirWar: that of `other`); HeirGrown: and that of `other`. */
+  strength: number; strength2: number
+  /** The chance that `foe`, and `other`, agree to a match offered now, while the offer stands. */
+  match: number; match2: number
 }
 /** lane Z2: what a Reckoning card is about (its info). */
 export const ReckonWhy = { Full: 0, Empty: 1, Due: 2, League: 3 } as const
