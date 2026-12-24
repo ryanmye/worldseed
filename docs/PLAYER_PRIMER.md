@@ -135,7 +135,7 @@ Changelog:
     on War is declared on us a neighbour of the enemy can be asked, and answers at once; and a new card, **A free town on our
     border** (March on the town / Stay out), gives a realm with no weak neighbour something to fight for.
 
-- v18 (2026-12-24, lane/ts0 throne stories; link version 4 and later): **throne stories**, small dramas of the throne told
+- v18 (2026-12-24, lane/ts0 throne stories; link version 5 and later): **throne stories**, small dramas of the throne told
   over two to four cards years apart, each with an ending (section 6, "Throne stories"). First: the regent who won't let go.
 
 ## 1. Starting a world
@@ -547,7 +547,7 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
 - **Your orders in the inspector** read "By the throne's order: Kidezi, ordered to raise walls" (a Nudge reads "Nudge: …,
   urged to …").
 
-### Throne stories (link version 4 and later; sim/history/seat/stories)
+### Throne stories (link version 5 and later; sim/history/seat/stories)
 
 - A story begins when the realm's own history gives it cause, and comes back every few years until it ends. Its card has its
   own title and its own button words. What you choose is remembered: it decides which card comes next, and how hard it is.
