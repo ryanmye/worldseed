@@ -8,13 +8,13 @@
 //                            the chandler again (when there is a hand in it that nobody looked for)
 // Payoff    the ruler outlasts the count, or joins it.
 //
-// data: 0 the short or bloody reigns, 1 in how many years, 2 the longest of them, 3 the founder took the throne by force, 4 the sexton a
+// data: 0 the short or bloody reigns, 1 the years they reigned, together, 2 the longest of them, 3 the founder took the throne by force, 4 the sexton a
 // woman, 5 there is a hand in it, 6 course (WAY), 7 cards read, 8 year of the accession, 9 years reigned at the end, 10 ended by violence, 11 the day (DAY)
 import { AccessionHow, DecisionKind, SeatOptionKey as K } from '../../../../contract.ts'
 import { cap1, fresh, lastCard, levy, num, placate, purge, violentEnd, years } from './blood.ts'
 import { End, type CardWords, type StoryDef, type StoryOption, type StoryRun, type StoryWords } from './types.ts'
 
-const BAD = 2, SPAN = 50, SHORT = 10, FRESH = 3, BEYOND = 6, LEAST = 12
+const BAD = 2, SPAN = 50, SHORT = 10, FRESH = 3, BEYOND = 6, LEAST = 12, LONGEST = 16
 const WAY = { None: 0, Paid: 1, Found: 2, WrongMan: 3, Guard: 4 } as const
 const DAY = { None: 0, Market: 1, Bed: 2, Plain: 3, Caught: 4 } as const
 const OUT = { Broken: 1, InBed: 2, Counted: 3 } as const
@@ -37,16 +37,16 @@ export const story: StoryDef = {
   begin(v) {
     const R = v.R, r = v.r, acc = R.rAcc[r]
     if (v.house < 0 || v.year - acc > FRESH || v.year - R.rBorn[r] < 12) return null
-    let bad = 0, first = acc, longest = 0, n = 0
+    let bad = 0, sum = 0, longest = 0, n = 0
     for (let q = R.rPred[r]; q >= 0 && R.rPolity[q] === v.p && R.rDyn[q] === v.house && R.rEnd[q] >= 0 && acc - R.rEnd[q] <= SPAN; q = R.rPred[q]) {
       const len = R.rEnd[q] - R.rAcc[q]
       n++
-      if (len < SHORT || violentEnd(R.rCause[q])) { bad++; first = R.rAcc[q]; if (len > longest) longest = len }
+      if (len < SHORT || violentEnd(R.rCause[q])) { bad++; sum += len; if (len > longest) longest = len }
     }
-    if (bad < BAD || bad * 2 < n || longest > 25) return null // (a good reign or two among them, and nobody counts)
+    if (bad < BAD || bad * 2 < n || longest > LONGEST) return null // (a good reign or two among them, and nobody counts)
     const f = R.dFounder[v.house]
     return {
-      data: [bad, acc - first, longest, f >= 0 && R.rHow[f] === AccessionHow.Usurped ? 1 : 0, (R.rBorn[r] + bad) % 3 === 0 ? 1 : 0, (r + R.rBorn[r]) % 2, WAY.None, 0, acc, 0, 0, DAY.None],
+      data: [bad, sum, longest, f >= 0 && R.rHow[f] === AccessionHow.Usurped ? 1 : 0, (R.rBorn[r] + bad) % 3 === 0 ? 1 : 0, (r + R.rBorn[r]) % 2, WAY.None, 0, acc, 0, 0, DAY.None],
       card: { stage: 0, options: [
         { key: K.StoryBuy, orders: placate(v) },
         { key: K.StoryProbe, orders: purge(v) },
@@ -87,8 +87,8 @@ export const story: StoryDef = {
       return {
         title: `The spade: ${w.ruler} and the sexton`,
         situation: w.pick(1, [
-          `${S}, sexton of the royal vault at ${w.capital}, has buried ${n} rulers of one house in ${years(Math.max(2, a[1]))}, and has stopped putting the spade away. ${who}, newly crowned, came down to look at the graves and found ${s.him} there with a measuring rule. ${S} was not at all embarrassed. ${debt} ${sign}`,
-          `The children of ${w.capital} skip to a rhyme with one verse for every ruler the house has lost: there are ${n}, all from the last ${years(Math.max(2, a[1]))}. This week ${who} heard them trying out names for the next. ${debt} ${cap1(w.he)} sent for ${S}, the sexton, who had dug every one of the graves. ${sign}`,
+          `${S}, sexton of the royal vault at ${w.capital}, has buried ${n} rulers of one house, who had ${years(Math.max(2, a[1]))} between them, and has stopped putting the spade away. ${who}, newly crowned, came down to look at the graves and found ${s.him} there with a measuring rule. ${S} was not at all embarrassed. ${debt} ${sign}`,
+          `The children of ${w.capital} skip to a rhyme with one verse for every ruler the house has lost: there are ${n}, and they are short verses. This week ${who} heard them trying out names for the next. ${debt} ${cap1(w.he)} sent for ${S}, the sexton, who had dug every one of the graves. ${sign}`,
         ]),
         options: {
           [K.StoryBuy]: { label: a[3] ? 'Give the marsh family their land back' : 'Open the well again, with a feast', likely: `It costs gold, and an admission. If there is no curse, you have still been fair to someone.`, came: (ok) => ok ? (a[3] ? `the land went back to the family in the marsh, and their grandmother came to ${w.capital} to say thank you, and looked at ${who} for a long time` : `the old well was opened, the water was brown and then clear, and people came from three valleys to drink it`) : `it was announced, and then there was not the gold to do it with; the sexton heard both pieces of news on the same day` },
@@ -102,8 +102,8 @@ export const story: StoryDef = {
     return {
       title: `The day: ${who} has reigned ${years(len)}`,
       situation: w.pick(2, [
-        `None of the ${n} got further than this. By ${S}’s reckoning ${who} passes the longest of them this week, and all ${w.capital} seems to be reckoning with ${s.him}. The baker asked to be paid today and not at the week’s end. ${hand && a[6] !== WAY.Found ? `The black candles were delivered this morning. Nobody had ordered them.` : `${S} was seen on the vault steps, sitting down, with ${s.his} hat beside ${s.him}.`}`,
-        `${who} woke before light and lay counting. ${cap1(years(len))}: as long as the longest of the ${n}. When ${w.he} came down, the whole household was already up, and stopped talking. ${hand && a[6] !== WAY.Found ? `${B} the chandler was in the hall with a box, a day early.` : `Somebody had left flowers on the stairs. It was not clear whether they were for ${w.him} or for afterwards.`}`,
+        `${a[0] === 2 ? 'Neither of the two' : `None of the ${n}`} got further than this. By ${S}’s reckoning ${who} passes the longest of them this week, and all ${w.capital} seems to be reckoning with ${s.him}. The baker asked to be paid today and not at the week’s end. ${hand && a[6] !== WAY.Found ? `The black candles were delivered this morning. Nobody had ordered them.` : `${S} was seen on the vault steps, sitting down, with ${s.his} hat beside ${s.him}.`}`,
+        `${who} woke before light and lay counting. ${cap1(years(len))}: as long as the ${a[0] === 2 ? 'longer of the two' : `longest of the ${n}`}. When ${w.he} came down, the whole household was already up, and stopped talking. ${hand && a[6] !== WAY.Found ? `${B} the chandler was in the hall with a box, a day early.` : `Somebody had left flowers on the stairs. It was not clear whether they were for ${w.him} or for afterwards.`}`,
       ]),
       options: {
         [K.StoryBreak]: { label: `Ask ${B} who paid for the candles`, likely: `In front of everyone, now, while the box is still in ${b.his} arms. Whoever paid is probably in the room.`, came: (ok) => ok ? `${B} said a name, very quietly, and the lord it belonged to was already at the door, where the guard was` : `${B} looked round before answering, and the one ${b.he} looked at was quicker than the guard` },
@@ -125,7 +125,7 @@ export const story: StoryDef = {
           : hand ? `Who paid ${B}, all those times, was never asked. Somebody must have given it up as a bad job.` : `It had been a run of bad luck, and it stopped, as they do.`
         return `${who} has reigned ${y} years, and the skipping rhyme ends one verse short. ${S} brought the spade up into the light and dug a bean row with it. ${why}`
       }
-      case OUT.InBed: return `${who} died after ${y} years, in ${w.his} own bed, of nothing that anyone could make a verse of. ${S} dug the grave without help. It was the first one, ${s.he} said, that had been any pleasure.`
+      case OUT.InBed: return `${who} died after ${y} years, in ${w.his} own bed, of nothing that anyone could make a verse of. ${S} dug the grave without help. It was the first one, ${s.he} said, that had been any pleasure. ${a[6] === WAY.Paid ? (a[3] ? 'A cart of samphire came for the funeral from the marsh.' : 'They washed the body with water from the old well.') : a[11] === DAY.Market ? 'Somebody had put an apple on the lid.' : a[6] === WAY.Guard || a[11] === DAY.Bed ? 'The guards carried the coffin, and knew the way in the dark.' : a[6] === WAY.Found || a[11] === DAY.Caught ? 'The candles came on the day itself.' : `The household had gone to bed that night as on any other.`}`
       case OUT.Counted: return a[10]
         ? `The rhyme has another verse. ${who} had ${y} years, and then it went as it had gone for the ${n} before. ${a[6] === WAY.Paid ? 'The debt had been paid; it had perhaps been the wrong debt.' : a[6] === WAY.Guard ? 'All the doors had been watched.' : a[6] === WAY.WrongMan ? `${B} the chandler, who had been followed for nothing, sent the candles without a bill.` : hand && a[6] !== WAY.Found ? `The candles had come a day early.` : `${S} came back from ${s.his} beans without being sent for.`} The measuring rule was not needed. ${S} had known since the first day.`
         : `It was only an illness, and everyone said so. ${who} had reigned ${y} years. ${S} dug the grave beside the other ${n}, and left the spade standing in the earth of the next plot, where it would be handy.`
@@ -142,7 +142,7 @@ export const story: StoryDef = {
     const n = num(run.data[0])
     switch (out) {
       case OUT.Broken: return `The ${n} before ${w.him} had been cut short. ${cap1(w.he)} was not.`
-      case OUT.InBed: return `${cap1(w.he)} was the first of ${w.his} house in a long time to die in bed.`
+      case OUT.InBed: return `${cap1(w.he)} got past the verse that was waiting for ${w.him}, and died in bed.`
       case OUT.Counted: return `${cap1(w.he)} knew the rhyme, and had a verse in it.`
     }
     return ''

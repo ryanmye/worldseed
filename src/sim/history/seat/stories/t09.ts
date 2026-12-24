@@ -10,7 +10,7 @@
 // data: 0 how the parent took it (AccessionHow), 1 years the parent reigned, 2 the steward a woman, 3 the steward's letters are a plot,
 // 4 course (FIRST), 5 cards read, 6 the letters (LET), 7 year of the accession, 8 years reigned at the end, 9 ended by violence, 10 the parent a woman
 import { AccessionHow, DecisionKind, SeatOptionKey as K } from '../../../../contract.ts'
-import { ADULT, cap1, fresh, lastCard, levy, num, placate, purge, violentEnd, years } from './blood.ts'
+import { ADULT, cap1, former, fresh, lastCard, levy, num, placate, purge, violentEnd, years } from './blood.ts'
 import { End, type CardWords, type StoryDef, type StoryRun, type StoryWords } from './types.ts'
 
 const FRESH = 2, MID = 4, LONG = 14
@@ -27,7 +27,7 @@ function readAnswer(run: StoryRun): void {
 
 function cast(w: StoryWords, a: readonly number[]) {
   const f = a[2] === 1
-  return { O: w.stranger(a[7] * 7 + 3, f), o: w.pronouns(f), who: w.name, par: a[10] ? 'mother' : 'father', title: w.female ? 'Queen' : 'King' }
+  return { O: w.stranger(a[7] * 7 + 3, f), o: w.pronouns(f), who: w.name, par: a[10] ? 'mother' : 'father', title: w.female ? 'my queen' : 'my king', king: w.female ? 'queen' : 'king', was: former(w) }
 }
 
 export const story: StoryDef = {
@@ -69,7 +69,7 @@ export const story: StoryDef = {
   },
 
   card(w, stage, a): CardWords {
-    const { O, o, who, par, title } = cast(w, a), plot = a[3] === 1
+    const { O, o, who, par, title, was } = cast(w, a), plot = a[3] === 1
     const took = a[0] === AccessionHow.Conquered ? 'was set on the throne by a victorious army' : a[0] === AccessionHow.Claimed ? 'won the throne with a sword and an argument' : 'took the throne from the house that had it'
     if (stage === 0) {
       const sign = plot
@@ -78,8 +78,8 @@ export const story: StoryDef = {
       return {
         title: `The word left out: ${w.ruler}`,
         situation: w.pick(1, [
-          `${who}’s ${par}, ${w.before}, ${took}, and kept it ${years(Math.max(1, a[1]))}. ${who} has only inherited it, which is a different thing, and ${w.he} thought that everyone would see that. ${O} was steward here before any of them. At the crowning supper ${o.he} bent to ${who}’s ear and said, “The fish is served.” Not: the fish is served, ${title}. In all these years nobody of the family has ever had the word from ${o.him}. ${sign}`,
-          `Everyone at ${w.capital} calls ${who} “${title}”, as they called ${w.before} before ${w.him}: promptly, and a little too loud. ${w.before} ${took}. The lords remember, and so does ${O}, the steward, who has kept the keys since the old house’s day. ${cap1(o.he)} says “yes” and “no” and “it is raining”. ${cap1(o.he)} leaves a small space at the end, where the word would go. ${sign}`,
+          `${who}’s ${par}, ${was}, ${took}, and kept it ${years(Math.max(1, a[1]))}. ${who} has only inherited it, which is a different thing, and ${w.he} thought that everyone would see that. ${O} was steward here before any of them. At the crowning supper ${o.he} bent to ${who}’s ear and said, “The fish is served.” Not: “The fish is served, ${title}.” In all these years nobody of the family has ever had the word from ${o.him}. ${sign}`,
+          `Everyone at ${w.capital} calls ${who} “${title}”, as they called ${was} before ${w.him}: promptly, and a little too loud. ${cap1(was)} ${took}. The lords remember, and so does ${O}, the steward, who has kept the keys since the old house’s day. ${cap1(o.he)} says “yes” and “no” and “it is raining”. ${cap1(o.he)} leaves a small space at the end, where the word would go. ${sign}`,
         ]),
         options: {
           [K.StoryRaise]: { label: `Seat ${O} at your right hand, above the lords`, likely: `The one honest face in the hall, where all can see it. The lords who helped your ${par} will ask what that was for, and the feast is paid for by the towns.`, came: () => `${O} sat at the right hand and ate very little, and the lords who had held that seat for ${years(Math.max(1, a[1]))} counted the places between` },
@@ -105,7 +105,7 @@ export const story: StoryDef = {
   },
 
   ending(w, out, run) {
-    const a = run.data, { O, o, who, par, title } = cast(w, a), plot = a[3] === 1, y = num(a[8])
+    const a = run.data, { O, o, who, par, title, king, was } = cast(w, a), plot = a[3] === 1, y = num(a[8])
     const burned = a[6] === LET.Burned
     switch (out) {
       case OUT.Said: return plot
@@ -113,13 +113,13 @@ export const story: StoryDef = {
         : `In the autumn of a dull, good year, ${O} bent to ${who}’s ear at supper and said, “The fish is served, ${title}.” ${cap1(o.he)} went straight on to the next guest. ${who} had to look at ${w.his} plate for some time. After ${y} years nobody in ${w.us} still remembered that anything had been stolen.`
       case OUT.NeverSaid: return a[6] === LET.Arrested
         ? `${who} has reigned ${y} years, and is called “${title}” by everyone who is left. ${O} never came back to the palace. ${plot ? 'It had been a plot; there had been proof.' : 'It had been a friendly letter.'} ${cap1(w.he)} finds that it is the small silence at the end of “it is raining” that ${w.he} listens for.`
-        : `${who} has reigned ${y} years. ${a[4] === FIRST.Dismissed ? `${O} died in a rented room by the river gate, and the landlady says that ${o.he} spoke of the family often: of “the young one”, never of “the ${title.toLowerCase()}”.` : `${O} died in the spring with the keys under ${o.his} pillow, and the word unsaid.`} The crown is as lawful now as any other, and nobody disputes it except in what they leave out.`
-      case OUT.Died: return `${who} died after ${y} years, still the ${w.female ? 'daughter' : 'son'} of ${w.before} to the lords who had known ${w.before}. ${a[6] === LET.Arrested || a[4] === FIRST.Dismissed ? `There was nobody left in the house who knew how the old rulers used to be laid out, and it was done from a book.` : `${O} washed the body, as ${o.he} had for the old house. The chaplain heard ${o.him} say something at the end of it. “Good night,” it was, and one word more.`}`
-      case OUT.Killed: return `What ${who}’s ${par} took by force was, after ${y} years, taken from ${who} in the same way. ${plot && a[6] !== LET.Read && a[6] !== LET.Arrested ? `The gate had been opened from inside, by somebody with the old keys.` : `${O} was the only one who did not run. ${cap1(o.he)} is said to have stood in the door and told them that they might not go in to the ${title.toLowerCase()} in those boots.`}`
+        : `${who} has reigned ${y} years. ${a[4] === FIRST.Dismissed ? `${O} died in a rented room by the river gate, and the landlady says that ${o.he} spoke of the family often: of “the young one”, never of “the ${king}”.` : `${O} died in the spring with the keys under ${o.his} pillow, and the word unsaid.`} The crown is as lawful now as any other, and nobody disputes it except in what they leave out.`
+      case OUT.Died: return `${who} died after ${y} years, still the ${w.female ? 'daughter' : 'son'} of ${was} to the lords who had known ${was}. ${a[6] === LET.Arrested || a[4] === FIRST.Dismissed ? `There was nobody left in the house who knew how the old rulers used to be laid out, and it was done from a book.` : `${O} washed the body, as ${o.he} had for the old house. The chaplain heard ${o.him} say something at the end of it. “Good night,” it was, and one word more.`}`
+      case OUT.Killed: return `What ${who}’s ${par} took by force was, after ${y} years, taken from ${who} in the same way. ${plot && a[6] !== LET.Read && a[6] !== LET.Arrested ? `The gate had been opened from inside, by somebody with the old keys.` : `${O} was the only one who did not run. ${cap1(o.he)} is said to have stood in the door and told them that they might not go in to the ${king} in those boots.`}`
       case End.Swept: {
         const l = lastCard(run)
-        if (l.failed) return `${who} moved against the old servants, and found out whose palace it was. By morning the house of ${w.before} had gone the way it came, and ${O} was laying the table for somebody else.`
-        return `${w.before} took the throne of ${w.us} from one house, and ${who} has lost it to another. ${O} has served three families now. ${cap1(o.he)} told the new ${w.pick(6, ['ruler', 'master'])} that the fish was served, and left a small space at the end.`
+        if (l.failed) return `${who} moved against the old servants, and found out whose palace it was. By morning the house of ${was} had gone the way it came, and ${O} was laying the table for somebody else.`
+        return `${cap1(was)} took the throne of ${w.us} from one house, and ${who} has lost it to another. ${O} has served three families now. ${cap1(o.he)} told the new ${w.pick(6, ['ruler', 'master'])} that the fish was served, and left a small space at the end.`
       }
     }
     return `${O} never did say the word, and after a time ${who} stopped waiting for it. The rain came and went, and was announced.`

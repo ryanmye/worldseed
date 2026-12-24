@@ -123,3 +123,6 @@ export function noteRuler(v: StoryView, run: StoryRun, at: number): void {
 }
 export const rulerNow = (w: StoryWords, a: readonly number[], at: number): { name: string; he: string; him: string; his: string } =>
   a[at] ? { name: w.kin(a[at], a[at + 1] === 1), ...w.pronouns(a[at + 1] === 1) } : { name: w.name, he: w.he, him: w.him, his: w.his }
+
+/** The ruler before, as the cards name them; one of the same name as the ruler now is told apart. */
+export const former = (w: StoryWords): string => (!w.before || w.before.split(' ')[1] === w.name ? `the last ${/^Queen/.test(w.before) ? 'queen' : 'king'}` : w.before)

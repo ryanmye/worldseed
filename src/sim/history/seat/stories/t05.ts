@@ -12,7 +12,7 @@
 // 7 cards read, 8 the year the house was driven out, 9 what became of them (FATE), 10 the year of it, 11-12 the ruler now (noteRuler), 13 the neighbour's gold taken
 import { DecisionKind, OrderKind, SeatOptionKey as K } from '../../../../contract.ts'
 import { claimOpen } from '../../rulers/claimants.ts'
-import { ADULT, Kin, cap1, fresh, kinOf, kinWord, lastCard, levy, noteRuler, num, own, placate, purge, rulerNow, shelter, years } from './blood.ts'
+import { ADULT, Kin, cap1, former, fresh, kinOf, kinWord, lastCard, levy, noteRuler, num, own, placate, purge, rulerNow, shelter, years } from './blood.ts'
 import { End, type CardWords, type StoryDef, type StoryOption, type StoryRun, type StoryView, type StoryWords } from './types.ts'
 
 const FROM = 1, TO = 4, GROWN = ADULT + 1, LATER = 5, NEXT = 4, HOLD = 10
@@ -33,7 +33,7 @@ function readAnswer(v: StoryView, run: StoryRun): void {
 
 function cast(w: StoryWords, a: readonly number[]) {
   const f = a[2] === 1
-  return { E: w.stranger(a[1] * 3 + 11, f), e: w.pronouns(f), age: w.year - a[1], tie: kinWord(a[3], f), Q: w.realm(a[4]), now: rulerNow(w, a, 11), old: w.before || 'the last ruler', f }
+  return { E: w.stranger(a[1] * 3 + 11, f), e: w.pronouns(f), age: w.year - a[1], tie: kinWord(a[3], f), Q: w.realm(a[4]), now: rulerNow(w, a, 11), old: former(w), f }
 }
 
 const home = (v: StoryView, row: number): StoryOption => ({ key: K.StoryWed, orders: [[OrderKind.ExileHome, v.p, row]], effects: [['defer', 0.8]] })
@@ -92,7 +92,7 @@ export const story: StoryDef = {
     const { E, e, age, tie, Q, now, old, f } = cast(w, a), crown = a[5] === 1, me = now.name
     if (stage === 0) {
       const took = crown
-        ? w.pick(5, [`The small seal of the old house is missing too.`, `${cap1(e.he)} had taken no clothes, only the roll that lists the towns and what they owe.`])
+        ? w.pick(5, [`The small seal of the old house is missing too.`, `${age < 11 ? `Whoever carried ${e.him} off` : cap1(e.he)} had taken no clothes, only the roll that lists the towns and what they owe.`])
         : w.pick(5, [`${cap1(e.he)} had taken no money and no papers, only the little bell from the garden door.`, `Nothing was missing but a key: not to the treasury, to the orchard.`])
       return {
         title: `The empty bed: ${old}’s ${tie}`,
@@ -156,12 +156,12 @@ export const story: StoryDef = {
       case OUT.Home: return crown
         ? `${E} has lived at ${w.capital} ${years(Math.max(1, run.end - a[10]))} now, one of the family. ${cap1(e.he)} never speaks of the throne. ${cap1(e.he)} knows, to the penny, what every town in ${w.us} pays, and ${me} has found that it is a useful thing to have at one’s elbow, and slept no better for it.`
         : `${E} has been home ${years(Math.max(1, run.end - a[10]))}. ${dead ? `The gravestone was taken up and used for the orchard step. ` : ''}The pear tree against the south wall is ${e.his} business now and nobody else’s. In ${Q} they still keep a room for ${e.him}, in case; ${e.he} has never asked if it is aired.`
-      case OUT.Crowned: return `${old}’s ${tie} is on the throne of ${w.us}. Nobody fought for it. ${E}, who had been driven out of this house, was married back into it, and waited${crown ? ', with an account book,' : ''} and has now simply inherited what was taken. The old servants cried at the crowning, and the new ones did not know why.`
+      case OUT.Crowned: return `${cap1(old)}’s ${tie} is on the throne of ${w.us}. Nobody fought for it. ${E}, who had been driven out of this house, was married back into it, and waited${crown ? ' with an account book' : ''}, and has now simply inherited what was taken. The old servants cried at the crowning, and the new ones did not know why.`
       case OUT.Paid: return `The pension to ${Q} is entered every year under “pears”. ${E} has never touched it. ${cap1(e.he)} sends the basket back each autumn with a better sort in it, and ${me} has begun to plant the pips.`
       case OUT.Winter: return `${E} went back to ${Q} with the snow, and the soldiers were lent to somebody else the next year. There will not be another army. But three lords of ${w.us} know now how it feels to be asked, and ${me} knows which three.`
       case OUT.Shut: return `Nobody saw ${E} again. ${cap1(e.he)} did not go back to ${Q}. In the autumn a row of windfalls was found along the outside of the orchard wall, laid out in order of size, and ${me} gave instructions that they should be left there.`
       case OUT.Taken: return `${E} lives at ${w.capital}, on the second floor, and may have books. ${crown ? `${cap1(e.he)} asked for the tax rolls.` : `${cap1(e.he)} asked for the room that looks on the orchard, and was given one that does not.`} Nobody rises in ${e.his} name. People do take their hats off, passing under the window.`
-      case OUT.DiedAway: return `Word came from ${Q} that ${E} was dead, of nothing in particular, among people who were kind to ${e.him}. ${dead ? `At ${w.capital} they had only to correct the date on the stone.` : a[6] === SAID.Welcome ? `The letter that said ${e.he} might come home was returned with ${e.his} things.` : `The men at the ferries were told that they could stop looking.`} ${old}’s ${tie} had been ${num(Math.max(1, run.end - a[1]))}.`
+      case OUT.DiedAway: return `Word came from ${Q} that ${E} was dead, of nothing in particular, among people who were kind to ${e.him}. ${dead ? `At ${w.capital} they had only to correct the date on the stone.` : a[6] === SAID.Welcome ? `The letter that said ${e.he} might come home was returned with ${e.his} things.` : `The men at the ferries were told that they could stop looking.`} ${cap1(old)}’s ${tie} had been ${num(Math.max(1, run.end - a[1]))}.`
       case OUT.Forgotten: return `The court that had sheltered ${E} is gone, and ${e.he} with it, on some road or other, under some other name. ${me} went on having the ferries watched for a time. It is hard to know when to stop.`
       case End.Swept: {
         const l = lastCard(run)

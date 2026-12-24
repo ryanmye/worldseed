@@ -130,6 +130,8 @@ export const story: StoryDef = {
         const l = lastCard(run)
         if (l.failed && l.key === K.StoryMarch) return `The army of farmers walked into ${w.capital} behind ${P}, looking up at the roofs. The old house has the throne again, or somebody has. ${real ? `${cap1(e.he)} asked to be left alone for an hour, and went straight to the back stair without needing to be shown.` : `They had to show ${e.him} the way to the great hall.`} ${me} left by a side door. Nobody has asked about the dog.`
         if (l.failed) return `The men who should have arrested ${P} opened the gates to ${e.his} friends. ${me} fell; and then the friends found that they did not agree who ${P} was, and gave the throne to somebody about whom there was no doubt at all.`
+        if (a[6] === FATE.Home) return `The family that had taken ${P} in has lost the throne, and ${e.he} has been driven out of the same palace ${real ? 'for the second time' : 'as if it had been true all along'}. This time somebody wrote down what became of ${e.him}: ${e.he} went on foot, by the south road, and did not look back.`
+        if (a[6] === FATE.Paid) return `${P} was a long way off when the throne changed hands again, and heard of it from a carter. The new house sent someone to ask who ${e.he} was. “Nobody,” ${e.he} said, and it was the first time that anyone had believed ${e.him} at once.`
         return `While ${w.us} argued about who ${P} was, the throne changed hands again. The new house has sent ${e.him} a polite letter. It asks for nothing except that ${e.he} should make up ${e.his} mind.`
       }
     }

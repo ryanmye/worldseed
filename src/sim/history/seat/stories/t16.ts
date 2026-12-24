@@ -11,7 +11,7 @@
 // 5 the child is watchful, 6 how it was taken (WHY), 7 the answer at sixteen (GROWN), 8 the next ruler's birth year, 9 a woman, 10 year of the accession,
 // 11 contested at the next succession, 12 the child's own span (deadNow)
 import { AccessionHow, DecisionKind, SeatOptionKey as K, SuccessionLaw } from '../../../../contract.ts'
-import { ADULT, H, Kin, cap1, contestedNow, designate, fresh, kinWord, lastCard, lawful, deadNow, levy, lifeOf, members, num, own, placate, purge, years } from './blood.ts'
+import { ADULT, H, Kin, cap1, contestedNow, deadNow, designate, former, fresh, kinWord, lastCard, lawful, levy, lifeOf, members, num, own, placate, purge, years } from './blood.ts'
 import { End, type CardWords, type StoryDef, type StoryRun, type StoryWords } from './types.ts'
 
 const CHILD_MAX = 13, FRESH = 2, LONG = 15
@@ -79,10 +79,10 @@ export const story: StoryDef = {
   },
 
   card(w, stage, a): CardWords {
-    const { C, c, age, tie, up, who, girl } = cast(w, a), watch = a[5] === 1, dead = w.before || 'the last ruler'
+    const { C, c, age, tie, up, who, girl } = cast(w, a), watch = a[5] === 1, dead = former(w), Dead = cap1(dead)
     if (stage === 0) {
       const how = a[6] === WHY.Elected ? `The great lords of ${w.us} choose their rulers, and they had looked at the child kindly and chosen somebody else.`
-        : a[6] === WHY.Named ? `${dead} had settled it while there was time, in front of witnesses: not the child, but somebody grown.`
+        : a[6] === WHY.Named ? `${Dead} had settled it while there was time, in front of witnesses: not the child, but somebody grown.`
         : a[6] === WHY.Quarrel
         ? `The council said that ${w.us} needed a grown ${w.female ? 'woman' : 'man'}, and said it with the doors shut and the guard outside.`
         : `By custom the crown of ${w.us} goes to the eldest of the house, not to the child of the last to wear it. Nobody broke the law. Somebody had to explain it to ${C}.`
@@ -92,7 +92,7 @@ export const story: StoryDef = {
       return {
         title: `The smaller chair: ${C}, aged ${age}`,
         situation: w.pick(1, [
-          `${dead} left one chair and ${age === 1 ? 'a child of one' : `a child of ${num(age)}`}. ${how} ${who}, the child’s ${up}, sits there now. ${C} was brought in to kneel with the others, and nobody had thought where to put ${c.him} afterwards. ${sign}`,
+          `${Dead} left one chair and ${age === 1 ? 'a child of one' : `a child of ${num(age)}`}. ${how} ${who}, the child’s ${up}, sits there now. ${C} was brought in to kneel with the others, and nobody had thought where to put ${c.him} afterwards. ${sign}`,
           `There were two crowns in the chest at ${w.capital}: the great one, and a small one that ${dead} had ordered for ${C}, aged ${num(age)}. ${how} The great one is on the head of ${who}, the child’s ${up}. ${C} knows about the small one, because it had been tried on. ${sign}`,
         ]),
         options: {
@@ -143,7 +143,7 @@ export const story: StoryDef = {
         : `${who} died, and ${N} was crowned. ${C}, the ${tie} from whom it had first been taken, stood with the family, ${a[3] === FATE.Watched ? 'without a guard for the first time' : a[7] === GROWN.Work ? 'with ink on both hands' : 'a little to one side'}. ${watch ? `${cap1(c.he)} was counting who knelt last.` : `${cap1(c.he)} wept, and was the only one there who did.`}`
       case OUT.ChildDied: return w.year - a[0] < ADULT
         ? `${C} died at ${num(Math.max(1, w.year - a[0]))}, of a fever, the doctors wrote, and four of them signed it. ${who} had them all read it out in public. ${cap1(w.he)} had done nothing, and knew that ${w.he} would never be able to prove it.`
-        : `${C} died before ${who} did, and never sat in the chair. ${a[7] === GROWN.Border ? 'The horse was sent home.' : `${who} had the small crown buried with ${c.him}. It was the only thing in the matter that had ever clearly been ${own(c)}.`}`
+        : `${C} died before ${who} did, and never sat in the chair. ${a[7] === GROWN.Border ? 'The horse was sent home.' : a[7] === GROWN.NotYet ? `“Not yet” had been the last word between them about it, and ${who} would have liked another.` : a[7] === GROWN.Work ? `Half the letters of ${w.us} went unanswered for a month, and then ${who} answered them.` : `${who} had the small crown buried with ${c.him}. It was the only thing in the matter that had ever clearly been ${own(c)}.`}`
       case OUT.OldTogether: return a[7] === GROWN.Border
         ? `${C} is past thirty, and keeps bees on the wrong side of the river. ${who} still rules. Every spring a jar comes to ${w.capital} with no letter. For the first few years ${w.he} had it tasted.`
         : `${C} is past thirty now, and ${who} is still in the chair. They dine together on feast days. ${said ? `The oath is as good as it ever was; it is only that nobody had expected it to take so long.` : `${C} no longer asks. ${who} has begun to wish that ${c.he} would.`}`

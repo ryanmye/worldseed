@@ -8,10 +8,10 @@
 //   the mask dropped: the chamberlain asks to be forgiven: forgive / promote / dismiss
 // Payoff    LONG years on the throne, or an earlier death: who had been laughing at whom.
 //
-// data: 0 the bad reigns, 1 in how many years, 2 kinship to the last ruler (Kin; 9 another house), 3 the chamberlain a woman,
+// data: 0 the bad reigns, 1 the years they reigned, together, 2 kinship to the last ruler (Kin; 9 another house), 3 the chamberlain a woman,
 // 4 the course (MASK), 5 cards read, 6 the ruler is able, 7 year of the accession, 8 years reigned at the end, 9 how the reign ended (1 by violence)
 import { DecisionKind, AccessionHow, SeatOptionKey as K } from '../../../../contract.ts'
-import { ADULT, Kin, cap1, fresh, keyAt, kinOf, kinWord, lastCard, num, placate, purge, violentEnd, years } from './blood.ts'
+import { ADULT, Kin, cap1, former, fresh, keyAt, kinOf, kinWord, lastCard, num, placate, purge, violentEnd, years } from './blood.ts'
 import { End, type CardWords, type StoryDef, type StoryRun, type StoryWords } from './types.ts'
 
 const BAD = 2, SPAN = 40, SHORT = 9, FRESH = 2, MID = 3, LONG = 16, ABLE = 0.98, OTHER = 9
@@ -40,14 +40,14 @@ export const story: StoryDef = {
     if (R.rHow[r] !== AccessionHow.Inherited && R.rHow[r] !== AccessionHow.Elected) return null
     const same = R.rDyn[pred] === v.house, kin = same ? kinOf(v, pred, R.rParent[r]) : OTHER
     if (kin === Kin.Child) return null
-    let bad = 0, first = acc
+    let bad = 0, sum = 0
     for (let q = pred; q >= 0 && R.rPolity[q] === v.p && R.rEnd[q] >= 0 && acc - R.rEnd[q] <= SPAN; q = R.rPred[q]) {
       if (R.rDyn[q] < 0) return null // (elected heads with terms: short reigns are the custom there)
-      if (violentEnd(R.rCause[q]) || R.rEnd[q] - R.rAcc[q] <= SHORT) { bad++; first = R.rAcc[q] }
+      if (violentEnd(R.rCause[q]) || R.rEnd[q] - R.rAcc[q] <= SHORT) { bad++; sum += R.rEnd[q] - R.rAcc[q] }
     }
     if (bad < BAD) return null
     return {
-      data: [bad, acc - first, kin, (R.rBorn[r] + r) % 3 === 0 ? 1 : 0, MASK.Kept, 0, R.rAbility[r] >= ABLE ? 1 : 0, acc, 0, 0],
+      data: [bad, sum, kin, (R.rBorn[r] + r) % 3 === 0 ? 1 : 0, MASK.Kept, 0, R.rAbility[r] >= ABLE ? 1 : 0, acc, 0, 0],
       card: { stage: 0, replaces: [DecisionKind.Crisis], options: [
         { key: K.StoryWait, orders: [], effects: [['defer', 0.8]] },
         { key: K.StoryTake, orders: [], effects: [['reclaim']] },
@@ -81,14 +81,14 @@ export const story: StoryDef = {
   card(w, stage, a): CardWords {
     const { L, l, T, who, tie } = cast(w, a), able = a[6] === 1
     if (stage === 0) {
-      const whom = tie ? `${w.before}’s ${tie}` : `of another family than ${w.before}`
+      const whom = tie ? `${former(w)}’s ${tie}` : `of another family than ${former(w)}`
       const sign = able
         ? w.pick(5, [`On the way out ${who} straightened a pile of tax rolls, and ${T}, the old tutor, saw that ${w.he} had put them in order of year.`, `${T}, who once taught ${w.him}, noticed that ${w.he} read the last page first, where the sums are, and then smiled like the rest.`])
         : w.pick(5, [`${T}, who once taught ${w.him}, has asked, as a kindness, that nobody hand ${w.him} anything with fractions in it.`, `${who} asked ${T}, the old tutor, which of the seals was the pretty one.`])
       return {
         title: `Nobody’s choice: ${w.ruler}`,
         situation: w.pick(1, [
-          `${w.us} has buried or driven out ${num(a[0])} rulers in ${years(Math.max(2, a[1]))}, and has run out of the likely ones. ${who}, ${whom}, was found at the far end of a list. At the crowning ${w.he} waved to the cooks. ${L}, the chamberlain, who had put the name forward, laid a paper before ${w.him} the same evening and pointed to where one signs. ${sign}`,
+          `The last ${num(a[0])} rulers of ${w.us} made ${years(Math.max(2, a[1]))} between them, and it has run out of likely ones. ${who}, ${whom}, was found at the far end of a list. At the crowning ${w.he} waved to the cooks. ${L}, the chamberlain, who had put the name forward, laid a paper before ${w.him} the same evening and pointed to where one signs. ${sign}`,
           `When they came to tell ${who} that ${w.he} was to rule ${w.us}, ${w.he} was feeding geese, and finished feeding them. ${cap1(w.he)} is ${whom}. After ${num(a[0])} short or bloody reigns the lords wanted someone nobody could be afraid of, and ${L}, the chamberlain, knew just the person. The first decree is already written. It gives ${L} the treasury. ${sign}`,
         ]),
         options: {
@@ -131,12 +131,12 @@ export const story: StoryDef = {
     switch (out) {
       case OUT.LongKept: return able
         ? `${who} has now reigned ${y} years and never once stopped smiling. It was ${T}, going through the old rolls, who saw it: the salt tax given to ${L} in the year the salt failed, the tolls pawned the summer the river shifted. ${cap1(t.he)} put the rolls back in order and said nothing to anyone.`
-        : `${who} has now reigned ${y} years, longer than the ${num(a[0])} before ${w.him} together. ${L} rules, and the geese are fat. ${T} searched for years for the deep plan behind it, and has come to think that ${who} simply likes people, and that they stopped wanting to hurt ${w.him}.`
+        : `${who} has now reigned ${y} years, ${a[8] > a[1] ? `longer than the ${num(a[0])} before ${w.him} together` : 'longer than anybody had given it'}. ${L} rules, and the geese are fat. ${T} searched for years for the deep plan behind it, and has come to think that ${who} simply likes people, and that they stopped wanting to hurt ${w.him}.`
       case OUT.LongAble: return `${cap1(y)} years, and nobody in ${w.us} says “the fool” any more except old people, by mistake. ${a[4] === MASK.Proved ? `${L}’s copies are bound in leather and shown to new clerks as an example.` : a[4] === MASK.Late ? `${L} still looks round when people laugh.` : keyAt(run, 2) === K.StoryExile ? `${L}, who had picked ${w.him} for a joke, is said to tell it still, but no longer to laugh.` : `${L}, who had picked ${w.him} for a joke, never made another.`} ${T} was asked how long ${t.he} had known. “Since ${w.he} was seven,” ${t.he} said.`
       case OUT.LongFool: return `There had been no trick. ${who} was exactly what ${w.he} seemed, and has reigned ${y} years by reading slowly, asking what words meant, and not signing until somebody could tell ${w.him}. Cleverer courts than ${w.us} have been cheated more.`
       case OUT.ShortKept: return a[9]
         ? `They came for ${who} in the end as they had for the others, after ${y} years. ${cap1(w.he)} had smiled at every one of them. ${able ? `Under ${w.his} mattress ${T} found the accounts of the realm, in ${w.his} own hand, complete to the last evening.` : `${T} saw to it that somebody fed the geese.`}`
-        : `${who} died in ${w.his} bed after ${y} years, which the last ${num(a[0])} had not managed between them, and ${L} wept real tears. ${able ? `Then the will was read. It was nine pages long, in a beautiful clear hand, and it began with the river tolls.` : `The will was one line: the geese were to go to ${T}.`}`
+        : `${who} died in ${w.his} bed after ${y} years${a[8] > a[1] ? `, more than the last ${num(a[0])} had managed between them` : ''}, and ${L} wept real tears. ${able ? `Then the will was read. It was nine pages long, in a beautiful clear hand, and it began with the river tolls.` : `The will was one line: the geese were to go to ${T}.`}`
       case OUT.ShortOff: return a[9]
         ? `${who} had stopped pretending, and it cost what ${T} had always said it would: ${y} years, and then the knock at the door. ${L} was among those who did not hear it.`
         : `${who} had ${y} years, and used them. ${able ? `${T} says that it would have been the best reign in the book, had it been longer.` : `It was slow, honest and rather short, and ${L} spoke well of ${w.him} at the grave.`}`

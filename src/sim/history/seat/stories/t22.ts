@@ -1,6 +1,6 @@
 // T22, the conqueror without a grown heir.
 //
-// Trigger   a ruler of AGE or more who took TOWNS towns or more, still held, and has no grown lawful child.
+// Trigger   a ruler of AGE or more who took TOWNS towns or more, still held, and has no lawful child older than SMALL.
 // The other person is the quartermaster who fed the wars, and who holds the granaries: loyal or not (data 2), as one line of the
 // opening card shows to a reader who looks. Nobody says it aloud until the conqueror is dead.
 // 0 After you, whose?        name the child / name the grown kin / share out the commands / "to the strongest"
@@ -15,7 +15,7 @@ import { DecisionKind, SeatOptionKey as K } from '../../../../contract.ts'
 import { ADULT, Kin, cap1, contestedNow, designate, fresh, keyAt, kinWord, lastCard, lawful, levy, living, members, num, placate, purge, townsWon, years } from './blood.ts'
 import { End, type CardWords, type OptionWords, type StoryDef, type StoryOption, type StoryRun, type StoryWords } from './types.ts'
 
-const TOWNS = 3, AGE = 36, MID = 4, HOLD = 5
+const TOWNS = 3, AGE = 36, MID = 4, HOLD = 5, SMALL = 10
 const PATH = { Silent: 0, Child: 1, Kin: 2, Shared: 3 } as const
 const OUT = { Held: 1, Frayed: 2, Broken: 3, Grown: 4, GrownPassed: 5 } as const
 
@@ -47,7 +47,7 @@ export const story: StoryDef = {
     const R = v.R, age = v.year - R.rBorn[v.r]
     if (v.house < 0 || age < AGE || age > 66 || v.year - R.rAcc[v.r] < 3) return null
     const all = members(v)
-    if (all.some((m) => m.kin === Kin.Child && v.year - m.born >= ADULT - 2)) return null
+    if (all.some((m) => m.kin === Kin.Child && v.year - m.born > SMALL)) return null
     const won = townsWon(v, R.rAcc[v.r])
     if (won < TOWNS) return null
     const child = all.find((m) => m.kin === Kin.Child && lawful(v, m.slot))
@@ -121,7 +121,7 @@ export const story: StoryDef = {
         situation: w.pick(1, [
           `The map on the wall at ${w.capital} has had to be painted again: ${num(a[3])} towns more than when ${w.ruler} was crowned. ${Q}, who has fed the army through every one of those sieges, stood before it at supper and asked what nobody asks: “And after you, whose is it?” ${child} ${sign}`,
           `${w.ruler}, ${num(w.age)}, has taken ${num(a[3])} towns and can name the order they fell in. The captains drank to all ${num(a[3])}. Then ${Q}, the quartermaster, whose carts fed them there, asked who would be holding the cup in ten years. ${child} ${sign}`,
-          `It took a clerk the whole morning to read ${w.ruler} the list of ${q.his} granaries, said ${Q}, the quartermaster, because ${num(a[3])} of them stand in towns that were somebody else’s when the reign began. “I can keep them full,” ${q.he} said. “For whom?” ${child} ${sign}`,
+          `The list of the army’s granaries takes a clerk a whole morning to read aloud now: ${num(a[3])} of them stand in towns that were somebody else’s when ${w.ruler} was crowned. ${Q}, the quartermaster, sat it out to the end. “I can keep them full,” ${q.he} said. “For whom?” ${child} ${sign}`,
         ]),
         options: {
           [K.StoryNameHeir]: { label: `Have the captains swear to ${C}`, likely: `They will kneel to a child because you are standing behind ${c.him}, and each will want something for his knee. ${cAge < 8 ? 'It will be years before they need not.' : `In ${years(Math.max(1, ADULT - cAge))} ${c.he} could stand there alone.`}`, came: () => `the captains knelt to ${C} one after another, and ${cAge < 3 ? `${c.he} slept through it` : `${c.he} learned their names by the marks on their belts`}` },
@@ -139,7 +139,7 @@ export const story: StoryDef = {
         `${course} sits in ${who}’s chair now, aged ${num(nAge)}, and the map is behind ${n.him}. ${a[13] ? `Not everyone in ${w.us} agrees that ${n.he} should.` : 'So far nobody has said that it is too big for one person.'} ${a[2]
           ? `${Q} came to the first council with every key of every granary on one ring, and put it on the table. “They were ${who}’s,” ${q.he} said. “I suppose they are yours.”`
           : `${Q} did not come to the first council. ${cap1(q.he)} wrote that the granary keys were safe, that the captains had all been fed, and that ${q.he} would be glad to hear what the new ruler had in mind.`}`,
-        `${who} was buried under the first town ever taken. ${course} walked behind, ${num(nAge)} years old. ${a[13] ? 'Some of the captains walked a good way off.' : 'The captains kept step.'} ${a[2]
+        `${who} was buried in the first town ${w.he} ever took. ${course} walked behind, ${num(nAge)} years old. ${a[13] ? 'Some of the captains walked a good way off.' : 'The captains kept step.'} ${a[2]
           ? `${Q} had kept the march in bread and did not sit down until the last cart was in. Then ${q.he} asked ${N} for orders, and there were none.`
           : `At the graveside ${Q} spoke to each of the captains, a few words each, and to ${N} last.`}`,
       ]),
@@ -170,7 +170,7 @@ export const story: StoryDef = {
     const ledger = broke
       ? (a[2] ? `${Q}, who had only ever wanted dry barns, was not there to see it.` : `${Q}’s ledger was read once by ${N} and then burned, with the promises in it.`)
       : a[2] ? `${Q} died in harness soon after, and left ${N} the ring of keys and a note on mice.` : `${Q} is a rich ${a[15] ? 'woman' : 'man'}, and dines with captains.`
-    if (out === OUT.Held) return `${years(HOLD).replace(/^./, (x) => x.toUpperCase())} after ${who}’s death ${w.us} still holds every town that ${who} left it. People date it from ${first}. ${ledger}`
+    if (out === OUT.Held) return `${years(HOLD).replace(/^./, (x) => x.toUpperCase())} after ${who}’s death ${lost > 0 ? `${w.us} still holds all but ${num(lost)} of the towns that ${who} left it` : `${w.us} still holds every town that ${who} left it`}. People date it from ${first}. ${ledger}`
     if (out === OUT.Frayed) return `The edges went first: ${num(lost)} of ${who}’s towns ${lost === 1 ? 'was' : 'were'} lost in the ${num(HOLD)} years after the burial, and the painter was sent for again. ${N} kept the rest. ${ledger}`
     return `${who} took a reign to build it, and it came apart in ${num(HOLD)} years: of ${num(a[10])} towns ${N} has ${num(a[14])}. The captains, asked later, all remembered ${first}, and each of them had understood it differently. ${ledger}`
   },
