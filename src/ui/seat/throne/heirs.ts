@@ -5,6 +5,7 @@
 // summary call the same child by the same name. When the heir takes the throne, the ruler's record has its own name, the
 // regnal name: the UI says "Aru, crowned as Tika" (historically common: a throne name). DOM-free.
 import type { History, Ruler } from '../../../contract.ts'
+import { homeName } from '../stories.ts'
 
 export interface HeirInfo {
   born: number
@@ -62,6 +63,8 @@ export function heirName(h: History, dynasty: number, born: number, female: bool
   const key = `${dynasty}:${born}:${female ? 1 : 0}`
   const got = m.get(key)
   if (got) return got
+  const home = homeName(h, dynasty, born, female)
+  if (home !== null) { m.set(key, home); return home }
   const names = stock(h, dynasty, female, born)
   const taken = new Set((h.rulers ?? []).filter((r) => r.dynasty === dynasty && r.acceded <= born).map((r) => r.name.toLowerCase()))
   for (const [k, v] of m) if (k.startsWith(`${dynasty}:`)) taken.add(v.toLowerCase()) // (unique within the house, in order of first sight)
@@ -87,10 +90,43 @@ export function heirName(h: History, dynasty: number, born: number, female: bool
       const w = (a + b + (female ? 'a' : '')).replace(/^./, (c) => c.toUpperCase())
       if (a !== b && !taken.has(w.toLowerCase())) name = w
     }
-    if (!name) name = `${names[0]}${born % 97}`
+    if (!name) name = farName(h, dynasty, born, female, sy, taken)
   }
   m.set(key, name)
   return name
+}
+
+/** Endings any of the realm's tongues can carry, for a house whose own syllables are used up. */
+const TAILS = { f: ['a', 'ela', 'ina', 'ira', 'una', 'esa', 'ami', 'ora', 'ilu', 'eda', 'ani', 'osa'], m: ['an', 'or', 'en', 'im', 'ul', 'as', 'eron', 'ir', 'om', 'adu', 'esh', 'uk'] } as const
+/**
+ * Merge r5: a house with every name of its own syllables used (a long line with a small stock) names a child in the manner of the realm's
+ * other rulers: a syllable of the house, then one of theirs, then a plain ending. Never a number ("Pilas9": seed 1234, seat 0, 705), and
+ * always the same for the same child.
+ */
+function farName(h: History, dynasty: number, born: number, female: boolean, own: readonly string[], taken: ReadonlySet<string>): string {
+  const R = (h.rulers ?? []).filter((r) => r.acceded <= born)
+  const realms = new Set(R.filter((r) => r.dynasty === dynasty).map((r) => r.polity))
+  const near = [...new Set(R.filter((r) => r.dynasty !== dynasty && realms.has(r.polity)).flatMap((r) => syllables(r.name)))]
+  const ends: readonly string[] = female ? TAILS.f : TAILS.m
+  const x = hash(dynasty, born, female ? 199 : 198)
+  const say = (w: string) => w.replace(/(.)\1\1+/g, '$1$1').replace(/^./, (c) => c.toUpperCase())
+  const free = (w: string) => w.length >= 3 && w.length <= 12 && !taken.has(w.toLowerCase())
+  const VOWEL = /[aeiouyáéíóúàèìòùâêîôûäëïöüāēīōū]$/i
+  for (const mid of [near, ends]) for (let i = 0; i < own.length * mid.length; i++) {
+    const a = own[(x + i) % own.length], b = mid[((x >>> 8) + Math.floor(i / own.length)) % mid.length]
+    const w = say(mid === ends && VOWEL.test(a) ? a.slice(0, -1) + b : a + b)
+    if (a !== b && free(w)) return w
+  }
+  // (two of the house's syllables and an ending: more names than any house has children)
+  for (let i = 0; i < own.length * own.length * ends.length; i++) {
+    const a = own[(x + i) % own.length], b = own[((x >>> 8) + Math.floor(i / own.length)) % own.length], c = ends[((x >>> 16) + Math.floor(i / (own.length * own.length))) % ends.length]
+    const w = say(a + (VOWEL.test(b) ? b.slice(0, -1) : b) + c)
+    if (free(w)) return w
+  }
+  for (const m of near) for (const m2 of near) for (const c of ends) { const w = say(m + (VOWEL.test(m2) ? m2.slice(0, -1) : m2) + c); if (m !== m2 && free(w)) return w }
+  for (const m of near) for (const c of ends) { const w = say((own[x % own.length] ?? '') + (VOWEL.test(m) ? m.slice(0, -1) : m) + c); if (free(w)) return w }
+  for (const a of ends) for (const b of ends) { const w = say(`${own[x % own.length] ?? 'Ar'}${a}${b}`); if (!taken.has(w.toLowerCase())) return w }
+  return say(own[x % own.length] ?? 'Ara') // (two of one name, as houses do)
 }
 
 /** Names every heir the seat has recorded, in order of first sight (decision rows, then birth): a later pause names alike. */
@@ -147,7 +183,17 @@ export function heirPhrase(x: HeirInfo): string {
   return `${x.name} (${x.relation}, ${x.age === 0 ? 'a newborn' : x.age === 1 ? '1 year old' : x.age})`
 }
 
-/** A ruler who was a named heir: "Aru, crowned as Tika" (the given name when it differs from the regnal one). */
+/**
+ * Merge r5: what the realm calls the person of house `dynasty` born in `born` at `year`: the crowned name once on the throne ("Tika", as the
+ * dashboard and the news have it), the given name before.
+ */
+export function calledAt(h: History, dynasty: number, born: number, female: boolean, year: number): string {
+  let on: Ruler | null = null
+  for (const r of h.rulers ?? []) if (r.dynasty === dynasty && r.born === born && r.female === female && r.acceded <= year) on = r
+  return on ? on.name : heirName(h, dynasty, born, female)
+}
+
+/** "Aru, crowned as Tika", or the name of any ruler who had no other. */
 export function crownedAs(h: History, r: Ruler): string {
   const given = r.dynasty >= 0 ? heirName(h, r.dynasty, r.born, r.female) : r.name
   return given !== r.name && r.how === 1 ? `${given}, crowned as ${r.name}` : r.name

@@ -12,7 +12,7 @@ import { NET_RISK } from '../sim/history/network/params.ts' // lane sn0
 import { WAR_KEYS } from './strikes.ts'
 import type { CardModel } from '../ui/seat/cardModel.ts'
 
-export const PERSONA_VERSION = 16
+export const PERSONA_VERSION = 17
 
 const K = SeatOptionKey
 export type PersonaId = 'cautious' | 'aggressive' | 'always-defer' | 'random' | 'greedy'
@@ -121,8 +121,8 @@ export const AMBITION_STANCE: Record<number, Stance> = {
     [K.Commission]: -2, // (v5: two years of revenue sunk in stone)
     [K.MarchOn]: -1, // (v12)
     [K.RecallVictor]: 1, // (v11: the war ends sooner)
-    [K.StoryWait]: 1, [K.StoryShare]: 1, [K.StoryGuard]: -1, [K.StoryBuy]: -2, [K.StoryMarch]: -2, // (v13: the throne stories)
-    [K.OpenHouse]: 4, [K.OpenAbroad]: 3, [K.PullLevy]: 4, [K.SellWord]: 3, [K.PlaceInformer]: 2, [K.BuySilence]: 1, [K.LieLow]: 1, [K.CloseHouse]: -2, [K.BuyOfficial]: -1, [K.PullWar]: -1, [K.RemoveRuler]: -3, // (v14: a shadow network)
+    [K.StoryEntrust]: 2, [K.StoryWait]: 1, [K.StoryShare]: 1, [K.StoryGuard]: -1, [K.StoryBuy]: -2, [K.StoryMarch]: -2, // (v13: the throne stories)
+    [K.OpenHouse]: 4, [K.OpenAbroad]: 3, [K.PullLevy]: 4, [K.SellWord]: 3, [K.PlaceInformer]: 2, [K.BuySilence]: 1, [K.LieLow]: 1, [K.CloseHouse]: -2, [K.BuyOfficial]: -1, [K.PullWar]: -1, [K.RemoveRuler]: -3, // (a shadow network)
   }),
   [AmbitionKind.Union]: stance({
     [K.OfferMatch]: 4, [K.Arrange]: 4, [K.Honour]: 1, [K.NameHeir]: 1, [K.LawDecides]: 1, [K.Strike]: 1, [K.SeekAlly]: 1,

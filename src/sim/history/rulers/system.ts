@@ -18,6 +18,7 @@
 // The dynastic cycle: a new house starts with high vigour; each new generation regresses to the mean with a downward
 // drift (a settled court); ability scales the realm's mass (control.ts hook) and weak rulers invite overthrow.
 
+import { exileReturns, rememberExiles } from './claimants.ts' // lane tsB
 import { AccessionHow, CrisisBit, EventType, PolityOrigin, ReignEnd, WarOutcome } from '../../../contract.ts'
 import type { EventType as EventTypeT } from '../../../contract.ts'
 import type { HistoryState } from '../state.ts'
@@ -259,6 +260,7 @@ export function checkHouse(s: HistoryState, ps: PolityState, R: RulerState, d: n
 export function newHouseAccede(s: HistoryState, ps: PolityState, R: RulerState, p: number, how: number, bornAs?: number, femaleAs?: number): number {
   const rng = R.rng
   const d = newHouse(s, R, p)
+  rememberExiles(s, R, p, how) // lane tsB
   R.hN[p] = 0
   let born = s.year - rng.int(RULERS.founderAge0, RULERS.founderAge1)
   let female = rng.next() < 0.06 ? 1 : 0
@@ -458,6 +460,10 @@ export function rulerYear(s: HistoryState, ps: PolityState, R: RulerState, ts: T
     if (ps.pEnded[p] >= 0) continue
     const r = R.cur[p]
     if (r < 0) continue
+    if (R.claims.won.size > 0 && exileReturns(s, ps, R, p, {
+      endReign: (c) => endReign(s, ps, R, p, c), accede: (b, f, h, how, par) => accede(s, ps, R, p, b, f, h, how, par, -1, 0),
+      children: (x) => backfill(R, p, x, year), after: (last) => { unionsOnSuccession(s, ps, R, p, false); checkHouse(s, ps, R, R.rDyn[last], p, last) },
+    })) { R.kill[p] = 0; continue } // lane tsB: an exile's rising won (an order's draw)
     if (R.union[p] >= 0) { R.kill[p] = 0; continue } // (a junior realm's ruler is the senior's: deaths and births go with the senior)
     if (R.rDyn[r] < 0) {
       // A league: the head's term.

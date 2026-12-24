@@ -79,7 +79,7 @@ function outcomeLine(h: History, d: number, k: number, year: number): { year: nu
   if (!r || r.year < 0 || st === OrderStatus.Active || st === OrderStatus.Pending) return null
   const D = h.seat!.decisions
   const y = r.year
-  const them = o.target !== undefined && o.target >= 0 && o.kind >= OrderKind.War && o.kind !== OrderKind.Designate && o.kind !== OrderKind.Seat && o.kind !== OrderKind.Faith ? polityWord(h, o.target) : subjectWord(h, D.kind[d], D.subject[d], D.year[d], D.polity[d])
+  const them = o.target !== undefined && o.target >= 0 && o.kind >= OrderKind.War && o.kind !== OrderKind.Designate && o.kind !== OrderKind.ExileRises && o.kind !== OrderKind.ExileHome && o.kind !== OrderKind.Seat && o.kind !== OrderKind.Faith ? polityWord(h, o.target) : subjectWord(h, D.kind[d], D.subject[d], D.year[d], D.polity[d])
   const ok = st === OrderStatus.Fulfilled
   const why = r.reason ? reasonWords(r.reason, o.kind) : ''
   switch (o.kind) {

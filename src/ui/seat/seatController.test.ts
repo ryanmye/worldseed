@@ -21,22 +21,22 @@ describe('replayStart', () => {
 })
 
 describe('the controller', () => {
-  const run = async (orders: Order[], viewFrom?: number) => {
+  const run = async (orders: Order[], viewFrom?: number, lost: object | null = null) => {
     const seat = { kind: SeatKind.Polity, id: 3, from: 700 } as unknown as SeatOptions
     const reign = (id: number, acceded: number, ended: number) => ({ id, polity: 3, acceded, ended, born: acceded - 30, end: 1, dynasty: 0, predecessor: -1, name: `K${id}` })
     const h = {
       years: 880, events: [], wars: { count: 0 }, rulers: [reign(0, 690, 720), reign(1, 720, 750), reign(2, 750, 790), reign(3, 790, 860)],
-      seat: { seat, lostYear: -1, polityAt: new Int32Array(181).fill(3), decisions: { count: 1, year: [880], place: [-1], polity: [3], chosen: [-1] } },
+      seat: { seat, lostYear: -1, polityAt: new Int32Array(181).fill(3), ...lost, decisions: { count: 1, year: [880], place: [-1], polity: [3], chosen: [-1] } },
     } as unknown as History
     const log: string[] = []
-    const card = { open: false, show: (...a: unknown[]) => log.push(a[6] ? 'card, past reigns' : 'card'), message: (t: string) => log.push(t), hide() {} } as unknown as DecisionCard
+    const card = { open: false, show: (...a: unknown[]) => log.push(a[6] ? 'card, past reigns' : 'card'), message: (t: string, text: string) => log.push(t === 'The seat is lost' ? `${t}: ${text}` : t), hide() {} } as unknown as DecisionCard
     let keep = -1
     const ctl = createSeatController({
       card, post() {}, replaceHistory: (_h, _ms, y) => { keep = y }, year: () => Infinity, getOrders: () => orders, setOrders() {}, setUrlParam() {},
       pastReigns() {}, flyTo() {}, watchYears: (y) => y, progress() {},
     })
     ctl.start(seat, undefined, viewFrom)
-    ctl.onPause(h, 1, [0], false)
+    ctl.onPause(h, 1, lost ? [] : [0], lost !== null)
     await new Promise((r) => setTimeout(r, 260))
     return { log, keep }
   }
@@ -44,6 +44,14 @@ describe('the controller', () => {
     const { log, keep } = await run([at(702), at(880)])
     expect(log).toEqual(['Returning to your throne…', 'card, past reigns'])
     expect(keep).toBe(880)
+  })
+  it('merge r5: a story that ends in the year the seat is lost is told with the loss', async () => {
+    const story = (start: number, end: number) => ({ id: 13, polity: 3, house: 0, reign: 3, start, end, outcome: -1, data: [2, 9, 5, 0, 0, 0, 0, 0, 870, 0, 0, 0], cards: [{ d: 0, stage: 0, key: 44, year: start, data: [2, 9, 5, 0, 0, 0, 0, 0, 870, 0, 0, 0], effects: [] }] })
+    const { log } = await run([], undefined, { lostYear: 880, stories: [story(870, 880)] })
+    const said = log.find((x) => x.startsWith('The seat is lost'))!
+    expect(said).toMatch(/so ends the story of .*\. \S.{40,}/)
+    const { log: none } = await run([], undefined, { lostYear: 880, stories: [] })
+    expect(none.find((x) => x.startsWith('The seat is lost'))!.length).toBeLessThan(said.length - 40)
   })
   it('a fresh seat tells the reigns as they end; its card has no past-reigns button', async () => {
     const { log } = await run([])

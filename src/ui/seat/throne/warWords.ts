@@ -124,6 +124,11 @@ export function matchedClaimWords(h: History, d: number, adv: number): string | 
 /** "about 4 chances in 10" (never 0 or 10 of 10). */
 export const chanceWords = (p: number): string => { const n = Math.min(9, Math.max(1, Math.round(p * 10))); return `about ${n} chance${n === 1 ? '' : 's'} in 10` }
 
+/** The risk word of a march with chance `p` of taking the town, by the same tenths the card says (chanceWords). */
+export const marchRisk = (p: number): string => { const n = Math.min(9, Math.max(1, Math.round(p * 10))); return n >= 9 ? 'low' : n >= 6 ? 'some' : n >= 4 ? 'high' : 'grave' }
+/** The risk word of fighting on against a side `x` times our strength (strengthWords: "weaker than we are" is below 0.85), `gates` its towns next to our capital. */
+export const fightRisk = (x: number, gates: boolean): string => (gates || x >= 2 ? 'grave' : x < 0.42 ? 'low' : x < 0.85 ? 'some' : 'high')
+
 /** The march on a free town (OrderKind.March) on decision d: the captains' reckoning ('' without the row). */
 export function marchWords(h: History, d: number): string {
   const t = foeRows(h, d).find((f) => f.role === FoeRole.Town)

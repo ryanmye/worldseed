@@ -137,7 +137,7 @@ export function hiddenTitle(h: History, d: number): string | null {
     return same || !now ? `The throne is seized${now ? `: ${titleOf(now)}` : ''}` : `A new house seizes the throne: ${now.name}`
   }
   if (k === DecisionKind.Revolt && info === RISE_INFO) return `Provinces rise: ${townWord(h, D.subject[d], y)}`
-  if (k === DecisionKind.AllianceSought && info >= 0) return `A common enemy: ${otherWord(h, info, us)}` // (lane W3: the rival, not the friend)
+  if (k === DecisionKind.AllianceSought) return info >= 0 ? `A common enemy: ${otherWord(h, info, us)}` : 'A common enemy' // (lane W3: the rival, not the friend; unnamed when our court does not know it)
   return null
 }
 

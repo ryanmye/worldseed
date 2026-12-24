@@ -138,7 +138,8 @@ export async function runBot(cfg: RunConfig): Promise<BotRun> {
       pauses++
       const h = m.history!
       current = h
-      if (h.years >= end || m.lost || (cfg.maxCards !== undefined && cards.length >= cfg.maxCards && m.cards!.length > 0)) { finish(h, !!m.lost); return }
+      // (merge r5: a lost seat goes to the controller, whose "The seat is lost" is read as a player reads it, and ends the run)
+      if (h.years >= end || (cfg.maxCards !== undefined && cards.length >= cfg.maxCards && m.cards!.length > 0)) { finish(h, !!m.lost); return }
       ctl.onPause(h, m.ms ?? 0, m.cards!, !!m.lost)
     }
     latest = worldId

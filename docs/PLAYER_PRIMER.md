@@ -1,6 +1,6 @@
 # worldseed player primer
 
-Version: 19 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
+Version: 20 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
 this file, and nothing else, to learn how to play. Each item was checked against the code named beside it. A lane that
 changes the UI controls, the cards, the orders or the seat options updates this file and bumps the version (see
 _LANE_BRIEF.md "Bots and primer"). `src/bots/coverage.test.ts` fails when a keyboard shortcut or a decision kind is missing here.
@@ -125,7 +125,7 @@ Changelog:
     and the captions move up with the bottom sheet. Captions say "tap to read". A battle's replay is a sheet of its own.
     The Chronicle is the second tab. The menu (☰) also holds **Start page** and **Random**. The start page puts the ways to play first.
     The first 500 years are shown while the rest is simulated, and a first visit gets a short "what to tap" card.
-  - Link version 4: new worlds write `v=4`. Its battles record the armies' whole musters (no more 5,000 and 15,000 again and
+  - Link version 4 (new worlds wrote `v=4` until v19). Its battles record the armies' whole musters (no more 5,000 and 15,000 again and
     again), and its thrones follow the war-honesty rules below; older links replay as they were.
   - War honesty (w1): every card with a war option says who that war would be fought
     against: the target's strength over yours, its overlord and allies who could come, and what they add up to; a side twice our
@@ -137,7 +137,15 @@ Changelog:
 
 - v18 (2026-12-24, lane/ts0 throne stories; link version 5 and later): **throne stories**, small dramas of the throne told
   over two to four cards years apart, each with an ending (section 6, "Throne stories"). First: the regent who won't let go.
-- v19 (2026-12-24, lane/sn0; link version 6 and later): **the shadow network**, a new seat: run an old merchant house's back rooms
+- v19 (2026-12-24, merge of the throne stories; **link version 5**, new worlds write `v=5`): every story listed in section 6 is in
+  play. A story's card stands in for an ordinary one: a routine matter (a rising already put down, the treasury's needs, spies'
+  reports, new lands) that falls due soon after is left to the court, so there are about as many cards as before. A story told
+  once in a seat waits longer before it comes again, and gives way to one not yet told. "The seat is lost" also tells how the
+  stories still open that year ended. The free town's card says what is known of the town: its size beside your own towns,
+  its walls, and what happened the last time you looked at it. **Risk** on March on the town follows the captains' chances, and on
+  Fight on (War is declared on us) the enemy's strength. Leaving a rising in a very small town to others is "A small matter".
+  The ambition line counts: years held, "3 of 8 towns won", years as the richest realm, thrones held.
+- v20 (2026-12-24, lane/sn0; link version 6 and later): **the shadow network**, a new seat: run an old merchant house's back rooms
   instead of a throne (section 6b).
 
 ## 1. Starting a world
@@ -165,7 +173,7 @@ Changelog:
 - **Throne link:** the curated seat world is seed 61343, `seat=polity:0:700`, with the chosen preset: you rule a realm from
   year 700 and decisions come to you as cards. With the play paths shown, **Rule a kingdom** is the way to it (the separate
   "Or take a throne" link is hidden then).
-- **URL keys for presets:** new worlds write `v=4`; a `v=2` or `v=3` link keeps the rules and the history it was shared with. A link without `v` is an old
+- **URL keys for presets:** new worlds write `v=5`; a `v=2`, `v=3` or `v=4` link keeps the rules and the history it was shared with. A link without `v` is an old
   link and replays with every newer system off (preset `off`), so old share and seat links keep their history. With `v=2` or later,
   no `preset=` means realistic; `preset=dramatic` or `preset=off` pick the others. Each switch can be overridden over the
   preset with `<key>=1` or `<key>=0`: `oaths`, `balance`, `arms`, `families`, `finance`, `society`, `beliefs`, `barriers`,
@@ -553,7 +561,8 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
 
 - A story begins when the realm's own history gives it cause, and comes back every few years until it ends. Its card has its
   own title and its own button words. What you choose is remembered: it decides which card comes next, and how hard it is.
-- At most two stories run at once and one story card comes in a year, about one a reign in the long run. A story's opening
+- At most two stories run at once and one story card comes in a year, about one a reign in the long run. A story's card takes the
+  place of a routine card that falls due soon after. A story's opening
   may stand in for the ordinary card of the same matter (a child's accession: no "A crisis at court" that year).
 - An option may move **Authority** beside what its order does; the line says so ("Authority −32."). Authority lost makes the
   throne less safe, successions more contested and the provinces restless. "Take the power back" restores it all at once and
@@ -569,11 +578,93 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
 The stories in play (written by `scripts/story-primer.ts --write` from each story's own file; do not edit by hand):
 
 <!-- stories:begin -->
+- **The kingmaker.** After a disputed accession the captain whose soldiers settled it sends in the account. The chair
+  at your right hand buys fifteen quiet years and costs Authority; a betrothal settles the succession; paying the
+  account squeezes the towns; laughing costs almost nothing and is remembered. A few years later a grown kinsman of
+  yours is dining with the captain. Naming that kinsman heir takes away the captain’s candidate; arresting the captain
+  may fail, and the guards on your gate are the captain’s own.
 - **The regent who won’t let go.** A child is crowned and someone must hold the seal: a kinsman, the mother, a
   steward. How much power you give away at the start (the option says what Authority it costs) decides how hard it is
   to get back when the ruler turns sixteen. Taking the seal then restores all Authority but leaves the throne less
   safe for ten years; buying it back costs gold and restores part; arresting the regent later may fail and cost the
-  crown. A regent kept weak from the start hands the seal over with no card at all.
+  crown. A regent kept weak from the start by the crown’s own guard has nothing to keep, but takes the insult to the
+  lords two years on (a mother forgives it): answer it with coin and the seal is handed over in the end; leave it and
+  the regent grows strong after all.
+- **The exile.** The house that lost the throne had an heir who got away, and lives at a hostile neighbour’s court.
+  Write that they may come home, watch the roads, or give out that they are dead: each is remembered. When they are
+  grown a letter comes. Bring them home by a marriage and they join the heirs, and may one day inherit; meet them in
+  arms, and one battle settles it for good, either way: lose, and the old house has the throne again. What the exile
+  took with them on the first card shows whether they want the crown or only to come home. Gold sent to the first kind
+  buys saddles.
+- **The unlooked-for heir.** After a run of short or bloody reigns the lords crown somebody nobody had thought of,
+  because nobody could be afraid of them. The chamberlain has a decree ready. Sign and play the fool (Authority falls,
+  the throne is left alone), read it aloud before the court, or sign and quietly buy copies. A line of the first card
+  shows whether the ruler is a fool or only looks like one; it decides what happens when the mask comes off. With the
+  copies in hand it comes off safely; without them, taking the power back leaves the throne less safe for ten years.
+- **The consort.** After a match with another realm’s house, the bride or groom writes home every week, and nobody
+  knows what. Reading the letters costs the towns a levy, giving the consort’s people places at court costs gold and a
+  little Authority, trusting costs a little Authority, and more questions if something goes wrong. If war comes with
+  the consort’s country, the consort can be sent to ask for peace; if it does not, the consort may offer a treaty,
+  which their court may refuse.
+- **The usurper’s child.** The last ruler took the throne; this one has only inherited it. The old steward, who served
+  the house before, has never once used the title. Honour the steward, give the old house its graves back, dismiss
+  everyone who served before, or let it pass. Years later a packet of the steward’s letters is stopped at the border.
+  Read them, burn them unread, or arrest the writer: whether they are a plot depends on the steward, and one line of
+  the first card hints at it. What the steward says at the end depends on both answers.
+- **The crown nobody wanted.** A grown ruler takes the throne amid at least three troubles (debts, unpaid soldiers, a
+  lost war, a predecessor who fell). A magnate who could have disputed the crown kneels instead, and waits. How you
+  find the first money (pay or borrow, give the magnate the purse, tax the towns again) colours what follows. If the
+  realm’s troubles are mended within a few years the magnate comes back for the credit; if they are not, to take over.
+  Whoever is given the credit or the weight asks for the crown itself five years later. What mends the troubles is
+  your ordinary play: coin in the treasury, soldiers paid, no war.
+- **The impostor, or not.** Years after a house was driven out with a small child, somebody of the right age says that
+  they are that child. Question them before the court, arrest them, or let people talk. A few years later you must
+  decide: take them into the family (they become an heir, true or not), pay them to go, leave it, or, if you let them
+  gather a following, meet them in the field, where the throne itself is at stake. How the old nurse behaves on the
+  first card tells you what the story will not say aloud.
+- **The loyal general.** The best captain in the army brings an old or weak ruler the names of the officers who
+  offered the captain the crown, and asks for one thing. Granting it costs gold; arresting the captain keeps every
+  general quiet for twelve years but weakens the army, and may fail and cost the crown. Some years later a letter
+  turns up that says the captain is a traitor. Read the first card again before you answer it: who has a reason to
+  write such a letter? A captain put away can be given back the army when the next war comes, for a price.
+- **The house’s curse.** Two or more of the house’s last rulers were cut short, and the sexton no longer puts the
+  spade away. Pay the old debt people whisper about, look for a hand behind the deaths, set guards, or shrug. In some
+  reigns there is a hand in it, and one line of the first card points to it; in others there is only bad luck, and
+  looking for a culprit makes enemies. When the reign grows as long as the longest of the short ones, the whole city
+  watches how you spend the day. Outlast it by some years and the count is over.
+- **The cord on the palace steps.** When famine, sickness or some other blow of nature falls in the same dozen years
+  as a lost war, unpaid soldiers or a rising, somebody comes to the palace steps and keeps count. Each knot is a thing
+  that really happened to your realm, and the next real one brings the next card; six years without one brings a
+  gentler card. Going down in person restores all Authority and leaves the throne less safe for ten years; bread costs
+  coin; clearing the steps costs the towns; leaving it costs Authority. What the small knot is for is told only to a
+  ruler who asks.
+- **The captive ruler.** A child is on the throne and a famed captain moves soldiers into the palace, for the child’s
+  safety. How much you hand over at the start decides how much Authority there is to win back at sixteen, and keeping
+  the old guard at the door costs the towns a levy. In between, somebody from the kitchen offers to carry a letter:
+  writing it raises friends and money outside, telling the captain earns trust at that person’s cost, and silence
+  costs a little Authority. At sixteen you can walk out (all Authority back, the throne less safe for ten years),
+  arrest the captain (which may fail and cost the crown), buy the key, or sign.
+- **The child who was passed over.** Someone of the house, an uncle, an aunt, an elder cousin, has taken the throne
+  although the last ruler left a small child. Swear that the child will follow, pay for a school far away, set a
+  guard, or say nothing. At sixteen the child comes to see you, and what they ask for depends on how they were treated
+  and on who they are: a line of the first card shows it. Naming them is an oath the succession then honours if it
+  can; sending them over the border may fail, and cost the throne.
+- **The election.** In an elective realm a new ruler wins by one vote, and the elector who cast it wants something: a
+  signature on a blank sheet. Sign, pay all the electors alike, or be crowned without that oath: each comes back five
+  years later in its own way. When the ruler is old (or long on the throne) you may ask the electors for your heir,
+  pay them, or leave them to choose. The story ends with the next election, and what the electors do then is the
+  realm’s own history: naming an heir makes a contested vote less likely, never certain.
+- **The reformer.** An able ruler, great families with more sons than lands, and a tax clerk who has measured a lord’s
+  estate and found it too large. Measuring everything costs the towns a levy and wins Authority; settling it over
+  dinner costs gold and calms the lords; sending the clerk home costs nothing at once. Some years later the lords ask
+  for the clerk to be tried. You can stand by her, arrest the lord (he commands the household horse, so it may fail
+  and cost the crown), sell half the truth for peace, or let the court have her.
+- **The conqueror without a grown heir.** A ruler of middle age has won town after town and has only a small child, or
+  none. The quartermaster who fed the wars asks who comes after. Have the captains swear to the child, name a grown
+  relative, share out the provinces, or laugh it off: each comes back once while the ruler lives, and again when they
+  die. Watch the quartermaster: a line of the first card shows whether they can be trusted with the granaries, and
+  after the death you must decide. Five years on, the towns still held are counted. If the child grows up first, the
+  danger is past.
 <!-- stories:end -->
 
 ## 6b. The shadow network (a seat of its own; worlds with `v=6` or later in the address)
