@@ -351,6 +351,8 @@ export const EventType = {
   ScriptReplaced: 403, // a people gave up its script for another's: `settlement` its largest town, `other` the donor's capital or holy city; `value` the script now used; `extra` the ScriptCause (Rule, Faith, Idea)
   ScriptLost: 404, // the last people writing a script of the line of script `value` (its family) lost writing or left it for another line: `settlement` its largest town then; `other` -1; `extra` the people
   // battles-fiction (lane R5; the registry's block 470-478)
+  // lane sn0 (shadow network, 420-449): only the public one so far; the rest of the network's own story is History.seat.network
+  NetCrackdown: 423, // the authorities of a realm shut houses of a shadow network: `settlement` the realm's capital, `other` -1, `value` the polity, `extra` the houses shut
   BattleJoined: 470, // a relief came up mid-battle (A5): `settlement` the battle's target, `other` the joiner's capital, `value` the battle id, `extra` the joiner's men (rounded)
   WingDefected: 471, // a wing went over mid-battle (A7): `settlement` the battle's target, `other` the receiving side's capital, `value` the battle id, `extra` the turning side's commander (-1: the levies of a town taken from the enemy)
   GeneralRecalled: 472, // a jealous court recalled a winning general (A9): `settlement` his last battle's target, `other` the realm's capital, `value` the commander id, `extra` the war id
@@ -1288,6 +1290,7 @@ export const ReignEnd = {
   Plague: 6, // died of an epidemic (disease system)
   RealmEnded: 7, // the realm itself ended (conquered, reunified, absorbed, fragmented, dwindled)
   TermEnded: 8, // an elected head's term ran out (a league, republic or free city)
+  Murdered: 10, // died suddenly, and some spoke of a plot (a shadow network's: lane sn0; 9 reserved)
 } as const
 export type ReignEnd = (typeof ReignEnd)[keyof typeof ReignEnd]
 
@@ -3197,6 +3200,17 @@ export const OrderKind = {
   Levy: 20, // seat: a polity's crown raises an extraordinary levy (with finance: taxes pushed to their highest); no target
   // 21 Charter: reserved until city-states lands
   Betray: 22, // seat (oaths): a polity makes a separate peace in an alliance war, deserting its ally (target)
+  // lane sn0 (shadow-network's rows; sim/history/network/acts.ts): given only by a Network seat's cards. Actor: the network (0)
+  NetVenue: 85, // target town * 8 + VenueKind: a house is opened; + 7: the network's busiest (its last opened) house there is closed
+  NetInformer: 88, // target polity * 8 + mode: 0 an informer is placed at court, 1 paid more, 2 let go
+  NetAssassinate: 89, // target polity: its ruler is to be removed (an abstract hazard: odds, a price, a chance of being traced)
+  NetBribe: 92, // target polity: silence is bought (exposure there falls)
+  NetSellIntel: 96, // target polity: word from its court is sold
+  NetTie: 108, // target polity * 8 + NetOffice: an official is bought (+ 5..7 unused)
+  NetRecommend: 109, // target polity * 8 + NetOffice: our own man put forward for an empty office
+  NetCutouts: 110, // target polity: the network lies low there for some years
+  NetRetrench: 111, // target polity * 8 + NetOffice: an official's stipend is stopped
+  NetRacket: 112, // target polity * 8 + mode (NetNudge): the network's hand in what a captured realm was made to do
   // lane R5 (battles-fiction's reserved row 136, its §4.2 Recall)
   Recall: 136, // seat (battles): a polity's crown recalls its winning general (the Recall card); no target
   // lane N3c (patronage; 143, the registry's next free value; 84–142 stay reserved for barriers, shadow-network, throne arcs, battles-fiction)
@@ -3221,7 +3235,7 @@ export interface Order {
 }
 
 /** What an actor or a target is. */
-export const OrderRole = { None: 0, People: 1, Polity: 2, Settlement: 3, Cell: 4, Species: 5, Idea: 6, Faith: 7, /** seat: a decision card's option, row * 8 + option (History.seat.decisions; 8-10 are reserved: registry §3.2) */ Decision: 11, /** seat: an heir of the actor polity's ruler, by birth year (Designate) */ Heir: 12 } as const
+export const OrderRole = { None: 0, People: 1, Polity: 2, Settlement: 3, Cell: 4, Species: 5, Idea: 6, Faith: 7, /** seat: a decision card's option, row * 8 + option (History.seat.decisions; 8-10 are reserved: registry §3.2) */ Decision: 11, /** seat: an heir of the actor polity's ruler, by birth year (Designate) */ Heir: 12, /** lane sn0: a shadow network (0, the player's) */ Network: 13, /** lane sn0: the network orders' packed target (OrderKind 85-112 say how) */ NetTarget: 14 } as const
 export type OrderRole = (typeof OrderRole)[keyof typeof OrderRole]
 
 /** What became of an order. */
@@ -3331,10 +3345,8 @@ const RESERVED_ORDER_KINDS: readonly (readonly [string, readonly string[]])[] = 
   ['world-builder-divine', ['Portent', 'Heal', 'Feed', 'Bounty', 'Storm', 'Flood', 'Pestilence', 'Strike', 'Inspire', 'Prophet', 'Bless', 'Curse']], // 71–82
   ['religious-evolution', ['Council']], // 83
 ]
-/** The reserved order-kind rows 84–142 (docs/REGISTRY.md): Brink, shadow-network, throne arcs, shadow-network A16, battles-fiction. */
+/** The reserved order-kind rows 118–142 (docs/REGISTRY.md): throne arcs, shadow-network A16, battles-fiction. */
 const RESERVED_ORDER_KINDS_2: readonly (readonly [string, readonly string[]])[] = [
-  ['barriers', ['Brink']], // 84
-  ['shadow-network', Array.from({ length: 33 }, () => '')], // 85–117
   ['throne arcs', Array.from({ length: 8 }, () => '')], // 118–125
   ['shadow-network', ['NetConfide', 'NetDisinherit', 'NetPlaceMarriage', 'NetCrown', 'NetSanction', 'NetUsurpOffice', 'NetRising', 'NetRestore', 'NetGoOpen']], // 126–134
   ['battles-fiction', ['']], // 135 (136 Recall is live: lane R5)
@@ -3387,8 +3399,37 @@ const ORDER_KINDS: readonly OrderKindInfo[] = [
   ...reservedRows(23, RESERVED_ORDER_KINDS, (kind, reservedFor): OrderKindInfo => ({
     kind: kind as OrderKind, key: '', label: '', actor: OrderRole.None, target: OrderRole.None, years: 0, effect: '', reserved: true, reservedFor,
   })),
-  // (84–142: reserved placeholders, docs/REGISTRY.md; lane R5: 136 Recall live)
-  ...reservedRows(84, RESERVED_ORDER_KINDS_2, (kind, reservedFor): OrderKindInfo => ({
+  // (84–117: Brink reserved; lane sn0: the shadow network's live rows among its reserved ones)
+  ...reservedRows(84, [['barriers', ['Brink']]], (kind, reservedFor): OrderKindInfo => ({
+    kind: kind as OrderKind, key: '', label: '', actor: OrderRole.None, target: OrderRole.None, years: 0, effect: '', reserved: true, reservedFor,
+  })),
+  { kind: OrderKind.NetVenue, key: 'nethouse', label: 'Open or close a house', actor: OrderRole.Network, target: OrderRole.NetTarget, years: 1, effect: 'A house of the network opens in the town, or closes.', seatOnly: true },
+  ...reservedRows(86, [['shadow-network', Array.from({ length: 2 }, () => '')]], (kind, reservedFor): OrderKindInfo => ({
+    kind: kind as OrderKind, key: '', label: '', actor: OrderRole.None, target: OrderRole.None, years: 0, effect: '', reserved: true, reservedFor,
+  })),
+  { kind: OrderKind.NetInformer, key: 'netear', label: 'Place an informer', actor: OrderRole.Network, target: OrderRole.NetTarget, years: 1, effect: 'Someone at court talks to the network, or stops.', seatOnly: true },
+  { kind: OrderKind.NetAssassinate, key: 'netstrike', label: 'Remove a ruler', actor: OrderRole.Network, target: OrderRole.NetTarget, years: 1, effect: 'The ruler may die suddenly; the attempt may fail, and may be traced.', seatOnly: true },
+  ...reservedRows(90, [['shadow-network', Array.from({ length: 2 }, () => '')]], (kind, reservedFor): OrderKindInfo => ({
+    kind: kind as OrderKind, key: '', label: '', actor: OrderRole.None, target: OrderRole.None, years: 0, effect: '', reserved: true, reservedFor,
+  })),
+  { kind: OrderKind.NetBribe, key: 'netbribe', label: 'Buy silence', actor: OrderRole.Network, target: OrderRole.NetTarget, years: 1, effect: 'Questions stop being asked for a while.', seatOnly: true },
+  ...reservedRows(93, [['shadow-network', Array.from({ length: 3 }, () => '')]], (kind, reservedFor): OrderKindInfo => ({
+    kind: kind as OrderKind, key: '', label: '', actor: OrderRole.None, target: OrderRole.None, years: 0, effect: '', reserved: true, reservedFor,
+  })),
+  { kind: OrderKind.NetSellIntel, key: 'netsell', label: 'Sell word from a court', actor: OrderRole.Network, target: OrderRole.NetTarget, years: 1, effect: 'Coin for what the network knows.', seatOnly: true },
+  ...reservedRows(97, [['shadow-network', Array.from({ length: 11 }, () => '')]], (kind, reservedFor): OrderKindInfo => ({
+    kind: kind as OrderKind, key: '', label: '', actor: OrderRole.None, target: OrderRole.None, years: 0, effect: '', reserved: true, reservedFor,
+  })),
+  { kind: OrderKind.NetTie, key: 'nettie', label: 'Buy an official', actor: OrderRole.Network, target: OrderRole.NetTarget, years: 1, effect: 'An official of the realm takes the network’s stipend.', seatOnly: true },
+  { kind: OrderKind.NetRecommend, key: 'netplace', label: 'Put a man forward', actor: OrderRole.Network, target: OrderRole.NetTarget, years: 1, effect: 'The network’s man is proposed for an empty office.', seatOnly: true },
+  { kind: OrderKind.NetCutouts, key: 'netlow', label: 'Lie low', actor: OrderRole.Network, target: OrderRole.NetTarget, years: 1, effect: 'The network keeps quiet in the realm for some years.', seatOnly: true },
+  { kind: OrderKind.NetRetrench, key: 'netdrop', label: 'Let an official go', actor: OrderRole.Network, target: OrderRole.NetTarget, years: 1, effect: 'An official’s stipend is stopped.', seatOnly: true },
+  { kind: OrderKind.NetRacket, key: 'nethand', label: 'A hand on the realm', actor: OrderRole.Network, target: OrderRole.NetTarget, years: 1, effect: 'What a realm ruled from behind the throne was made to do, and what sticks to our hands.', seatOnly: true },
+  ...reservedRows(113, [['shadow-network', Array.from({ length: 5 }, () => '')]], (kind, reservedFor): OrderKindInfo => ({
+    kind: kind as OrderKind, key: '', label: '', actor: OrderRole.None, target: OrderRole.None, years: 0, effect: '', reserved: true, reservedFor,
+  })),
+  // (118–142: reserved placeholders, docs/REGISTRY.md; lane R5: 136 Recall live)
+  ...reservedRows(118, RESERVED_ORDER_KINDS_2, (kind, reservedFor): OrderKindInfo => ({
     kind: kind as OrderKind, key: '', label: '', actor: OrderRole.None, target: OrderRole.None, years: 0, effect: '', reserved: true, reservedFor,
   })),
   { kind: OrderKind.Recall, key: 'recall', label: 'Recall the victorious general', actor: OrderRole.Polity, target: OrderRole.None, years: 1, effect: 'The general who is winning the war is called home: no coup from him, the war will likely end soon on the border it has reached, and his army mutters.', seatOnly: true },
@@ -3428,6 +3469,7 @@ export const SeatKind = {
   House: 2, // a ruling house (History.dynasties id): the largest realm it rules; lost when the house ends (DynastyEnded)
   Family: 3, // a merchant family (merchant-families plan): later (seat step 15)
   Person: 4, // a person (character-mode): later
+  Network: 5, // lane sn0: a shadow network founded in a town (settlement id) by an old merchant house (link version 6; sim/history/network); lost when its last house is shut
 } as const
 export type SeatKind = (typeof SeatKind)[keyof typeof SeatKind]
 
@@ -3437,6 +3479,7 @@ export const SeatEnd = {
   HouseEnded: 1, // the house ended (DynastyEnded)
   PeopleGone: 2, // the people died out
   Overthrown: 3, // the house was overthrown and holds no throne
+  Broken: 5, // lane sn0: a shadow network's last house was shut (4 LineEnded reserved)
 } as const
 export type SeatEnd = (typeof SeatEnd)[keyof typeof SeatEnd]
 
@@ -3508,6 +3551,16 @@ export const DecisionKind = {
   StoryClaim: 83, // the blood of thrones lost: exiles, impostors, a house's curse
   StoryCrown: 84, // how the crown was come by: elected, foreign, handed over in a bad year
   StoryRealm: 85, // the realm and its neighbours: the mandate, old allies, another faith
+  // lane sn0: a Network seat's cards (shadow-network's 56–79; sim/history/network/watch.ts); `subject` = the realm the card is about, `polity` -1
+  NetVenue: 56, // the back room: a quiet season, what to do next
+  NetSuccession: 59, // word from a court (info: NetWordKind)
+  NetTarget: 60, // a new ruler who hunts the network
+  NetCrackdown: 61, // exposure is high (info 0), or the crown knows (info 1)
+  NetInformer: 62, // an informer wants more
+  NetExposed: 72, // houses were shut (info: how many)
+  NetLedger: 74, // the coin is running out
+  NetOffice: 75, // an official of the network's is gone (info: the NetOffice)
+  NetNudge: 76, // the realm is ruled from behind the throne: what shall it do
 } as const
 export type DecisionKind = (typeof DecisionKind)[keyof typeof DecisionKind]
 
@@ -3567,6 +3620,28 @@ export const SeatOptionKey = {
   // lane W1 (its block 190–199)
   /** FreeTown, and a town that broke away and governs itself (Revolt): the levies march on it (OrderKind.March). */
   MarchOn: 190,
+  // lane sn0 (shadow-network's 60–127): the options of a Network seat's cards
+  /** Open a house in the realm the card is about. */ OpenHouse: 60,
+  /** Open a house in another realm. */ OpenAbroad: 61,
+  /** Place an informer at court. */ PlaceInformer: 62,
+  /** Buy an official. */ BuyOfficial: 63,
+  /** Have the ruler removed (an abstract hazard). */ RemoveRuler: 64,
+  /** Lie low in the realm. */ LieLow: 65,
+  /** Do nothing this season. */ Bide: 66,
+  /** Buy silence. */ BuySilence: 67,
+  /** Close a house. */ CloseHouse: 68,
+  /** Sell word from the court. */ SellWord: 69,
+  /** Keep what we know. */ KeepWord: 70,
+  /** Use what we know: an official at a lower price. */ UseWord: 71,
+  /** Put our own man forward for an empty office. */ PutForward: 72,
+  /** Let the office go. */ LetOfficeGo: 73,
+  /** Pay the informer more. */ PayInformer: 74,
+  /** Let the informer go. */ DropInformer: 75,
+  /** From behind the throne: war on a neighbour. */ PullWar: 76,
+  /** From behind the throne: peace. */ PullPeace: 77,
+  /** From behind the throne: calm the towns. */ PullCalm: 78,
+  /** From behind the throne: a levy, with a share for the network. */ PullLevy: 79,
+  /** Stop an official's stipend. */ DropOfficial: 80,
 } as const
 export type SeatOptionKey = (typeof SeatOptionKey)[keyof typeof SeatOptionKey]
 
@@ -3644,6 +3719,88 @@ export interface SeatHistory {
   lostYear: number
   /** lane ts0: the throne's stories so far, in the order they began (link version 5 and later; absent in older links). */
   stories?: SeatStory[]
+  /** lane sn0: the shadow network of a Network seat (link version 6 and later; absent for every other seat). */
+  network?: SeatNetwork
+}
+
+// ---------- lane sn0: the shadow network (SeatKind.Network; sim/history/network) ----------
+
+/** The houses a network keeps: places to drink, play, trade talk and hear music. */
+export const VenueKind = { Tavern: 0, GamingHouse: 1, WineHouse: 2, MusicHouse: 3 } as const
+export type VenueKind = (typeof VenueKind)[keyof typeof VenueKind]
+/** How a house closed: closed by the network, shut by the authorities, its town gone, no coin to keep it. */
+export const VenueEnd = { Closed: 0, Raided: 1, TownGone: 2, Starved: 3 } as const
+/** The offices of a realm a network can buy (4 of the 5 rule it from behind the throne). */
+export const NetOffice = { Judge: 0, Spymaster: 1, Treasurer: 2, Chancellor: 3, Marshal: 4 } as const
+export const NET_OFFICE_COUNT = 5
+/** Why an official was lost: dead or retired, dismissed by a new ruler, dismissed in a crackdown, unpaid, let go, the realm gone. */
+export const TieEnd = { Died: 0, NewCourt: 1, Purged: 2, Unpaid: 3, LetGo: 4, RealmGone: 5 } as const
+/** What an informer's word is about (NetSuccession's info). */
+export const NetWordKind = { NewReign: 0, War: 1, Crisis: 2, Treasury: 3, OldRuler: 4 } as const
+/** What befell the network (SeatNetwork.log). */
+export const NetLog = {
+  Opened: 0, // a: the venue row
+  Closed: 1, // a: the venue row, b: VenueEnd
+  Informer: 2, // b: 1 placed, 0 let go, 2 betrayed us, 3 gone with the court, 4 paid more, 5 unpaid
+  Tied: 3, // a: the tie row (b 1: put forward for an empty chair)
+  Refused: 4, // a: the office; the official refused us (b 1: another was chosen for the empty chair)
+  TieLost: 5, // a: the tie row, b: TieEnd
+  Struck: 6, // a: the reign, b: bit 0 the ruler died, bit 1 it was traced
+  Silence: 7, // a: exposure points bought off
+  LowBegan: 8,
+  Sold: 9, // a: coin
+  Raid: 10, // a: houses shut, b: coin seized
+  Crackdown: 11, // a: houses shut, b: coin seized
+  Hunter: 12, // a: the reign of a ruler who hunts us
+  Control: 13, // the realm is ours from behind the throne
+  ControlLost: 14,
+  Ruled: 15, // held for NET.ruleYears: the ending of the hand behind the throne
+  Pulled: 16, // a: the NetPull
+  Known: 17, // the crown knows (exposure 100)
+} as const
+/** What a captured realm was made to do (NetRacket's mode). */
+export const NetPull = { War: 0, Peace: 1, Calm: 2, Levy: 3 } as const
+
+/** One card's figures: what the head of the network knew when it came, and what each option costs and risks. */
+export interface NetCard {
+  d: number
+  /** The realm the card is about, and what we know of it. */
+  polity: number
+  coin: number
+  /** A year's takings and upkeep now. */
+  income: number
+  upkeep: number
+  exposure: number
+  /** Exposure in 5 years if nothing changes, and the chance of a raid next year. */
+  ahead: number
+  raid: number
+  /** Bit per NetOffice held there. */
+  offices: number
+  informer: boolean
+  /** The ruler there (reign id, -1) and whether they hunt us; lying low until (-1). */
+  reign: number
+  hunter: boolean
+  low: number
+  /** The other realms we are in. */
+  others: { polity: number; exposure: number; raid: number; offices: number; houses: number }[]
+  /** Open houses in the realm. */
+  houses: number
+  /** Per option: its price, its chance of success and of being traced (-1 none), exposure after it (and when traced), its object (town, office, realm: per key), a detail (venue kind). */
+  options: { cost: number; gain: number; odds: number; trace: number; exposure: number; traced: number; at: number; detail: number }[]
+}
+
+export interface SeatNetwork {
+  /** The founding town and the merchant house (History.families id, -1). */
+  town: number
+  family: number
+  coin: number
+  venues: { town: number; kind: number; opened: number; closed: number; end: number }[]
+  ties: { polity: number; office: number; from: number; to: number; end: number }[]
+  /** Realms held from behind the throne: from, to (-1 still), and the year the ending was told (-1). */
+  held: { polity: number; from: number; to: number; ruled: number }[]
+  /** `d`: the player's decision behind it (-1 none). */
+  log: { year: number; kind: number; polity: number; a: number; b: number; d: number }[]
+  cards: NetCard[]
 }
 
 /** lane ts0: one throne story of the seat (sim/history/seat/stories): its cards are decisions of DecisionKind 80–85. */
@@ -3702,7 +3859,7 @@ export function decisionOrders(h: History, d: number, option: number): Order[] {
   return out
 }
 
-const SEAT_KEYS = ['people', 'polity', 'house', 'family', 'person']
+const SEAT_KEYS = ['people', 'polity', 'house', 'family', 'person', 'network']
 
 /** URL form of a seat: `kind:id:from[:amb=a.b.c]`, e.g. `house:12:1180:amb=0.1`. */
 export function encodeSeat(seat: SeatOptions): string {
@@ -3716,7 +3873,7 @@ export function decodeSeat(text: string): SeatOptions | null {
   const int = /^-?\d+$/
   if (f.length < 3 || f.length > 4 || !int.test(f[1]) || !int.test(f[2])) return null
   const kind = SEAT_KEYS.indexOf(f[0].toLowerCase())
-  if (kind < 0 || kind > SeatKind.House) return null // (Family and Person seats are later steps)
+  if (kind < 0 || (kind > SeatKind.House && kind !== SeatKind.Network)) return null // (Family and Person seats are later steps)
   const seat: SeatOptions = { kind: kind as SeatKind, id: Number(f[1]), from: Number(f[2]) }
   if (seat.id < 0 || seat.from < 0) return null
   if (f.length === 4) {
@@ -3751,11 +3908,6 @@ const RESERVED_DECISION_KINDS: readonly (readonly [string, readonly string[]])[]
   ['religious-evolution', ['Doctrine']], // 54
 ]
 
-/** The reserved rows 55–101 (docs/REGISTRY.md): Brink, shadow-network, throne arcs (Lane 3 fills them), battles-fiction. */
-const RESERVED_DECISION_KINDS_2: readonly (readonly [string, readonly string[]])[] = [
-  ['barriers', ['Brink']], // 55
-  ['shadow-network', Array.from({ length: 24 }, () => '')], // 56–79
-]
 /** The reserved rows 86–101 (80–85 are live: lane ts0's throne stories). */
 const RESERVED_DECISION_KINDS_2B: readonly (readonly [string, readonly string[]])[] = [
   ['shadow-network', ['NetConfide', 'NetKin', 'NetMarriage', 'NetBooks', 'NetGoOpen', 'NetCrown', 'NetRising', 'NetRestore']], // 86–93
@@ -3792,8 +3944,21 @@ const DECISION_KINDS: readonly DecisionKindInfo[] = [
   { kind: DecisionKind.Idea, key: 'idea', label: 'A new idea' },
   // (18–54: reserved placeholders, R40)
   ...reservedRows(18, RESERVED_DECISION_KINDS, (kind, reservedFor): DecisionKindInfo => ({ kind, key: '', label: '', reserved: true, reservedFor })),
-  // (55–101: reserved placeholders, docs/REGISTRY.md)
-  ...reservedRows(55, RESERVED_DECISION_KINDS_2, (kind, reservedFor): DecisionKindInfo => ({ kind, key: '', label: '', reserved: true, reservedFor })),
+  // (55 Brink and the shadow network's reserved rows; lane sn0: its live ones)
+  ...reservedRows(55, [['barriers', ['Brink']]], (kind, reservedFor): DecisionKindInfo => ({ kind, key: '', label: '', reserved: true, reservedFor })),
+  { kind: DecisionKind.NetVenue, key: 'netBackRoom', label: 'The back room' },
+  ...reservedRows(57, [['shadow-network', Array.from({ length: 2 }, () => '')]], (kind, reservedFor): DecisionKindInfo => ({ kind, key: '', label: '', reserved: true, reservedFor })),
+  { kind: DecisionKind.NetSuccession, key: 'netWord', label: 'Word from the court' },
+  { kind: DecisionKind.NetTarget, key: 'netHunter', label: 'A ruler who hunts us' },
+  { kind: DecisionKind.NetCrackdown, key: 'netQuestions', label: 'Questions are asked' },
+  { kind: DecisionKind.NetInformer, key: 'netInformer', label: 'An informer wants more' },
+  ...reservedRows(63, [['shadow-network', Array.from({ length: 9 }, () => '')]], (kind, reservedFor): DecisionKindInfo => ({ kind, key: '', label: '', reserved: true, reservedFor })),
+  { kind: DecisionKind.NetExposed, key: 'netExposed', label: 'They came at dawn' },
+  ...reservedRows(73, [['shadow-network', Array.from({ length: 1 }, () => '')]], (kind, reservedFor): DecisionKindInfo => ({ kind, key: '', label: '', reserved: true, reservedFor })),
+  { kind: DecisionKind.NetLedger, key: 'netLedger', label: 'The books' },
+  { kind: DecisionKind.NetOffice, key: 'netOffice', label: 'An empty chair' },
+  { kind: DecisionKind.NetNudge, key: 'netNudge', label: 'From behind the throne' },
+  ...reservedRows(77, [['shadow-network', Array.from({ length: 3 }, () => '')]], (kind, reservedFor): DecisionKindInfo => ({ kind, key: '', label: '', reserved: true, reservedFor })),
   // lane ts0: throne stories (80–85); a card's title is its story's own
   { kind: DecisionKind.StoryCourt, key: 'storyCourt', label: 'Behind the throne' },
   { kind: DecisionKind.StoryCaptain, key: 'storyCaptain', label: 'The sword beside the throne' },

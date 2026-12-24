@@ -11,6 +11,7 @@ import type { HistoryState } from '../state.ts'
 import type { PolityState } from '../polity/state.ts'
 import type { SeatState } from './state.ts'
 import { seatAmbitions } from './ambitions.ts'
+import { networkYear } from '../network/system.ts' // lane sn0
 import { DEFER_OPTIONS, OrderKind } from '../../../contract.ts'
 import { DeferenceCause, addDeference, deferBlame, deferenceTaken, reclaimPower } from '../rulers/deference.ts'
 import { deferCost } from './params.ts'
@@ -100,6 +101,7 @@ function resolve(s: HistoryState, st: SeatState): { polity: number; passed: numb
 /** The year's seat: resolution, SeatTaken / SeatPassed / SeatLost, the year's polity and people, ambitions. */
 export function seatYear(s: HistoryState, st: SeatState): void {
   seatChoices(s, st)
+  if (st.opts.kind === SeatKind.Network) { networkYear(s, st); return } // lane sn0
   if (s.year < st.opts.from || st.lostYear >= 0) {
     if (st.lostYear >= 0) { st.polityAt.push(-1); st.peopleAt.push(-1) }
     return

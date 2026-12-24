@@ -1,10 +1,11 @@
 // seat: the state of the player's seat in a run (HistoryOptions.seat; seat-mode §3.4): which polity it holds year by year, and
 // the decisions the watcher (watch.ts) recorded, struct-of-arrays as History.seat.decisions. Kept by the runner (index.ts), not
 // in HistoryState: no system reads it.
-import { DECISION_KIND_COUNT } from '../../../contract.ts'
+import { DECISION_KIND_COUNT, SeatKind } from '../../../contract.ts'
 import type { SeatOptions } from '../../../contract.ts'
 import { createStories, type StoryState } from './stories/director.ts' // lane ts0
 import { STORIES_V } from './stories/params.ts' // lane ts0
+import type { NetworkState } from '../network/state.ts' // lane sn0
 import type { LandmarksState } from '../landmarks/state.ts'
 
 export interface SeatState {
@@ -77,17 +78,19 @@ export interface SeatState {
   share0: number
   /** lane ts0: the throne's stories (null before link version 5). */
   stories: StoryState | null
+  /** lane sn0: the shadow network (a Network seat from link version 6), else null. */
+  net: NetworkState | null
 }
 
 /** `rules`: the link version of the run's throne rules (presets.ts seatRulesOf). */
-export function createSeatState(opts: SeatOptions, rules = 0): SeatState {
+export function createSeatState(opts: SeatOptions, rules = 0, net: NetworkState | null = null): SeatState {
   const amb = opts.ambitions ?? []
   return {
     opts: copySeat(opts),
     taken: false, lostYear: -1, polity: -1, people: -1, house: -1, polityAt: [], peopleAt: [],
     dYear: [], dKind: [], dPolity: [], dSubject: [], dPlace: [], optStart: [0], optKey: [], orderStart: [0], orderKind: [], orderActor: [], orderTarget: [], dDiv: [], dCourt: [], dInfo: [], hud: [], heirStart: [0], heirBorn: [], heirFlags: [], foeStart: [0], foePolity: [], foeRole: [], foeStrength: [], foeJoin: [], foeNear: [], heirReign: -1, heirLaw: -1, chSeen: 0,
     newRows: 0, lastCard: -1000000, lastKind: new Int32Array(DECISION_KIND_COUNT).fill(-1000000), epidemics: new Set(), evSeen: 0,
-    ambitionYear: amb.map(() => -1), ambitionRun: amb.map(() => 0), townsTaken: 0, warChoice: false, ambSeen: 0, share0: -1, stories: rules >= STORIES_V ? createStories() : null,
+    ambitionYear: amb.map(() => -1), ambitionRun: amb.map(() => 0), townsTaken: 0, warChoice: false, ambSeen: 0, share0: -1, stories: rules >= STORIES_V && opts.kind !== SeatKind.Network ? createStories() : null, net,
   }
 }
 

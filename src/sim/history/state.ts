@@ -26,6 +26,7 @@ import type { RulerState } from './rulers/state.ts' // rulers:
 import type { BattleState } from './battles/state.ts' // battles:
 import type { ReligionState } from './religion/state.ts' // religion:
 import type { TourismState } from './tourism/state.ts' // tourism:
+import type { NetworkState } from './network/state.ts' // lane sn0
 import type { IdeasState } from './ideas/state.ts' // ideas:
 import type { DisasterState } from './disasters/state.ts' // disasters:
 import type { WhyRec } from './why.ts' // causes:
@@ -198,6 +199,8 @@ export interface HistoryState {
   /** lane W1: the link version of the run's throne rules (presets.ts seatRulesOf; 0 in a bare state). */
   seatRules: number
   defer: DeferenceState | null
+  // network (lane sn0): a Network seat's shadow network (network/state.ts), or null for every other run (every hook is then a no-op).
+  net: NetworkState | null
   // causes: the causal explorer's recorders (why.ts), or null when HistoryOptions.causes is off. Written only, never read by the sim.
   why: WhyRec | null
 }
@@ -309,6 +312,7 @@ export function createState(world: World, terrain: Terrain, weatherRegion: Uint1
     dx: null, // disasters: (set by index.ts when the system is on)
     seatRules: 0, // lane W1 (index.ts sets it)
     defer: null, // rulers: deference (created when first fed)
+    net: null, // network (lane sn0)
     why: null, // causes: (set by index.ts when HistoryOptions.causes is on)
   }
 }

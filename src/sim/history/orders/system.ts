@@ -31,6 +31,7 @@ import { createOrdersState } from './state.ts'
 import { isSeatKind, seatCheck, seatSystemOff, seatGive, seatInForce, seatMatch, seatPolityTarget, seatState } from './seatOrders.ts' // seat: the court kinds
 import type { OrdersState } from './state.ts'
 import { commissionEnd } from './commission.ts' // lane N3c: the patronage order
+import { isNetOrder, netCheck, netGive } from '../network/acts.ts' // lane sn0
 import { seatStrike } from './strike.ts' // lane R2
 
 const YEARS = describeOrderKinds().map((k) => k.years)
@@ -66,6 +67,7 @@ const livePolity = (ps: PolityState, p: number): boolean => p >= 0 && p < ps.pCa
 /** The actor's seat, where an order's story is told: the people's largest town, the polity's capital, the town itself. */
 function seatOf(s: HistoryState, ox: OrdersState, k: number): number {
   const kd = ox.kind[k], a = ox.actor[k]
+  if (isNetOrder(kd)) return s.net !== null ? s.net.town : -1 // lane sn0
   if (isPeopleKind(kd)) return a >= 0 && a < s.know.P ? seatOfPeople(s, a) : -1
   if (isPolityKind(kd)) return s.pol !== null && a >= 0 && a < s.pol.pCapital.length ? s.pol.pCapital[a] : -1
   return liveTown(s, a) ? a : -1
@@ -83,6 +85,7 @@ function check(s: HistoryState, ox: OrdersState, k: number): number {
 export function orderCheck(s: HistoryState, kd: number, a: number, t: number): number {
   if (kd < 0 || kd >= YEARS.length || RESERVED[kd]) return OrderReason.SystemOff
   if (kd === OrderKind.Choice) return OrderReason.None
+  if (isNetOrder(kd)) return netCheck(s, kd, t) // lane sn0
   const R = OrderReason
   const N = s.terrain.cellCount
   const ps = s.pol
@@ -201,6 +204,7 @@ export function ordersBegin(s: HistoryState, ox: OrdersState): void {
     if (kd === OrderKind.Choice) { ox.product[k] = t; ox.acted[k] = s.year; resolve(s, ox, k, OrderStatus.Fulfilled, OrderReason.Done, seat); continue } // seat: a record of the player's choice, done at once
     const why = kd >= 0 && kd < YEARS.length ? (RESERVED[kd] ? OrderReason.SystemOff : check(s, ox, k)) : OrderReason.NoTarget // (reserved kinds, R40: never act)
     if (why !== OrderReason.None) { resolve(s, ox, k, OrderStatus.Failed, why, seat); continue }
+    if (isNetOrder(kd)) { const st = netGive(s, ox, k); resolve(s, ox, k, st, st === OrderStatus.Fulfilled ? OrderReason.Done : ox.reason[k], seat); continue } // lane sn0: done at once
     ox.status[k] = OrderStatus.Active
     ox.until[k] = s.year + YEARS[kd]
     if (isSeatKind(kd)) {

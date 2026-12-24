@@ -34,6 +34,11 @@ export const LINK_VERSION = 4
  * here), `v=5` in the address or `presetVersion: 5` asks for it.
  */
 export const STORIES_V = 5
+/**
+ * lane sn0: link version 6 is version 5 with the shadow network's seat (sim/history/network; `seat=network:<town>:<year>`). Nothing else
+ * changes. Until LINK_VERSION reaches it, `v=6` in the address or `presetVersion: 6` asks for it.
+ */
+export const NETWORK_V = 6
 
 /** The boolean HistoryOptions switches a preset sets, in URL order (each is also a URL key: `<key>=1` / `<key>=0`). */
 export const PRESET_SWITCHES = [
@@ -153,7 +158,7 @@ export function presetOptionsFromParams(params: URLSearchParams): Pick<HistoryOp
   const v = Number.parseInt(params.get('v') ?? '1', 10)
   if (p === 'dramatic' || p === 'off') o.preset = p
   else if (p !== 'realistic' && !(v >= 2)) o.preset = 'off'
-  if (v >= 2 && v !== LINK_VERSION && v <= STORIES_V && o.preset !== 'off') o.presetVersion = v // (lane ts0: 5 ahead of its release) (lane R5: an older link replays its own version's expansion)
+  if (v >= 2 && v !== LINK_VERSION && v <= NETWORK_V && o.preset !== 'off') o.presetVersion = v // (lane ts0: 5 ahead of its release) (lane R5: an older link replays its own version's expansion)
   for (const k of PRESET_SWITCHES) {
     const x = params.get(k)
     if (x === '1') o[k] = true
