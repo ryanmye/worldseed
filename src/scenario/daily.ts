@@ -23,6 +23,9 @@ export function round(pool: readonly Pick[]): Pick[] {
     if (k < 0) k = left.findIndex((x) => x.length)
     out.push(left[k].shift()!)
   }
+  // (the round begins again after its last day: that one too must differ from the first)
+  const z = out.at(-1), at = z && out.length > 2 && z.theme === out[0].theme ? out.findIndex((p, i) => i > 0 && i < out.length - 1 && p.theme !== z.theme && out[i - 1].theme !== z.theme) : -1
+  if (at > 0) out.splice(at, 0, out.pop()!)
   return out
 }
 /** The start of a day: the round goes on day by day, and begins again when it is over. */
