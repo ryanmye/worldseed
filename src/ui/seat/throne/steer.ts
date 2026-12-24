@@ -133,7 +133,7 @@ function yearWords(h: History, x: SeatSteer, c: number, who: string): string {
   if (!y) return ''
   const out: string[] = [], not = (a: number, b: number) => (n(a) === n(b) ? ', as now' : `, not ${n(b)}`)
   if (y.aim >= 0 && n(y.take) > 0) out.push(`about ${n(y.take)} chance${n(y.take) === 1 ? '' : 's'} in 10 that we take ${townWord(h, y.aim, x.year)} next year${y.aim === x.aim ? not(y.take, x.take) : ''}`)
-  if (x.next >= 0 && x.next !== capital(h, x.us, x.year) && (n(y.falls) > 0 || n(x.falls) > 0)) out.push(`${n(y.falls)}${out.length ? '' : ' chances in 10'} that ${townWord(h, x.next, x.year)} falls${not(y.falls, x.falls)}`)
+  if (x.next >= 0 && x.next !== capital(h, x.us, x.year) && (n(y.falls) > 0 || n(x.falls) > 0)) out.push(`${out.length ? n(y.falls) : n(y.falls) === 0 ? 'hardly any chance' : `about ${n(y.falls)} chance${n(y.falls) === 1 ? '' : 's'} in 10`} that ${townWord(h, x.next, x.year)} falls${out.length ? '' : ' next year'}${not(y.falls, x.falls)}`)
   return out.length ? ` With ${who}: ${out.join('; ')}.` : ''
 }
 
