@@ -3,7 +3,7 @@
 //
 //   node --import ./scripts/css-register.mjs --experimental-strip-types --no-warnings src/bots/funHarness.ts \
 //     [--seeds 1,42] [--personas cautious,aggressive,always-defer,random,greedy:1] [--from 700] [--span 300] \
-//     [--preset realistic|dramatic] [--opts '{"battles":true}'] [--seat polity:3:700] [--write docs/fun-baseline.jsonl] \
+//     [--preset realistic|dramatic] [--opts '{"battles":true}'] [--seat polity:3:700 | --seat network (with --opts '{"presetVersion":6}')] [--write docs/fun-baseline.jsonl] \
 //     [--snapshot docs/bots/metrics-v1.json] [--replay] [--json out.json] [--null N]
 //
 // The seat (when --seat is not given) is chosen the way a player picks one from the Factions panel: the realm at the top of
@@ -14,7 +14,7 @@ import { AmbitionKind, decodeSeat, decodeOrders, AMBITION_KIND_COUNT } from '../
 import type { SeatOptions } from '../contract.ts'
 import { generateWorld, simulateHistory } from '../sim/index.ts'
 import { hashAll } from '../sim/history/seat/hashing.ts'
-import { pickSeat, runBot, type BotRun } from './headless.ts'
+import { pickNetworkSeat, pickSeat, runBot, type BotRun } from './headless.ts'
 import { measure, type RunMetrics } from './metrics.ts'
 import { personaOf, PERSONA_VERSION } from './personas.ts'
 import { resolveRun } from './presets.ts'
@@ -59,7 +59,7 @@ async function main() {
   const done = new Map<string, RunMetrics & { replay?: string }>()
   if (existsSync(outFile)) for (const line of String(readFileSync(outFile, 'utf8')).split('\n')) if (line.trim()) { const x = JSON.parse(line); done.set(`${x.seed}|${x.persona}`, x) }
   for (const seed of seeds) {
-    let base: SeatOptions | null = seatArg ? decodeSeat(seatArg)! : null
+    let base: SeatOptions | null = seatArg === 'network' ? pickNetworkSeat(seed, from, run.historyOptions) : seatArg ? decodeSeat(seatArg)! : null
     const jobs: { spec: string; rngSeed?: number }[] = personas.map((spec) => ({ spec }))
     for (let k = 0; k < nulls; k++) jobs.push({ spec: 'random', rngSeed: 1000 + k })
     for (const job of jobs) {

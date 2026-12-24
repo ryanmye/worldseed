@@ -146,6 +146,19 @@ export async function runBot(cfg: RunConfig): Promise<BotRun> {
   })
 }
 
+/** lane sn0: a shadow network's seat as a player would found it: in the capital of the realm at the top of the Factions list. */
+export function pickNetworkSeat(seed: number, from: number, opts: HistoryOptions, subdivisions = 48): SeatOptions {
+  const h = simulateHistory(generateWorld(seed, { subdivisions }), { ...opts, years: from + 1 })
+  const N = h.settlements.length, q = Math.min(h.snapshotCount - 1, Math.floor(from / h.snapshotInterval)), pop = new Map<number, number>()
+  for (let i = 0; i < N; i++) { const p = h.polity[q * N + i]; if (p >= 0) pop.set(p, (pop.get(p) ?? 0) + h.population[q * N + i]) }
+  const best = [...pop].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]
+  if (!best) throw new Error(`seed ${seed}: no realm alive at ${from}`)
+  const P = h.polities[best[0]]
+  let cap = P.capitals[0]
+  for (let i = 0; i < P.capitals.length; i++) if (P.capitalYears[i] <= from) cap = P.capitals[i]
+  return { kind: SeatKind.Network, id: cap, from }
+}
+
 /** The seat a player would take: the top realm of the Factions list (most people) alive at `from`, unseated history. */
 export function pickSeat(seed: number, from: number, opts: HistoryOptions, subdivisions = 48): SeatOptions {
   const h = simulateHistory(generateWorld(seed, { subdivisions }), { ...opts, years: from + 1 })

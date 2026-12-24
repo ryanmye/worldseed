@@ -33,7 +33,7 @@ resolved below.
 | 390–392 / 393–398 | barriers / cold war | reserved / main (coldwar merged, f20cb5f; 399 spare) |
 | 400–404 | typology scripts | main (405–409 spare) |
 | 410–419 | religious-evolution | reserved |
-| 420–449 | shadow-network (449 SecretPassed) | reserved, **parked** |
+| 420–449 | shadow-network (449 SecretPassed) | **423 NetCrackdown (lane/sn0)**; the rest reserved (lanes snA–snC): the network's own story is `History.seat.network.log`, not events |
 | 450–459 | throne stories (throne-stories-fiction's table 440–447 maps to 450–457) | reserved, none used by lane/ts0 (a story is told from `History.seat.stories`, not from events): lane tsA 450–452, tsB 453–456, tsC 457–459 |
 | 460–469 | shadow-network A16 (460–466) | reserved, **parked** |
 | 470–478 | battles-fiction | **470 BattleJoined, 471 WingDefected, 472 GeneralRecalled (lane/r5)**; 473–478 reserved (479 spare) |
@@ -41,14 +41,14 @@ resolved below.
 ## Shared enums (code / reserved / next free)
 | enum | in code (main + lanes) | reserved | next |
 |---|---|---|---|
-| OrderKind | 0–20, 22, **136 Recall (lane/r5, battles-fiction's own row)**, **143 Commission (lane/n3c)**, **155 March (lane/w1)** (`ORDER_KIND_COUNT` 156; 21 Charter reserved; 84–135, 137–142 and 144–154 placeholder rows) | 23–83 §3.2; 84 Brink; 85–117 and 126–134 shadow; **118–125 throne arcs**; 135, 137–142 battles-fiction | 156 |
-| DecisionKind | 0–17, 102–112 (n1 surfacing: the merged systems' cards), **113 Patronage (lane/n3c)**, **114 Recall (lane/r5; the next free value, per the coordinator; battles-fiction's 95 stays a placeholder)**, **125 FreeTown (lane/w1)** (`DECISION_KIND_COUNT` 126; 18–101 and 115–124 placeholder rows) | 18–54 §3.2; 55 Brink; 56–79 and 86–93 shadow; **80–85 throne arcs**; 94–101 battles-fiction | 126 |
-| SeatOptionKey | 0–39, 160–166 (n1 surfacing), 167 DefyWithAlly and 168 KeepPaying (n3b), **169 Commission (n3c)**, **128 RecallVictor, 129 LetHimFinish (lane/r5, from battles-fiction's 128–159)**, **190 MarchOn (lane/w1)** | **40–59 throne arcs** (were unassigned); 60–127 shadow; 130–159 battles-fiction | 170 |
+| OrderKind | 0–20, 22, **136 Recall (lane/r5, battles-fiction's own row)**, **143 Commission (lane/n3c)**, **155 March (lane/w1)**, **85, 88, 89, 92, 96, 108–112 (lane/sn0: NetVenue, NetInformer, NetAssassinate, NetBribe, NetSellIntel, NetTie, NetRecommend, NetCutouts, NetRetrench, NetRacket)** (`ORDER_KIND_COUNT` 156; 21 Charter reserved; 84–135, 137–142 and 144–154 placeholder rows) | 23–83 §3.2; 84 Brink; 85–117 and 126–134 shadow; **118–125 throne arcs**; 135, 137–142 battles-fiction | 156 |
+| DecisionKind | 0–17, 102–112 (n1 surfacing: the merged systems' cards), **113 Patronage (lane/n3c)**, **114 Recall (lane/r5; the next free value, per the coordinator; battles-fiction's 95 stays a placeholder)**, **125 FreeTown (lane/w1)**, **56, 59–62, 72, 74–76 (lane/sn0: the shadow network's cards)** (`DECISION_KIND_COUNT` 126; 18–101 and 115–124 placeholder rows) | 18–54 §3.2; 55 Brink; 56–79 and 86–93 shadow; **80–85 throne arcs**; 94–101 battles-fiction | 126 |
+| SeatOptionKey | 0–39, 160–166 (n1 surfacing), 167 DefyWithAlly and 168 KeepPaying (n3b), **169 Commission (n3c)**, **128 RecallVictor, 129 LetHimFinish (lane/r5, from battles-fiction's 128–159)**, **190 MarchOn (lane/w1)**, **60–80 (lane/sn0; the plan's own 60–127 names are void, the next free of the block is 81)** | **40–59 throne arcs** (were unassigned); 60–127 shadow; 130–159 battles-fiction | 170 |
 | Seat decision `info` (lane/r1; no new enum ids) | Overlord 1 looming (n3b), **2 bowed as vassal, 3 bowed as tributary, 4 vassal (overlord near), 5 vassal (far), 6 tributary, 7 absorption looms (chiefdom test)**; Crisis 1000+cause (n3d), **2000+cause a seizure after a death**; Revolt 0–1, 2 breakaway (n3d), **3 provinces rise**; AllyCalls **the war id** (`sim/history/seat/hiddenDrama.ts`) | R1's block if new ids are needed: DecisionKind 115–119, SeatOptionKey 170–179, OrderKind 145–149 (114 / 136 taken by R5); **none used** | — |
 | AmbitionKind | 0–5 | 6–15 character; 16–29 and **34–39** shadow (confirmed); **30–33 throne arcs** | 40 |
-| SeatEnd | 0–3 | 4 LineEnded (character); 5 Broken, 6 Legitimate, 7 SecretDied, 8 WentOpen (shadow) | 9 |
-| SeatKind | 0–4 | 5 Network (shadow) | 6 |
-| ReignEnd | 0–8 | 9–15 §3.2; 16 Abdicated (throne arcs) | 17 |
+| SeatEnd | 0–3, **5 Broken (lane/sn0)** | 4 LineEnded (character); 5 Broken, 6 Legitimate, 7 SecretDied, 8 WentOpen (shadow) | 9 |
+| SeatKind | 0–4, **5 Network (lane/sn0)** | — | 6 |
+| ReignEnd | 0–8, **10 Murdered (lane/sn0)** | 9–15 §3.2; 16 Abdicated (throne arcs) | 17 |
 | AccessionHow | 0–6 | 7–10 §3.2; 11 Restored (throne arcs) | 12 |
 | GrievanceKind | 0–11 (lane/r5: 11 GeneralTurned also records a wing turned in battle, WingDefected 471) | 12–16 §3.2; 17 ProxyAid (coldwar, main); 18 Covert (shadow); 19 Abandoned, 20 Massacre (battles-fiction) | 21 |
 | UnrestPart | 0–13, 22–26, **27 Shock (causal; was missing from §3.2)**, 28 Deference (`UNREST_PARTS` 32) | 14–21 riots and court; 29 Incited, 30 Purge, 31 Denounced (shadow) | full: the next part must raise `UNREST_PARTS` |
@@ -56,7 +56,7 @@ resolved below.
 | DeferenceCause (`rulers/deference.ts`) | 0–6 | 7 Puppet, 8 Captured, 9 Scandal (shadow) | 10 |
 | CommanderFate | 0–8, **10 Recalled (lane/r5)** | 9 Murdered (shadow) | 11 |
 | BattleKind / BattleWeather | 0–5 / 0–4 | 6–7 / 5–6 (battles-fiction) | 8 / 7 |
-| OrderRole | 0–7, 11 Decision, 12 Heir | 8–10 §3.2; 13–18 shadow | 19 |
+| OrderRole | 0–7, 11 Decision, 12 Heir, **13 Network, 14 NetTarget (lane/sn0)** | 8–10 §3.2; 13–18 shadow | 19 |
 | OrderReason | 0–28, **39 Rising, 40 AtWar (lane/n3c)** | 29–31 and 33–38 §3.2; **32 is spare: character reuses 24 OutOfReach** (R4) | 41 |
 | RevoltCause | 0–5, 7; 6 Burghers (lane/citystates) | 8–18 §3.2 | 19 |
 | FamilyRuin | 0–5 | 6 Exposed (shadow) | 7 |

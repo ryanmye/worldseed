@@ -1,6 +1,6 @@
 # worldseed player primer
 
-Version: 18 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
+Version: 19 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
 this file, and nothing else, to learn how to play. Each item was checked against the code named beside it. A lane that
 changes the UI controls, the cards, the orders or the seat options updates this file and bumps the version (see
 _LANE_BRIEF.md "Bots and primer"). `src/bots/coverage.test.ts` fails when a keyboard shortcut or a decision kind is missing here.
@@ -137,6 +137,8 @@ Changelog:
 
 - v18 (2026-12-24, lane/ts0 throne stories; link version 5 and later): **throne stories**, small dramas of the throne told
   over two to four cards years apart, each with an ending (section 6, "Throne stories"). First: the regent who won't let go.
+- v19 (2026-12-24, lane/sn0; link version 6 and later): **the shadow network**, a new seat: run an old merchant house's back rooms
+  instead of a throne (section 6b).
 
 ## 1. Starting a world
 
@@ -573,6 +575,27 @@ The stories in play (written by `scripts/story-primer.ts --write` from each stor
   safe for ten years; buying it back costs gold and restores part; arresting the regent later may fail and cost the
   crown. A regent kept weak from the start hands the seal over with no card at all.
 <!-- stories:end -->
+
+## 6b. The shadow network (a seat of its own; worlds with `v=6` or later in the address)
+
+You are the unseen head of an old merchant house. Start it with **Run a secret network from its capital** on a realm's detail in
+Factions, or with `seat=network:<town id>:<year>` in the address. It uses the throne's decision screen (section 6), one card a
+year at most; `Esc` or "Do nothing — let the elders of the house decide" takes the safest option and costs nothing.
+
+- **The panel** stands where the Authority meter would be. **Purse**: coin in marks, a year's gain or loss, and the years left when
+  losing. **Exposure** in the realm the card is about, 0 to 100, with where it is heading in 5 years. **Offices**: judge, spymaster,
+  treasurer, chancellor, marshal; ● is ours. **Elsewhere**: the other realms you are in, each with its own exposure.
+- **How to win**: hold **four of the five offices** of a realm. From then on "Behind the throne" cards let you steer it. Held for 10 years,
+  the ending is told, and you may play on. An empty chair must be filled within two years or the hold is lost.
+- **How to lose**: when your last house is shut. From exposure 50 a raid may come any year (it shuts one house); at 100 the crown
+  knows, and unless you bring exposure under 100 within the year it shuts every house you have in that realm. Houses in a second realm survive it.
+- **What draws notice**: every house and every official a little each year; a refused bribe, word sold and a levy more; a ruler's
+  removal +15, or +60 if traced. Notice fades by a tenth a year. An able new ruler may **hunt** you: half as much notice again.
+- **Cost**: officials and informers are paid every year; a big purse costs money to hide. Unpaid officials talk.
+- **No act is capped.** What limits you is exposure, coin, and whom you have inside: a ruler can only be removed with an informer at that court.
+- **Cards**: The back room (a quiet season: what next); Word from the court; A ruler who hunts us; Questions are asked / The crown knows;
+  An informer wants more; They came at dawn; The books do not balance; An empty chair; Behind the throne.
+- **Buttons** (the card names the town, the office or the ruler): Open a house; Open a house abroad; Place an informer at court; Buy an official; Have the ruler removed; Lie low; Bide our time; Buy silence; Close a house; Sell the word; Keep it to ourselves; Use it: buy an official cheaply; Put our own man forward; Let the office go; Pay the informer more; Let the informer go; Lead the realm to war; Have the realm make peace; Calm the towns; Raise a levy, and take our share; Stop an official’s stipend.
 
 ## 7. Playing sensibly (for bots and play-testers)
 
