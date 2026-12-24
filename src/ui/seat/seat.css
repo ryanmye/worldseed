@@ -280,7 +280,8 @@ html.compact .seat-msg .reign-more > summary { min-height: 44px; }
 .seat-goal-count { color: #e4eeff; }
 .seat-opt-goal { display: block; font-size: 12px; line-height: 1.35; color: #b9d3ff; }
 .seat-rival { color: #ffb9a8; }
-.seat-compact .seat-goal { flex-wrap: wrap; justify-content: center; row-gap: 2px; font-size: 14px; }
+.seat-compact .seat-goal { gap: 6px; margin: 0 0 0 10px; font-size: 13px; white-space: nowrap; vertical-align: baseline; }
+.seat-compact .seat-goal-bar { width: 36px; }
 .seat-screen.seat-compact .seat-opt-goal { grid-area: 5 / 1 / auto / -1; font-size: 13px; }
 .seat-chip {
   position: fixed; z-index: 30; left: 50%; top: 72px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; max-width: calc(100vw - 24px); min-height: 32px; padding: 0 12px; box-sizing: border-box;

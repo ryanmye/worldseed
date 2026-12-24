@@ -592,7 +592,7 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
   running), **Keeper of the faith** (hold a faith's holy city and kneel to that faith), **Two crowns, one house** (the house on two thrones),
   **A house that lasts** (one house on the throne for 100 years; a new house starts the count again). Left to the court: A house that
   lasts. Your heirs carry it on. Once it is done, "What will your house do next?" offers the others.
-- **The count** ("3 of 6 towns", with ▲ or ▼ since the last card) is under the title of every card, in Your throne, and in the **chip** over
+- **The count** ("3 of 6 towns", with ▲ or ▼ since the last card) is under the title of every card (on a phone beside the year, the ambition's name on the row with **More**), in Your throne, and in the **chip** over
   the map between cards (tap it for Your throne). An option that moves it says so in a blue line ("If the town falls, that makes 4 of 6
   towns.").
 - **Your rival** is named beside it in the first year (Rival): a neighbouring ruler ("King Oru of Vosk wants Tezu"), a free town's leader
