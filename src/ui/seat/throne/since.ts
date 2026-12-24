@@ -15,6 +15,8 @@ export interface SinceItem { kind: 'war' | 'news' | 'callback'; /** A war report
 export interface Since { now: SinceItem[]; more: SinceItem[] }
 
 const MAX_ITEMS = 4
+/** lane Z2: an ordinary card (not a story, nor the reign's first) shows two, and a war's report by its headline; the rest is a tap away. */
+const SHORT_ITEMS = 2
 /** Characters a line holds on a phone, and the lines the screen has for the situation and this box together. */
 const COLS = 46, ROOM = 18, LEAST = 4, MOST = 10
 const lines = (t: string): number => Math.ceil(t.length / COLS)
@@ -33,12 +35,14 @@ const RANK: Record<NewsItem['kind'], number> = { reign: 3, succession: 3, loss: 
 const rulerIn = (t: string): string => /(?:King|Queen) \S+?(?: [IVX]+)?(?=[ ,(])/.exec(t)?.[0] ?? ''
 
 export function sinceOf(m: CardModel, watched: Watched | null): Since {
+  const short = m.brief !== undefined && m.brief !== null && !m.brief.whole, most = short ? SHORT_ITEMS : MAX_ITEMS
   const items: { rank: number; at: number; n: number; item: SinceItem; folded?: SinceItem }[] = []
   const add = (rank: number, item: SinceItem, folded?: SinceItem) => items.push({ rank, at: items.length, n: lines(item.text) + (item.title ? 1 : 0), item, folded })
   const told = `${m.title} ${m.situation}`
   for (const w of m.warEnds) {
     const whole: SinceItem = { kind: 'war', title: w.title, result: w.result, text: w.text }, head: SinceItem = { ...whole, text: '' }
     if (watched && w.war === watched.war) add(1, head, whole)
+    else if (short) add(1, head, whole)
     else add(1, whole, head)
   }
   for (const x of m.newsItems) {
@@ -57,11 +61,11 @@ export function sinceOf(m: CardModel, watched: Watched | null): Since {
   const out: Since = { now: [], more: [] }
   let room = Math.max(LEAST - Math.min(2, optionExtra(m)), Math.min(MOST, ROOM - lines(m.situation)) - optionExtra(m))
   for (const x of items) {
-    const short = x.item.title !== undefined && x.item.text === ''
-    if (out.now.length < MAX_ITEMS && (x.n <= room || (out.now.length === 0 && !x.folded))) {
+    const folded = x.item.title !== undefined && x.item.text === ''
+    if (out.now.length < most && (x.n <= room || (out.now.length === 0 && !x.folded))) {
       out.now.push(x.item); room -= x.n
-      if (short && x.folded) out.more.push(x.folded)
-    } else if (x.folded && !short && out.now.length < MAX_ITEMS && room >= 1) { out.now.push(x.folded); room -= 1; out.more.push(x.item) } // (no room for the report: its headline)
+      if (folded && x.folded) out.more.push(x.folded)
+    } else if (x.folded && !folded && out.now.length < most && room >= 1) { out.now.push(x.folded); room -= 1; out.more.push(x.item) } // (no room for the report: its headline)
     else out.more.push(x.item)
   }
   return out

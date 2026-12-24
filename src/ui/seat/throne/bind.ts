@@ -28,7 +28,7 @@ const infoOf = (h: History, d: number) => h.seat!.decisions.info?.[d] ?? -1
 const WHY: Record<Y, string> = {
   [Y.NewRuler]: 'a new ruler', [Y.WarWon]: 'a war won', [Y.WarLost]: 'a war lost', [Y.Default]: 'debts not paid', [Y.Paid]: 'the lords paid again', [Y.Waited]: 'a quarrel waited out',
   [Y.Faced]: 'the lords faced down', [Y.Defied]: 'an order defied', [Y.Tax]: 'heavy taxes', [Y.Purge]: 'arrests', [Y.Law]: 'the law passed over', [Y.Work]: 'a great work finished', [Y.Gift]: 'gifts',
-  [Y.Sold]: 'offices sold', [Y.Rights]: 'rights signed away', [Y.Capital]: 'the capital lost', [Y.Bowed]: 'the knee bent', [Y.Unpaid]: 'soldiers unpaid', [Y.Beaten]: 'a march beaten', [Y.Left]: 'an order not carried out',
+  [Y.Rights]: 'rights signed away', [Y.Capital]: 'the capital lost', [Y.Bowed]: 'the knee bent', [Y.Unpaid]: 'soldiers unpaid', [Y.Beaten]: 'a march beaten', [Y.Left]: 'an order not carried out',
 }
 /** "a new ruler −12, a war won +9": what moved Authority since the last card ('' nothing). */
 export function movedWords(x: SeatBind): string {
@@ -89,7 +89,7 @@ export function reckonSituation(h: History, d: number): string | null {
       return `${say(`The treasurer has asked for a second room. There are ${yrs(x.chest)} of revenue in the first, and everyone at court knows the number.`, `A page was caught in the treasury, only looking. ${cap(yrs(x.chest))} of revenue lie there, and half the court has found a reason to walk past the door.`, `${cap(yrs(x.chest))} of revenue lie in the vault. The lords speak of roofs that leak, the captains of spears, the bishops and the masons of heaven.`)} ${rival ? `${cap(rivalWho(h, rival, y).short)} is said to know the number too. ` : ''}It will not stay as it is: the court eats a tenth of it every year, and the lords ask more of a crown that has more.`
     }
     case Rw.Empty: return `${say('The paymaster turned the chest over and knocked on the bottom.', 'The treasurer has begun to answer letters by candle-end, to save the candles.', 'There is a mouse in the treasury, and nothing else.')} ${x.chest < 0 ? 'The soldiers’ pay is behind, and they have begun to say so. ' : `${x.chest < 0.1 ? 'Nothing' : `${pc(x.chest)} of a year’s revenue`} is left. `}${x.kept >= 0.05 ? `${pc(x.kept)} of what the towns pay never reaches us. ` : ''}Until it fills again there is no silver for the lords, for envoys or for a war.`
-    case Rw.Due: return `${say('Three men in good plain coats are waiting in the hall. They have been offered wine, and would rather not.', 'The lenders have come in person, with the paper, and a second copy of the paper.')} We borrowed ${revenueWords(BIND.loan)}${x.put ? `, and have put them off ${x.put === 1 ? 'once' : 'twice'} already` : ''}. They want ${revenueWords(x.owed)}, and the chest holds ${x.chest < 0.05 ? 'nothing' : yrs(x.chest)}.`
+    case Rw.Due: return `${say('Three men in good plain coats are waiting in the hall. They have been offered wine, and would rather not.', 'The lenders have come in person, with the paper, and a second copy of the paper.')} We borrowed ${revenueWords(BIND.loan)}. They want ${revenueWords(x.owed)}, and the chest holds ${x.chest < 0.05 ? 'nothing' : yrs(x.chest)}.`
     case Rw.League: {
       const n = leagueAge(h, d)
       const how = `${cap(chanceWords(x.peril))} a year that they take the throne: and that is the end of this house.`
@@ -121,13 +121,10 @@ export function reckonOption(h: History, d: number, option: number): ReckonOptio
   switch (key) {
     case K.OpenChest: return { label: 'Open the chest to the lords', win: `Authority +${BIND.openGain}, and a coup two fifths less likely for ${BIND.openYears} years: they were given it, and did not have to ask.`, price: `${cap(revenueWords(BIND.open))}, in lands, offices and a very long dinner.`, risk: 'low', badge: sumBadge(BIND.open), tag: 'Coin', tint: 'coin' }
     case K.ArmLevies: return { label: 'Arm and drill the levies', win: `The army is ${pc(BIND.armMass - 1)} stronger for ${BIND.armYears} years, at home and abroad.`, price: `${cap(revenueWords(BIND.arm))}. Spears rust, and in ${BIND.armYears} years it is spent.`, risk: 'low', badge: sumBadge(BIND.arm), tag: 'War', tint: 'war' }
-    case K.ForgiveTaxes: return { label: 'Forgive the towns a year’s taxes', win: `Every town is half as restless at once, and Authority +${BIND.forgiveGain}.`, price: `${cap(revenueWords(BIND.forgive))}. By next harvest they will call it their due.`, risk: 'low', badge: sumBadge(BIND.forgive), tag: 'Coin', tint: 'coin' }
     case K.Commission: { const [lo, hi] = commissionBuild(x.work), t = D.orderTarget[D.orderStart[o]]; return { label: `Build ${workWord(x.work)} at ${townWord(h, t, D.year[d])}`, win: `${x.work === LandmarkKind.Monument ? 'Your victory in stone' : 'Your name on a great work'}: Authority +${BIND.work} when it is finished, in ${lo} to ${hi} years.`, price: `${cap(revenueWords(SEAT.commissionDown))} now, ${pc(SEAT.commissionYearly)} of a year’s every year, and one large bill half way. A war can end it unfinished.`, risk: 'some', badge: `${sumBadge(SEAT.commissionDown)}…`, tag: 'Works', tint: 'works' } }
     case K.TakeLoan: return { label: 'Borrow from the lenders', win: `${cap(revenueWords(BIND.loan))}, in the chest by spring.`, price: `They want ${revenueWords(BIND.owed)} back in ${BIND.loanYears} years, on a day that is written down. A crown that does not pay loses Authority ${BIND.refused} and gets no loan for a generation.`, risk: 'some', badge: sumBadge(BIND.loan, '+'), tag: 'Coin', tint: 'coin' }
-    case K.SellOffices: return { label: 'Sell offices and dues', win: `${cap(revenueWords(BIND.offices))}, today.`, price: `${pc(BIND.officesShare)} of the revenue goes to the buyers for ${BIND.officesYears} years, and Authority −${BIND.sold}.`, risk: 'some', badge: sumBadge(BIND.offices, '+'), tag: 'Coin', tint: 'coin' }
     case K.Levy: return { label: 'Raise taxes', win: `Taxes up to ${FIN.taxMax}× the usual, for ten years, and nothing to pay back.`, price: `Authority −${BIND.tax}, and every town is angrier: the restless ones rise first.`, risk: 'some', badge: 'Unrest', tag: 'Coin', tint: 'coin' }
     case K.PayLenders: return { label: 'Pay them', win: 'The paper is burnt, and they will lend again.', price: `${cap(revenueWords(x.owed))}. The chest holds ${yrs(x.chest)}.`, risk: 'low', badge: sumBadge(x.owed), tag: 'Coin', tint: 'coin' }
-    case K.RenewLoan: return { label: 'Ask for more time', win: `${BIND.renewYears} more years before they come back.`, price: `They will want ${revenueWords(x.owed * BIND.renew)} then.${x.put + 1 >= BIND.renewMost ? ' They will not wait a third time.' : ''}`, risk: 'some', badge: 'Debt', tag: 'Coin', tint: 'coin' }
     case K.GiveCustoms: return { label: 'Give them the customs', win: 'The debt is gone, and not a coin leaves the chest.', price: `${pc(BIND.customs)} of the revenue is theirs for ${BIND.customsYears} years.`, risk: 'some', badge: `−${pc(BIND.customs)} revenue`, tag: 'Coin', tint: 'coin' }
     case K.RepudiateDebts: return { label: 'Send them away unpaid', win: `The chest keeps its ${yrs(Math.max(0, x.chest))}, and we owe nobody.`, price: `Authority −${BIND.refused}, and no one lends to us for ${BIND.loanAgain} years. Lords who hear of it wonder what their own papers are worth.`, risk: 'high', badge: 'Credit', tag: 'Coin', tint: 'coin' }
     case K.GrantRights: return { label: 'Sign their charter', win: 'The league is over the day the ink is dry.', price: `${pc(BIND.rightsShare)} of the revenue is theirs for two generations, and Authority −${BIND.rights}.`, risk: 'some', badge: 'Rights', tag: 'Court', tint: 'court' }
@@ -162,7 +159,7 @@ export { oathOf, overLawOf }
 export function reckonCame(h: History, d: number, year: number): string {
   const D = h.seat!.decisions, b = h.seat?.binds
   if (!b || D.chosen[d] < 0) return ''
-  const o = D.optStart[d] + D.chosen[d], key = D.optKey[o], next = b.find((x, i) => i > d && D.year[i] > D.year[d]), y = D.year[d] + 1
+  const o = D.optStart[d] + D.chosen[d], key = D.optKey[o], next = b.find((_, i) => i > d && D.year[i] > D.year[d]), y = D.year[d] + 1
   let ok: boolean | null = null
   const O = h.orders ?? []
   for (let i = 0; i < O.length; i++) if (O[i].year === y && O[i].actor === D.polity[d] && O[i].kind === D.orderKind[D.orderStart[o]]) ok = h.orderOutcomes?.[i]?.status !== OrderStatus.Failed
@@ -171,11 +168,8 @@ export function reckonCame(h: History, d: number, year: number): string {
   switch (key) {
     case K.OpenChest: return 'nobody asked who was paying, and everybody knew'
     case K.ArmLevies: return year < y + BIND.armYears ? 'the levies drill on the green every second week' : 'the spears are back in the barns'
-    case K.ForgiveTaxes: return 'the towns lit bonfires, and asked about next year'
     case K.TakeLoan: return next && next.owed > 0 ? `the silver came, and is due in ${next.due}` : 'the silver came'
-    case K.SellOffices: return 'the new men sit in the old offices, and collect for themselves'
     case K.PayLenders: return 'the lenders burnt the paper and bowed'
-    case K.RenewLoan: return 'the lenders wrote a larger number on the same paper'
     case K.GiveCustoms: return 'the lenders’ clerks sit at the harbour now'
     case K.RepudiateDebts: return 'the lenders went away without shouting, which was noticed'
     case K.GrantRights: return 'the lords keep their copy in three different churches'

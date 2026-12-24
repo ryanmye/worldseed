@@ -19,11 +19,11 @@ export function cut(t: string, most: number): Cut {
 
 /** Words shown at once: the situation; an option's gain and price each; an option told in one text. A story is told whole, and so is the first card of a reign. */
 const SITUATION = 34, SIDE = 13, NOTE = 24
-export interface Brief { situation: Cut; options: { win: Cut; price: Cut; note: Cut }[]; /** Something is held back. */ more: boolean }
+export interface Brief { situation: Cut; options: { win: Cut; price: Cut; note: Cut }[]; /** Something is held back; the card is told whole. */ more: boolean; whole: boolean }
 export function briefOf(kind: number, situation: string, options: readonly { win: string; price: string; note: string }[]): Brief {
   const whole = (t: string): Cut => ({ now: t, more: '' })
   const told = isStoryKind(kind) || kind === DecisionKind.Ambition
   const S = told ? whole(situation) : cut(situation, SITUATION)
   const O = options.map((o) => ({ win: cut(o.win, SIDE), price: cut(o.price, SIDE), note: told ? whole(o.note) : cut(o.note, NOTE) }))
-  return { situation: S, options: O, more: S.more !== '' || O.some((o) => o.win.more !== '' || o.price.more !== '' || o.note.more !== '') }
+  return { situation: S, options: O, whole: told, more: S.more !== '' || O.some((o) => o.win.more !== '' || o.price.more !== '' || o.note.more !== '') }
 }

@@ -55,10 +55,9 @@ export interface BindState {
   quiet: number
   /** The levies armed until; the lords' refusal of last time. */
   armed: number
-  /** The loan (coin), its day (-1 none), how often put off, the last year one was refused; shares of the revenue given away, each until a year. */
+  /** The loan (coin), its day (-1 none), the last year one was refused; shares of the revenue given away, each until a year. */
   loan: number
   due: number
-  put: number
   refused: number
   given: { share: number; until: number }[]
   /** The league: since when (-1), its last card, the last one's end; they were defied. The year the throne was lost to it (-1). */
@@ -80,7 +79,7 @@ export interface BindState {
   /** Ordinary cards a Reckoning still stands in for (seat/watch.ts). */
   owed: number
 }
-export const createBind = (seed: number, rng: Rng): BindState => ({ seed, rng, rows: [], rowYear: [], rowKind: [], paid: [], cover: 1, quietUntil: -1, quiet: 1, armed: -1, loan: 0, due: -1, put: 0, refused: -1000, given: [], league: -1, leagueCard: -1000, leagueOver: -1000, defied: 0, fallen: -1, ask: -1, last: [-1000, -1000, -1000, -1000], work: -1, moved: new Map(), seen: 0, reign: -2, owed: 0 })
+export const createBind = (seed: number, rng: Rng): BindState => ({ seed, rng, rows: [], rowYear: [], rowKind: [], paid: [], cover: 1, quietUntil: -1, quiet: 1, armed: -1, loan: 0, due: -1, refused: -1000, given: [], league: -1, leagueCard: -1000, leagueOver: -1000, defied: 0, fallen: -1, ask: -1, last: [-1000, -1000, -1000, -1000], work: -1, moved: new Map(), seen: 0, reign: -2, owed: 0 })
 
 const mine = (s: HistoryState, p: number): BindState | null => (s.bind !== null && p >= 0 && p === s.seatHeld ? s.bind : null)
 /** Authority of realm p now, 0..100. */
@@ -180,12 +179,9 @@ export function bindCheck(s: HistoryState, kd: number, a: number, t: number): nu
   switch (t) {
     case Pd.OpenChest: return c >= BIND.open ? R.None : R.Refused
     case Pd.ArmLevies: return c >= BIND.arm ? R.None : R.Refused
-    case Pd.ForgiveTaxes: return c >= BIND.forgive ? R.None : R.Refused
     case Pd.TakeLoan: return coin && B.due < 0 && s.year - B.refused >= BIND.loanAgain && s.year - s.fin!.lastDefault[a] >= BIND.loanAgain ? R.None : R.Refused
-    case Pd.SellOffices: return coin && B.given.filter((g) => g.until >= s.year).length < 3 ? R.None : R.Refused
     case Pd.PayLenders: return B.due >= 0 && s.fin !== null && s.fin.treas[a] >= B.loan ? R.None : R.Refused
-    case Pd.RenewLoan: return B.due >= 0 && B.put < BIND.renewMost ? R.None : R.Refused
-    case Pd.GiveCustoms: case Pd.RefuseLenders: return B.due >= 0 ? R.None : R.Refused
+    case Pd.GiveCustoms: return B.due >= 0 ? R.None : R.Refused
   }
   return R.NoTarget
 }
@@ -220,17 +216,9 @@ export function bindGive(s: HistoryState, ox: OrdersState, ps: PolityState, k: n
   switch (t) {
     case Pd.OpenChest: if (!spend(BIND.open)) return no(); shift(s, p, BIND.openGain, Y.Gift); B.quietUntil = s.year + BIND.openYears; B.quiet = BIND.openCover; break
     case Pd.ArmLevies: if (!spend(BIND.arm)) return no(); B.armed = s.year + BIND.armYears; break
-    case Pd.ForgiveTaxes:
-      if (!spend(BIND.forgive)) return no()
-      for (const id of s.living) if (id < ps.polity.length && ps.polity[id] === p) ps.unrest[id] *= BIND.forgiveUnrest
-      shift(s, p, BIND.forgiveGain, Y.Gift)
-      break
-    case Pd.TakeLoan: get(BIND.loan * R0); B.loan = BIND.owed * R0; B.due = s.year + BIND.loanYears; B.put = 0; break
-    case Pd.SellOffices: get(BIND.offices * R0); B.given.push({ share: BIND.officesShare, until: s.year + BIND.officesYears }); shift(s, p, -BIND.sold, Y.Sold); break
+    case Pd.TakeLoan: get(BIND.loan * R0); B.loan = BIND.owed * R0; B.due = s.year + BIND.loanYears; break
     case Pd.PayLenders: if (!finSpend(s, p, B.loan, 'other')) return no(); B.due = -1; B.loan = 0; break
-    case Pd.RenewLoan: B.loan *= BIND.renew; B.due = s.year + BIND.renewYears; B.put++; break
     case Pd.GiveCustoms: B.given.push({ share: BIND.customs, until: s.year + BIND.customsYears }); B.due = -1; B.loan = 0; break
-    case Pd.RefuseLenders: breakFaith(s, B, p); break
   }
   return OrderStatus.Fulfilled
 }
@@ -335,15 +323,12 @@ export function reckonCard(s: HistoryState, st: SeatState, ps: PolityState, p: n
     case Rw.Full: {
       const a = authorityNow(s, p), amb = st.opts.ambitions?.[0] ?? -1
       const xs: [number, Opt][] = [[1.1 - a / 100, purse(K.OpenChest, Pd.OpenChest)], [0.15 + (s.rival?.cur ? 0.35 : 0) + (amb === 1 ? 0.4 : 0), purse(K.ArmLevies, Pd.ArmLevies)]]
-      let u = 0, n = 0
-      for (const id of s.living) if (id < ps.polity.length && ps.polity[id] === p) { u += ps.unrest[id] * s.pop[id]; n += s.pop[id] }
-      xs.push([0.2 + 2 * (n > 0 ? u / n : 0), purse(K.ForgiveTaxes, Pd.ForgiveTaxes)])
       if (s.lm !== null && commissionOf(s, p) < 0 && commissionAfford(s, ps, p, SEAT.patronageTreasury)) { const t = commissionTown(s, ps, p); if (t >= 0 && commissionPick(s, p, t) >= 0) { B.work = commissionPick(s, p, t); xs.push([amb === 5 ? 9 : 0.45, { key: K.Commission, orders: [[OrderKind.Commission, p, t]] }]) } }
       xs.sort((x, y) => y[0] - x[0])
       return card([...xs.map(([, o]) => o).filter((o) => o.key === K.Commission || can(o)).slice(0, 3), { key: K.Retrench, orders: [] }])
     }
-    case Rw.Empty: return card([purse(K.TakeLoan, Pd.TakeLoan), purse(K.SellOffices, Pd.SellOffices), ...(polityOrder(s.orders!, OrderKind.Levy, p) < 0 ? [{ key: K.Levy, orders: [[OrderKind.Levy, p, -1] as Order] }] : []), { key: K.Retrench, orders: [] }].filter((o) => o.orders.length === 0 || o.orders[0][0] !== OrderKind.Purse || can(o)))
-    case Rw.Due: return card([...[purse(K.PayLenders, Pd.PayLenders), purse(K.RenewLoan, Pd.RenewLoan), purse(K.GiveCustoms, Pd.GiveCustoms)].filter(can), { key: K.RepudiateDebts, orders: [] }])
+    case Rw.Empty: return card([purse(K.TakeLoan, Pd.TakeLoan), ...(polityOrder(s.orders!, OrderKind.Levy, p) < 0 ? [{ key: K.Levy, orders: [[OrderKind.Levy, p, -1] as Order] }] : []), { key: K.Retrench, orders: [] }].filter((o) => o.orders.length === 0 || o.orders[0][0] !== OrderKind.Purse || can(o)))
+    case Rw.Due: return card([...[purse(K.PayLenders, Pd.PayLenders), purse(K.GiveCustoms, Pd.GiveCustoms)].filter(can), { key: K.RepudiateDebts, orders: [] }])
     case Rw.League: {
       const purged = s.orders !== null && polityOrder(s.orders, OrderKind.Purge, p) >= 0
       return card([{ key: K.GrantRights, orders: [[OrderKind.Rights, p, -1]] }, ...(chestOf(s, p) >= lordsPrice(s, p) * BIND.leaguePay ? [{ key: K.Placate, orders: [[OrderKind.Placate, p, -1] as Order] }] : []), { key: K.FaceDown, orders: [[OrderKind.Command, p, -1]] }, ...(purged ? [] : [{ key: K.Purge, orders: [[OrderKind.Purge, p, -1] as Order] }]), { key: K.Endure, orders: [] }])
@@ -362,7 +347,7 @@ export function bindShown(s: HistoryState, st: SeatState, d: number, kind: numbe
   const a = authorityNow(s, p), n = timesPaid(s, B), R0 = finRevOrd(s, p)
   B.rows.push({
     authority: a, moved: [...B.moved].map(([w, x]) => [w, Math.round(x)] as [Y, number]).filter(([, x]) => x !== 0), obey: obeyOf(a), face: ps !== null && p >= 0 ? faceOf(a, ps.pWars[p] > 0, unpaid(s, p)) : 0, kept: p >= 0 ? bindKept(s, p) : 0,
-    chest: chestOf(s, p), price: p >= 0 ? lordsPrice(s, p) : 0, paid: n, cover: coverOf(n), owed: B.due >= 0 && R0 > 0 ? B.loan / R0 : 0, due: B.due, put: B.put,
+    chest: chestOf(s, p), price: p >= 0 ? lordsPrice(s, p) : 0, paid: n, cover: coverOf(n), owed: B.due >= 0 && R0 > 0 ? B.loan / R0 : 0, due: B.due,
     work: kind === DecisionKind.Reckoning && B.work >= 0 ? B.work : -1, league: B.league, peril: B.league >= 0 && ps !== null && p >= 0 && R !== null ? perilOf(s, B, ps, p) * (1 - BIND.held - (BIND.heldAuth * a) / 100) : 0, promise,
   })
   B.rowYear.push(s.year); B.rowKind.push(kind)
@@ -375,7 +360,7 @@ export function bindShown(s: HistoryState, st: SeatState, d: number, kind: numbe
 /** What a cautious court does with a reckoning it is left (seat/watch.ts record). */
 export function bindCourt(opts: readonly Opt[], info: number): number {
   const at = (...ks: number[]) => { for (const k of ks) { const i = opts.findIndex((o) => o.key === k); if (i >= 0) return i } return opts.length - 1 }
-  return info === Rw.Due ? at(K.PayLenders, K.RenewLoan, K.GiveCustoms) : info === Rw.League ? at(K.GrantRights) : info === Rw.Empty ? at(K.Levy, K.Retrench) : at(K.Retrench)
+  return info === Rw.Due ? at(K.PayLenders, K.GiveCustoms) : info === Rw.League ? at(K.GrantRights) : info === Rw.Empty ? at(K.Levy, K.Retrench) : at(K.Retrench)
 }
 /** The lenders' day was let go by (the option without orders of their card, or no answer to it). */
 export function bindUnpaidLenders(s: HistoryState, st: SeatState, d: number, o: number): void {

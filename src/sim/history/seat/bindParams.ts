@@ -21,13 +21,10 @@ export const BIND = {
   full: 4.5, fullEvery: 30,
   open: 2, openGain: 14, openCover: 0.6, openYears: 15,
   arm: 1.5, armMass: 1.2, armYears: 12,
-  forgive: 1, forgiveUnrest: 0.5, forgiveGain: 5,
   /** The empty chest: below this, once in emptyEvery years. */
   empty: 0.4, emptyEvery: 12,
-  /** A loan: what it brings, what is owed, in how many years; put off: times more, years, how often. The customs given instead: this share of the revenue for so many years. Refused: no loan for loanAgain years. */
-  loan: 2, owed: 2.75, loanYears: 10, renew: 1.3, renewYears: 7, renewMost: 2, customs: 0.15, customsYears: 20, loanAgain: 25,
-  /** Offices sold: what they bring, the share of the revenue that goes with them, for how long. */
-  offices: 1.25, officesShare: 0.08, officesYears: 25,
+  /** A loan: what it brings, what is owed, in how many years. The customs given instead: this share of the revenue for so many years. Refused: no loan for loanAgain years. */
+  loan: 2, owed: 2.75, loanYears: 10, customs: 0.15, customsYears: 20, loanAgain: 25,
   // ---- Authority ----
   /** A decision of the ruler's own restores this share of what is missing (link version 6: a tenth). */
   taken: 0.97,
@@ -35,7 +32,7 @@ export const BIND = {
   heir: 12, sworn: 5, child: 22, disputed: 18, usurper: 28,
   warWon: 9, warLost: 10, fault: 15, capital: 15, bowed: 12, unpaid: 4, work: 10,
   /** Paying the lords again within memory; waiting a quarrel out; ordering them home (obeyed, or not); heavy taxes; a purge; an heir against the law; a march beaten; an order not carried out. */
-  paid: 4, waited: 7, faced: 6, defied: 12, tax: 5, purge: 7, law: 8, beaten: 6, left: 3, gift: 3, sold: 6, rights: 12, refused: 15,
+  paid: 4, waited: 7, faced: 6, defied: 12, tax: 5, purge: 7, law: 8, beaten: 6, left: 3, gift: 3, rights: 12, refused: 15,
   /** Orders the lords carry out (war, a march, walls, taxes) are carried out whatever happens from `firm` on; at none, with chance obeyMin. */
   firm: 70, obeyMin: 0.4,
   /** The lords go home when told to: faceBase + faceAuth x Authority, less while a war is on or the army unpaid. */

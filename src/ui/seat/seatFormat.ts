@@ -80,7 +80,7 @@ export const OPTION_LABEL: Record<number, string> = {
   [SeatOptionKey.AimRiches]: 'The richest crown of all', [SeatOptionKey.AimUnion]: 'Two crowns, one house', [SeatOptionKey.AimMonument]: 'Something that outlasts us',
   [SeatOptionKey.PressOn]: 'Press on', [SeatOptionKey.SeekTerms]: 'Seek terms', [SeatOptionKey.ChangeCaptain]: 'Change the captain', [SeatOptionKey.HoldLine]: 'Hold the line', [SeatOptionKey.HireMen]: 'Hire soldiers', [SeatOptionKey.RansomOurs]: 'Buy our captain back', [SeatOptionKey.SellTheirs]: 'Sell their captain back', // lane Z1
   // lane Z2 (the cards say more: throne/bind.ts)
-  [SeatOptionKey.FaceDown]: 'Order them home', [SeatOptionKey.OpenChest]: 'Open the chest to the lords', [SeatOptionKey.ArmLevies]: 'Arm and drill the levies', [SeatOptionKey.ForgiveTaxes]: 'Forgive the towns a year’s taxes', [SeatOptionKey.TakeLoan]: 'Borrow from the lenders', [SeatOptionKey.SellOffices]: 'Sell offices and dues', [SeatOptionKey.PayLenders]: 'Pay them', [SeatOptionKey.RenewLoan]: 'Ask for more time', [SeatOptionKey.GiveCustoms]: 'Give them the customs', [SeatOptionKey.GrantRights]: 'Sign their charter',
+  [SeatOptionKey.FaceDown]: 'Order them home', [SeatOptionKey.OpenChest]: 'Open the chest to the lords', [SeatOptionKey.ArmLevies]: 'Arm and drill the levies', [SeatOptionKey.TakeLoan]: 'Borrow from the lenders', [SeatOptionKey.PayLenders]: 'Pay them', [SeatOptionKey.GiveCustoms]: 'Give them the customs', [SeatOptionKey.GrantRights]: 'Sign their charter',
   [SeatOptionKey.PayRival]: 'Buy them off', [SeatOptionKey.YieldTown]: 'Give up the town', [SeatOptionKey.Reprisal]: 'Burn their town',
   // lane ts0: throne stories (a card's buttons are its story's own words: stories.ts storyOption)
   [SeatOptionKey.StoryEntrust]: 'Give the power whole', [SeatOptionKey.StoryShare]: 'Divide the power', [SeatOptionKey.StoryGuard]: 'Keep the means in hand',
@@ -632,13 +632,10 @@ const K = SeatOptionKey
 const RECKON_PHRASE: Record<number, readonly [string, string]> = {
   [K.OpenChest]: ['{year}: the court of {us} is recorded giving lands and silver to its lords.', '{us} opened its chest, and the lords came with carts.'],
   [K.ArmLevies]: ['{year}: {us} is recorded buying spears in great number.', '{us} turned silver into spears.'],
-  [K.ForgiveTaxes]: ['{year}: a year’s taxes seem to have been forgiven in {us}.', 'For a year nobody in {us} paid, and they lit fires on the hills.'],
   [K.Commission]: ['{year}: the court of {us} is recorded hiring masons.', '{us} sent for masons.'],
   [K.TakeLoan]: ['{year}: {us} is recorded borrowing against a fixed day.', '{us} signed for silver, and a day was written under it.'],
-  [K.SellOffices]: ['{year}: offices of the crown of {us} seem to have been sold.', '{us} sold its keys one by one.'],
   [K.Levy]: ['{year}: with its chest empty, {us} is recorded raising its taxes.', '{us} sent the tax-gatherers out in pairs.'],
   [K.PayLenders]: ['{year}: {us} paid its lenders on the day.', '{us} paid, and the paper was burnt.'],
-  [K.RenewLoan]: ['{year}: {us} is said to have asked its lenders for time.', '{us} bought seven years with a larger number.'],
   [K.GiveCustoms]: ['{year}: the customs of {us} passed to its lenders.', 'Strangers counted the barrels at the gates of {us}.'],
   [K.RepudiateDebts]: ['{year}: {us} did not pay its lenders.', '{us} sent its lenders home with their hats in their hands.'],
   [K.GrantRights]: ['{year}: the lords of {us} obtained a charter of their rights.', 'The lords of {us} got it in writing.'],
@@ -843,7 +840,7 @@ export const CHOICE_PHRASES: Record<number, Record<number, readonly [string, str
 // lane Y2: the ambition's and the rival's options as the tables know them (the lines told are throne/ambition.ts's and throne/rival.ts's own: choiceWords)
 Object.assign(CHOICE_PHRASES, {
   [DecisionKind.Ambition]: Object.fromEntries([K.AimEndure, K.AimUnify, K.AimFaith, K.AimRiches, K.AimUnion, K.AimMonument].map((k) => [k, ['{year}: the court of {us} is said to have set itself one great aim.', '{us} chose what it would be remembered for.']])),
-  [DecisionKind.Reckoning]: Object.fromEntries([K.OpenChest, K.ArmLevies, K.ForgiveTaxes, K.Commission, K.TakeLoan, K.SellOffices, K.Levy, K.PayLenders, K.RenewLoan, K.GiveCustoms, K.RepudiateDebts, K.GrantRights, K.Placate, K.FaceDown, K.Purge, K.Endure, K.Retrench].map((k) => [k, RECKON_PHRASE[k]])), // lane Z2
+  [DecisionKind.Reckoning]: Object.fromEntries([K.OpenChest, K.ArmLevies, K.Commission, K.TakeLoan, K.Levy, K.PayLenders, K.GiveCustoms, K.RepudiateDebts, K.GrantRights, K.Placate, K.FaceDown, K.Purge, K.Endure, K.Retrench].map((k) => [k, RECKON_PHRASE[k]])), // lane Z2
   [DecisionKind.WarTurn]: Object.fromEntries([K.PressOn, K.SeekTerms, K.ChangeCaptain, K.HoldLine, K.HireMen, K.RansomOurs, K.SellTheirs].map((k) => [k, ['{year}: the court of {us} is recorded giving orders for its war with {them}.', '{us} took its war with {them} in hand.']])), // lane Z1
   [DecisionKind.Rival]: Object.fromEntries([K.YieldTown, K.PayRival, K.OfferMatch, K.Refuse, K.Reprisal, K.Fortify, K.Crush, K.Levy, K.SeekAlly, K.Strike, K.MarchOn, K.Placate, K.Endure].map((k) => [k, ['{year}: the court of {us} is recorded giving its rival an answer.', '{us} answered its rival.']])),
 })

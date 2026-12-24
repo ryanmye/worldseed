@@ -3717,17 +3717,14 @@ export const SeatOptionKey = {
   /** Hire soldiers. */ HireMen: 204,
   /** Buy our captured captain back. */ RansomOurs: 205,
   /** Sell theirs. */ SellTheirs: 206,
-  // lane Z2 (its block 207–216): what binds a crown (seat/bind.ts)
+  // lane Z2 (207–213 of its block 207–216): what binds a crown (seat/bind.ts)
   /** Order the lords home, on the crown's word alone. */ FaceDown: 207,
   /** Open the chest to the lords. */ OpenChest: 208,
   /** Arm and drill the levies. */ ArmLevies: 209,
-  /** Forgive the towns a year's taxes. */ ForgiveTaxes: 210,
-  /** Take a loan with a day on it. */ TakeLoan: 211,
-  /** Sell the crown's offices and dues. */ SellOffices: 212,
-  /** Pay the lenders what is due. */ PayLenders: 213,
-  /** Ask the lenders for more time. */ RenewLoan: 214,
-  /** Give the lenders the customs instead. */ GiveCustoms: 215,
-  /** Sign the lords' charter of rights. */ GrantRights: 216,
+  /** Take a loan with a day on it. */ TakeLoan: 210,
+  /** Pay the lenders what is due. */ PayLenders: 211,
+  /** Give the lenders the customs instead. */ GiveCustoms: 212,
+  /** Sign the lords' charter of rights. */ GrantRights: 213,
   // lane sn0 (shadow-network's 60–127): the options of a Network seat's cards
   /** Open a house in the realm the card is about. */ OpenHouse: 60,
   /** Open a house in another realm. */ OpenAbroad: 61,
@@ -3873,7 +3870,7 @@ export interface SeatHistory {
 export const ReckonWhy = { Full: 0, Empty: 1, Due: 2, League: 3 } as const
 export type ReckonWhy = (typeof ReckonWhy)[keyof typeof ReckonWhy]
 /** lane Z2: what a Purse order does. */
-export const PurseDeed = { OpenChest: 0, ArmLevies: 1, ForgiveTaxes: 2, TakeLoan: 3, SellOffices: 4, PayLenders: 5, RenewLoan: 6, GiveCustoms: 7, RefuseLenders: 8 } as const
+export const PurseDeed = { OpenChest: 0, ArmLevies: 1, TakeLoan: 2, PayLenders: 3, GiveCustoms: 4 } as const
 export type PurseDeed = (typeof PurseDeed)[keyof typeof PurseDeed]
 /** lane Z2: the crown at a decision, as its own court reckons it (seat/bind.ts). */
 export interface SeatBind {
@@ -3883,8 +3880,8 @@ export interface SeatBind {
   obey: number; face: number; kept: number
   /** The chest (years of revenue); what quieting the lords costs now (years of revenue), how often they were paid in living memory, and what is left of the danger of a coup while the gold is remembered (a factor). */
   chest: number; price: number; paid: number; cover: number
-  /** What is owed to the lenders with a day on it (years of revenue; 0 nothing) and the year; how often it was put off. */
-  owed: number; due: number; put: number
+  /** What is owed to the lenders with a day on it (years of revenue; 0 nothing) and the year. */
+  owed: number; due: number
   /** The year the lords swore their league (-1: none), and the chance a year that they come for the throne. */
   league: number; peril: number
   /** Reckoning cards that offer a great work: its LandmarkKind (-1). */
@@ -3893,7 +3890,7 @@ export interface SeatBind {
   promise: number[]
 }
 /** lane Z2: what moved Authority. */
-export const BindWhy = { NewRuler: 0, WarWon: 1, WarLost: 2, Default: 3, Paid: 4, Waited: 5, Faced: 6, Defied: 7, Tax: 8, Purge: 9, Law: 10, Work: 11, Gift: 12, Sold: 13, Rights: 14, Capital: 15, Bowed: 16, Unpaid: 17, Beaten: 18, Left: 19 } as const
+export const BindWhy = { NewRuler: 0, WarWon: 1, WarLost: 2, Default: 3, Paid: 4, Waited: 5, Faced: 6, Defied: 7, Tax: 8, Purge: 9, Law: 10, Work: 11, Gift: 12, Rights: 13, Capital: 14, Bowed: 15, Unpaid: 16, Beaten: 17, Left: 18 } as const
 export type BindWhy = (typeof BindWhy)[keyof typeof BindWhy]
 /** lane Z1: what turned in a war of the seat's (SeatSteer.why). */
 export const SteerWhy = { TownLost: 0, TownWon: 1, CaptainLost: 2, CaptainTaken: 3, Beaten: 4, TheirCaptain: 5, ChestEmpty: 6, AllyGone: 7, Lull: 8, Worn: 9 } as const

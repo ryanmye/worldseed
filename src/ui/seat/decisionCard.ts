@@ -11,6 +11,7 @@ import { isCompact } from '../compact.ts'
 import { decisionCardModel, type CardModel } from './cardModel.ts'
 import { glyphInner, optionGlyph } from './art/glyphs.ts'
 import { decisionScene, optionArt } from './art/scenes.ts'
+import type { Brief, Cut } from './throne/brief.ts' // lane Z2
 import { sinceOf, type SinceItem, type Watched } from './throne/since.ts' // merge r6d
 import { portrait } from './throne/heraldry.ts' // lane sn0
 import { networkPanel } from './network/panel.ts' // lane sn0
@@ -35,12 +36,14 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text?: s
   return e
 }
 /** An option's line of consequence; lane Y3: what it can win and what it costs, one under the other (throne/bargain.ts). */
-function bargainNote(m: CardModel['options'][number]): HTMLElement {
-  if (!m.stakes.win) return el('span', 'seat-opt-note', m.note)
+function bargainNote(m: CardModel['options'][number], b: Brief['options'][number] | undefined): HTMLElement {
+  // lane Z2: the first sentences at once, the rest under Details (throne/brief.ts)
+  const rest = (c: Cut | undefined) => (c && c.more ? [el('span', 'seat-detail', ` ${c.more}`)] : [])
+  if (!m.stakes.win) { const n = el('span', 'seat-opt-note', b ? b.note.now : m.note); n.append(...rest(b?.note)); return n }
   const box = el('span', 'seat-opt-note')
   for (const [side, head, text] of [['win', 'Gain', m.stakes.win], ['price', 'Price', m.stakes.price]] as const) {
     const e = el('span', `seat-opt-${side}`)
-    e.append(el('strong', '', `${head}. `), document.createTextNode(text))
+    e.append(el('strong', '', `${head}. `), document.createTextNode(b ? b[side].now : text), ...rest(b?.[side]))
     box.append(e)
   }
   return box
@@ -73,11 +76,34 @@ function authorityMeter(a: CardModel['authority']): HTMLElement {
   after.style.width = `${(Math.min(auth, cost) * 100).toFixed(0)}%`
   bar.append(fill, after)
   // (lane N3: the number shown, and the cost said as it is: now, before it recovers with the decisions you take)
-  box.append(el('span', 'seat-authority-label', `Authority ${Math.round(auth * 100)}`), bar, el('span', 'seat-authority-note', `leaving it: −${Math.round(Math.min(auth, cost) * 100)} now`))
+  box.append(el('span', 'seat-authority-label', `Authority ${Math.round(auth * 100)}`), bar, el('span', 'seat-authority-note', a.moved ? a.moved : `leaving it: −${Math.round(Math.min(auth, cost) * 100)} now`)) // (lane Z2: what moved it, where something did)
   box.addEventListener('click', () => box.classList.toggle('open'))
   box.append(el('span', 'seat-authority-why', why))
   return box
 }
+
+/** lane Z2: the chest beside it (link version 7): what the crown can buy with, as Authority is what it can command with. */
+function chestMeter(c: NonNullable<CardModel['chest']>): HTMLElement {
+  const box = el('div', 'seat-authority seat-chest')
+  box.title = c.why
+  box.tabIndex = 0
+  box.setAttribute('role', 'meter')
+  box.setAttribute('aria-valuemin', '0'); box.setAttribute('aria-valuemax', '100'); box.setAttribute('aria-valuenow', String(Math.round(c.share * 100)))
+  box.setAttribute('aria-label', `Chest ${c.text}. ${c.why}`)
+  const bar = el('span', 'seat-authority-bar'), fill = el('span', 'seat-authority-fill')
+  fill.style.width = `${Math.round(c.share * 100)}%`
+  bar.append(fill)
+  box.append(el('span', 'seat-authority-label', `Chest ${c.text}`), bar, el('span', 'seat-authority-why', c.why))
+  box.addEventListener('click', () => box.classList.toggle('open'))
+  return box
+}
+function situationText(m: CardModel): HTMLElement {
+  const p = el('p', 'seat-situation-text', m.brief ? m.brief.situation.now : m.situation)
+  if (m.brief?.situation.more) p.append(el('span', 'seat-detail', ` ${m.brief.situation.more}`))
+  return p
+}
+/** Details open: kept from card to card while the page lives (a player who wants the long card wants it every time). */
+let longCard = false
 
 /** lane W7: on a phone, taps this soon (ms) after the decision screen comes up are not choices. */
 const TAP_GUARD_MS = 450
@@ -131,7 +157,7 @@ export function createDecisionCard(parent: HTMLElement): DecisionCard {
         else banner.append(g)
       }
       const sit = el('div', 'seat-situation')
-      sit.append(model.face ? svgHost('seat-scene-frame net-face', portrait(h.seat!.seat.id, model.face.key, model.face.female, model.face.age, model.face.crowned, 'var(--seat-line)', 84)) : svgHost('seat-scene-frame', decisionScene(D.kind[d], d)), el('p', 'seat-situation-text', model.situation))
+      sit.append(model.face ? svgHost('seat-scene-frame net-face', portrait(h.seat!.seat.id, model.face.key, model.face.female, model.face.age, model.face.crowned, 'var(--seat-line)', 84)) : svgHost('seat-scene-frame', decisionScene(D.kind[d], d)), situationText(model))
       // cards
       let court = -1
       let done = false
@@ -156,7 +182,7 @@ export function createDecisionCard(parent: HTMLElement): DecisionCard {
         const head = el('span', 'seat-opt-head')
         head.append(el('span', 'seat-opt-num', String(order.length)), el('span', 'seat-opt-label', m.label))
         const risk = el('span', `seat-opt-risk risk-${m.stakes.risk}`, `Risk: ${m.stakes.risk}`)
-        b.append(badge, head, m.face ? svgHost('seat-opt-frame net-face', portrait(h.seat!.seat.id, m.face.key, m.face.female, m.face.age, false, 'var(--seat-line)', compact ? 42 : 96)) : svgHost('seat-opt-frame', optionArt(glyphInner(m.key), d * 8 + i)), el('span', 'seat-opt-tag', m.tag), bargainNote(m), ...(m.goal ? [el('span', 'seat-opt-goal', m.goal)] : []), risk, ...(m.stakes.odds ? [el('span', 'seat-opt-odds', compact ? m.stakes.odds.replace(/;.*\)$/, ')') : m.stakes.odds)] : []))
+        b.append(badge, head, m.face ? svgHost('seat-opt-frame net-face', portrait(h.seat!.seat.id, m.face.key, m.face.female, m.face.age, false, 'var(--seat-line)', compact ? 42 : 96)) : svgHost('seat-opt-frame', optionArt(glyphInner(m.key), d * 8 + i)), el('span', 'seat-opt-tag', m.tag), bargainNote(m, model.brief?.options[order.length - 1]), ...(m.goal ? [el('span', 'seat-opt-goal', m.goal)] : []), risk, ...(m.stakes.odds ? [el('span', 'seat-opt-odds', compact ? m.stakes.odds.replace(/;.*\)$/, ')') : m.stakes.odds)] : []))
         b.addEventListener('click', () => choose(i, true))
         row.append(b)
       }
@@ -216,7 +242,16 @@ export function createDecisionCard(parent: HTMLElement): DecisionCard {
         w.append(line(' seat-war-head', [model.war.title, model.war.us, model.war.them]), ...model.war.rows.map((x) => line('', [x.label, x.us, x.them])))
         sit.append(w)
       }
-      screen.append(banner, sit, ...(since.childElementCount ? [since] : []), model.network ? networkPanel(model.network) : authorityMeter(model.authority), row)
+      const meters = (m: CardModel): HTMLElement => { if (!m.chest) return authorityMeter(m.authority); const w = el('div', 'seat-meters'); w.append(chestMeter(m.chest), authorityMeter(m.authority)); return w }
+      const details = (): HTMLElement => {
+        const b = el('button', 'seat-details')
+        b.type = 'button'
+        const set = () => { screen.classList.toggle('seat-long', longCard); b.setAttribute('aria-expanded', String(longCard)); b.textContent = longCard ? 'Less ▴' : 'Details ▾' }
+        set()
+        b.addEventListener('click', () => { longCard = !longCard; set() })
+        return b
+      }
+      screen.append(banner, sit, ...(since.childElementCount ? [since] : []), model.network ? networkPanel(model.network) : meters(model), ...(model.brief?.more ? [details()] : []), row)
       // the court's own course, Show me
       const actions = el('div', 'seat-actions')
       {
