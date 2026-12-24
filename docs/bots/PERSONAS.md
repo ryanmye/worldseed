@@ -1,6 +1,6 @@
 # Fun-harness personas
 
-Version: 13 (src/bots/personas.ts PERSONA_VERSION). The scripted bots (headless and UI) run the policies in personas.ts.
+Version: 14 (src/bots/personas.ts PERSONA_VERSION). The scripted bots (headless and UI) run the policies in personas.ts.
 The LLM play-tester gets the prompt text below. Both read only what the seat UI shows (docs/PLAYER_PRIMER.md): the
 decision screen, the Authority meter, the chronicle and the map, plus their own memory of earlier cards.
 
@@ -79,6 +79,9 @@ Changelog:
   kinds. Aggressive takes the power back, breaks and marches; Endure keeps the means in hand, buys and settles the
   succession; Union binds by marriage; cautious goes by the stories' risk table (Divide the power and Let it be lowest).
   How each story should be played, below (written by `scripts/story-primer.ts --write`).
+- v14 (2026-12-24, merge of the throne stories; primer v19, link version 5): every built story is in play; how each persona plays each is
+  listed under "Throne stories" below, written from the stories' own files. Greedy Riches now gives a story's power away (Give the
+  power whole 2): it costs no coin.
 
 <!-- stories:begin -->
 - **T4 (regent).** Cautious shares the seal and buys it back. Aggressive keeps the guard, or takes the seal and

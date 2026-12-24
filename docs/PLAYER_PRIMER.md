@@ -1,6 +1,6 @@
 # worldseed player primer
 
-Version: 18 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
+Version: 19 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
 this file, and nothing else, to learn how to play. Each item was checked against the code named beside it. A lane that
 changes the UI controls, the cards, the orders or the seat options updates this file and bumps the version (see
 _LANE_BRIEF.md "Bots and primer"). `src/bots/coverage.test.ts` fails when a keyboard shortcut or a decision kind is missing here.
@@ -137,6 +137,14 @@ Changelog:
 
 - v18 (2026-12-24, lane/ts0 throne stories; link version 5 and later): **throne stories**, small dramas of the throne told
   over two to four cards years apart, each with an ending (section 6, "Throne stories"). First: the regent who won't let go.
+- v19 (2026-12-24, merge of the throne stories; **link version 5**, new worlds write `v=5`): every story listed in section 6 is in
+  play. A story's card stands in for an ordinary one: a routine matter (a rising already put down, the treasury's needs, spies'
+  reports, new lands) that falls due soon after is left to the court, so there are about as many cards as before. A story told
+  once in a seat waits longer before it comes again, and gives way to one not yet told. "The seat is lost" also tells how the
+  stories still open that year ended. The free town's card says what is known of the town: its size beside your own towns,
+  its walls, and what happened the last time you looked at it. **Risk** on March on the town follows the captains' chances, and on
+  Fight on (War is declared on us) the enemy's strength. Leaving a rising in a very small town to others is "A small matter".
+  The ambition line counts: years held, "3 of 8 towns won", years as the richest realm, thrones held.
 
 ## 1. Starting a world
 
@@ -551,7 +559,8 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
 
 - A story begins when the realm's own history gives it cause, and comes back every few years until it ends. Its card has its
   own title and its own button words. What you choose is remembered: it decides which card comes next, and how hard it is.
-- At most two stories run at once and one story card comes in a year, about one a reign in the long run. A story's opening
+- At most two stories run at once and one story card comes in a year, about one a reign in the long run. A story's card takes the
+  place of a routine card that falls due soon after. A story's opening
   may stand in for the ordinary card of the same matter (a child's accession: no "A crisis at court" that year).
 - An option may move **Authority** beside what its order does; the line says so ("Authority −32."). Authority lost makes the
   throne less safe, successions more contested and the provinces restless. "Take the power back" restores it all at once and

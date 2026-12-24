@@ -132,7 +132,7 @@ export const story: StoryDef = {
       }
     }
     if (stage === 1) return this1(w, a)
-    const course = a[7] === PATH.Child ? (a[11] === a[0] && a[12] === a[1] ? `${asCrowned(w, a[0], a[1] === 1).replace(/,$/, '')}, to whom the captains once swore,` : `The captains swore to ${C}, but it is ${N} who`) : a[7] === PATH.Kin ? (a[11] === a[4] && a[12] === a[5] ? `${asCrowned(w, a[4], a[5] === 1)} was named for this, and` : `${G} was named for this, but it is ${N} who`) : a[7] === PATH.Shared ? `The captains came in from their provinces with their own guards. ${N}` : `Nobody was ever named. ${N}`
+    const course = a[7] === PATH.Child ? (a[11] === a[0] && a[12] === a[1] ? `${asCrowned(w, a[0], a[1] === 1, '')}, to whom the captains once swore,` : `The captains swore to ${C}, but it is ${N} who`) : a[7] === PATH.Kin ? (a[11] === a[4] && a[12] === a[5] ? `${asCrowned(w, a[4], a[5] === 1)} was named for this, and` : `${G} was named for this, but it is ${N} who`) : a[7] === PATH.Shared ? `The captains came in from their provinces with their own guards. ${N}` : `Nobody was ever named. ${N}`
     return {
       title: `The empty chair: ${who} is dead`,
       situation: w.pick(3, [

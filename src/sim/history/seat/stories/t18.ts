@@ -13,6 +13,7 @@
 // 8 the age of the heir at the card, 9 the one put forward is a woman
 import { AccessionHow, DecisionKind, OrderKind, SeatOptionKey as K } from '../../../../contract.ts'
 import { End, type CardWords, type StoryDef, type StoryOption, type StoryRun } from './types.ts'
+import { asCrowned } from './blood.ts'
 import { canPay, cap1, lawHeir, num, outsider, pay, years } from './realm.ts'
 
 const ASK = 5, OLD = 52, LONG = 22, REST = 5, ELECTIVE = 2
@@ -165,9 +166,9 @@ export const story: StoryDef = {
     const kept = a[3] === DID.Kept && !asked, broke = asked && first === K.StoryEntrust && a[3] !== DID.Bought
     switch (out) {
       case OUT.Chosen: return broke
-        ? `They chose ${heir}. ${X} read the sheet out first, every word, with ${me}’s name at the bottom, and then the pebbles were counted. ${heir} has the crown of ${w.us}, and also a copy.`
-        : a[7] || a[3] === DID.PaidMore ? `They chose ${heir}, as they had been asked to, and as they had been paid to. ${X} said that ${x.he} hoped it was the first reason.` : !free ? `They chose ${heir}, eight pebbles to none. The ninth chair was empty, and each of the eight had looked at it before voting.`
-            : `They chose ${heir}. Nobody had been paid for it lately. ${X} was heard to say that asking was all right, so long as somebody was allowed to say no.`
+        ? `They chose ${asCrowned(w, a[6], a[9] === 1, '')}. ${X} read the sheet out first, every word, with ${me}’s name at the bottom, and then the pebbles were counted. ${heir} has the crown of ${w.us}, and also a copy.`
+        : a[7] || a[3] === DID.PaidMore ? `They chose ${asCrowned(w, a[6], a[9] === 1, '')}, as they had been asked to, and as they had been paid to. ${X} said that ${x.he} hoped it was the first reason.` : !free ? `They chose ${asCrowned(w, a[6], a[9] === 1, '')}, eight pebbles to none. The ninth chair was empty, and each of the eight had looked at it before voting.`
+            : `They chose ${asCrowned(w, a[6], a[9] === 1, '')}. Nobody had been paid for it lately. ${X} was heard to say that asking was all right, so long as somebody was allowed to say no.`
       case OUT.House: return kept
         ? `${me} had promised to ask for nobody, and asked for nobody, and the electors of ${w.us} chose the same house again of their own accord. ${X} took the sheet out of its frame. It had been kept, ${x.he} said, and that was all ${x.he} had ever wanted to see.`
         : asked ? `The electors kept the house and not the choice: ${me} had asked for ${heir}, and somebody else of the family was crowned. They wished it to be clear who had chosen.`

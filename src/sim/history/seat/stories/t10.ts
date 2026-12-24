@@ -16,6 +16,7 @@
 // 14 the magnate was refused at 2
 import { AccessionHow, DecisionKind, EventType, OrderKind, ReignEnd, SeatOptionKey as K } from '../../../../contract.ts'
 import { End, type CardWords, type OptionWords, type StoryDef, type StoryOption, type StoryRun, type StoryWords } from './types.ts'
+import { asCrowned } from './blood.ts'
 import { MENDABLE, Trouble, before, canPay, cap1, count, lawHeir, listed, outsider, ownRuler, pay, payOrBorrow, troubles, years } from './realm.ts'
 
 const TROUBLES = 3, MEND = 4, LONG = 8, LATER = 5, HOLD = 4
@@ -198,7 +199,7 @@ export const story: StoryDef = {
           : w.pick(7, [`${X} went home and bred horses. The crown that had come to ${me} ${a[13] ? 'in pieces' : 'on a tray'} had become, in ${n}, something worth stealing, and nobody had stolen it.`, `${X} came to the next feast, and the one after, and looked at the crown, and passed the bread. ${me} had been given ${n} of ${x.his} patience and had used them.`])
       case OUT.Arrested: return `${X} did not come back to court. ${cap1(x.he)} had been right about one thing: in ${run.start} it was a crown that would ruin somebody.`
       case OUT.Lent: return `${me} wore the crown of ${w.us} and ${X} ruled it. ${cap1(x.he)} had declined it when it was offered, collected it when it suited ${x.him}, and never once had to wear the thing.`
-      case OUT.Heir: return `${me} had worn ${it} for ${n}, and at the end of it ${w.kin(a[5], a[6] === 1)} took it up at once, with both hands. ${X} was a witness to that too.`
+      case OUT.Heir: return `${me} had worn ${it} for ${n}, and at the end of it ${asCrowned(w, a[5], a[6] === 1)} took it up at once, with both hands. ${X} was a witness to that too.`
       case OUT.Better: return `${me} ${a[11] ? 'fell' : 'died'} after ${n}, and the crown went to the next head in better order than it had come: ${lower(mended(a[1], a[12], true))}. ${cap1(first)}. But this time there was somebody who wanted it.`
       case OUT.Bitter: return `${me} wore it for ${n}, and ${a[11] ? 'did not end quietly' : 'died tired'}. Nothing that was wrong with the crown of ${w.us} in ${run.start} had been put right, and ${first}. ${X} looked at the account book again, and again was the first to kneel.`
       case End.Swept: if (run.cards.some((c) => c.failed) && run.cards[run.cards.length - 1].key === K.StoryBreak) return `${X} had once knelt first for a crown that ${x.he} did not want yet. In the end ${me} sent for ${x.him} one day too late, and lost it ${n} after picking it up. ${cap1(x.he)} did not kneel that time.`
