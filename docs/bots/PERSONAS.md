@@ -1,6 +1,6 @@
 # Fun-harness personas
 
-Version: 15 (src/bots/personas.ts PERSONA_VERSION). The scripted bots (headless and UI) run the policies in personas.ts.
+Version: 16 (src/bots/personas.ts PERSONA_VERSION). The scripted bots (headless and UI) run the policies in personas.ts.
 The LLM play-tester gets the prompt text below. Both read only what the seat UI shows (docs/PLAYER_PRIMER.md): the
 decision screen, the Authority meter, the chronicle and the map, plus their own memory of earlier cards.
 
@@ -87,6 +87,8 @@ Changelog:
   `--seat network --opts '{"presetVersion":6}'`.
 - v15 (2026-12-24, lane/sn0): greedy buys no official while its network's purse gains under 5 marks a year (on seed 42 v14 bought
   two at once from one house, went unpaid within 3 years and never got out of debt).
+- v16 (2026-12-24, lane/sn0): aggressive saves for a ruler's removal once its network gains 5 marks a year (v15 spent every mark
+  and never had the price in 200 years on seed 42).
 
 <!-- stories:begin -->
 - **T4 (regent).** Cautious shares the seal and buys it back. Aggressive keeps the guard, or takes the seal and

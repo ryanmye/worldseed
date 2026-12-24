@@ -12,7 +12,7 @@ import { NET_RISK } from '../sim/history/network/params.ts' // lane sn0
 import { WAR_KEYS } from './strikes.ts'
 import type { CardModel } from '../ui/seat/cardModel.ts'
 
-export const PERSONA_VERSION = 15
+export const PERSONA_VERSION = 16
 
 const K = SeatOptionKey
 export type PersonaId = 'cautious' | 'aggressive' | 'always-defer' | 'random' | 'greedy'
@@ -214,6 +214,9 @@ export const PERSONAS: Record<PersonaId, (ambition?: number) => Persona> = {
   aggressive: () => make('aggressive',
     'Seek war and expansion with the cards actually offered: Strike, Fight on, Defy, Crush, send settlers. Never defers. Where no option is warlike, takes the boldest (highest risk) non-waiting option.',
     (card, mem) => {
+      // (v16: the back room says what removing the ruler would cost: with a purse that gains, it saves for it)
+      const wait = card.network?.saving && card.network.net >= 5 ? card.options.find((o) => o.key === K.Bide) : undefined
+      if (wait) return { option: wait.option, why: 'saving for the covert arm', blind: false, lever: true }
       const b = best(card, (o) => AGGRESSIVE[o.key] * 10 + risk(o.key) - (isWait(o) ? 5 : 0))
       const pick = card.options.find((o) => o.option === b.i)!
       const lever = card.options.some((o) => AGGRESSIVE[o.key] > 0)
