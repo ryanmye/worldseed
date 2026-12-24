@@ -52,7 +52,7 @@ import { freeTownCard, openingCard } from './levers.ts' // lane R2, lane W1
 import { freeTown, marchChance, marchFront } from '../orders/march.ts' // lane W1
 import { absorbCard, bowCard, hiddenCool, hiddenUrgent, plainOverlordInfo, risingCard, seizedCard } from './hiddenDrama.ts' // lane R1
 import { commissionAfford, commissionOf, commissionPick, commissionTown, waitingCommission, askYear } from '../orders/commission.ts' // lane N3c
-import { FoeRole, doomed, foesOf, type Foe } from './foes.ts' // lane W1
+import { FoeRole, doomed, foesOf, gateDanger, spread, type Foe } from './foes.ts' // lane W1
 import { callChance, callableAlly } from '../orders/allyCall.ts' // lane W1
 import { RIVAL_V, WAR_HONESTY_V } from '../presets.ts' // lane W1, lane Y2
 import { rivalCard, rivalShown } from './rival.ts' // lane Y2
@@ -918,6 +918,7 @@ function recordFoes(s: HistoryState, st: SeatState, c: Card, opts: Option[]): vo
     let foes: Foe[] = []
     const w = opts.find((o) => warTarget(o) >= 0)
     if (w) foes = foesOf(s, ps, p, warTarget(w), known).filter((f) => f.known)
+    if (w && s.seatRules >= CHOICES_V) for (const f of foes) f.strength *= spread(ps, p) // (lane Y3: beside the army we could spare for one more war)
     else if (c.kind === DecisionKind.WarOnUs) {
       foes = foesOf(s, ps, p, c.subject, known).slice(0, 1)
       for (const o of opts) for (const [k, , t] of o.orders) if (k === OrderKind.Ally) foes.push({ polity: t, role: FoeRole.OurAlly, strength: believedMass(s, ps, p, t) / (ps.pMass[p] + 1e-9), mass: 0, capital: 0, shadow: 0, join: s.seatRules >= WAR_HONESTY_V ? callChance(s, ps, p, c.subject, t) : -1, known: true })
@@ -926,7 +927,9 @@ function recordFoes(s: HistoryState, st: SeatState, c: Card, opts: Option[]): vo
     if (s.seatRules >= CHOICES_V && c.kind !== DecisionKind.WarOnUs) for (const o of opts) for (const [k, , t] of o.orders) if (k === OrderKind.Ally) foes.push({ polity: t, role: FoeRole.OurAlly, strength: believedMass(s, ps, p, t) / (ps.pMass[p] + 1e-9), mass: 0, capital: 0, shadow: 0, join: answerChance(s, ps, p, t), known: true })
     // (a march: the free town, how strong its walls and people stand against what we could bring, and the captains' reckoning of the day)
     for (const o of opts) for (const [k, , t] of o.orders) if (k === OrderKind.March) { const [r] = marchFront(s, ps, p, t); foes.push({ polity: -1, role: FoeRole.Town, strength: r > 0 ? 1 / r : 99, mass: 0, capital: 0, shadow: 0, join: marchChance(r), known: true }) }
-    for (const f of foes) { st.foePolity.push(f.polity); st.foeRole.push(f.role); st.foeStrength.push(f.strength); st.foeJoin.push(f.join); st.foeNear.push(f.capital > 0 ? 1 : 0) }
+    for (const f of foes) { st.foePolity.push(f.polity); st.foeRole.push(f.role); st.foeStrength.push(f.strength); st.foeJoin.push(f.join)
+      // (lane Y3, link version 6: 1 + the chance in 100, a year, that it takes our capital in this war)
+      st.foeNear.push(f.capital <= 0 ? 0 : 1 + (s.seatRules >= CHOICES_V && f.role !== FoeRole.OurAlly && f.role !== FoeRole.Town ? Math.round(100 * gateDanger(s, ps, f.polity, p)) : 0)) }
   }
   st.foeStart.push(st.foePolity.length)
 }

@@ -197,6 +197,8 @@ export interface HistoryState {
   // rulers: deference per polity (rulers/deference.ts), or null until something feeds it (every effect is then a no-op).
   /** lane W1: the link version of the run's throne rules (presets.ts seatRulesOf; 0 in a bare state). */
   seatRules: number
+  /** lane Y3: the realm a seat of link version 6 or later holds (seat/system.ts; -1 none, and in every other run). */
+  seatHeld: number
   /** lane Y2: the seat's rival (seat/rival.ts; the seat state's own; null without a seat, and before link version 6). */
   rival: import('./seat/rival.ts').RivalState | null
   defer: DeferenceState | null
@@ -310,6 +312,7 @@ export function createState(world: World, terrain: Terrain, weatherRegion: Uint1
     lm: null, // landmarks: (set by index.ts when the system is on)
     dx: null, // disasters: (set by index.ts when the system is on)
     seatRules: 0, // lane W1 (index.ts sets it)
+    seatHeld: -1, // lane Y3
     rival: null, // lane Y2 (index.ts sets it)
     defer: null, // rulers: deference (created when first fed)
     why: null, // causes: (set by index.ts when HistoryOptions.causes is on)

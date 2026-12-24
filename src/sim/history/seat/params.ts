@@ -185,6 +185,8 @@ export const SEAT = {
   // (doomCapital 0.8: about 4 chances in 10 each year that the capital falls; seed 1234's Slozios stood at 0.89)
   doomCapital: 0.8,
   doomShadow: 1.5,
+  // lane Y3: the danger to our capital is told from this share of the odds at which an enemy dares a counterstroke (it wears on us as the war goes on)
+  gateFrom: 0.85,
   // Opening: "weak" only when the target and those likely to come are together below openSide of our army
   openSide: 1,
   // an ally called to a war under way comes with chance callBase + callRival x its rivalry with the enemy + callFear x the threat
