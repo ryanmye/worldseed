@@ -3,7 +3,7 @@
 // war as our court knew it when the card was dealt.
 import { CommanderTrait, DecisionKind, EventType, SeatOptionKey as K, SteerWhy as Y, TermsKind as Tk } from '../../../contract.ts'
 import type { History, SeatSteer } from '../../../contract.ts'
-import { STEER } from '../../../sim/history/seat/steer.ts'
+import { STEER } from '../../../sim/history/seat/steerParams.ts'
 import { VASSAL, WAR } from '../../../sim/history/polity/params.ts'
 import { HUD, hudRowOf } from './hudModel.ts'
 import { commanderName, traitWord } from '../../battleFormat.ts'
@@ -95,6 +95,7 @@ export function steerSituation(h: History, d: number): string | null {
   } else if (n >= 1) out.push('The army has no captain.')
   if (x.terms === null) out.push('This is a war for the realm itself: there is nobody to send envoys to.')
   if (x.next >= 0 && x.peril >= 0.15) out.push(`If they come again they come for ${townWord(h, x.next, x.year)}${x.next === capital(h, x.us, x.year) ? ', our capital' : ''}: ${chanceWords(x.peril)} that it falls.`)
+  if (x.peril >= 0.45 && x.men > 1.15 * x.foeMen) out.push('We have more men, but ours have far to march, and theirs are already there.')
   if (x.gate >= 0.1 && x.next !== capital(h, x.us, x.year)) out.push(`They hold towns next to our capital: ${chanceWords(x.gate)} a year that they take it.`)
   return out.join(' ')
 }
@@ -112,7 +113,7 @@ export function steerStand(h: History, d: number): WarStand | null {
   if (!x) return null
   const n = x.year - h.wars.startYear[x.war], towns = (ids: readonly number[]) => (ids.length === 0 ? 'none' : ids.length <= 2 ? list(ids.map((t) => townWord(h, t, x.year))) : `${ids.length} towns`)
   return {
-    title: `${n <= 1 ? 'The first year' : `Year ${n + 1}`} of the war${x.dead >= 10 ? `, some ${num(x.dead)} dead` : ''}`, us: 'We', them: cap(otherWord(h, x.foe, x.us)),
+    title: `Year ${n + 1}${x.dead >= 10 ? `, ${num(x.dead)} dead` : ''}`, us: 'We', them: cap(otherWord(h, x.foe, x.us)),
     rows: [
       { label: 'Have taken', us: towns(x.won), them: towns(x.lost) },
       ...(x.men > 0 ? [{ label: 'Can field', us: `${num(x.men)} men`, them: `perhaps ${num(x.foeMen)}` }] : []),
@@ -155,7 +156,7 @@ export function steerOption(h: History, d: number, option: number): SteerOption 
       const gain = t.kind === Tk.TheyPay ? ` They pay ${revenueWords(t.price)}.` : t.kind === Tk.TheyCede ? ` ${at}${people(t.town)} is ours without a blow.` : ''
       const keep = x.won.length ? ` ${won} ${x.won.length === 1 ? 'stays' : 'stay'} ours.` : ''
       const home = t.home >= 0 ? ` ${cap(who(h, t.home, y).name)} rides home with our envoys, which helps.` : ''
-      return { label, win: `${cap(chanceWords(t.chance))} that they sign this year${t.all ? ', and their friends with them' : ''}, and swear to ${WAR.truce} years of truce.${gain}${keep}${home}`, price: `${price} Refused, the war goes on, and they know we asked.`, risk: t.kind === Tk.WeCede || t.kind === Tk.WeBow ? 'some' : 'low', badge, tag: 'Diplomacy', tint: 'diplomacy' }
+      return { label, win: `${cap(chanceWords(t.chance))} that they sign this year${t.all ? ', and their friends with them' : ''}, and swear to ${WAR.truce} years of truce.${gain}${keep}${home}`, price, risk: t.kind === Tk.WeCede || t.kind === Tk.WeBow ? 'some' : 'low', badge, tag: 'Diplomacy', tint: 'diplomacy' }
     }
     case K.ChangeCaptain: {
       const w = who(h, target, y), old = x.captain >= 0 ? who(h, x.captain, y) : null

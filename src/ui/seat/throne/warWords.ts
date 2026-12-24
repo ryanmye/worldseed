@@ -55,7 +55,7 @@ export function friendsWords(h: History, d: number): string {
 }
 
 /** lane Z1: the risk word of a war of our choosing by its odds ('' before link version 7): the word is the chance that it costs more than it wins. */
-export const costRisk = (rows: readonly FoeRow[]): string => { const c = rows.find((f) => f.role === FoeRole.Target)?.cost ?? NaN, g = gateOf(rows); return !Number.isFinite(c) ? '' : c >= 0.4 || g >= 0.25 ? 'grave' : c >= 0.2 || g > 0 ? 'high' : 'some' }
+export const costRisk = (rows: readonly FoeRow[]): string => { const c = rows.find((f) => f.role === FoeRole.Target)?.cost ?? NaN, g = gateOf(rows); return !Number.isFinite(c) ? '' : c >= 0.4 || g >= 0.25 ? 'grave' : c >= 0.15 || g > 0 ? 'high' : 'some' }
 /** lane Y3: the greatest danger to our capital in the war of decision d, a year (0 none told). */
 export const gateOf = (rows: readonly FoeRow[]): number => rows.reduce((x, f) => Math.max(x, f.gate), 0)
 /** The danger to our capital in words (' ...' or ''): whose towns stand beside it, whether it has walls, and the chance. */
