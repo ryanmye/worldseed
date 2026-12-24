@@ -6,7 +6,7 @@ import { ACCOUNTS } from '../../../sim/history/polity/outlaw.ts'
 import { told } from '../../../sim/history/seat/steerParams.ts'
 import { TOLLS, borrowedAt, chestWhy, creditWords, spentWords, tollYear } from './bind.ts'
 import { cut } from './brief.ts'
-import { goalTownWords, goalTowns } from './goalTowns.ts'
+import { goalTownWords, goalTowns, heldBefore } from './goalTowns.ts'
 import { houseLost } from './houseLost.ts'
 import { oddsNote } from './hudModel.ts'
 import { fieldOf } from './steer.ts'
@@ -65,6 +65,9 @@ describe('the goal’s towns', () => {
     const t = goalTownWords(h, 0, 1008, 1020, '').map((x) => x.text)
     expect(t[0]).toBe('Tuho left us in 1012 and governs itself: 0 of 5 towns.')
     expect(goalTownWords(h, 0, 1008, 1020, 'Tuho and Varo')).toEqual([])
+  })
+  it('are asked for as they stood before the start, not at the snapshot after it', () => {
+    expect([1006, 1007, 1009].map((y) => heldBefore(h, 0, 1, y))).toEqual([5, 0, 0])
   })
 })
 

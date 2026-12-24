@@ -12,6 +12,17 @@ export interface GoalTown { year: number; how: 'won' | 'back' | 'left'; towns: n
 
 const list = (xs: readonly string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`)
 
+/** Who held town t at the end of year y: the last snapshot, and what the wars of realm p did to it since (townPolity reads the next snapshot, where a town won a year later is ours already). */
+export function heldBefore(h: History, p: number, t: number, y: number): number {
+  const N = h.settlements.length, every = h.snapshotInterval, q = Math.max(0, Math.min(h.snapshotCount - 1, Math.floor(y / every))), W = h.wars
+  let who = h.polity[q * N + t]
+  for (const e of h.events) {
+    if (e.type !== EventType.Conquered || e.settlement !== t || e.year <= q * every || e.year > y || !(e.value >= 0 && e.value < W.count) || (W.attacker[e.value] !== p && W.defender[e.value] !== p)) continue
+    who = who === p && W.kind[e.value] !== WarKind.CivilWar ? (W.attacker[e.value] === p ? W.defender[e.value] : W.attacker[e.value]) : p
+  }
+  return who
+}
+
 /** The changes of the count in (from, to], for the ambition to win towns (none for another, or before link version 6). */
 export function goalTowns(h: History, p: number, from: number, to: number): GoalTown[] {
   const S = h.seat, at = S?.ambitionAt, D = S?.decisions
