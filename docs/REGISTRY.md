@@ -73,7 +73,7 @@ Round 4 (2026-12-23): **W1 DecisionKind 125–129, SeatOptionKey 190–199, Orde
 155 March; new decision columns `foeStart`, `foePolity`, `foeRole`, `foeStrength`, `foeJoin`: seat/foes.ts).
 
 ## Throne stories (lane/ts0, 2026-12-24)
-Live from link version 4 (`STORIES_V`, sim/history/seat/stories/params.ts). The tables' numbers for these ids are in that file, not in seat/params.ts.
+Live from link version 5 (`STORIES_V`, presets.ts: version 4 plus the stories). The tables' numbers for these ids are in sim/history/seat/stories/params.ts, not in seat/params.ts.
 | ids | in code | free, by story lane |
 |---|---|---|
 | DecisionKind 80–85 | all six, by family: 80 StoryCourt, 81 StoryCaptain (lane tsA); 82 StoryKin, 83 StoryClaim (tsB); 84 StoryCrown, 85 StoryRealm (tsC). `info` = the run's index in `History.seat.stories` x 8 + the card's stage | — |

@@ -3,7 +3,7 @@
 import { DecisionKind, SeatOptionKey as K } from '../../../../contract.ts'
 
 /** The first link version with throne stories: an older link has none and replays its cards unchanged (presets.ts seatRulesOf). */
-export const STORIES_V = 4
+export { STORIES_V } from '../../presets.ts'
 
 /** The stories' decision kinds, by family (two a lane). */
 export const STORY_KINDS: readonly number[] = [

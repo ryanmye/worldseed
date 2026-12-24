@@ -75,7 +75,7 @@ export interface SeatState {
   warChoice: boolean
   ambSeen: number
   share0: number
-  /** lane ts0: the throne's stories (null before link version 4). */
+  /** lane ts0: the throne's stories (null before link version 5). */
   stories: StoryState | null
 }
 

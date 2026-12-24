@@ -28,6 +28,12 @@ export const PRESET_NAMES: readonly PresetName[] = ['off', 'realistic', 'dramati
 
 /** The link version new worlds write (URL `v=`); a link without `v` is version 1 (preset 'off'). */
 export const LINK_VERSION = 4
+/**
+ * lane ts0: link version 5 is version 4 with the throne stories (sim/history/seat/stories): the same presets and params, and
+ * nothing in an unseated history changes. Until LINK_VERSION is raised to it (the stories' merge does that and nothing else
+ * here), `v=5` in the address or `presetVersion: 5` asks for it.
+ */
+export const STORIES_V = 5
 
 /** The boolean HistoryOptions switches a preset sets, in URL order (each is also a URL key: `<key>=1` / `<key>=0`). */
 export const PRESET_SWITCHES = [
@@ -91,6 +97,12 @@ const PRESET_PARAMS_V3: Readonly<Record<PresetName, PresetParams>> = {
   realistic: { dxFeedback: true, battleNeutral: false, battleTerms: { height: true, mud: true, frozen: true, ...R5_REALISTIC } },
   dramatic: { dxFeedback: true, battleNeutral: false, battleTerms: { season: true, height: true, mud: true, frozen: true, ...R5_DRAMATIC } },
 }
+/** The params of link version 4 (round 4: version 3's with lane W5's musters; frozen, read once LINK_VERSION is 5). */
+const PRESET_PARAMS_V4: Readonly<Record<PresetName, PresetParams>> = {
+  off: {},
+  realistic: { dxFeedback: true, battleNeutral: false, battleTerms: { height: true, mud: true, frozen: true, ...R5_REALISTIC, musters: true } },
+  dramatic: { dxFeedback: true, battleNeutral: false, battleTerms: { season: true, height: true, mud: true, frozen: true, ...R5_DRAMATIC, musters: true } },
+}
 /** The params of the current link version (LINK_VERSION 4: version 3's with lane W5's musters). Mutable for harnesses (battleStats, the R5 probes). */
 export const PRESET_PARAMS: Record<PresetName, PresetParams> = {
   off: {},
@@ -98,7 +110,7 @@ export const PRESET_PARAMS: Record<PresetName, PresetParams> = {
   dramatic: { dxFeedback: true, battleNeutral: false, battleTerms: { season: true, height: true, mud: true, frozen: true, ...R5_DRAMATIC, musters: true } },
 }
 /** Older link versions' params (the switches, PRESETS, have not changed since version 2). */
-const PARAMS_BY_VERSION: Readonly<Record<number, Readonly<Record<PresetName, PresetParams>>>> = { 2: PRESET_PARAMS_V2, 3: PRESET_PARAMS_V3 }
+const PARAMS_BY_VERSION: Readonly<Record<number, Readonly<Record<PresetName, PresetParams>>>> = { 2: PRESET_PARAMS_V2, 3: PRESET_PARAMS_V3, 4: PRESET_PARAMS_V4 }
 
 /**
  * The preset of a run whose options name none. Mutable for harnesses and the test setup (src/test/setup.ts pins the unit
@@ -141,7 +153,7 @@ export function presetOptionsFromParams(params: URLSearchParams): Pick<HistoryOp
   const v = Number.parseInt(params.get('v') ?? '1', 10)
   if (p === 'dramatic' || p === 'off') o.preset = p
   else if (p !== 'realistic' && !(v >= 2)) o.preset = 'off'
-  if (v >= 2 && v < LINK_VERSION && o.preset !== 'off') o.presetVersion = v // (lane R5: an older link replays its own version's expansion)
+  if (v >= 2 && v !== LINK_VERSION && v <= STORIES_V && o.preset !== 'off') o.presetVersion = v // (lane ts0: 5 ahead of its release) (lane R5: an older link replays its own version's expansion)
   for (const k of PRESET_SWITCHES) {
     const x = params.get(k)
     if (x === '1') o[k] = true

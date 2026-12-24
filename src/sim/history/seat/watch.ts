@@ -818,7 +818,7 @@ export function seatWatch(s: HistoryState, st: SeatState): void {
   if (s.year <= st.opts.from || st.lostYear >= 0) return
   const cards: Card[] = []
   candidates(s, st, from, cards)
-  // lane ts0: a throne story's card, at most one a year (stories/director.ts; none before link version 4). It comes whatever the
+  // lane ts0: a throne story's card, at most one a year (stories/director.ts; none before link version 5). It comes whatever the
   // gap, as the director keeps its own, and stands in for the ordinary card of the same matter (never for a coup's own card).
   const ask = storyPass(s, st, from)
   if (ask !== null) {

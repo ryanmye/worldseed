@@ -1,5 +1,6 @@
 // seat-mode step 12: the seat's words (seatFormat.ts): every DecisionKind × option key has a line in both registers, every
 // option key a button word; a played session's decisions become saga facts; seat events have Chronicle lines.
+import { isStoryKind } from '../../sim/history/seat/stories/params.ts'
 import { describe, expect, it } from 'vitest'
 import { DecisionKind, EventType, OrderKind, SeatKind, SeatOptionKey, decisionOrders } from '../../contract.ts'
 import type { History, Order } from '../../contract.ts'
@@ -10,6 +11,7 @@ import { stakesOf } from './throne/stakes.ts'
 describe('seat words', () => {
   it('a phrase in both registers for every DecisionKind and its option keys; a label for every key', () => {
     for (const k of Object.values(DecisionKind)) {
+      if (isStoryKind(k)) continue // (lane ts0: a throne story tells its own choices: stories.test.ts)
       const row = CHOICE_PHRASES[k]
       expect(row, `kind ${k}`).toBeDefined()
       expect(Object.keys(row).length).toBeGreaterThanOrEqual(2)
