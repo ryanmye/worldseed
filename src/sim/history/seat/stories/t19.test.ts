@@ -1,7 +1,7 @@
 // T19, the co-victors: the trigger, the second card by the first answer, the endings from what became of the two realms, and all the words.
 import { describe, expect, it } from 'vitest'
 import { SeatOptionKey as K, WarOutcome } from '../../../../contract.ts'
-import { story } from './t19.ts'
+import { drum as story } from './t19.ts'
 import { answered, realm, runOf, said } from './crownTest.ts'
 import { plainWords } from './testWords.ts'
 import type { StoryView } from './types.ts'
@@ -15,9 +15,9 @@ function view(year: number, x: { outcome?: number; beside?: boolean; more?: [num
   Object.assign(v.ps, {
     pcap: 4, alive: x.gone ? [0, 2, 3] : [0, 1, 2, 3], pEnded: [-1, x.gone ? 805 : -1, -1, -1], pPop: [9, 5, 5, 5], pCapital: [0, 1, 2, 3], pWars: [0, 0, 0, 0], pSub: [-1, -1, -1, -1],
     wAtt: col(0), wDef: col(1), wStart: col(2), wEnd: col(3), wOutcome: col(4), activeWars: wars.flatMap((w, i) => (w[3] < 0 ? [i] : [])),
-    relA: [0], relB: [1], relEdges: [[1, 2, 3]], relTruce: [0], relWar: [-1], relIndex: new Map(), bA: [], bB: [], bKind: [], bEnd: [], activeBonds: [],
+    relA: [0], relB: [1], relEdges: [[1, 2, 3]], relTruce: [0], relWar: [-1], relIndex: new Map([[1, 0]]), bA: [], bB: [], bKind: [], bEnd: [], activeBonds: [],
   })
-  Object.assign(v.s, { pol: v.ps, rul: v.R, people: [0, 0, 0, 0], know: { P: 1, contact: [0] }, orders: null })
+  Object.assign(v.s, { pol: v.ps, rul: v.R, people: [0, 0, 0, 0], know: { P: 1, contact: [0] }, orders: null, terrain: { cellCount: 4 }, count: 4, living: [0, 1, 2, 3] })
   Object.assign(v.R, { mActive: [], mA: [], mB: [] })
   return v
 }

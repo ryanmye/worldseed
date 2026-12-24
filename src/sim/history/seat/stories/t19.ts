@@ -1,6 +1,6 @@
 // T19, the co-victors: two realms that beat the same foe, and one drum.
 //
-// Trigger   a war of ours has ended, not lost, in the last LATE years, and a neighbour we know, at peace with us, fought the same foe within NEAR
+// Trigger   a war of ours has ended, not lost, in the last LATE years, and a realm on our border that we know, at peace with us, fought the same foe within NEAR
 //           years of it, or is our ally. The foe left a war drum behind, and a captain of theirs would like to take it home
 // 0 One drum         have it turn about / give it, and pay our own soldiers for it / keep it / marry the two houses over it
 // 1 what came of it  NEXT years on, by the answer: the drum is late / they won the war alone, it seems / the captain is back with an
@@ -15,10 +15,10 @@ import { orderCheck } from '../../orders/system.ts'
 import { allied } from '../../polity/bonds.ts'
 import { atWar } from '../../polity/formation.ts'
 import { relIdx } from '../../polity/relations.ts'
-import { End, type CardWords, type StoryDef, type StoryOption, type StoryOrder, type StoryRun, type StoryView } from './types.ts'
+import { End, unbuilt, type CardWords, type StoryDef, type StoryOption, type StoryOrder, type StoryRun, type StoryView } from './types.ts'
 import { canPay, cap1, outsider, years } from './realm.ts'
 
-const LATE = 2, NEAR = 10, NEXT = 5, HOLD = 5
+const LATE = 2, NEAR = 8, NEXT = 5, HOLD = 5
 const OUT = { Friends: 1, Cold: 2, Won: 3, Lost: 4, Neither: 5, Gone: 6, Died: 7 } as const
 
 /** p met q's people. */
@@ -37,9 +37,9 @@ function partner(v: StoryView): [number, number, number] | null {
     const foe = a === p ? d : a, o = ps.wOutcome[w]
     if (a === p ? o === WarOutcome.DefenderGains : o !== WarOutcome.WhitePeace && o !== WarOutcome.DefenderGains) continue
     for (const q of ps.alive) {
-      if (q === p || q === foe || ps.pEnded[q] >= 0 || atWar(ps, p, q) || relIdx(ps, p, q) < 0 || !known(v, q)) continue
+      if (q === p || q === foe || ps.pEnded[q] >= 0 || atWar(ps, p, q) || relIdx(ps, p, q) < 0 || ps.relEdges[relIdx(ps, p, q)].length === 0 || !known(v, q)) continue
       let fought = 0
-      for (let j = 0; j < ps.wAtt.length; j++) if (((ps.wAtt[j] === q && ps.wDef[j] === foe) || (ps.wDef[j] === q && ps.wAtt[j] === foe)) && ps.wStart[j] <= end && (ps.wEnd[j] < 0 || ps.wEnd[j] >= end - NEAR)) fought = 1
+      for (let j = 0; j < ps.wAtt.length; j++) if (((ps.wAtt[j] === q && ps.wDef[j] === foe) || (ps.wDef[j] === q && ps.wAtt[j] === foe)) && (ps.wEnd[j] < 0 || ps.wEnd[j] >= end - NEAR)) fought = 1
       if (fought === 0 && !allied(ps, p, q)) continue
       if (best === null || fought > best[2] || (fought === best[2] && ps.pPop[q] > ps.pPop[best[0]])) best = [q, foe, fought]
     }
@@ -58,7 +58,9 @@ function answer(run: StoryRun): void {
   a[c.stage === 0 ? 2 : 6] = c.failed && c.key === K.StoryBuy ? K.StoryWait : c.key
 }
 
-export const story: StoryDef = {
+/** The story, whole and tested, but not in play: 3 begun in 32 seats of 300 years, all on seed 1 (THRONE_STORIES_SPLIT.md asks for 0.4 a seat
+ * or two seeds). To play it, export this one as `story`. */
+export const drum: StoryDef = {
   id: 19, key: 'covictors', kind: DecisionKind.StoryRealm, ready: true, drama: 8, cool: 60, maxYears: 34,
 
   begin(v) {
@@ -106,10 +108,10 @@ export const story: StoryDef = {
     if (stage === 0) return {
       title: `One drum: ${w.us} and ${them}`,
       situation: `${a[5] === 1
-        ? `${w.us} fought ${foe}, and ${them} fought ${foe}, and when it was over ${foe} had left its great war drum in a field, with an ox still tied to it.`
+        ? `${w.us} fought ${foe}, and ${them} fought ${foe}, and when the last field was cleared ${foe} turned out to have left its great war drum in it.`
         : `The war with ${foe} is over, and ${foe} left its great war drum behind in a field. ${them}, our ally, had not sent soldiers. It had sent bread, and ${X} to count the loaves.`} ${w.pick(1, [
         `Our soldiers have hold of one side of it. ${X}, a captain of ${them}, has hold of the other, and has been very polite since dawn. ${a[5] === 1 ? `Half of ${x.his} company is buried within hearing of that drum, ${x.he} says,` : `An army that has not eaten does not win, ${x.he} says,`} and ${x.he} would like to take it home. A drum cannot be cut in two.`,
-        `${X}, a captain of ${them}, is sitting on it. ${cap1(x.he)} has asked for nothing else: not for land and not for the ox. ${a[5] === 1 ? `${cap1(x.he)} promised ${x.his} company that they would march home behind it, and there are not many of them left to disappoint.` : `${cap1(x.he)} promised the bakers of ${them} that they would hear it.`} Our own soldiers are waiting for ${x.him} to get off.`,
+        `${X}, a captain of ${them}, is sitting on it. ${cap1(x.he)} has asked for nothing else: not for land and not for prisoners. ${a[5] === 1 ? `${cap1(x.he)} promised ${x.his} company that they would march home behind it, and there are not many of them left to disappoint.` : `${cap1(x.he)} promised the bakers of ${them} that they would hear it.`} Our own soldiers are waiting for ${x.him} to get off.`,
       ])}`,
       options: {
         [K.StoryShare]: { label: 'Let the two realms have it year about', likely: `It is fair, and both armies go home annoyed. Every year somebody will have to give it back.`, came: () => `the drum went to ${w.capital} for the first year, and ${X} walked beside the cart as far as the border to be sure of the road` },
@@ -158,12 +160,13 @@ export const story: StoryDef = {
         ? `${w.us} and ${them} are still at peace. The captains who might have broken it are farming. Once a year, if the wind is right, the drum can be heard at the border, and they put down what they are doing.`
         : first === K.StoryGuard ? `${X} marched home behind the drum in the end, years late, with those who were left. ${w.us} and ${them} stayed at peace. ${cap1(x.he)} never came to ${w.capital} again; ${x.he} had only ever come for one thing.`
           : `${w.us} and ${them} had beaten ${foe}, and then managed not to beat each other, which has no song. ${X} knew what it had cost ${me}, and once, late, at a feast, stood up and said so.`
-      case OUT.Cold: return `It did not come to a war. The soldiers stayed on the border of ${w.us} and ${them} until people forgot that they had not always been there. ${X} was not sent as an envoy again. Children on both sides were taught who had beaten ${foe}, and it was not the same answer.`
+      case OUT.Cold: if (chose) return `${me} had called out the army of ${w.us} against ${them}, and it never crossed the border. It stood there, and theirs stood there, and in the evenings they could hear each other cooking. ${X} was not sent as an envoy again. The drum was not beaten that year by anyone.`
+        return `It did not come to a war. The soldiers stayed on the border of ${w.us} and ${them} until people forgot that they had not always been there. ${X} was not sent as an envoy again. Children on both sides were taught who had beaten ${foe}, and it was not the same answer.`
       case OUT.Won: return `${began} ${w.us} had the better of it. The drum of ${foe} was found in ${them} with its skin cut, so that nobody should have it. ${X} was not among the prisoners, and ${me} asked twice.`
       case OUT.Lost: return `${began} ${them} had the better of it, and came on behind the drum. It was ${X} who walked in front. ${cap1(x.he)} had once asked for it politely.`
       case OUT.Neither: return `${began} It ended with nothing settled. ${w.us} and ${them} had each buried more people over who beat ${foe} than ${x.he} cared to count, said ${X}, who had been made to count them.`
       case OUT.Gone: return `${them} is gone, and there is nobody left to quarrel with about the drum of ${foe}. ${first === K.StoryGuard ? `It still stands in ${w.capital}.` : `It turned up in a barn, some years on, with hens in it.`} Now that ${w.us} could tell the story of that war in any way it liked, it found that it told it less often.`
-      case OUT.Died: return `${me} died before it was settled whose drum it was. ${X} came from ${them} for the burial, ${first === K.StoryGuard ? 'and looked at the drum in passing, and did not ask.' : 'and brought the drum with ' + x.him + ', and beat it once, and took it home.'}`
+      case OUT.Died: return `${me} died before it was settled whose drum it was. ${X} came from ${them} for the burial, ${first === K.StoryGuard ? 'and looked at the drum in passing, and did not ask.' : first === K.StoryRaise ? `and brought the drum with ${x.him}, and beat it once, and took it home.` : `and stood beside the drum at the graveside, and nobody could remember whose turn it was.`}`
       case End.Swept: return `The house of ${me} no longer rules ${w.us}, and whoever does has no idea why there should be a drum. ${X} of ${them} could have explained it. Nobody asked ${x.him}.`
     }
     return `The skin of the drum split one winter, ${years(run.end - run.start)} after the war, and neither ${w.us} nor ${them} would pay to mend it. ${X} took that for a kind of agreement.`
@@ -181,3 +184,5 @@ export const story: StoryDef = {
   primer: '**The co-victors.** After a war that you did not lose, a neighbour who fought the same foe (or stood by you as an ally) wants the drum the foe left behind. Share it, give it, keep it, or offer a marriage over it; five years on the matter comes back, shaped by what you did. You may give way, pay your own captains, arm the border, or go to war over it. The war is a real one, with the odds the card shows, and the ending is whatever became of the two realms.',
   persona: 'Cautious shares the drum and pays the captains. Aggressive keeps it and marches. The matchmaker offers the marriage. Always-defer shares it and beats a kettle. Greedy for Unify may take the war, if the odds on the card are good; Greedy for Endure never does.',
 }
+
+export const story: StoryDef = unbuilt(19, 'covictors', DecisionKind.StoryRealm, 'Written (drum, above) but too rare to play: 4 openings and 3 begun in 32 seats of 300 years, all on seed 1; 0.1 a seat.')
