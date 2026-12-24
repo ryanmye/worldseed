@@ -225,6 +225,8 @@ function doneWords(h: History, o: Order, r: OrderOutcome): string {
     case OrderKind.Defy: return 'stops the tribute'
     case OrderKind.Betray: return 'makes its own peace'
     case OrderKind.March: return 'takes the town' // lane W1
+    case OrderKind.ExileRises: return 'beats the exile' // lane tsB
+    case OrderKind.ExileHome: return 'takes the exile into the family' // lane tsB
   }
   return 'does it'
 }
