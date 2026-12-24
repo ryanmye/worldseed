@@ -604,7 +604,8 @@ export function coolOf(st: SeatState, kind: number, info = -1): number {
   const hc = hiddenCool(kind, info) // lane R1
   if (hc >= 0) return hc
   if (kind === DecisionKind.WarChest && info === 1) return 0 // (lane N3d: each war the realm declares; repeats() keeps one enemy to one card)
-  if ((kind === DecisionKind.Opening || kind === DecisionKind.FreeTown) && a === AmbitionKind.Unify) return SEAT.openCoolUnify
+  if (kind === DecisionKind.Opening && a === AmbitionKind.Unify) return SEAT.openCoolUnify
+  if (kind === DecisionKind.FreeTown && a === AmbitionKind.Unify) return SEAT.freeTownCoolUnify
   return SEAT.cool[kind]
 }
 
@@ -688,7 +689,7 @@ function courtCards(s: HistoryState, st: SeatState, ps: PolityState, p: number, 
   }
   // Opening (lane N3, a lever for the Unify ambition; lane R2: every year past the cooldown, and a claim to press: seat/levers.ts)
   openingCard(s, st, ps, p, coolOf(st, DecisionKind.Opening), (q) => contacted(s, ps, k, q), (a, b) => borderAdvantage(ps, a, b), (q) => allyAgainst(s, ps, k, p, q), cards)
-  freeTownCard(s, st, ps, p, coolOf(st, DecisionKind.Opening), (v) => knownTown(s, k, v), cards) // lane W1
+  freeTownCard(s, st, ps, p, coolOf(st, DecisionKind.Opening), coolOf(st, DecisionKind.FreeTown), (v) => knownTown(s, k, v), cards) // lane W1
   // AllianceSought: a rival at least our size threatens us and a contacted neighbour too, who is calm with us (every 5 years)
   if (!off(st, s, DecisionKind.AllianceSought) && year % 5 === 0) {
     let best = -1, foe = -1

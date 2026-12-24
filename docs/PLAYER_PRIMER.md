@@ -125,6 +125,8 @@ Changelog:
     and the captions move up with the bottom sheet. Captions say "tap to read". A battle's replay is a sheet of its own.
     The Chronicle is the second tab. The menu (☰) also holds **Start page** and **Random**. The start page puts the ways to play first.
     The first 500 years are shown while the rest is simulated, and a first visit gets a short "what to tap" card.
+  - Link version 4: new worlds write `v=4`. Its battles record the armies' whole musters (no more 5,000 and 15,000 again and
+    again), and its thrones follow the war-honesty rules below; older links replay as they were.
   - War honesty (w1): every card with a war option says who that war would be fought
     against: the target's strength over yours, its overlord and allies who could come, and what they add up to; a side twice our
     strength or more reads "could be the end of the realm" and its risk is **grave**. An Opening is titled "A neighbour is weak" only when the
@@ -161,8 +163,8 @@ Changelog:
 - **Throne link:** the curated seat world is seed 61343, `seat=polity:0:700`, with the chosen preset: you rule a realm from
   year 700 and decisions come to you as cards. With the play paths shown, **Rule a kingdom** is the way to it (the separate
   "Or take a throne" link is hidden then).
-- **URL keys for presets:** `v=2` marks a link made with the presets; new worlds write it. A link without `v` is an old
-  link and replays with every newer system off (preset `off`), so old share and seat links keep their history. With `v=2`,
+- **URL keys for presets:** new worlds write `v=4`; a `v=2` or `v=3` link keeps the rules and the history it was shared with. A link without `v` is an old
+  link and replays with every newer system off (preset `off`), so old share and seat links keep their history. With `v=2` or later,
   no `preset=` means realistic; `preset=dramatic` or `preset=off` pick the others. Each switch can be overridden over the
   preset with `<key>=1` or `<key>=0`: `oaths`, `balance`, `arms`, `families`, `finance`, `society`, `beliefs`, `barriers`,
   `disasters`, `battles`, `coldWars`, `warRestraint`, `absentee`, `causes`, `governments` (for example
@@ -397,7 +399,7 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
   - **A free town on our border: X** (FreeTown; lane W1, seat/levers.ts, link version 4): no neighbour gives an opening, the realm is at peace and not worn
     out, and a town of 150 people or more that no realm rules stands at your border: **March on the town** / Stay out. The levies
     march the year the order is given; the option tells the captains' reckoning ("about 4 chances in 10"). If it falls, the town is
-    yours (and counts for Unify); if not, men are lost and the realm is worn for some years. At most every 20 years (10 with Unify
+    yours (and counts for Unify); if not, men are lost and the realm is worn for some years. At most every 40 years (20 with Unify
     first). The same option comes on **A town breaks away** and **Provinces rise** when the lost town governs itself.
   - **A claim to press: <realm>** (Opening; lane R2, seat/levers.ts): no neighbour is weak, but one with at most two thirds
     of our people holds its border with at least about half our strength there, and the realm is at peace and not worn out:

@@ -290,7 +290,7 @@ function armyJourney(s: HistoryState, ps: PolityState, u: number, v: number, edg
   let size = WAR.army * mass
   if (size < WAR.armyMin) size = WAR.armyMin
   if (size > WAR.armyMax) size = WAR.armyMax
-  if (s.bat !== null && s.bat.terms.musters) size = musterOf(ps, ps.polity[u], 1, true) // lane W5 (off in every preset): the muster without the display clamps
+  if (s.bat !== null && s.bat.terms.musters) size = musterOf(ps, ps.polity[u], 1, true) // lane W5 (link version 4): the muster without the display clamps
   const arrive = s.year
   let years = 0.2 + 0.02 * path.length
   if (years > 0.9) years = 0.9

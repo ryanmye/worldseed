@@ -48,7 +48,7 @@ export const BATTLE_MODE: { neutral: boolean; toll: 'baseline' | 'split' | 'esca
  *            holds the grievance (grudges, oaths on), or a commander of the enemy's people. Two-phase; the same U.
  *   recall   A9: a jealous court recalls a winning general (fame, wins this war, the enemy's capital near; the ruler's
  *            suspicion from the coup factor). AI realms draw; the seat is asked (the Recall card, OrderKind.Recall).
- *   musters  lane W5, for a later link version (no preset sets it): the armies' sizes without the display clamps. Men = the larger of
+ *   musters  lane W5 (both presets from link version 4): the armies' sizes without the display clamps. Men = the larger of
  *            WAR.army x mass and musterFloor of the realm's people, at least WAR.armyMin, at most musterMax (else WAR.armyMax:
  *            the 5,000, and with menDHi the 15,000, that recur). Defenders and reliefs alike, and the Army
  *            journeys. Recorded sizes only: no draw, outcome, toll or fame reads them, so wars, towns and people are the same.

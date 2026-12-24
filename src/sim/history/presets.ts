@@ -16,9 +16,10 @@
 //
 // Link version (URL `v=`): absent or 1, a link made before the presets (every switch off: preset 'off' unless the link names one);
 // 2, the presets as first deployed (no `preset=` is realistic); 3 (lane R5), the presets with the battles-fiction mechanics
-// (relief, defection, recall in victory; Dramatic also the rain cap and commanders' temperaments). New worlds write v=3. Every older version's
-// expansion stays reachable (MASTER-PLAN addendum "link-version policy"): a v=2 link sets HistoryOptions.presetVersion 2, and
-// the run takes version 2's switches and params, so its history (and G0 hash) is the one it was shared with.
+// (relief, defection, recall in victory; Dramatic also the rain cap and commanders' temperaments); 4 (round 4), the armies' sizes
+// without the display clamps (battle term musters, recorded sizes only) and the throne's war-honesty rules (WAR_HONESTY_V). New
+// worlds write v=4. Every older version's expansion stays reachable (MASTER-PLAN addendum "link-version policy"): a v=2 or v=3
+// link sets HistoryOptions.presetVersion, and the run takes that version's switches and params, so its history (and G0 hash) is the one it was shared with.
 
 import type { HistoryOptions, PresetName } from '../../contract.ts'
 import type { BattleTerms } from './battles/params.ts'
@@ -26,7 +27,7 @@ import type { BattleTerms } from './battles/params.ts'
 export const PRESET_NAMES: readonly PresetName[] = ['off', 'realistic', 'dramatic']
 
 /** The link version new worlds write (URL `v=`); a link without `v` is version 1 (preset 'off'). */
-export const LINK_VERSION = 3
+export const LINK_VERSION = 4
 
 /** The boolean HistoryOptions switches a preset sets, in URL order (each is also a URL key: `<key>=1` / `<key>=0`). */
 export const PRESET_SWITCHES = [
@@ -84,14 +85,20 @@ const PRESET_PARAMS_V2: Readonly<Record<PresetName, PresetParams>> = {
  */
 const R5_REALISTIC = { relief: true, defect: true, recall: true } as const
 const R5_DRAMATIC = { ...R5_REALISTIC, rainCap: true, traits: true } as const
-/** The params of the current link version (LINK_VERSION 3). Mutable for harnesses (battleStats, the R5 probes). */
-export const PRESET_PARAMS: Record<PresetName, PresetParams> = {
+/** The params of link version 3 (as deployed 2026-12-07; frozen: old links replay with them). */
+const PRESET_PARAMS_V3: Readonly<Record<PresetName, PresetParams>> = {
   off: {},
   realistic: { dxFeedback: true, battleNeutral: false, battleTerms: { height: true, mud: true, frozen: true, ...R5_REALISTIC } },
   dramatic: { dxFeedback: true, battleNeutral: false, battleTerms: { season: true, height: true, mud: true, frozen: true, ...R5_DRAMATIC } },
 }
+/** The params of the current link version (LINK_VERSION 4: version 3's with lane W5's musters). Mutable for harnesses (battleStats, the R5 probes). */
+export const PRESET_PARAMS: Record<PresetName, PresetParams> = {
+  off: {},
+  realistic: { dxFeedback: true, battleNeutral: false, battleTerms: { height: true, mud: true, frozen: true, ...R5_REALISTIC, musters: true } },
+  dramatic: { dxFeedback: true, battleNeutral: false, battleTerms: { season: true, height: true, mud: true, frozen: true, ...R5_DRAMATIC, musters: true } },
+}
 /** Older link versions' params (the switches, PRESETS, have not changed since version 2). */
-const PARAMS_BY_VERSION: Readonly<Record<number, Readonly<Record<PresetName, PresetParams>>>> = { 2: PRESET_PARAMS_V2 }
+const PARAMS_BY_VERSION: Readonly<Record<number, Readonly<Record<PresetName, PresetParams>>>> = { 2: PRESET_PARAMS_V2, 3: PRESET_PARAMS_V3 }
 
 /**
  * The preset of a run whose options name none. Mutable for harnesses and the test setup (src/test/setup.ts pins the unit
@@ -126,7 +133,7 @@ export function presetParams(o: HistoryOptions | undefined): PresetParams {
  * The preset and per-switch overrides a URL asks for: `v=` (link version), `preset=off|realistic|dramatic` and `<switch>=1|0`
  * for each PRESET_SWITCHES key (`causes=1` is the old causal-explorer flag, unchanged). A link without `v` (version 1, made before
  * the presets) and without `preset` is preset 'off'; with v>=2 no preset is realistic, written as none (the default), so a
- * current link's options are `{}`; an older version's (v=2) carry `presetVersion: 2`. Unknown values are ignored.
+ * current link's options are `{}`; an older version's (v=2, v=3) carry `presetVersion`. Unknown values are ignored.
  */
 export function presetOptionsFromParams(params: URLSearchParams): Pick<HistoryOptions, 'preset' | 'presetVersion' | PresetSwitch> {
   const o: Pick<HistoryOptions, 'preset' | 'presetVersion' | PresetSwitch> = {}

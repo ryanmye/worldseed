@@ -88,7 +88,7 @@ On main: `oaths`, `balance`, `arms`, `families`, `finance`, `society`, `beliefs`
 oaths, balance, arms, finance, beliefs, barriers, battles, society, and disasters with DX.feedback. Dramatic adds
 families, coldWars, warRestraint, absentee and causes. Off turns them all off.
 
-The URL link version is **`v=3`** (lane/r5: the battles-fiction terms in the presets; a v=2 link sets `presetVersion: 2` and replays with version 2's expansion, presets.ts PARAMS_BY_VERSION). Before lane/r5 it was **`v=2`**. A link without `v` replays with preset off, so old links keep their history. G0 has two
+The URL link version is **`v=4`** (round 4: the battle term `musters` in both presets, the throne's war-honesty rules from WAR_HONESTY_V; a v=3 link sets `presetVersion: 3`). Before round 4 it was **`v=3`** (lane/r5: the battles-fiction terms in the presets; a v=2 link sets `presetVersion: 2` and replays with version 2's expansion, presets.ts PARAMS_BY_VERSION). Before lane/r5 it was **`v=2`**. A link without `v` replays with preset off, so old links keep their history. G0 has two
 identities: `G0_GOLDENS` for realistic and `G0_OFF_GOLDENS` for off (the 8cabf09 values). In lanes:
 `governments` (citystates). Lane/r5: `presetVersion` (the link version of a preset expansion); battle terms (PresetParams, not options) `rainCap`, `traits`, `relief`, `defect`, `recall`; RNG stream `'history-battles-course'` (n5's, now also lane/r5's draws). `absentee` is on main (17ae06d).
 

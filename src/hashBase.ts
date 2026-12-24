@@ -41,6 +41,11 @@ export const G0_OFF_GOLDENS: Readonly<Record<number, string>> = { 1: '923881e7cd
  * presetVersion 2 and replays version 2's expansion, so these stay its identity (`scripts/g0.ts --preset v2`).
  */
 export const G0_V2_GOLDENS: Readonly<Record<number, string>> = { 1: '5e7f05d8ff3ef465', 42: '4411abcb29ca8e1e', 1234: '802f4d68ac303a22' }
+/**
+ * Round 4: the realistic goldens of link version 3 (G0_GOLDENS until LINK_VERSION 4): a v=3 link sets presetVersion 3 and replays
+ * version 3's expansion (`scripts/g0.ts --preset v3`).
+ */
+export const G0_V3_GOLDENS: Readonly<Record<number, string>> = { 1: 'bc1be4071318f058', 42: '80170a463cb742a0', 1234: '4630f85fd7197d60' }
 export const G0_YEARS = 2000
 
 type TypedCtor = new (src: ArrayLike<number>) => ArrayBufferView
