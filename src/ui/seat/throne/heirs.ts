@@ -7,6 +7,7 @@
 import { SeatOptionKey } from '../../../contract.ts'
 import type { History, Ruler } from '../../../contract.ts'
 import { homeName } from '../stories.ts'
+import { personName } from '../network/people.ts' // lane z3 (used only once both files are loaded)
 
 export interface HeirInfo {
   born: number
@@ -69,6 +70,7 @@ export function heirName(h: History, dynasty: number, born: number, female: bool
   const names = stock(h, dynasty, female, born)
   const taken = new Set((h.rulers ?? []).filter((r) => r.dynasty === dynasty && r.acceded <= born).map((r) => r.name.toLowerCase()))
   for (const [k, v] of m) if (k.startsWith(`${dynasty}:`)) taken.add(v.toLowerCase()) // (unique within the house, in order of first sight)
+  for (const v of others.get(h) ?? []) taken.add(v) // lane z3
   let name = ''
   for (let t = 0; t < 24 && !name; t++) {
     const x = hash(dynasty, born, (female ? 1 : 0) + t * 2)
@@ -147,17 +149,22 @@ function assignAll(h: History): void {
   const N = h.seat?.network
   if (N?.tales) {
     const all: [number, number, number, number, number, boolean][] = []
-    N.people.forEach((x) => { if (x.source === 2 || x.source === 3) all.push([x.known, 0, x.id, x.ref, x.born, x.female]) })
+    N.people.forEach((x) => all.push([x.known, 0, x.id, x.source === 2 || x.source === 3 ? x.ref : -1, x.born, x.female]))
     N.tales.forEach((t, i) => { if (t.house >= 0) all.push([t.year, 1, i * 2, t.house, t.born, t.female], [t.year, 1, i * 2 + 1, t.house, t.born2, t.female2]) })
     N.cards.forEach((c, i) => c.options.forEach((o, j) => { const r = c.reign >= 0 ? h.rulers?.[c.reign] : undefined; if (r && D!.optKey[D!.optStart[c.d] + j] === SeatOptionKey.PullHeir) all.push([D!.year[c.d], 2, i, r.dynasty, o.at, o.detail === 1]) }))
     all.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2])
-    for (const [, , , house, born, female] of all) if (house >= 0) heirName(h, house, born, female)
+    // (nobody met later is called like someone we know)
+    const known = new Set<string>()
+    others.set(h, known)
+    for (const [, kind, id, house, born, female] of all) if (house >= 0) heirName(h, house, born, female); else if (kind === 0) known.add(personName(h, N.people[id]).toLowerCase())
   }
   // (rulers who were heirs before the seat: their given names come after)
   assigning.delete(h)
   done.add(h)
 }
 const assigning = new WeakSet<History>()
+/** lane z3: the made-up people of a network, by name (link version 7). */
+const others = new WeakMap<History, Set<string>>()
 const done = new WeakSet<History>()
 
 /** The reign of polity p at `year` (History.rulers), or null. */

@@ -177,6 +177,8 @@ describe('the shadow network', () => {
       for (let d = 0; d < D.count; d++) if (D.year[d] === run.year) {
         const c = N.cards[d], keys = Array.from(D.optKey.subarray(D.optStart[d], D.optStart[d + 1])), m = decisionCardModel(h, d, 1, 1)
         for (const x of N.people) { const n = personName(h, x); expect(n, `person ${x.id} in ${run.year}`).toBe(called.get(x.id) ?? n); called.set(x.id, n) } // (one name each, at every pause)
+        const all = N.people.filter((x) => x.source !== 1 && (x.source === 0 || !N.people.some((y) => y.id < x.id && y.source === x.source && y.ref === x.ref && y.born === x.born)))
+        expect(new Set(all.map((x) => personName(h, x))).size, `names in ${run.year}`).toBe(all.length)
         if (d === 0) { expect(D.kind[d]).toBe(DecisionKind.NetOrigin); expect(keys).toContain(K.OriginHouse) }
         expect(D.kind[d]).not.toBe(DecisionKind.NetApproach)
         expect(keys.length).toBeLessThanOrEqual(6)

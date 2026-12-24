@@ -281,6 +281,7 @@ function record(s: HistoryState, st: SeatState, nx: NetworkState, a: Ask, opts: 
   st.dCourt.push(pick)
   st.lastKind[a.kind] = year
   if (a.kind === D.NetSuccession) nx.wordAt[q] = year
+  if (a.kind === D.NetDoor && (a.info & 1) === 0) nx.open!.tales[a.info >> 1].year = year // lane z3: (told in the year of its card)
   if (a.kind === D.NetPick && nx.open !== null) nx.open.seasonAt[q] = year // lane z3
   if (a.kind === D.NetAftermath && a.info === NetDeed.HoldWon) st.lastKind[D.NetNudge] = year
   for (const o of opts) {
