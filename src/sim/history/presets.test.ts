@@ -77,6 +77,10 @@ describe('presets', () => {
     expect(P('seed=7&v=3')).toEqual({ presetVersion: 3 })
     expect(P('seed=7&v=3&preset=dramatic')).toEqual({ preset: 'dramatic', presetVersion: 3 })
     expect(P('seed=7&v=3&preset=off')).toEqual({ preset: 'off' })
+    // lane ts0: v=5, ahead of its release, is version 4 with the throne stories: the same params
+    expect(P('seed=7&v=5')).toEqual({ presetVersion: 5 })
+    expect(P('seed=7&v=6')).toEqual({})
+    for (const preset of ['realistic', 'dramatic'] as const) expect(presetParams({ preset, presetVersion: 5 })).toEqual(presetParams({ preset, presetVersion: 4 }))
     expect(P('seed=7&causes=1')).toEqual({ preset: 'off', causes: true }) // (an old causal-explorer link)
     expect(P('v=4&preset=chaos&finance=yes')).toEqual({})
     expect(P('v=2&preset=chaos&finance=yes')).toEqual({ presetVersion: 2 })

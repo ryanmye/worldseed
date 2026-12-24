@@ -1,5 +1,5 @@
 // Throne stories: the director. After the year's ordinary cards are gathered (seat/watch.ts), it moves the running stories on
-// and lets a new one begin, at most one story card a year. Pure reads (no draw, no event). On from link version 4 (STORIES_V):
+// and lets a new one begin, at most one story card a year. Pure reads (no draw, no event). On from link version 5 (STORIES_V):
 // SeatState.stories is null in older links, and nothing here runs.
 //
 // Room: at most MAX_ACTIVE stories run at once, story cards stand at least GAP years apart, and their number is held to about

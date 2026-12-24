@@ -135,7 +135,7 @@ Changelog:
     on War is declared on us a neighbour of the enemy can be asked, and answers at once; and a new card, **A free town on our
     border** (March on the town / Stay out), gives a realm with no weak neighbour something to fight for.
 
-- v18 (2026-12-24, lane/ts0 throne stories; link version 4 and later): **throne stories**, small dramas of the throne told
+- v18 (2026-12-24, lane/ts0 throne stories; link version 5 and later): **throne stories**, small dramas of the throne told
   over two to four cards years apart, each with an ending (section 6, "Throne stories"). First: the regent who won't let go.
 
 ## 1. Starting a world
@@ -547,7 +547,7 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
 - **Your orders in the inspector** read "By the throne's order: Kidezi, ordered to raise walls" (a Nudge reads "Nudge: …,
   urged to …").
 
-### Throne stories (link version 4 and later; sim/history/seat/stories)
+### Throne stories (link version 5 and later; sim/history/seat/stories)
 
 - A story begins when the realm's own history gives it cause, and comes back every few years until it ends. Its card has its
   own title and its own button words. What you choose is remembered: it decides which card comes next, and how hard it is.
@@ -559,10 +559,10 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
 - What is paid for fails when the treasury is empty, and the next card says so.
 - Every story ends: the ending is the first line of "Since the last card", on the dashboard's feed and in the reign's
   summary, whose last line may be the ruler's epitaph. If the house loses the throne, its stories end with it.
-- What the buttons mean, whatever their words (the button's picture and risk are the same in every story): Give the power
-  whole, Divide the power, Keep the means in hand, Take the power back, Let it be (the court's own course), Buy it, Break
-  them, Spare them, Send them away, Find out the truth, Raise them higher, Bind them by marriage, Settle the succession,
-  Answer with an army.
+- What the buttons mean, whatever their words (the button's picture and risk are the same in every story):
+  - Give the power whole; Divide the power; Keep the means in hand; Take the power back; Buy it; Break them;
+  - Let it be (the court's own course); Spare them; Send them away; Find out the truth; Raise them higher;
+  - Bind them by marriage; Settle the succession; Answer with an army.
 
 The stories in play (written by `scripts/story-primer.ts --write` from each story's own file; do not edit by hand):
 
