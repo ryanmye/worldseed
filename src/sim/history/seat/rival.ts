@@ -495,7 +495,7 @@ function succession(s: HistoryState, T: RivalState, x: SeatRival, now: number, n
   x.female = now >= 0 ? R!.rFemale[now] === 1 : T.rng.next() < 0.3
   T.heat = Math.max(1, T.heat - 1)
   T.quiet = -1
-  note(s, T, A.Heir, -1, now)
+  note(s, T, A.Heir, -1, now >= 0 ? now : x.female ? -2 : -1) // (merge v6: whether a town's new leader is a woman, or the leader's name changed when told later)
   if (T.muster < 0 && T.war < 0) {
     T.next = s.year + span(T.rng, RIVAL.move)
     if (s.year - T.lastCard >= RIVAL.heir) { T.ask = St.Heir; T.askYear = s.year }

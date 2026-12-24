@@ -3861,7 +3861,7 @@ export const RivalAct = {
   Muster: 5, // it gathers an army (or calls `town` to rise)
   War: 6, // it declared war on us (war `n`)
   BackDown: 7, // it sent its army home
-  Heir: 8, // it has a new ruler (reign `n`, or -1) who took up the quarrel
+  Heir: 8, // it has a new ruler (reign `n`; a town's leader has none: -1 a man, -2 a woman) who took up the quarrel
   OurWar: 9, // we declared war on it (war `n`)
   Peace: 10, // a war between us ended with nothing settled (war `n`)
   Paid: 11, // we paid it

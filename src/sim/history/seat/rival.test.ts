@@ -1,12 +1,12 @@
 // lane Y2: the ambition and the rival (link version 6): a session equals its replay; every card is well formed and worded; what is told is in
 // the record; older links have neither; a card's war is declared or fails that year.
 import { describe, expect, it } from 'vitest'
-import { DecisionKind, OrderKind, OrderStatus, RivalAct, RivalEnd, RivalStage, SeatKind, SeatOptionKey, decisionOrders } from '../../../contract.ts'
+import { AmbitionKind, DecisionKind, OrderKind, OrderStatus, RivalAct, RivalEnd, RivalStage, SeatKind, SeatOptionKey, decisionOrders, decodeOrders } from '../../../contract.ts'
 import type { History, Order, SeatOptions } from '../../../contract.ts'
 import { createHistoryRun, generateWorld, simulateHistory } from '../../index.ts'
 import { resolveRun } from '../../../bots/presets.ts'
 import { decisionCardModel } from '../../../ui/seat/cardModel.ts'
-import { rivalDeed, rivalEnding, rivalLine } from '../../../ui/seat/throne/rival.ts'
+import { rivalWho, rivalDeed, rivalEnding, rivalLine } from '../../../ui/seat/throne/rival.ts'
 import { goalNow } from '../../../ui/seat/throne/ambition.ts'
 import { hashAll } from './hashing.ts'
 
@@ -79,6 +79,29 @@ describe('the ambition and the rival', () => {
     const kept = S.rivals!.filter((x) => x.outcome === RivalEnd.Held && x.end >= 0)
     expect(kept.length).toBeGreaterThan(0)
     for (const x of kept) expect(rivalEnding(h, x)).toContain('went home without it')
+  }, 900000)
+
+  it('merge v6: towns the realm took before the seat do not count for Lord of the whole land (seed 7702, realm 4, from 900: six of eight in its first year)', () => {
+    const s7: SeatOptions = { kind: SeatKind.Polity, id: 4, from: 900, ambitions: [AmbitionKind.Unify] }
+    const h = simulateHistory(generateWorld(7702, { subdivisions: 48 }), { ...resolveRun('realistic', { presetVersion: 6 }).historyOptions, seat: { ...s7, ambitions: undefined }, years: 906, orders: decodeOrders('902:choice:1:0;902:choice:1:9;902:fortify:302') })
+    expect(h.seat!.seat.ambitions?.[0]).toBe(AmbitionKind.Unify)
+    expect(h.wars.count).toBeGreaterThan(0)
+    expect(goalNow(h, 905)!.n).toBe(0)
+  }, 900000)
+
+  it('merge v6: a rival is called the same whenever a deed is told', () => {
+    // (a session cut at every pause: the name of a deed's doer then, and at the end)
+    const run = createHistoryRun(generateWorld(61343, { subdivisions: 48 }), { ...resolveRun('dramatic', { presetVersion: 6 }).historyOptions, seat }), said = new Map<string, string>()
+    let h: History
+    for (;;) {
+      const y = run.playSeat!(860)
+      h = run.advanceTo(y)
+      const D = h.seat!.decisions
+      h.seat!.rivals!.forEach((x, i) => x.log.forEach((l, j) => { const k = `${i}:${j}:${l.year}`, w = rivalWho(h, x, l.year).name; expect(said.get(k) ?? w, k).toBe(w); said.set(k, w) }))
+      if (y >= 860 || h.seat!.lostYear >= 0) break
+      for (let d = 0; d < D.count; d++) if (D.year[d] === y) run.addOrders!(decisionOrders(h, d, D.optStart[d + 1] - D.optStart[d] - 1))
+    }
+    expect(said.size).toBeGreaterThan(8)
   }, 900000)
 
   it('an older link has neither, and the same history before the seat', () => {

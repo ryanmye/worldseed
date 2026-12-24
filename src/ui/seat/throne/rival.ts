@@ -54,7 +54,9 @@ function leaderAt(h: History, x: SeatRival, year: number): Leader {
   const heirs = x.heirs - later
   const n = x.log.filter((l) => l.year <= year && l.act === A.Heir && l.n >= 0).pop()?.n ?? c?.ruler ?? -1
   const r = n >= 0 ? h.rulers?.[n] : undefined
-  return { ruler: n, born: r?.born ?? c?.born ?? x.born, female: r?.female ?? c?.female ?? x.female, heirs, kind }
+  // (a leader without a reign: the log's own word, else that of the leader's first card; merge v6)
+  const heir = x.log.filter((l) => l.year <= year && l.act === A.Heir).pop(), female = heir && heir.n < 0 ? heir.n === -2 : c?.female ?? x.female
+  return { ruler: n, born: r?.born ?? c?.born ?? x.born, female: r?.female ?? female, heirs, kind }
 }
 export const rivalWho = (h: History, x: SeatRival, year: number): Who => whoOf(h, x, leaderAt(h, x, year), year)
 
