@@ -54,7 +54,7 @@ export function authorityWhy(x: SeatBind, body: string): string {
     x.obey >= 1 ? 'The lords carry out what you order.' : `Wars, marches, walls and taxes you order are carried out ${chanceWords(x.obey)}.`,
     x.kept >= 0.01 ? `${pc(x.kept)} of the taxes never reaches you.` : '',
     `Told to go home, quarrelling lords obey ${chanceWords(x.face)}.`,
-    x.authority < BIND.leagueFrom ? 'They may swear a league against the throne.' : '',
+    x.authority < BIND.leagueFrom ? 'The lords act for themselves: they may march on a neighbour without you, and may swear a league against the throne.' : '',
   ].filter(Boolean).join(' ')
   return `Authority is what your word is worth without silver. ${now} It falls with every new ruler, lost wars, broken debts, orders defied and matters left to ${body}; it comes back with years, victories, great works and gifts.`
 }

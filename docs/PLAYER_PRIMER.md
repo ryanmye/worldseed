@@ -1,6 +1,6 @@
 # worldseed player primer
 
-Version: 27 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
+Version: 28 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
 this file, and nothing else, to learn how to play. Each item was checked against the code named beside it. A lane that
 changes the UI controls, the cards, the orders or the seat options updates this file and bumps the version (see
 _LANE_BRIEF.md "Bots and primer"). `src/bots/coverage.test.ts` fails when a keyboard shortcut or a decision kind is missing here.
@@ -193,6 +193,9 @@ Changelog:
 - v27 (2026-12-25, lane/z2, written as v24 in the lane; **link version 7**; an older link keeps its own rules): **the chest and Authority bind** (section 6, "What binds a crown"):
   the lords cost more each time, Authority moves with what happens and decides whether orders are carried out, a loan has a day on it, and the
   lords can swear a league and take the throne. Heirs are spoken well or ill of. All links: **the card is short**, the rest under **Details**.
+- v28 (2026-12-25, merge v7, after AI play-test #7; link version 7): the **Chest** meter says what is owed ("Chest 2.8 yr, owes 4.0") and what moved it since the last card ("war −2.1, interest −0.4");
+  a war's badge says what it takes from the chest a year; War is declared on us gives the chances to win and to lose by it. Your court starts **no war unasked** unless Authority is under 60, when the lords
+  may march without you (the news says so); an ally's war you are sworn into is told as such. A gamble of yours is answered first on the next card. A story's gold the chest does not hold is shown greyed.
 
 ## 1. Starting a world
 
@@ -623,6 +626,7 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
   finished (+10), relief sent (+3), the chest opened to the lords (+14).
 - **Low Authority**: under 70 a war, a march, walls or taxes you order may not be carried out (the option says the chance; the next card says "the lords did not carry it out"); under 55 the lords keep back part of the taxes;
   a coup is up to 3.5 times as likely. From 85 a coup is a third less likely.
+- **Under 60 the lords act for themselves**: they may start a war of their own ("The lords have marched on Lothitri without you") or swear a league (below). At 60 and above your court starts no war you did not order; an oath to an ally can still bring you into one.
 - **The chest**: the court eats a tenth of what lies above two years, every year, and wars cost a third more than before. Above four years the hoard itself makes a coup likelier and your rival dearer.
 - **A full chest** (from 4½ years, at most every 55 years, at peace): **Open the chest to the lords** (Authority), **Arm and drill the levies** (army +20% for 12 years), a great work, or keep it shut.
 - **The chest is empty** (with a war on, or soldiers unpaid): **Borrow from the lenders** (2 years' revenue now, 2¾ in ten years), Raise taxes, or live on what comes in.

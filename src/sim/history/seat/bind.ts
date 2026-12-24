@@ -123,6 +123,18 @@ export function shift(s: HistoryState, p: number, points: number, why: Y): void 
   if (Math.abs(d) >= 0.5) B.moved.set(why, (B.moved.get(why) ?? 0) + d)
 }
 
+/**
+ * Merge v7 (polity/war.ts declarations): may p start a war of its own accord? The seat's realm only while its lords act for themselves: Authority
+ * below leagueFrom now, and on the last card of an earlier year, so that the meter had said so. Wars ordered, and those of a bond, do not ask.
+ */
+export function lordsMarch(s: HistoryState, p: number): boolean {
+  const B = mine(s, p)
+  if (B === null) return true
+  let i = B.rows.length - 1
+  while (i >= 0 && B.rowYear[i] >= s.year) i--
+  return i >= 0 && B.rows[i].authority < BIND.leagueFrom && authorityNow(s, p) < BIND.leagueFrom
+}
+
 // --- What the systems ask --------------------------------------------------------------------------------------------------------
 
 /** rulers/hazards.ts: the factor on the danger of a coup beside the orders' own (seatOverthrow: placateMul while gold holds) and deference's (1 + k). */

@@ -57,6 +57,7 @@ import { govWarMul } from '../government/hooks.ts' // governments:
 import { ORDERS } from '../orders/params.ts' // orders:
 import { madeReady, rivalFoiled, rivalPair, rivalSpares, rivalStand, type Ready } from '../seat/rival.ts' // lane Y2
 import { STEER } from '../seat/steerParams.ts' // lane Z1
+import { lordsMarch } from '../seat/bind.ts' // merge v7
 import { steerHolds, steerMight, steerWall } from '../seat/steer.ts' // lane Z1
 import { grievConquered, grudge, grudgeWarEnded, recordGrievance, strongestGrievance } from './grievances.ts' // oaths:
 import { put } from './grudgeState.ts' // oaths:
@@ -120,6 +121,7 @@ export function declarations(s: HistoryState, ps: PolityState): void {
     for (let dir = 0; dir < 2; dir++) {
       const p = dir === 0 ? a : b, q = dir === 0 ? b : a
       if (ps.pWars[p] >= WAR.maxWars || ps.relWar[r] >= 0) continue
+      if (s.bind !== null && (wo & (1 << dir)) === 0 && !lordsMarch(s, p)) continue // merge v7 (seated runs of link version 7): the seat's court starts no war unasked
       if (exposedFront(s, ps, ps.relEdges[r], p, q) <= 0) continue
       const pq = projAt(ps, q, ps.dist[frontV])
       let adv = projAt(ps, p, frontD) / (pq + 1e-9)
