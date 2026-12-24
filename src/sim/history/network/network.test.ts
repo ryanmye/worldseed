@@ -9,7 +9,7 @@ import { netCallbacks, netNews } from '../../../ui/seat/network/words.ts'
 import { hashAll, hashWithout } from '../seat/hashing.ts'
 import { LINK_VERSION, NETWORK_V, presetOptionsFromParams, seatRulesOf } from '../presets.ts'
 import { personName } from '../../../ui/seat/network/people.ts'
-import { NET, NET_RISK, OPEN_V } from './params.ts'
+import { NET, NET_RISK, OPEN, OPEN_V } from './params.ts'
 import { pickNetworkSeat } from '../../../bots/headless.ts'
 
 const SEED = 42, FROM = 700
@@ -208,7 +208,7 @@ describe('the shadow network', () => {
     const again = simulateHistory(world(), { ...o7, seat: house, years: until, orders: given })
     expect(hashAll(again)).toBe(hashAll(h))
     expect(N.tales!.length).toBeGreaterThan(4)
-    N.tales!.forEach((t, i) => expect(N.tales!.some((u, j) => j < i && u.id === t.id && t.year - u.year < 45), `story ${t.id} of ${t.year}`).toBe(false)) // (nobody comes twice in a lifetime)
+    N.tales!.forEach((t, i) => expect(N.tales!.some((u, j) => j < i && u.id === t.id && t.year - u.year < OPEN.again), `story ${t.id} of ${t.year}`).toBe(false)) // (nobody comes twice in a lifetime)
     expect([...netCallbacks(h, FROM, until).map((c) => c.text), ...netNews(h, FROM, until)].join(' ')).not.toMatch(/undefined|NaN/)
   }, 900_000)
   it('lane z3: a poor network is never left alone for more than four years', () => {

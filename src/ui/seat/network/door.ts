@@ -6,7 +6,8 @@ import { NET, OPEN } from '../../../sim/history/network/params.ts'
 import { polityWord, townWord } from '../seatFormat.ts'
 import { rulerTitle } from '../throne/callbacks.ts'
 import { oddsPct } from '../throne/hudModel.ts'
-import { heirName } from '../throne/heirs.ts'
+import { hash, heirName } from '../throne/heirs.ts'
+import { HARES, OPENINGS, RETURNS, type Cast } from './openings.ts'
 import { ORDER_PRESS, ORDER_PROMISE, faithOf, isOrderHouse, orderSeason, orderSees } from './order.ts'
 import { OFFICE_WORD, ageOf, originWords, personName, personOf } from './people.ts'
 
@@ -20,13 +21,18 @@ const HOUSES = ['tavern', 'gaming house', 'wine house', 'music house']
 
 export const taleAt = (h: History, info: number): NetTale | null => h.seat?.network?.tales?.[info >> 1] ?? null
 
-interface Cast { x: string; age: number; o: string; y: string; yo: string; q: string; town: string; foe: string; a: string; b: string; aa: number; ba: number; from: string; now: string; ruler: string; house: string; p: NetPerson | null }
-function cast(h: History, t: NetTale, year: number, reign = -1): Cast {
+interface Players extends Cast { p: NetPerson | null; /** Which of the story's openings is told. */ v: number }
+/** One of three: other in another game (the town and the year it was founded), and other when the story is told again. */
+function opening(h: History, t: NetTale): number {
+  const all = h.seat?.network?.tales ?? [], i = all.indexOf(t), s = h.seat!.seat
+  return (hash(s.id + 3, s.from, t.id + 11) + all.slice(0, Math.max(0, i)).filter((x) => x.id === t.id).length) % 3
+}
+function cast(h: History, t: NetTale, year: number, reign = -1): Players {
   const p = personOf(h, t.who), p2 = personOf(h, t.who2), r = reign >= 0 ? h.rulers?.[reign] : undefined
   const V = h.seat!.network!.venues.filter((v) => v.town === t.town && v.opened <= t.year && (v.closed < 0 || v.closed > t.year))
   const S = h.settlements.length, k = Math.min(h.snapshotCount - 1, Math.ceil(year / h.snapshotInterval)), holder = t.from >= 0 ? h.polity[k * S + t.from] ?? -1 : -1
   return {
-    p, x: p ? personName(h, p) : 'someone', age: p ? ageOf(p, year) : 40, o: p ? OFFICE_WORD[p.role] ?? '' : '', y: p2 ? personName(h, p2) : 'someone', yo: p2 ? OFFICE_WORD[p2.role] ?? '' : '',
+    v: opening(h, t), p, x: p ? personName(h, p) : 'someone', age: p ? ageOf(p, year) : 40, o: p ? OFFICE_WORD[p.role] ?? '' : '', y: p2 ? personName(h, p2) : 'someone', yo: p2 ? OFFICE_WORD[p2.role] ?? '' : '',
     q: t.polity >= 0 ? polityWord(h, t.polity) : 'the realm', town: townWord(h, t.town, year), foe: t.foe >= 0 ? polityWord(h, t.foe) : 'the enemy',
     a: t.house >= 0 ? heirName(h, t.house, t.born, t.female) : '', b: t.house >= 0 ? heirName(h, t.house, t.born2, t.female2) : '', aa: year - t.born, ba: year - t.born2,
     from: t.from >= 0 ? townWord(h, t.from, year) : '', now: holder >= 0 ? polityWord(h, holder) : 'its new masters', ruler: r ? rulerTitle(r) : 'the crown', house: HOUSES[V[V.length - 1]?.kind ?? 0],
@@ -55,6 +61,8 @@ export function doorTitle(h: History, t: NetTale, second: boolean, year: number)
 export const doorWords = (h: History, t: NetTale, second: boolean, year: number, reign: number): string => storyWords(h, t, second, year, reign) + orderSees(h, t.id, second)
 function storyWords(h: History, t: NetTale, second: boolean, year: number, reign: number): string {
   const c = cast(h, t, year, reign), who = c.p ? originWords(h, c.p) : ''
+  const other = (second ? RETURNS : OPENINGS)[t.id] ?? [], n = c.v % (other.length + 1)
+  if (n > 0) return other[n - 1](c, t, who)
   if (second) switch (t.id) {
     case T.General: return t.chose === 0
       ? `${c.x} comes in by the front door, sober, and sits down at the same table. “I am told that I said nothing here, that night in ${t.year}. I would like to know what that costs.”`
@@ -168,7 +176,7 @@ export function doorNote(h: History, t: NetTale, n: number, o: Opt, c0: NetCard,
     case T.Strangers * 8 + 4: return j(`A ${HOUSES[o.detail] ?? 'house'} at ${c.from}, for half the price: a door in ${c.now}.`, year0)
     case T.Strangers * 8 + 5: return j(`An informer at the court of ${c.now}, for no price.`, year0)
     case T.Watcher * 8: return j('From now on we read the reports first.', move)
-    case T.Watcher * 8 + 1: return j(`${p(o.odds)} that the crown spends a year looking for a bishop with a wooden leg: exposure ${exp(o.exposure)}. If not, they look harder: ${bad}.`)
+    case T.Watcher * 8 + 1: return j(`${p(o.odds)} that the crown spends a year looking for ${HARES[c.v]}: exposure ${exp(o.exposure)}. If not, they look harder: ${bad}.`)
     case T.Watcher * 8 + 2: return j('They know every clerk at court, and what each is paid: an informer, for no price.', year0, move)
     case T.Creditor * 8: return j('Coin on the table, and a paper to sign.', `It costs about ${marks(-o.yearly)} a year for ${OPEN.loanYears} years.`)
     case T.Creditor * 8 + 1: return j(`The ${HOUSES[o.detail] ?? 'house'} that earns us least goes, at nearly what it cost.`, o.yearly <= -0.5 ? `We lose about ${marks(-o.yearly)} a year with it.` : 'It never paid for itself.')
@@ -218,7 +226,7 @@ export function doorDone(h: History, t: NetTale, code: number, year: number): st
     case T.Strangers * 8 + 4: return `${c.x} lit the lamp over the inn at ${c.from} again, and it is ours`
     case T.Strangers * 8 + 5: return `${c.x} went home to ${c.from} with a clock and an ear for news`
     case T.Watcher * 8: return `${c.x} writes that we are the dullest house in ${c.town}`
-    case T.Watcher * 8 + 1: return well ? 'the crown is looking for a bishop with a wooden leg' : `${c.x} was asked to spell the bishop’s name`
+    case T.Watcher * 8 + 1: return well ? `the crown is looking for ${HARES[c.v]}` : `${c.x} was asked, twice, where exactly this had been seen`
     case T.Watcher * 8 + 2: return `${c.x} has two masters now, and one of them pays`
     case T.Creditor * 8: return `${c.x} lent us the coin, and comes on the first of the month to admire the ceiling`
     case T.Creditor * 8 + 1: return `${c.x} has a house now, and has already moved the clock`
@@ -234,7 +242,7 @@ export function doorDone(h: History, t: NetTale, code: number, year: number): st
 /** Doing nothing about it. */
 export const doorWait = (t: NetTale | null, second: boolean): string => {
   if (t === null) return 'We let it be.'
-  if (second) return 'We say that there is nothing to thank us for, and change the subject.'
+  if (second) return t.id === T.General && t.chose === 1 ? 'We say that things do get lost in the laundry, and pour another.' : 'We say that there is nothing to thank us for, and change the subject.'
   return ['The bill is written up, and nobody mentions gravy.', 'It goes back into the coat, and the coat to the priest.', 'We stay in the kitchen. Someone else can carry the soup.', 'We let it stand in the book. Books are patient.', 'We say that the singer has a cold. The steward will find another.', 'We let them pour. There is thirst enough for two.', 'We send the clerk home with a bowl of soup and both books.', 'The gate is none of our business.', 'We turn a page for them, and say good night.', 'We bring the small beer, and talk about the weather.', 'We say that the cellar is damp.', 'We lend them a tarpaulin.'][t.id] ?? 'We let it be.'
 }
 

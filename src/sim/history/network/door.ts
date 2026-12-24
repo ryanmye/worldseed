@@ -180,7 +180,7 @@ function callers(s: HistoryState, nx: NetworkState, q: number, town: number): [n
   if (o.fell >= 0 && s.year - o.fellAt <= 4 && liveTown(s, o.fell) && realmOf(s, o.fell) !== q) out.push([T.Strangers, 4])
   if (nx.exp[q] >= 14 && nx.stage[q] < NetStage.Watched) out.push([T.Watcher, 2])
   // (nobody comes twice within a long memory)
-  return out.filter(([id]) => !o.tales.some((t) => t.id === id && s.year - t.year < 45))
+  return out.filter(([id]) => !o.tales.some((t) => t.id === id && s.year - t.year < OPEN.again))
 }
 
 /** Someone comes to the door of the network (after the year's hunt; the card comes when the year's one card is free). */

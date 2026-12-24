@@ -239,7 +239,7 @@ export function quote(s: HistoryState, nx: NetworkState, kind: number, target: n
       o.back = NET.silenceBack * (Math.min(NET.known, x) - o.exposure)
       break
     case K.NetSellIntel: o.gain = NET.sell * m; o.exposure = x + NET.xSell; break
-    case K.NetRacket: o.gain = lo === 3 ? NET.levy * m : 0; o.exposure = x + (NET.xPull[lo] ?? 0); break
+    case K.NetRacket: o.gain = lo === 3 ? NET.levy * m : lo === 6 ? OPEN.masons * m : 0; o.exposure = x + (NET.xPull[lo] ?? (lo === 5 ? OPEN.xAlly : OPEN.xBuild)); break
     case K.NetSave: {
       const y = nx.people[byPerson]
       if (y === undefined) break

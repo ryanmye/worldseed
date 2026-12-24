@@ -1,6 +1,6 @@
 # worldseed player primer
 
-Version: 27 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
+Version: 28 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
 this file, and nothing else, to learn how to play. Each item was checked against the code named beside it. A lane that
 changes the UI controls, the cards, the orders or the seat options updates this file and bumps the version (see
 _LANE_BRIEF.md "Bots and primer"). `src/bots/coverage.test.ts` fails when a keyboard shortcut or a decision kind is missing here.
@@ -193,6 +193,9 @@ Changelog:
 - v27 (2026-12-25, lane/z2, written as v24 in the lane; **link version 7**; an older link keeps its own rules): **the chest and Authority bind** (section 6, "What binds a crown"):
   the lords cost more each time, Authority moves with what happens and decides whether orders are carried out, a loan has a day on it, and the
   lords can swear a league and take the throne. Heirs are spoken well or ill of. All links: **the card is short**, the rest under **Details**.
+- v28 (2026-12-25, lane/z3, after AI play-test 7; link version 7): **the network**: the season's options say what exposure becomes when they agree as well as when they refuse; three asked at once compare
+  notes and are less likely; a season waits its turn, and keeps its price; pairs you cannot pay for are shown greyed; a realm that changes size is told, with what it costs; an empty chair your hold hangs on is a
+  grave matter, and the elders try to fill it; stories at the door go on after a realm is yours, and are told otherwise in another game; Behind the throne offers what goes on in the realm.
 
 ## 1. Starting a world
 
@@ -833,6 +836,8 @@ year at most; `Esc` or "Do nothing — let the elders of the house decide" takes
   - **Which way suits whom.** *A purse*: those who want coin, and gamblers. *What they want*: a grudge and a wish to rise or be safe, but rising needs two offices, the chancellor or
     a friend on the throne, and safety needs a house abroad (the option says when you lack it); a share costs little today and double pay later. *Leaning*: gamblers with
     a gaming house in the realm, talkers with a wine or music house, the nervous; never the proud. Those leaned on are cold: first to be afraid, first to want more; refused, they become enemies.
+  - **A realm's size sets every price** in it (a kingdom 1, an empire 1.6, a chiefdom 0.7): when it changes, a news line says what your people there cost from then on, and the panel shows their yearly pay.
+  - **Behind the throne** follows the realm: at war it offers peace or a call to an ally, with a full treasury a great work (our masons are paid), with restless towns calm, and a levy again only after seven years.
   - **Coin is hard to hide.** Above about 110 marks (more in an empire, less in a chiefdom) the purse itself adds to exposure every year; the panel says "too much to hide". Spend it: **Give a great
     evening** (nine years of good will: officials 10 points likelier, three a season), **Pay for something for the town** (your houses there draw two fifths less notice for 12 years), a house, silence.
 - **The panel** stands where the Authority meter would be: the purse and a year's gain or loss; **Exposure** in the realm the card is about
@@ -868,7 +873,7 @@ year at most; `Esc` or "Do nothing — let the elders of the house decide" takes
 - **No act is capped.** What limits you is exposure, coin, and whom you have inside.
 - **Cards**: What is this house for?; Someone at the door (the card has the story's own title); A season at the court; The back room; Whom shall we approach; An approach (the official's name); Word from the court; A ruler who hunts us; the hunt (Questions are asked, We are watched, The hunt closes in, The crown knows);
   someone wants more, is afraid, or is missing; They came at dawn; what followed a great deed; Exile and The road home; The books do not balance; An empty chair; Behind the throne.
-- **Buttons** (the card names the town, the person or the ruler): Open a house; Open a house abroad; Place an informer at court; Offer them a purse; Offer them what they want; Lean on their weakness; Get to know an official; Have the ruler removed; Lie low; Bide our time; Buy silence; Close a house; Sell the word; Keep it to ourselves; Use it: look over the court; Put our own forward; Let the office go; Pay them; Let them go; Lead the realm to war; Have the realm make peace; Calm the towns; Raise a levy, and take our share; Stop an official’s stipend; Look over the officials; Turn to another realm; Empty its back rooms; Get them out; Cut them loose; Look after their family; Promise it; Refuse; Send them away for a while; Hold them to it; Give them a master; Leave the realm; Name the heir; Cover our traces; Fill the court while it grieves; Stand behind the new ruler; Keep away from the palace; Take our share of the spoils; Leave the spoils to the realm; Send for those who got away; Go home; Make a life here; None of them. At the door, on the first card and for coin (the card's own words name the matter): Do them a kindness; Keep what we learned; Turn it into coin; Make a bargain; Take them in; Act against them; Back the first in line; Back the other one; Give a great evening; Pay for something for the town; A merchant house; A hidden order.
+- **Buttons** (the card names the town, the person or the ruler): Open a house; Open a house abroad; Place an informer at court; Offer them a purse; Offer them what they want; Lean on their weakness; Get to know an official; Have the ruler removed; Lie low; Bide our time; Buy silence; Close a house; Sell the word; Keep it to ourselves; Use it: look over the court; Put our own forward; Let the office go; Pay them; Let them go; Lead the realm to war; Have the realm make peace; Calm the towns; Raise a levy, and take our share; Stop an official’s stipend; Look over the officials; Turn to another realm; Empty its back rooms; Get them out; Cut them loose; Look after their family; Promise it; Refuse; Send them away for a while; Hold them to it; Give them a master; Leave the realm; Name the heir; Cover our traces; Fill the court while it grieves; Stand behind the new ruler; Keep away from the palace; Take our share of the spoils; Leave the spoils to the realm; Send for those who got away; Go home; Make a life here; None of them. At the door, on the first card and for coin (the card's own words name the matter): Do them a kindness; Keep what we learned; Turn it into coin; Make a bargain; Take them in; Act against them; Back the first in line; Back the other one; Give a great evening; Pay for something for the town; A merchant house; A hidden order; Call an ally into the war; Have the crown build.
 
 ## 7. Playing sensibly (for bots and play-testers)
 

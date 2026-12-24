@@ -1,6 +1,6 @@
 # Fun-harness personas
 
-Version: 21 (src/bots/personas.ts PERSONA_VERSION). The scripted bots (headless and UI) run the policies in personas.ts.
+Version: 22 (src/bots/personas.ts PERSONA_VERSION). The scripted bots (headless and UI) run the policies in personas.ts.
 The LLM play-tester gets the prompt text below. Both read only what the seat UI shows (docs/PLAYER_PRIMER.md): the
 decision screen, the Authority meter, the chronicle and the map, plus their own memory of earlier cards.
 
@@ -233,3 +233,4 @@ Act like a sensible player before judging anything (in the browser: **after the 
 - v21 (2026-12-25, lane/z2, written as v20 in the lane; primer v27): what binds a crown (Reckoning; SeatOptionKey 207-213). Everyone reads the two meters (bindSense): no order to lords who will likely not carry it out, "Order
   them home" when the card gives 6 in 10 or better, no spending to the last coin, the chest opened when Authority is low, a poor heir passed over from Authority 55, no waiting while a league stands.
   Unify arms the levies and offers charters; Endure opens the chest, pays its lenders and signs the lords' charter; aggressive commands, borrows, and does not sign (half the sense of the others: the careless one).
+- v22 (2026-12-25, lane/z3, primer v28): stances on two things a realm we rule can be made to do (Call an ally into the war, Have the crown build): Riches and Monument build, aggressive calls allies.

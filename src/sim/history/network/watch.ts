@@ -2,7 +2,7 @@
 // throne's watcher for a Network seat. Pure reads of the world: it draws nothing and pushes no event; it records the decision row and the
 // figures the card shows (NetCard). Every option's order has passed the orders' own check, so it can be paid for and done. Fog: a realm
 // is only named when the network has a house, an official or an informer there, or its people have met it.
-import { DecisionKind as D, NetDeed, NetLog, NetMood, NetStage, NetWay, NetWordKind, OrderKind as O, OrderReason, SeatOptionKey as K, type NetAsk, type NetCard } from '../../../contract.ts'
+import { DecisionKind as D, NetDeed, NetLog, NetMood, NetPull, NetStage, NetWay, NetWordKind, OrderKind as O, OrderReason, SeatOptionKey as K, type NetAsk, type NetCard } from '../../../contract.ts'
 import type { HistoryState } from '../state.ts'
 import type { SeatState } from '../seat/state.ts'
 import { HUD_N, hudRow } from '../seat/hud.ts'
@@ -13,7 +13,9 @@ import { atWar } from '../polity/formation.ts'
 import { relIdx } from '../polity/relations.ts'
 import { bound } from '../polity/policy.ts'
 import { projAt, type PolityState } from '../polity/state.ts'
-import { WAR } from '../polity/params.ts'
+import { UNREST, WAR } from '../polity/params.ts'
+import { callableAlly } from '../orders/allyCall.ts' // lane z3
+import { commissionAfford, commissionOf, commissionTown } from '../orders/commission.ts' // lane z3
 import { heirEligible, pickHeir } from '../rulers/hazards.ts'
 import { NET, OPEN, NET_PRIORITY, NET_RISK } from './params.ts'
 import { doorShut, holderOf, ours } from './people.ts'
@@ -98,9 +100,21 @@ function pulls(s: HistoryState, nx: NetworkState, ps: PolityState, q: number, pe
     for (let k = 0; k < R.hN[q]; k++) { const i = q * RULERS.heirs + k; if (k !== first && heirEligible(R, i, R.cognatic[law] === 1, s.year) && s.year - R.hBorn[i] >= 16 && (pick < 0 || R.hBorn[i] > R.hBorn[pick])) pick = i }
     if (pick >= 0) out.push({ key: K.PullHeir, orders: [[O.Designate, q, R.hBorn[pick]], hand(4)], quote: 1, at: R.hBorn[pick], detail: R.hFemale[pick] })
   }
-  out.push({ key: K.PullCalm, orders: [[O.Placate, q, -1], hand(2)], quote: 1 })
-  out.push({ key: K.PullLevy, orders: [[O.Levy, q, -1], hand(3)], quote: 1 })
-  return out
+  const calm: Opt = { key: K.PullCalm, orders: [[O.Placate, q, -1], hand(2)], quote: 1 }, levy: Opt = { key: K.PullLevy, orders: [[O.Levy, q, -1], hand(3)], quote: 1 }
+  if (nx.open === null) return [...out, calm, levy]
+  // lane z3: what ruling offers follows what goes on there: an ally for a war, a great work from a full treasury, calm for the restive, a levy when the last is forgotten;
+  // what was done last time comes last
+  if (enemy >= 0) { const [ally] = callableAlly(s, ps, q, enemy, (x) => contacted(s, ps, people, x)); if (ally >= 0) out.push({ key: K.PullAlly, orders: [[O.Ally, q, ally], hand(NetPull.Ally)], quote: 1, at: ally, detail: enemy }) }
+  if (s.lm !== null && enemy < 0 && commissionOf(s, q) < 0 && commissionAfford(s, ps, q, 1)) { const t = commissionTown(s, ps, q); if (t >= 0) out.push({ key: K.PullBuild, orders: [[O.Commission, q, t], hand(NetPull.Build)], quote: 1, at: t }) }
+  let pop = 0, un = 0
+  for (const id of s.living) if (ps.polity[id] === q) { pop += s.pop[id]; un += s.pop[id] * ps.unrest[id] }
+  if (pop > 0 && un / pop / UNREST.revolt >= OPEN.calmFrom) out.push(calm)
+  const pulled = nx.log.filter((l) => l.kind === NetLog.Pulled && l.polity === q), lastOf = (m: number): number => pulled.reduce((a, l) => (l.a === m ? Math.max(a, l.year) : a), -1000)
+  if (s.year - lastOf(NetPull.Levy) >= OPEN.levyRest) out.push(levy)
+  if (out.length < 2 && !out.includes(calm)) out.push(calm)
+  const last = pulled.length > 0 ? pulled[pulled.length - 1].a : -1, mode = (o: Opt): number => o.orders[o.orders.length - 1][2] & 7
+  const list = feasible(s, out)
+  return [...list.filter((o) => mode(o) !== last), ...list.filter((o) => mode(o) === last)].slice(0, 4)
 }
 
 const say = (key: number, id: number, how: number): Opt => ({ key, orders: [net(O.NetWant, id * 8 + how)], who: id })

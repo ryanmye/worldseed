@@ -3789,6 +3789,8 @@ export const SeatOptionKey = {
   /** Give the town something with our name on it. */ GoodName: 116,
   /** The house is a merchant house. */ OriginHouse: 117,
   /** The house is a faith's hidden order. */ OriginOrder: 118,
+  /** From behind the throne: call an ally into the realm's war. */ PullAlly: 119,
+  /** From behind the throne: a great work, with our masons. */ PullBuild: 120,
 } as const
 export type SeatOptionKey = (typeof SeatOptionKey)[keyof typeof SeatOptionKey]
 
@@ -4213,7 +4215,7 @@ export interface NetTale {
   well2: boolean
 }
 /** What a captured realm was made to do (NetRacket's mode). */
-export const NetPull = { War: 0, Peace: 1, Calm: 2, Levy: 3, Heir: 4 } as const
+export const NetPull = { War: 0, Peace: 1, Calm: 2, Levy: 3, Heir: 4, /** lane z3 */ Ally: 5, Build: 6 } as const
 
 /** One card's figures: what the head of the network knew when it came, and what each option costs and risks. */
 export interface NetCard {

@@ -21,6 +21,7 @@ const TAG: Record<number, readonly [string, OptionTint]> = {
   // lane z3
   [K.DoorKind]: ['A kindness', 'faith'], [K.DoorKeep]: ['A paper', 'discovery'], [K.DoorSell]: ['Coin', 'coin'], [K.DoorDeal]: ['A bargain', 'diplomacy'], [K.DoorTakeIn]: ['Our people', 'works'], [K.DoorAgainst]: ['An enemy', 'war'], [K.DoorBack]: ['The realm', 'court'], [K.DoorBackOther]: ['The realm', 'war'],
   [K.GreatEvening]: ['Good will', 'diplomacy'], [K.GoodName]: ['Secrecy', 'works'], [K.OriginHouse]: ['The house', 'coin'], [K.OriginOrder]: ['The house', 'faith'],
+  [K.PullAlly]: ['The realm', 'diplomacy'], [K.PullBuild]: ['The realm', 'works'],
   [K.PullWar]: ['The realm', 'war'], [K.PullPeace]: ['The realm', 'diplomacy'], [K.PullCalm]: ['The realm', 'coin'], [K.PullLevy]: ['The realm', 'coin'],
 }
 
