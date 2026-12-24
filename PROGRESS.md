@@ -8,3 +8,4 @@
 - Next: runs/w1/tools/b2.sh (base, tests, new runs), personas v12, primer v17, REGISTRY, merge main, gates.
 - Base numbers done (runs/w1/base-*.jsonl); first new run (new-*) showed the doom rule at 1.0 missed 1234 (Slozios 0.89) -> 0.8, and capital-adjacent peers are told (foeNear).
 - Running: runs/w1/tools/b4.sh -> t2.log, new2-*.jsonl, rep-base.txt vs rep-new.txt (v=3 replays), b4.done. Then gates.
+- Done: new2-*.jsonl after-numbers (runs/w1/tools/sum.py base new2), v=3 replays identical (rep-*.txt), G0 OK, typecheck, build, tests. LINK_VERSION bump to 4 is the merge agent's.
