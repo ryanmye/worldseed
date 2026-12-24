@@ -72,7 +72,7 @@ export const ODDS_WHY = 0.1
 /** lane v8b: a move this large has its cause beside the figure on the card. */
 export const ODDS_NOTE = 0.05
 /** The cause alone, out of the why-line, without its reckoning. */
-export const oddsNote = (why: string): string => { const m = /: (you rule another realm now)\.$/.exec(why) ?? /: mostly (.*)\.$/.exec(why); return m ? m[1].replace(/, so the next is far off.*$|, and the new reign has begun/, '').replace(/\. Realms under .*$/, '') : '' }
+export const oddsNote = (why: string): string => { const m = /: (you rule another realm now)\.$/.exec(why) ?? /: mostly (.*)\.$/.exec(why); return m ? m[1].replace(/, and at (\d+) the new ruler may reign.*$/, ', and the ruler is $1').replace(/, and the new reign has begun/, '').replace(/\. Realms under .*$/, '') : '' }
 
 /** lane Y4: a ruler younger than this reigns through others. */
 const CHILD = 16

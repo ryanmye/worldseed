@@ -207,13 +207,13 @@ export function warReport(h: History, p: number, w: number): WarReport | null {
   // who led, who fell
   const B = h.battles, C = h.commanders
   const led = new Map<number, [number, number]>()
-  let fought = 0, wins = 0, last = -1, lastWon = false
+  let fought = 0, wins = 0, lastWon = false
   if (B) for (let i = 0; i < B.count; i++) {
     if (B.war[i] !== w || (B.attacker[i] !== p && B.defender[i] !== p)) continue
     const a = B.attacker[i] === p, won = B.winner[i] === (a ? 0 : 1), c = a ? B.cmdA[i] : B.cmdD[i]
     fought++
     if (won) wins++
-    if (last < 0 || B.year[i] >= B.year[last]) { last = i; lastWon = won }
+    lastWon = won // (in order of year)
     if (c >= 0) { const x = led.get(c) ?? [0, 0]; led.set(c, [x[0] + 1, x[1] + (won ? 1 : 0)]) }
   }
   const cname = (c: number) => { const r = C && C.reign[c] >= 0 ? h.rulers?.[C.reign[c]] : undefined; return r ? rulerTitle(r) : C?.name[c] || '' }

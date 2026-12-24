@@ -44,7 +44,7 @@ describe('the next battle', () => {
 
 it('the odds give their cause in a clause', () => {
   expect(oddsNote('Why the odds fell (41% → 16%): mostly the crown’s debts.')).toBe('the crown’s debts')
-  expect(oddsNote('Why the odds rose (46% → 55%), in spite of a child on the throne: mostly the succession we feared is behind us, and at 9 the new ruler may reign for decades, so the next is far off. Realms under a child have kept 50 quiet years as often as others.')).toBe('the succession we feared is behind us, and at 9 the new ruler may reign for decades')
+  expect(oddsNote('Why the odds rose (46% → 55%), in spite of a child on the throne: mostly the succession we feared is behind us, and at 9 the new ruler may reign for decades, so the next is far off. Realms under a child have kept 50 quiet years as often as others.')).toBe('the succession we feared is behind us, and the ruler is 9')
   expect(oddsNote('')).toBe('')
 })
 
