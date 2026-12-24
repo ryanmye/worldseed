@@ -402,9 +402,9 @@ function kinOf(rd: RulersData, p: number, year: number, told: readonly Told[], t
 }
 
 /** How war w came out, in words. */
-function outcome(h: History, pd: PolitiesData, w: number): string {
+function outcome(h: History, pd: PolitiesData, w: number, full = true): string {
   const W = h.wars, a = pd.names[W.attacker[w]], d = pd.names[W.defender[w]]
-  const n = W.taken[w], towns = n > 0 ? `, ${plural(n, 'town')} changing hands` : ''
+  const n = W.taken[w], towns = full && n > 0 ? `, ${plural(n, 'town')} changing hands` : ''
   switch (W.outcome[w]) {
     case WarOutcome.AttackerGains: return `${a} comes out ahead${towns}`
     case WarOutcome.DefenderGains: return `${d} comes out ahead${towns}`
@@ -437,6 +437,19 @@ export interface LineOptions {
   moreOf?(war: number): boolean
 }
 
+/** The most characters of a gold line: two lines of a phone's strip (390 px). */
+export const LINE_MAX = 94
+const OPENS = new Set<number>([T.WarDeclared, T.CivilWar, T.SuccessionWar, T.HolyWar, T.OathBroken, T.GeneralRose])
+/** The war whose end no caption will tell once event i's is gone (-1 none): the view says it when its last year comes (warEndLine),
+ * never before; a caption of that very year says it itself, unless it is the war's start. */
+export function warEndOwed(h: History, i: number, moreOf: (war: number) => boolean): number {
+  const e = h.events[i], w = warOf(h, e), t = e.type as number
+  if (w < 0 || t === T.PeaceMade || t === T.WarBankrupt || h.wars.endYear[w] < e.year || (h.wars.endYear[w] === e.year && !OPENS.has(t))) return -1
+  return moreOf(w) ? -1 : w
+}
+/** "The war of 884 is over: Lirkati comes out ahead, 2 towns changing hands". */
+export const warEndLine = (h: History, pd: PolitiesData, w: number) => `The war of ${h.wars.startYear[w]} is over: ${outcome(h, pd, w)}`
+
 /** The sentences event `i` adds for a viewer told `told` (in the order shown); `text`: the caption's own words. null: nothing to add. */
 export function threadLine(h: History, pd: PolitiesData, told: readonly Told[], i: number, text: string, opts: LineOptions = {}): ThreadLine | null {
   const e = h.events[i], y = e.year, W = h.wars, focus = opts.focus ?? -1, type = e.type as number
@@ -445,7 +458,14 @@ export function threadLine(h: History, pd: PolitiesData, told: readonly Told[], 
   const w = warOf(h, e), rd = rulersOf(h)
   const out: string[] = []
   let again = false
-  const say = (s: string, ref: boolean) => { if (out.length < 3 && out.join(' ').length + s.length < 160) { out.push(`${cap(s)}.`); again ||= ref; return true } return false }
+  /** The first of the wordings that still fits (the fullest first). */
+  const say = (s: string | readonly string[], ref: boolean) => {
+    const x = (typeof s === 'string' ? [s] : s).find((v) => out.join(' ').length + v.length + 2 <= LINE_MAX)
+    if (!x || out.length >= 3) return false
+    out.push(`${cap(x)}.`)
+    again ||= ref
+    return true
+  }
   const pols = realmsOf(h, pd, e).filter((p) => p !== focus)
   const met = (p: number) => evs.some((x) => realmsOf(h, pd, x).includes(p))
   /** What was told of p, latest first, one per kind of deed. */
@@ -462,10 +482,10 @@ export function threadLine(h: History, pd: PolitiesData, told: readonly Told[], 
   // 1 the war: its turn or its end; which of the two realms' wars it is
   if (ends) {
     const len = y - W.startYear[w]
-    say(`${openTold ? 'So ends' : 'It ends'} the war of ${W.startYear[w]}${len > 0 ? `, after ${plural(len, 'year')}` : ''}: ${outcome(h, pd, w)}`, openTold)
+    const head = `${openTold ? 'So ends' : 'It ends'} the war of ${W.startYear[w]}`, after = len > 0 ? `, after ${plural(len, 'year')}` : ''
+    say([`${head}${after}: ${outcome(h, pd, w)}`, `${head}${after}: ${outcome(h, pd, w, false)}`, `${head}: ${outcome(h, pd, w, false)}`, `${head}${after}`], openTold)
   } else if (w >= 0) {
-    const lastWord = W.endYear[w] >= y && !!opts.moreOf && !opts.moreOf(w)
-    if (lastWord) say(`The war of ${W.startYear[w]} ends ${W.endYear[w] === y ? 'this year' : `in ${W.endYear[w]}`}: ${outcome(h, pd, w)}`, openTold)
+    if (W.endYear[w] === y && !OPENS.has(type) && opts.moreOf && !opts.moreOf(w)) say([`The war of ${W.startYear[w]} ends this year: ${outcome(h, pd, w)}`, `The war of ${W.startYear[w]} ends this year: ${outcome(h, pd, w, false)}`, `The war of ${W.startYear[w]} ends this year`], openTold)
     else if (openTold && y > W.startYear[w]) say(`The war of ${W.startYear[w]} is in its ${nth(y - W.startYear[w] + 1)} year`, true)
     else if (y > W.startYear[w]) say(`The war began in ${W.startYear[w]}`, false)
     if (!openTold && type !== T.CivilWar) {
@@ -473,7 +493,7 @@ export function threadLine(h: History, pd: PolitiesData, told: readonly Told[], 
       for (let q = 0; q < W.count; q++) if (q !== w && W.startYear[q] < W.startYear[w] && ((W.attacker[q] === a && W.defender[q] === d) || (W.attacker[q] === d && W.defender[q] === a))) past.push(q)
       if (past.length > 0 && past.length < 12) {
         const l = past[past.length - 1], known = evs.some((x) => past.includes(warOf(h, x)))
-        say(`${out.length ? 'It is' : 'This is'} the ${nth(past.length + 1)} war between ${pd.names[a]} and ${pd.names[d]}${W.endYear[l] >= 0 ? `: the last ended in ${W.endYear[l]}` : ''}`, known)
+        say(`${known ? 'Again these two: their' : 'Their'} ${nth(past.length + 1)} war${W.endYear[l] >= 0 ? `; the last ended in ${W.endYear[l]}` : ''}`, known)
       }
     }
   }
@@ -482,12 +502,11 @@ export function threadLine(h: History, pd: PolitiesData, told: readonly Told[], 
     const age = y - pd.list[fallen].foundedYear
     const fw = evs.map((x) => warOf(h, x)).find((q) => q >= 0 && W.endYear[q] === y && (W.attacker[q] === fallen || W.defender[q] === fallen))
     const ds = deeds(fallen, fw ?? w)
-    if (ds.length) say(`${pd.names[fallen]} ${join((ds.length > 2 ? [ds[0], ds[ds.length - 1]] : ds).reverse())}; it stood ${plural(age, 'year')}`, true)
-    else say(`${pd.names[fallen]} had stood ${plural(age, 'year')}`, false)
+    if (!ds.length || !say([(ds.length > 1 ? [ds[ds.length - 1], ds[0]] : ds), [ds[ds.length - 1]], [ds[0]]].map((x) => `${pd.names[fallen]} ${join(x)}; it stood ${plural(age, 'year')}`), true)) say(`${pd.names[fallen]} had stood ${plural(age, 'year')}`, false)
     if (fw !== undefined) say(`So ends the war of ${W.startYear[fw]}`, true)
     const taker = pols.find((p) => p !== fallen)
     const prey = taker === undefined ? [] : evs.filter((x, k) => evs.indexOf(x) === k && (x.type as number) === T.PolityEnded && x.value !== fallen && realmsOf(h, pd, x).includes(taker)).map((x) => pd.names[x.value])
-    if (taker !== undefined && prey.length) say(`${pd.names[taker]} has swallowed ${join(prey.slice(-3))} before it`, true)
+    if (taker !== undefined && prey.length) say([3, 2, 1].map((k) => `${pd.names[taker]} has swallowed ${join(prey.slice(-k))} before it`), true)
   }
   // 3 a throne taken: the house that held it, and who has it now
   const old = !rd ? undefined : type === T.ReignEnded && trouble(h, pd, pols[0] ?? focus, e) === 1 ? rd.rulers[e.value] : type === T.DynastyEnded ? rd.rulers[e.extra ?? -1] : undefined
@@ -506,7 +525,7 @@ export function threadLine(h: History, pd: PolitiesData, told: readonly Told[], 
     if (!f) continue
     const ys = new Set<number>()
     for (const x of h.events) { if (x.year > y) break; if (x.year >= f.year && trouble(h, pd, p, x) === k) ys.add(x.year) }
-    say(`It is the ${nth(ys.size)} time since ${f.year} that ${TROUBLE[k].replace('$', pd.names[p])}`, true)
+    say(`The ${nth(ys.size)} time since ${f.year} that ${TROUBLE[k].replace('$', pd.names[p])}`, true)
   }
   // 4 a person of the blood of one already named (not twice running)
   if (rd && !before.slice(-2).some((t) => KIN.test(t.text))) for (const p of [...pols, ...(focus >= 0 ? [focus] : [])]) { if (p === fallen) continue; const k = kinOf(rd, p, y, before, text); if (k && say(k, true)) break }
@@ -523,11 +542,11 @@ export function threadLine(h: History, pd: PolitiesData, told: readonly Told[], 
     const who = fresh.slice(0, 2).map((p) => {
       const s = snapAfter(pd, y), k = statIndex(pd, p, s), r = rd ? reignAt(rd, p, y) : -1
       const pop = k >= 0 ? pd.alivePop[k] : 0
-      if (!(pop > 0)) return ''
+      if (!(pop > 0)) return []
       const a = tierWord(pd, p, tierAt(pd, p, s), y).toLowerCase()
-      return `${pd.names[p]}: ${/^[aeiou]/.test(a) ? 'an' : 'a'} ${a} of some ${about(pop)}${r >= 0 ? ` under ${rd!.title[r]}` : ''}`
-    }).filter(Boolean)
-    if (who.length && !say(who.join('; '), false)) say(who[0], false)
+      return [`${pd.names[p]}: ${/^[aeiou]/.test(a) ? 'an' : 'a'} ${a} of some ${about(pop)}${r >= 0 ? ` under ${rd!.title[r]}` : ''}`, `${pd.names[p]}: ${about(pop)} people${r >= 0 ? ` under ${rd!.title[r]}` : ''}`]
+    }).filter((x) => x.length)
+    if (who.length) say([who.map((x) => x[0]).join('; '), who.map((x) => x[1]).join('; '), ...who[0]], false)
   }
   return out.length ? { text: out.join(' '), again } : null
 }

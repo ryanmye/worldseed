@@ -10,7 +10,7 @@ import { buildStaticDrama, type StaticDrama } from './drama.ts'
 import { GLANCE, glanceFor } from './glance.ts'
 import { beatHeld, beatKept, type StoryPlan } from './plan.ts'
 import { buildRealmStory } from './realmFollow.ts'
-import { castOf, deed, moreOfWar, realmsOf, threadLine, warOf, withWar, worldStoryPlan, type Told } from './threads.ts'
+import { castOf, deed, LINE_MAX, moreOfWar, realmsOf, threadLine, warEndOwed, warOf, withWar, worldStoryPlan, type Told } from './threads.ts'
 
 let cache: { h: History; ix: HistoryIndex; sd: StaticDrama; pd: PolitiesData; plan: StoryPlan } | null = null
 function seeded() {
@@ -59,9 +59,13 @@ describe('the world told as threads', { timeout: 600_000 }, () => {
       const l = threadLine(h, pd, told, i, 'x', { cast, moreOf: (w) => moreOfWar(h, sd, plan, b, 1, w) })
       if (told.length === 0) expect(l?.again ?? false).toBe(false)
       if (l?.again) again++
-      if (l) expect(l.text.length).toBeLessThan(200)
+      if (l) expect(l.text.length).toBeLessThanOrEqual(LINE_MAX)
       const w = warOf(h, h.events[i])
-      if (w >= 0) wars.set(w, `${wars.get(w) ?? ''} ${l?.text ?? ''}`)
+      const owed = warEndOwed(h, i, (q) => moreOfWar(h, sd, plan, b, 1, q))
+      if (owed >= 0) expect(h.wars.endYear[owed]).toBeGreaterThanOrEqual(h.events[i].year)
+      // (a war's start never says how it ends)
+      if ([T.WarDeclared, T.CivilWar, T.OathBroken, T.HolyWar, T.SuccessionWar].includes(h.events[i].type as never)) expect(l?.text ?? '').not.toMatch(/ends (in|this)|comes out ahead|neither side|lasts until|bows|pays tribute/)
+      if (w >= 0) wars.set(w, `${wars.get(w) ?? ''} ${l?.text ?? ''}${owed >= 0 ? ' ends (said in its year)' : ''}`)
       told.push({ event: i, year: h.events[i].year, text: `x ${l?.text ?? ''}` })
     }
     expect(again / told.length).toBeGreaterThan(0.5)

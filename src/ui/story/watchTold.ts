@@ -20,7 +20,7 @@ import { beatKept, buildStoryPlan } from './plan.ts'
 import { buildPrologue, firstWarBeats, PROLOGUE } from './prologue.ts'
 import { isTrivia, WORLD_GAPS } from './watchPace.ts'
 import { playAt, READ_SECONDS } from './watchStats.ts'
-import { castOf, moreOfWar, threadLine, warOf, worldStoryPlan, realmsOf, type Told } from './threads.ts'
+import { castOf, moreOfWar, threadLine, warEndLine, warEndOwed, warOf, worldStoryPlan, realmsOf, type Told } from './threads.ts'
 import { freeSeconds, GLANCE, glanceFor, type GlanceKind } from './glance.ts'
 
 const argv = ((globalThis as { process?: { argv: string[] } }).process?.argv ?? []).slice(2)
@@ -50,9 +50,11 @@ async function main() {
     const next = (y: number) => { for (let b = 0; b < plan.beatYear.length; b++) if (plan.beatYear[b] >= y && beatKept(plan, b, 1)) return b; return -1 }
     // the looks (storyView.ts syncGlance)
     const looks: { t: number; y: number; s: string }[] = [], kinds: GlanceKind[] = [], places = new Set<number>(), met = new Set<number>()
+    const clockAt: { t: number; y: number }[] = []
     let lookAt = -Infinity, idleAt = 0, lastState: DirectorState = DirectorState.Idle, planned: ReturnType<typeof glanceFor> = null, tried = -1
     const play = playAt(plan, from, h.years, 1, undefined, 60, (t, dt, y, state) => {
       if (t + t0 > end) return true
+      clockAt.push({ t, y })
       const b = state === DirectorState.Idle ? next(y) : -2
       if (b !== quiet) {
         quiet = -2
@@ -92,6 +94,11 @@ async function main() {
       if (th?.again) says++
       if (th && /has taken all of/.test(th.text)) wordFall.add(h.wars.defender[warOf(h, h.events[i])])
       if (th && / (ends this year|ends in |lasts until|over within)/.test(th.text)) wordEnd.add(warOf(h, h.events[i]))
+      const moreOf = (w: number) => moreOfWar(h, sd, plan, plan.beatEntry.indexOf(c.entry), 1, w), owed = old ? -1 : warEndOwed(h, i, moreOf)
+      if (owed >= 0) { // (storyView.ts syncOwed)
+        const at = clockAt.find((x) => x.t > c.t + c.up && x.y >= h.wars.endYear[owed])
+        if (at) { const s = warEndLine(h, pd, owed); out.push({ t: at.t + t0, y: at.y, k: '  ending', s }); wordEnd.add(owed); if (/has taken all of/.test(s)) wordFall.add(h.wars.defender[owed]) }
+      }
       longest = Math.max(longest, th?.text.length ?? 0)
       seen.push({ event: i, year: h.events[i].year, text: `${line(c.entry)} ${th?.text ?? ''}` })
       out.push({ t: c.t + t0, y: c.beatYear, k: 'CAPTION', s: `[${sd.score[c.entry].toFixed(0)}] ${line(c.entry)}${th ? `\n                      > ${th.text}` : ''}` })
@@ -118,7 +125,7 @@ async function main() {
     const row = {
       seed: +seed, tag: flag('tag') ?? (old ? 'old' : 'new'), captions: read.length, toYear: Math.round(last), notices: noted.length, quiet: quiets.length, quietOverEvents: coveredBy, eventsCovered: covered,
       wars: wars.length, warsEnded: wars.filter(ended).length, realmsFallen: realms.length, realmsFallTold: realms.filter(fell).length, realmsMet: seenP.size, metOnce: [...seenP].filter((p) => told.filter((c) => c.pols.includes(p)).length === 1).length,
-      touch: +(touch / Math.max(1, told.length)).toFixed(2), saysSo: +(says / Math.max(1, told.length)).toFixed(2), looks: looks.length, maxGapS: +Math.max(0, ...play.gaps.map((g) => g.s)).toFixed(1),
+      touch: +(touch / Math.max(1, told.length)).toFixed(2), saysSo: +(says / Math.max(1, told.length)).toFixed(2), looks: looks.length, longestLine: longest, maxGapS: +Math.max(0, ...play.gaps.map((g) => g.s)).toFixed(1),
     }
     if (has('list')) { console.log(`== ${seed}`); for (const x of out) console.log(`${String(Math.floor(x.t / 60)).padStart(2)}:${String(Math.floor(x.t % 60)).padStart(2, '0')} ${String(Math.floor(x.y)).padStart(5)} ${x.k} ${x.s.slice(0, 460)}`) }
     console.log(JSON.stringify(row))

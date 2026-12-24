@@ -260,7 +260,8 @@ Changelog:
   nothing on record can still run longer. Small news (a flood that took 1%, a renowned cloth, a skirmish) is told only when
   a stretch has nothing else.
 - **Threads** (lane Z4, ui/story/threads.ts): the world's story keeps to a few realms, tells a war's start, turn and end, and a
-  realm's fall. The gold line under a caption's title ties it to what you were told before, or says who a new realm is.
+  realm's fall. The gold line under a caption's title ties it to what you were told before, or says who a new realm is. A war
+  with a single caption has its outcome said in a notice when its last year comes, never at its start.
 - **Follow <realm>** on a caption keeps to that realm for some 150 years, its smaller events too, and to the end of the war the
   caption told of; then the whole world comes back by itself, with a notice whose **Go** follows the realm on. The × on the
   realm's chip (or Esc) goes back at once. On a phone: tap the caption (the story waits while it is open), then the button. Not shown while you hold a throne.

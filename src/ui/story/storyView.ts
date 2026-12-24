@@ -42,7 +42,7 @@ import { createRealmChip } from './realmChip.ts'
 import { describeEvent } from '../format.ts'
 import { withEventNames } from '../renamingData.ts'
 import { promUnitOf } from './plan.ts'
-import { castOf, moreOfWar, realmsOf, threadLine, warOf, withWar, worldStoryPlan, type Told } from './threads.ts' // lane Z4
+import { castOf, moreOfWar, realmsOf, threadLine, warEndLine, warEndOwed, warOf, withWar, worldStoryPlan, type Told } from './threads.ts' // lane Z4
 import { freeSeconds, GLANCE, glanceFor, type Glance, type GlanceKind } from './glance.ts' // lane Z4
 import { capitalAt, politiesOf } from '../politiesData.ts'
 import { buildPrologue, firstWar, PROLOGUE, prologueYear, type Prologue } from './prologue.ts' // lane Y4
@@ -406,6 +406,27 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
     window.setTimeout(() => card.pruneNotices((id) => id !== BACK_NOTICE), 9000)
   }
 
+  /** The wars whose end is still to be said, each with the year of its last caption. */
+  const owed = new Map<number, number>()
+  const OWED_NOTICE = -100
+  function syncOwed(year: number) {
+    if (owed.size === 0 || !director.on || !deps.timeline.playing) return
+    const h = history!, pd = politiesOf(h)
+    for (const [w, from] of owed) {
+      const end = h.wars.endYear[w]
+      const ended = told.some((t) => { const e = h.events[t.event], k = e.type as number; return (k === EventType.PeaceMade || k === EventType.WarBankrupt) && e.value === w })
+      if (!pd || ended || year < from - 1 || year > end + NOTICE_EXPIRE_YEARS) { owed.delete(w); continue }
+      if (year < end || (shownCap && (shownCap[0].event ?? -1) >= 0 && warOf(h, h.events[shownCap[0].event!]) === w)) continue
+      owed.delete(w)
+      const at = h.events.find((e) => (e.type as number) === EventType.PeaceMade && e.value === w)?.settlement ?? -1
+      const cell = at >= 0 ? h.settlements[at].cell : -1, id = OWED_NOTICE - w
+      card.addNotice({ id, icon: '⚔', text: warEndLine(h, pd, w), key: id, go() { director.suspend(); if (Math.abs(deps.timeline.year - end) > 5) deps.timeline.setYear(end); if (cell >= 0) flyTo(cell, DIRECTOR.dist[1], reducedMotion() ? 0 : 0.9) } })
+      window.setTimeout(() => card.pruneNotices((x) => x !== id), 9000)
+      if (director.state === DirectorState.Idle && validCell(cell) && freeNow(year) >= NOTE_LOOK_SECONDS) lookAt(cell, at, year)
+      return
+    }
+  }
+
   /** The caption of entry `entry` told at `year`. */
   function captionOf(entry: number, year: number, cell: number, scale: number) {
     const h = history!
@@ -716,6 +737,9 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
       if (!plan) return
       const c = captionOf(plan.beatEntry[b], plan.beatYear[b], plan.beatCell[b], plan.beatScale[b])
       showCap(c, false)
+      // lane Z4: a war no later caption ends: its end is owed, and said when its year comes
+      const w = history && c.event !== undefined && c.event >= 0 ? warEndOwed(history, c.event, (q) => moreOfWar(history!, drama!, plan!, b, deps.timeline.speed, q)) : -1
+      if (w >= 0) owed.set(w, plan.beatYear[b])
       captionBattle = c.battleId >= 0
       if (captionBattle) setContextBattle(c.battleId)
     },
@@ -1289,6 +1313,7 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
         hideCap()
         card.clearNotices()
         told = []
+        owed.clear()
         lookKinds.length = 0
         lookPlaces.clear()
         followUntil = Infinity
@@ -1364,6 +1389,7 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
         return
       }
       director.tick(Math.max(dt, director.state === DirectorState.Dwell ? wall : 0))
+      syncOwed(year)
       syncLook(dt, year)
       if (director.on) {
         heartClock += dt

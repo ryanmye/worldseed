@@ -473,6 +473,3 @@ html.compact .tl-follow .tl-follow-label {
 .story-root.compact .story-card.threaded:not(.expanded) .story-body {
   display: none;
 }
-.story-root.compact .story-card.expanded .story-thread {
-  font-size: 15px;
-}
