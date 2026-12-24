@@ -109,7 +109,7 @@ function candidates(s: HistoryState, ps: PolityState, T: SteerState, w: number, 
     if (vet < 0 || bs.cWins[c] > bs.cWins[vet]) vet = c
   }
   const out = vet >= 0 ? [vet] : []
-  T.bench = T.bench.filter((c) => serving(s, bs, c, p) && bs.cBattles[c] === 0)
+  T.bench = T.bench.filter((c) => serving(s, bs, c, p) && bs.cBattles[c] === 0 && s.year - bs.cBorn[c] < 52)
   for (const c of T.bench) if (out.length < n && !busy.has(c)) out.push(c)
   while (out.length < n) {
     const skill = 1 + BATTLE.skillSd * gauss(T.rng), age = 24 + Math.floor(T.rng.next() * 24), female = T.rng.next() < 2 * BATTLE.female ? 1 : 0
@@ -382,7 +382,7 @@ function rowOf(s: HistoryState, ps: PolityState, T: SteerState, w: number, p: nu
     men: mu ? musterOf(ps, p, 1, true) : 0, foeMen: mu ? musterOf(ps, q, 1, true) * (believedMass(s, ps, p, q) / (ps.pMass[q] + 1e-9)) : 0,
     worn: E(p), foeWorn: E(q), captain, belief: 1 / (1 + expD(-lg)), field, peril: theyCome ? pl : 0, next: theyCome ? next : -1, gate: theyCome && next === ps.pCapital[p] ? pl : gateDanger(s, ps, q, p, true),
     terms: termsOf(s, ps, w, p, q, swayOf(ps, p, q, ro, rt, lost.length, won.length), theirs ? captive : -1),
-    beyond, behind, quits: STEER.quit, hire: R > 0 && s.fin!.treas[p] >= 1.15 * STEER.hire * R && T.hired < s.year ? STEER.hire : 0,
+    beyond, behind, quits: STEER.quit, line: (T.hold.get(w) ?? -1) >= s.year ? T.hold.get(w)! : 0, hire: R > 0 && s.fin!.treas[p] >= 1.15 * STEER.hire * R && T.hired < s.year ? STEER.hire : 0,
     ransom: captive >= 0 && R > 0 && (theirs ? s.fin!.treas[q] >= 0.5 * STEER.ransom * R : s.fin!.treas[p] >= 1.1 * STEER.ransom * R) ? STEER.ransom : 0, captive, key: -1, pick: -1,
   }
 }

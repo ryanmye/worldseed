@@ -132,12 +132,14 @@ export function steerOption(h: History, d: number, option: number): SteerOption 
   const r = hudRowOf(h, d), T = r ? r[HUD.Treasury] : NaN
   const chest = Number.isFinite(T) ? ` The treasury holds ${T.toFixed(1)}.` : ''
   const target = D.orderStart[o] < D.orderStart[o + 1] ? D.orderTarget[D.orderStart[o]] : -1
-  const lost = list(x.lost.slice(0, 3).map((t) => townWord(h, t, y))) + (x.lost.length > 3 ? ` and ${x.lost.length - 3} more` : ''), won = list(x.won.slice(0, 3).map((t) => townWord(h, t, y))) + (x.won.length > 3 ? ` and ${x.won.length - 3} more` : '')
+  const kept = x.won.filter((t) => !(key === K.SeekTerms && x.terms?.town === t)) // (a town given up in the terms does not stay ours)
+  const lost = list(x.lost.slice(0, 3).map((t) => townWord(h, t, y))) + (x.lost.length > 3 ? ` and ${x.lost.length - 3} more` : ''), won = list(kept.slice(0, 3).map((t) => townWord(h, t, y))) + (kept.length > 3 ? ` and ${kept.length - 3} more` : '')
   const people = (t: number) => { const S = h.settlements.length, q = Math.max(0, Math.min(h.snapshotCount - 1, Math.floor(y / h.snapshotInterval))), n = h.population[q * S + t]; return n >= 20 ? ` (${num(n)} people)` : '' }
   switch (key) {
     case K.PressOn: {
       const falls = x.next >= 0 && x.peril >= 0.15 ? `${cap(chanceWords(x.peril))} that ${townWord(h, x.next, y)} falls next year.` : 'Another year of dead.'
       const spent = x.worn >= 0.5 ? ` We are ${pc(x.worn)} worn; at 100% the war ends as it stands that day.` : ''
+      if (x.line) return { label: 'Keep to the line', win: `The line stands until ${x.line} at the latest, and each quiet year there are ${chanceWords(x.quits).replace('about ', '')} that they go home.`, price: falls + spent, risk: danger(Math.max(x.peril, x.gate * 2)), badge: 'Wait', tag: 'War', tint: 'works' }
       return { label: 'Press on', win: x.foeWorn >= 0.5 && x.foeWorn > x.worn ? `They are ${pc(x.foeWorn)} worn, more than we are: they may break first.` : `${x.captain < 0 ? 'The lords will find the army a captain. ' : ''}No terms, no silver: what we hold at the end is ours.`, price: falls + spent, risk: danger(Math.max(x.peril, x.gate * 2)), badge: 'Wait', tag: 'War', tint: 'war' }
     }
     case K.SeekTerms: {
@@ -154,14 +156,14 @@ export function steerOption(h: History, d: number, option: number): SteerOption 
       }
       const [label, price, badge] = L[t.kind]
       const gain = t.kind === Tk.TheyPay ? ` They pay ${revenueWords(t.price)}.` : t.kind === Tk.TheyCede ? ` ${at}${people(t.town)} is ours without a blow.` : ''
-      const keep = x.won.length ? ` ${won} ${x.won.length === 1 ? 'stays' : 'stay'} ours.` : ''
+      const keep = kept.length ? ` ${won} ${kept.length === 1 ? 'stays' : 'stay'} ours.` : ''
       const home = t.home >= 0 ? ` ${cap(who(h, t.home, y).name)} rides home with our envoys, which helps.` : ''
       return { label, win: `${cap(chanceWords(t.chance))} that they sign this year${t.all ? ', and their friends with them' : ''}, and swear to ${WAR.truce} years of truce.${gain}${keep}${home}`, price, risk: t.kind === Tk.WeCede || t.kind === Tk.WeBow ? 'some' : 'low', badge, tag: 'Diplomacy', tint: 'diplomacy' }
     }
     case K.ChangeCaptain: {
       const w = who(h, target, y), old = x.captain >= 0 ? who(h, x.captain, y) : null
       const loved = x.captain >= 0 && trait(h, x.captain) === CommanderTrait.Beloved
-      return { label: old?.king ? `Come home, and give the army to ${w.name}` : `Give the army to ${w.name}`, win: `${w.name} is ${w.age}; ${record(w)}. ${TRAIT[trait(h, target)]?.(w) ?? ''}`, price: old === null ? 'The lords had someone else in mind.' : loved ? `${cap(old.name)}’s men will not like it, and they are armed.` : `${cap(old.name)} loses the army, and tells everyone why ${old.he} should not have.`, risk: w.fought === 0 ? 'some' : 'low', badge: 'New captain', tag: 'War', tint: 'war' }
+      return { label: old?.king ? `Come home, and give the army to ${w.name}` : `Give the army to ${w.name}`, win: `${w.name} is ${w.age}; ${record(w)}. ${TRAIT[trait(h, target)]?.(w) ?? ''}`, price: old === null ? 'The lords had someone else in mind.' : old.king ? `${cap(old.name)} is seen to come home with the war unfinished.` : loved ? `${cap(old.name)}’s men will not like it, and they are armed.` : `${cap(old.name)} loses the army, and tells everyone why ${old.he} should not have.`, risk: w.fought === 0 ? 'some' : 'low', badge: 'New captain', tag: 'War', tint: 'war' }
     }
     case K.HoldLine: {
       const away = list(x.beyond.map((t) => townWord(h, t, y) + people(t)))

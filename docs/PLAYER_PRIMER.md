@@ -659,7 +659,7 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
 - **Hold the line, and give up X** (Hold the line): X is theirs at once; behind the line your towns are more than twice as hard to take (the card gives the chance that
   the next one falls), the war wears you half as much, you attack no more (up to 8 years), and each quiet year they may go home (3 in 10).
 - **Hire soldiers**: a year's revenue, 30% stronger for 3 years. **Buy X back** (Buy our captain back) and **Sell X back to them** (Sell their captain back): half a year's revenue.
-- **Press on**: nothing changes. Its risk word is the danger to the next town and to the capital.
+- **Press on**: nothing changes. Its risk word is the danger to the next town and to the capital. While a line is held it reads **Keep to the line**.
 
 ### Throne stories (link version 5 and later; sim/history/seat/stories)
 
