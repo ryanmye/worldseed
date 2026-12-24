@@ -12,6 +12,10 @@ import { heirOf, heirPhrase, heirsAt } from './heirs.ts'
 import { hiddenLikely, oldCourt } from './hiddenText.ts' // lane R1
 import { isStoryKind, storyAuthority, storyOdds, storyOption } from '../stories.ts' // lane ts0
 import { STORY_RISK } from '../../../sim/history/seat/stories/params.ts' // lane ts0
+import { rivalOption } from './rival.ts' // lane Y2
+import { aimOption } from './ambition.ts' // lane Y2
+import { bargain, weighed } from './bargain.ts' // lane Y3
+import { BARGAIN } from '../../../sim/history/seat/bargainParams.ts' // lane Y3
 import { FoeRole } from '../../../sim/history/seat/foes.ts'
 import { atOurGates, fightRisk, foeRows, marchRisk, seekAllyLikely, sideOf, warGravity } from './warWords.ts' // lane W1
 import { spokenNameAt } from '../../../sim/names/spoken.ts'
@@ -94,6 +98,9 @@ export function riskWord(key: number): string {
 export interface Stakes {
   /** Plain words of what likely follows. */
   likely: string
+  /** lane Y3: what it can win and what it costs (throne/bargain.ts; '' where the card's older words serve: `likely`). */
+  win: string
+  price: string
   /** "low", "some", "high", "grave" (the court's risk table: the same the court's pick reads). */
   risk: string
   /** "Odds 62% → 71%" where the option moves a hazard by a known factor ('' otherwise). */
@@ -178,6 +185,9 @@ export function stakesOf(h: History, d: number, option: number): Stakes {
     const x = law >= 0 ? heirOf(h, d, law) : null
     if (x) likely = `No one is named: the law’s heir, ${heirPhrase(x)}, succeeds unless the lords contest it.`
   }
+  const mine = rivalOption(h, d, option), aim = aimOption(h, d, option) // lane Y2: the rival's options and the ambitions say it themselves
+  if (mine !== null) return { likely: mine.note, win: '', price: '', risk: mine.risk, odds: '', oddsAfter: NaN }
+  if (aim !== null) return { likely: aim.note, win: '', price: '', risk: riskWord(key), odds: '', oddsAfter: NaN }
   const r0 = hudRowOf(h, d)
   const now = r0 ? oddsOfRow(r0) : NaN
   const after = oddsAfter(h, d, option)
@@ -191,8 +201,9 @@ export function stakesOf(h: History, d: number, option: number): Stakes {
   if (key === K.FightOn && D.kind[d] === DecisionKind.WarOnUs) { const x = sideOf(foeRows(h, d)); if (Number.isFinite(x)) risk = fightRisk(x, atOurGates(foeRows(h, d)) !== undefined) }
   if (key === K.Commission && !court && r0) { // (lane N3c; lane R4: the years left and the asks left as the court can reckon them)
     const kind = (D.info?.[d] ?? -1) % 16
-    if (!ask) odds = workOdds(r0, kind, -1, SEAT.overrunAsks)
-    else { const a = masonsAsk(h, d); odds = workOdds(r0, kind, a.left, SEAT.overrunAsks - a.n) }
+    const most = asksOf(h)
+    if (!ask) odds = workOdds(r0, kind, -1, most)
+    else { const a = masonsAsk(h, d); odds = workOdds(r0, kind, a.left, most - a.n) }
   }
   // (lane N3d: one scale on the succession card: naming the law's own heir is the safest road (fewer contest it), leaving it to the
   // law is the contest as it stands, naming another is the risk; "Let the law decide" says its odds too, unchanged)
@@ -201,7 +212,8 @@ export function stakesOf(h: History, d: number, option: number): Stakes {
     if (key === K.NameHeir && !court) risk = D.orderTarget[D.orderStart[o]] === law ? 'low' : 'high'
     else if (key === K.LawDecides) { risk = 'some'; if (Number.isFinite(now)) odds = `Odds of 50 years unshaken: ${pct(now)}, unchanged` }
   }
-  return { likely, risk, odds, oddsAfter: key === K.LawDecides && Number.isFinite(now) ? now : after }
+  const b = bargain(h, d, option) // lane Y3
+  return { likely: b ? `${b.win} ${b.price}` : likely, win: b?.win ?? '', price: b?.price ?? '', risk, odds, oddsAfter: key === K.LawDecides && Number.isFinite(now) ? now : after }
 }
 
 /**
@@ -222,6 +234,9 @@ export function workOdds(r: ArrayLike<number>, kind: number, left = -1, asks: nu
   return `Odds the work is finished: ${pct(Math.exp(-yrs * rate))} (${span}; ${risk}; ${more}; the realm’s 50-year odds do not move)`
 }
 
+/** lane Y3: how often the masons of a work ask for more (once from link version 6). */
+export const asksOf = (h: History): number => (weighed(h) ? BARGAIN.asks : SEAT.overrunAsks)
+
 /**
  * lane R4: the masons' ask on Patronage decision d (info >= 16): which ask it is (1-based, at most SEAT.overrunAsks), the card it
  * follows (the commission, -1 unknown) and the years of work left as the court can reckon them (the asks come a third and two
@@ -236,11 +251,12 @@ export function masonsAsk(h: History, d: number): { n: number; from: number; lef
     from = x
     break
   }
-  n = Math.min(n, SEAT.overrunAsks)
+  const most = asksOf(h)
+  n = Math.min(n, most)
   const [lo, hi] = commissionBuild((D.info?.[d] ?? -1) % 16)
   const done = from >= 0 ? Math.max(1, D.year[d] - D.year[from] - 1) : NaN
-  const total = Number.isFinite(done) ? Math.min(hi, Math.max(lo, (done * (SEAT.overrunAsks + 1)) / n)) : (lo + hi) / 2
-  const left = Number.isFinite(done) ? Math.max(1, total - done) : (total * (SEAT.overrunAsks + 1 - n)) / (SEAT.overrunAsks + 1)
+  const total = Number.isFinite(done) ? Math.min(hi, Math.max(lo, (done * (most + 1)) / n)) : (lo + hi) / 2
+  const left = Number.isFinite(done) ? Math.max(1, total - done) : (total * (most + 1 - n)) / (most + 1)
   return { n, from, left }
 }
 

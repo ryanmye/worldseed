@@ -53,12 +53,14 @@ export function homeName(h: History, dynasty: number, born: number, female: bool
   return null
 }
 
-const used = new WeakMap<History, Map<SeatStory, Set<string>>>()
+/** Whose stranger it is: a story, or anything else of the seat's that began in `start` (lane Y2: a rival). Kept by identity. */
+type NameRun = { start: number; house: number }
+const used = new WeakMap<History, Map<NameRun, Set<string>>>()
 /**
  * Merge r5: the names (lower case) the seat's earlier stories gave to people the record does not name, on the cards shown before `run`
  * began, so that no two stories of a seat have an elector called Amo. Cards of a year already past do not change, so neither does a name.
  */
-function usedBefore(h: History, run: SeatStory): Set<string> {
+function usedBefore(h: History, run: NameRun): Set<string> {
   let m = used.get(h)
   if (!m) used.set(h, (m = new Map()))
   const got = m.get(run)
@@ -78,7 +80,7 @@ function usedBefore(h: History, run: SeatStory): Set<string> {
 }
 
 /** A name for someone the record does not name, made from the names of the realm's rulers up to the story's start: the same at every pause. */
-function strangerName(h: History, run: SeatStory, salt: number, female: boolean): string {
+export function strangerName(h: History, run: { start: number; house: number }, salt: number, female: boolean): string {
   const all = (h.rulers ?? []).filter((r) => r.acceded <= run.start && r.dynasty !== run.house)
   const own = (h.rulers ?? []).filter((r) => r.acceded <= run.start)
   const pool = (all.length >= 4 ? all : own).filter((r) => r.female === female || all.length < 20).map((r) => r.name)

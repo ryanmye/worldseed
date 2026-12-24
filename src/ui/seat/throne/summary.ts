@@ -4,8 +4,10 @@ import { DecisionKind, LandmarkRank, OrderKind, OrderStatus, SeatOptionKey, deco
 import type { History, Ruler } from '../../../contract.ts'
 import { Ctx } from '../../sagas/facts.ts'
 import { reignFacts, rulerEpithet } from '../../sagas/epithets.ts'
-import { decisionTitle } from '../seatFormat.ts'
+import { optionLabel, decisionTitle } from '../seatFormat.ts'
 import { landmarkNameSaid } from '../../languageData.ts'
+import { rivalEpitaphs } from './rival.ts' // lane Y2
+import { goalNow } from './ambition.ts' // lane Y2
 import { callbacksAt, choiceClause, nYears, ordersOfDecisions, rulerTitle } from './callbacks.ts'
 import { crownedAs } from './heirs.ts'
 import { warsEnded } from './warEnd.ts' // lane W3
@@ -131,6 +133,10 @@ export function reignSummary(h: History, r: Ruler, year: number): ReignSummary {
   const outcome = (d: number): [string, number] => {
     const war = wars.find((w) => w.d === d)
     if (war) return [`${war.verdict} (${war.year})`, 10 + war.lost.length + war.gained.length]
+    if (D.kind[d] === DecisionKind.Ambition) { // lane Y2: what the reign was for, and how far it came
+      const g = goalNow(h, end)
+      return [g ? (g.met >= 0 ? `done in ${g.met}` : `${g.count} when the reign ended`) : 'open when the reign ended', g && g.met >= r.acceded ? 11 : 6]
+    }
     const o = D.optStart[d] + D.chosen[d], ks = byD.get(d) ?? []
     const kind = ks.length ? h.orders![ks[0]].kind : -1
     const done = ks.some((k) => h.orderOutcomes?.[k]?.status === OrderStatus.Fulfilled)
@@ -169,6 +175,7 @@ export function reignSummary(h: History, r: Ruler, year: number): ReignSummary {
   const works = finishedNames(h, r, end)
   for (const w of works) moments.push({ score: 11, text: w })
   const epitaphs = storyEpitaphs(h, r.id, end) // lane ts0
+  epitaphs.push(...rivalEpitaphs(h, r.polity, r.acceded, end, [...epitaphs, ...came.values()].join(' '))) // lane Y2
   for (const t of epitaphs) moments.push({ score: 10, text: t })
   for (const row of rows) if (row.weight >= 7 && !moments.some((m) => m.row === row)) moments.push({ score: row.weight, text: rowText(row), row })
   const best = moments.filter((m) => m.score >= 7).sort((a, b) => b.score - a.score)[0]
@@ -191,6 +198,7 @@ const VAGUE = /^(Placate them|Endure|Raise taxes|Retrench|Do nothing|Ignore it|D
 /** "Strike at East Gufal", "Stay out (Rise)", "Left to the court: endure": the choice of decision d without its year. */
 function choiceShort(h: History, d: number): string {
   const y = h.seat!.decisions.year[d], t = choiceClause(h, d)
+  if (h.seat!.decisions.kind[d] === DecisionKind.Ambition) return `Set your house on one thing: ${lc(optionLabel(h, d, h.seat!.decisions.chosen[d]))}`
   const left = /^you left it to (.*?) in \d+, and they chose to (.*)$/.exec(t)
   if (left) return `Left to ${left[1]}: ${left[2]}`
   const what = cap(t.replace(/^you chose to /, '').replace(new RegExp(` in ${y}$`), ''))

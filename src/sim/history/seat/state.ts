@@ -2,9 +2,11 @@
 // the decisions the watcher (watch.ts) recorded, struct-of-arrays as History.seat.decisions. Kept by the runner (index.ts), not
 // in HistoryState: no system reads it.
 import { DECISION_KIND_COUNT } from '../../../contract.ts'
-import type { SeatOptions } from '../../../contract.ts'
+import type { SeatGoal, SeatOptions } from '../../../contract.ts'
 import { createStories, type StoryState } from './stories/director.ts' // lane ts0
 import { STORIES_V } from './stories/params.ts' // lane ts0
+import type { RivalState } from './rival.ts' // lane Y2
+import { RIVAL_V } from '../presets.ts' // lane Y2
 import type { LandmarksState } from '../landmarks/state.ts'
 
 export interface SeatState {
@@ -79,6 +81,14 @@ export interface SeatState {
   share0: number
   /** lane ts0: the throne's stories (null before link version 5). */
   stories: StoryState | null
+  /** lane Y2 (link version 6): the ambitions as the realm found them (null before; [] until the seat's year), the year the card asked (-1) and was answered, the towns won since, and the year the house on the throne came to it. */
+  goals: SeatGoal[] | null
+  goalAsked: number
+  goalFrom: number
+  wonTowns: Set<number>
+  houseSince: number
+  /** lane Y2: the realm's rival (null before link version 6; set by index.ts). */
+  rival: RivalState | null
 }
 
 /** `rules`: the link version of the run's throne rules (presets.ts seatRulesOf). */
@@ -90,6 +100,7 @@ export function createSeatState(opts: SeatOptions, rules = 0): SeatState {
     dYear: [], dKind: [], dPolity: [], dSubject: [], dPlace: [], optStart: [0], optKey: [], orderStart: [0], orderKind: [], orderActor: [], orderTarget: [], dDiv: [], dCourt: [], dInfo: [], hud: [], heirStart: [0], heirBorn: [], heirFlags: [], foeStart: [0], foePolity: [], foeRole: [], foeStrength: [], foeJoin: [], foeNear: [], heirReign: -1, heirLaw: -1, chSeen: 0,
     newRows: 0, lastCard: -1000000, lastKind: new Int32Array(DECISION_KIND_COUNT).fill(-1000000), epidemics: new Set(), evSeen: 0,
     ambitionYear: amb.map(() => -1), ambitionRun: amb.map(() => 0), townsTaken: 0, warChoice: false, ambSeen: 0, share0: -1, ambitionAt: rules >= STORIES_V ? [] : null, stories: rules >= STORIES_V ? createStories() : null,
+    goals: rules >= RIVAL_V ? [] : null, goalAsked: -1, goalFrom: opts.from, wonTowns: new Set(), houseSince: opts.from, rival: null,
   }
 }
 

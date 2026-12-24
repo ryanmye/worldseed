@@ -54,7 +54,7 @@ function stance(partial: Stance): Stance {
 /** Aggressive: wars, expansion, a strong hand at home. */
 export const AGGRESSIVE: Stance = stance({
   [K.FightOn]: 3, [K.Strike]: 4, [K.Defy]: 3, [K.Crush]: 3,  [K.CrushPretender]: 3, [K.Purge]: 2, [K.Renounce]: 1, [K.RepudiateDebts]: 2,
-  [K.Settle]: 2, [K.ExploreOn]: 1, [K.Levy]: 1, [K.Borrow]: 1, [K.Fortify]: 1, [K.SeekAlly]: 1, [K.Reclaim]: 2, [K.NameHeir]: 1,
+  [K.Settle]: 2, [K.ExploreOn]: 1, [K.Levy]: 1, [K.Grant]: 1, [K.Borrow]: 1, [K.Fortify]: 1, [K.SeekAlly]: 1, [K.Reclaim]: 2, [K.NameHeir]: 1,
   [K.SuePeace]: -2, [K.OfferTribute]: -3, [K.StayOut]: -2, [K.Pay]: -2, [K.Placate]: -1, [K.SeparatePeace]: -1, [K.Stay]: -1,
   [K.Decline]: -1, [K.Endure]: -1, [K.Retrench]: -1, [K.Ignore]: -1, [K.LawDecides]: -1,
   // v2: the merged systems' cards
@@ -67,6 +67,8 @@ export const AGGRESSIVE: Stance = stance({
   [K.RecallVictor]: -2, [K.LetHimFinish]: 3,
   // v12 (lane W1): a free town is a prize too, a lesser one than a realm
   [K.MarchOn]: 3.5,
+  // (lane Y2) the reign is for conquest; a rival is answered in kind, never paid
+  [K.AimUnify]: 5, [K.AimEndure]: -1, [K.Reprisal]: 3, [K.YieldTown]: -4, [K.PayRival]: -2, [K.Refuse]: 1,
   // v13 (lane ts0): the throne stories: power is taken, not shared or bought
   [K.StoryTake]: 3, [K.StoryBreak]: 3, [K.StoryMarch]: 4, [K.StoryGuard]: 2, [K.StoryExile]: 1, [K.StoryRaise]: 1, [K.StoryEntrust]: -2, [K.StoryShare]: -1, [K.StoryWait]: -1, [K.StoryBuy]: -1, [K.StorySpare]: -1,
 })
@@ -74,6 +76,7 @@ export const AGGRESSIVE: Stance = stance({
 /** Greedy's stance per ambition (AmbitionKind). */
 export const AMBITION_STANCE: Record<number, Stance> = {
   [AmbitionKind.Endure]: stance({
+    [K.AimEndure]: 9, [K.PayRival]: 2, [K.Reprisal]: -2, [K.YieldTown]: -1, // (lane Y2)
     [K.LawDecides]: 2, [K.Placate]: 2, [K.Fortify]: 2, [K.Honour]: 1, [K.Quarantine]: 2, [K.SuePeace]: 2, [K.Pay]: 1, [K.StayOut]: 1,
     [K.SeekAlly]: 2, [K.Levy]: 1, [K.Borrow]: -1, [K.Retrench]: 1, [K.Endure]: 1, [K.StandBy]: 1, [K.KeepWays]: 1, [K.Arrange]: 1, [K.OfferMatch]: 1,
     [K.Strike]: -2, [K.Defy]: -3, [K.Purge]: -2, [K.RepudiateDebts]: -3, [K.Renounce]: -2, [K.CrushPretender]: -1, [K.MoveCourt]: -1,
@@ -88,6 +91,7 @@ export const AMBITION_STANCE: Record<number, Stance> = {
     [K.StoryGuard]: 2, [K.StoryNameHeir]: 2, [K.StoryBuy]: 2, [K.StoryShare]: 1, [K.StorySpare]: 1, [K.StoryWed]: 1, [K.StoryProbe]: 1, [K.StoryEntrust]: -1, [K.StoryBreak]: -2, [K.StoryMarch]: -2, // (v13: the throne stories)
   }),
   [AmbitionKind.Unify]: stance({
+    [K.AimUnify]: 9, [K.Reprisal]: 1, [K.YieldTown]: -4, [K.PayRival]: -1, // (lane Y2)
     [K.Strike]: 4, [K.FightOn]: 3, [K.CrushPretender]: 2, [K.Crush]: 2, [K.Settle]: 3, [K.ExploreOn]: 1, [K.SeekAlly]: 1, [K.Honour]: 1,
     [K.Defy]: 2, [K.Fortify]: 1, [K.Levy]: 1, [K.Borrow]: 1, [K.Placate]: 2, [K.Arrange]: 1, [K.OfferMatch]: 1, [K.StandBy]: 1, // (v4: Placate 2, was 1)
     [K.SuePeace]: -2, [K.OfferTribute]: -3, [K.StayOut]: -2, [K.Stay]: -2, [K.SeparatePeace]: -1, [K.Pay]: -1, [K.Renounce]: -1,
@@ -99,6 +103,7 @@ export const AMBITION_STANCE: Record<number, Stance> = {
     [K.StoryTake]: 2, [K.StoryMarch]: 4, [K.StoryRaise]: 1, [K.StoryGuard]: 1, [K.StoryEntrust]: -1, [K.StoryWait]: -1, // (v13: the throne stories)
   }),
   [AmbitionKind.Faith]: stance({
+    [K.AimFaith]: 9, [K.YieldTown]: -1, // (lane Y2)
     [K.Embrace]: 4, [K.Seek]: 1, [K.Fortify]: 1, [K.Placate]: 1, [K.LawDecides]: 1, [K.Quarantine]: 1,
     [K.KeepWays]: -3, [K.Strike]: -1, [K.Defy]: -1,
     [K.SendRelief]: 1, [K.CallBluff]: -1, [K.Avenge]: -1,
@@ -106,8 +111,9 @@ export const AMBITION_STANCE: Record<number, Stance> = {
     [K.StorySpare]: 1, [K.StoryWed]: 1, // (v13: the throne stories)
   }),
   [AmbitionKind.Riches]: stance({
+    [K.AimRiches]: 9, [K.PayRival]: 1, [K.Reprisal]: 1, [K.YieldTown]: -3, // (lane Y2)
     [K.TakeUp]: 4, [K.Seek]: 3, [K.Settle]: 2, [K.ExploreOn]: 1, [K.Retrench]: 2, [K.Quarantine]: 2, [K.SuePeace]: 2, [K.StayOut]: 2,
-    [K.Pay]: 1, [K.Honour]: 1, [K.Arrange]: 1, [K.OfferMatch]: 1, [K.Levy]: 1, [K.Fortify]: 1, [K.Grant]: 1,
+    [K.Pay]: 1, [K.Honour]: 1, [K.Arrange]: 1, [K.OfferMatch]: 1, [K.Levy]: 1, [K.Fortify]: 1, [K.Grant]: 3,
     [K.Placate]: -1, [K.Borrow]: -1, [K.RepudiateDebts]: -2, [K.Strike]: -1, [K.FightOn]: -1, [K.Defy]: -1, [K.OfferTribute]: -2,
     [K.MoveCourt]: -1, [K.Ignore]: -1,
     [K.OfferTerms]: 2, [K.SendRelief]: 1, [K.JoinWar]: -1, [K.Avenge]: -1, [K.CallBluff]: -1, [K.RewardArmy]: -1,
@@ -118,6 +124,7 @@ export const AMBITION_STANCE: Record<number, Stance> = {
     [K.StoryEntrust]: 2, [K.StoryWait]: 1, [K.StoryShare]: 1, [K.StoryGuard]: -1, [K.StoryBuy]: -2, [K.StoryMarch]: -2, // (v13: the throne stories)
   }),
   [AmbitionKind.Union]: stance({
+    [K.AimUnion]: 9, [K.YieldTown]: -1, // (lane Y2)
     [K.OfferMatch]: 4, [K.Arrange]: 4, [K.Honour]: 1, [K.NameHeir]: 1, [K.LawDecides]: 1, [K.Strike]: 1, [K.SeekAlly]: 1,
     [K.Decline]: -2, [K.Renounce]: -2, [K.Defy]: -1,
     [K.JoinWar]: 1, [K.Avenge]: -1,
@@ -125,6 +132,7 @@ export const AMBITION_STANCE: Record<number, Stance> = {
     [K.StoryWed]: 5, [K.StoryNameHeir]: 1, [K.StorySpare]: 1, [K.StoryMarch]: -1, // (v13: the throne stories)
   }),
   [AmbitionKind.Monument]: stance({
+    [K.AimMonument]: 9, [K.PayRival]: 1, [K.Reprisal]: -2, [K.YieldTown]: -1, // (lane Y2)
     [K.Retrench]: 2, [K.SuePeace]: 2, [K.StayOut]: 2, [K.Fortify]: 2, [K.TakeUp]: 2, [K.Seek]: 2, [K.Pay]: 1, [K.Quarantine]: 1,
     [K.LawDecides]: 1, [K.Placate]: 1, [K.Strike]: -2, [K.MoveCourt]: -3, [K.Defy]: -2, [K.RepudiateDebts]: -1, [K.Borrow]: -1,
     [K.OfferTerms]: 2, [K.SendRelief]: 1, [K.JoinWar]: -2, [K.Avenge]: -2, [K.CallBluff]: -2,
@@ -150,6 +158,8 @@ export const HANDLED_DECISION_KINDS: ReadonlySet<number> = new Set([
   DecisionKind.Recall,
   // v12: lane W1's free town card
   DecisionKind.FreeTown,
+  // lane Y2: the ambition asked for, and the rival
+  DecisionKind.Ambition, DecisionKind.Rival,
   // v13: lane ts0's throne stories (judged by their option keys; each story's file says how a persona should play it)
   DecisionKind.StoryCourt, DecisionKind.StoryCaptain, DecisionKind.StoryKin, DecisionKind.StoryClaim, DecisionKind.StoryCrown, DecisionKind.StoryRealm,
 ])
@@ -188,6 +198,9 @@ export function authorityLeft(card: CardModel): number {
 /** v14: what an option costs in Authority, as its line says it (a story's "Authority −22."): twenty points weigh as much as one step of a stance. */
 const authorityCost = (o: CardModel['options'][number]): number => Number(/Authority −(\d+)/.exec(o.note)?.[1] ?? 0) / 2
 
+/** (lane Y3) The card says the gift buys no safety today ("No coup is near, so it buys nothing there"): a persona after safety keeps its coin. */
+const idle = (o: CardModel['options'][number]): boolean => /buys nothing there/.test(o.note)
+
 function make(id: PersonaId, goal: string, choose: Persona['choose']): Persona {
   return { id, goal, choose }
 }
@@ -196,7 +209,7 @@ export const PERSONAS: Record<PersonaId, (ambition?: number) => Persona> = {
   cautious: () => make('cautious',
     'Keep the realm safe and the throne secure. Lowest risk on every card (the court\'s risk table, the badges). Defers only routine matters, and only when the court would choose the same option and authority stays above 80.',
     (card) => {
-      const b = best(card, (o) => -risk(o.key) - (isWait(o) ? 0.05 : 0))
+      const b = best(card, (o) => -risk(o.key) - (isWait(o) ? 0.05 : 0) - (idle(o) ? 0.3 : 0))
       const pick = card.options.find((o) => o.option === b.i)!
       if (routine(card) && card.defer.pickLabel === pick.label && authorityLeft(card) >= 0.8) return { option: DEFER_OPTIONS.defer, why: `routine; the court would also ${pick.label}`, blind: noInfo(card), lever: true }
       return { option: b.i, why: `least risky: ${pick.label}`, blind: noInfo(card), lever: true }
@@ -228,7 +241,7 @@ export const PERSONAS: Record<PersonaId, (ambition?: number) => Persona> = {
     (card, mem) => {
       const st = AMBITION_STANCE[ambition] ?? AMBITION_STANCE[AmbitionKind.Unify]
       // (v12, lane W1: a war the card calls the realm's possible end is no lever for an ambition: the option's risk word, grave)
-      const want = (o: CardModel['options'][number]) => (st[o.key] > 0 && WAR_KEYS.has(o.key) && o.stakes.risk === 'grave' ? -1 : st[o.key])
+      const want = (o: CardModel['options'][number]) => (st[o.key] > 0 && WAR_KEYS.has(o.key) && o.stakes.risk === 'grave' ? -1 : idle(o) ? 0 : st[o.key])
       const b = best(card, (o) => want(o) * 10 - risk(o.key) - (isWait(o) ? 0.5 : 0) - authorityCost(o))
       const pick = card.options.find((o) => o.option === b.i)!
       const lever = card.options.some((o) => want(o) > 0)

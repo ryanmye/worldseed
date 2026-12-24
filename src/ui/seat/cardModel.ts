@@ -14,7 +14,8 @@ import { callbacksAt, realmNews, type NewsItem } from './throne/callbacks.ts'
 import { warEnds } from './throne/warEnd.ts' // lane W3
 import { hudModel, type HudModel } from './throne/hudModel.ts'
 import { smallTownWords } from './throne/freeTown.ts' // merge r5
-import { ambitionLine, ambitionParts } from './throne/ambition.ts'
+import { ambitionLine, ambitionParts, goalMove, goalNow } from './throne/ambition.ts'
+import { rivalLine, rivalShort } from './throne/rival.ts' // lane Y2
 
 export interface CardOptionModel {
   /** The option index the card's button sends (pick(option)). */
@@ -32,6 +33,8 @@ export interface CardOptionModel {
   aria: string
   /** lane N3: plain words of what likely follows, the risk word, and the 50-year odds move where known. */
   stakes: Stakes
+  /** lane Y2: what it does for the ambition ("If the town falls, that makes 4 of 8 towns."; '' nothing). */
+  goal: string
 }
 
 export interface CardModel {
@@ -65,6 +68,11 @@ export interface CardModel {
   /** Merge r6d: its short line, and the rest of it, shown on a tap. */
   ambitionShort: string
   ambitionMore: string
+  /** lane Y2: the ambition's count, always in sight ("3 of 8 towns", 0..1, how it moved since the last card), null without one; and the rival in a line ('' none). */
+  goal: { name: string; short: string; share: number; moved: number } | null
+  rival: string
+  /** Merge v6: the rival in a few words, on the row that opens the rest of the box ('' none). */
+  rivalShort: string
 }
 
 /** The Authority meter of decision d (1 - deference / SEAT.deferFull, and the cost of a deferral, less for a divisive matter). */
@@ -90,6 +98,7 @@ export function deferHint(h: History, d: number): string {
   const D = h.seat!.decisions
   const grave = D.divisive[d] >= 0.5
   const cost = grave ? 'the blame will fall on them, but the realm sees you stand aside.' : 'little authority is lost by leaving it.'
+  if (D.kind[d] === DecisionKind.Ambition) return 'Your court would have you simply hold on to what you have; you can still be remembered for that.' // lane Y2
   if (D.kind[d] === DecisionKind.Disaster) {
     const X = h.disasters, row = D.subject[d]
     const dead = X && row >= 0 && row < X.count ? X.deaths[row] : 0, struck = X && row >= 0 && row < X.count ? X.struck[row] : 0
@@ -118,8 +127,9 @@ export function decisionCardModel(h: History, d: number, n: number, total: numbe
     const label = optionLabel(h, d, i)
     const stakes = stakesOf(h, d, i)
     // (lane N3: an option without orders says what happens, not "the court keeps its own counsel"; one with orders adds the likely outcome)
-    const note = m.court ? stakes.likely : [optionExpects(h, d, i), stakes.likely].filter(Boolean).join(' ')
-    options.push({ option: i, key: m.key, label, tag: m.tag, tint: m.tint, badge: m.badge, note, court: m.court, stakes, aria: `${options.length + 1}. ${label}. ${m.tag}. ${note} Risk: ${stakes.risk}.${stakes.odds ? ` ${stakes.odds}.` : ''}${m.badge ? ` (${m.badge})` : ''}` })
+    const note = stakes.win ? stakes.likely : m.court ? // (lane Y3: what it can win and what it costs, throne/bargain.ts)
+      stakes.likely : [optionExpects(h, d, i), stakes.likely].filter(Boolean).join(' ')
+    options.push({ option: i, key: m.key, label, tag: m.tag, tint: m.tint, badge: m.badge, note, court: m.court, stakes, goal: goalMove(h, d, i), aria: `${options.length + 1}. ${label}. ${m.tag}. ${note} Risk: ${stakes.risk}.${stakes.odds ? ` ${stakes.odds}.` : ''}${goalMove(h, d, i) ? ` Your ambition: ${goalMove(h, d, i)}` : ''}${m.badge ? ` (${m.badge})` : ''}` })
   }
   const words = deciderButton(h, h.seat!.seat, D.year[d])
   const pickLabel = optionLabel(h, d, D.courtPick[d])
@@ -135,8 +145,13 @@ export function decisionCardModel(h: History, d: number, n: number, total: numbe
   const news = newsItems.map((x) => x.text)
   const ends = first && D.polity[d] >= 0 ? warEnds(h, D.polity[d], since, D.year[d]) : { full: [], rest: [] }
   news.push(...ends.rest)
+  // lane Y2
+  const g = D.kind[d] === DecisionKind.Ambition ? null : goalNow(h, D.year[d]), g0 = g && prev >= 0 ? goalNow(h, prev) : null
   return {
-    callbacks, news, warEnds: ends.full.map((r) => ({ year: r.year, result: r.result, title: r.title, text: r.text, d: r.d, war: r.war })), hud: hudModel(h, d, D.year[d]), ambition: ambitionLine(h, D.year[d]), newsItems, newsRest: ends.rest, ambitionShort: ambitionParts(h, D.year[d]).line, ambitionMore: ambitionParts(h, D.year[d]).more,
+    callbacks, news, warEnds: ends.full.map((r) => ({ year: r.year, result: r.result, title: r.title, text: r.text, d: r.d, war: r.war })), hud: hudModel(h, d, D.year[d]), ambition: g === null && D.kind[d] === DecisionKind.Ambition ? '' : ambitionLine(h, D.year[d]), newsItems, newsRest: ends.rest, ambitionShort: ambitionParts(h, D.year[d]).line, ambitionMore: ambitionParts(h, D.year[d]).more,
+    goal: g ? { name: g.name, short: g.met >= 0 ? `done in ${g.met}` : g.short, share: Math.min(1, g.n / g.need), moved: g0 && g0.kind === g.kind ? g.n - g0.n : 0 } : null,
+    rival: D.kind[d] === DecisionKind.Rival || D.kind[d] === DecisionKind.Ambition ? '' : rivalLine(h, D.year[d]),
+    rivalShort: D.kind[d] === DecisionKind.Rival || D.kind[d] === DecisionKind.Ambition ? '' : rivalShort(h, D.year[d]),
     d,
     title: decisionTitle(h, d),
     sub: `${D.year[d]}${total > 1 ? ` · decision ${n} of ${total}` : ''}`,

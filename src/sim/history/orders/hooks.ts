@@ -7,6 +7,7 @@ import type { HistoryState } from '../state.ts'
 import { ORDERS } from './params.ts'
 import { SEAT } from '../seat/params.ts' // seat: the court kinds' tunables
 import type { OrdersState } from './state.ts'
+import { BARGAIN, CHOICES_V } from '../seat/bargainParams.ts' // lane Y3
 
 /** Chord between cells a and b on the unit sphere. */
 export function chordCells(s: HistoryState, a: number, b: number): number {
@@ -190,7 +191,7 @@ export function designated(ox: OrdersState, p: number): number {
 /** Submit: true when p's tribute for peace with q is accepted this year (a draw from the orders' stream, once the war's first year is past). */
 export function submitAccepted(s: HistoryState, ox: OrdersState, p: number, q: number, start: number): boolean {
   if (ox.nPolity === 0 || s.year - start < ORDERS.peaceAfter) return false
-  return polityOrder(ox, OrderKind.Submit, p, q) >= 0 && ox.rng.next() < SEAT.submitChance
+  return polityOrder(ox, OrderKind.Submit, p, q) >= 0 && ox.rng.next() < (s.seatRules >= CHOICES_V ? BARGAIN.submit : SEAT.submitChance)
 }
 
 /** Betray: true when ally x is ordered to make a separate peace, deserting q. */

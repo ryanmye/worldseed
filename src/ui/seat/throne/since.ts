@@ -18,7 +18,7 @@ const MAX_ITEMS = 4
 /** Characters a line holds on a phone, and the lines the screen has for the situation and this box together. */
 const COLS = 50, ROOM = 19, LEAST = 4, MOST = 11
 const lines = (t: string): number => Math.ceil(t.length / COLS)
-const RANK: Record<NewsItem['kind'], number> = { reign: 3, succession: 3, loss: 4, war: 5, works: 8, milestone: 7, ambition: 7, callback: 6 }
+const RANK: Record<NewsItem['kind'], number> = { reign: 3, succession: 3, loss: 4, war: 5, works: 8, milestone: 7, ambition: 7, callback: 6, rival: 4 }
 /** "King Mechil II" in a news line ('' none). */
 const rulerIn = (t: string): string => /(?:King|Queen) \S+?(?: [IVX]+)?(?=[ ,(])/.exec(t)?.[0] ?? ''
 

@@ -31,7 +31,8 @@ import { createOrdersState } from './state.ts'
 import { isSeatKind, seatCheck, seatSystemOff, seatGive, seatInForce, seatMatch, seatPolityTarget, seatState } from './seatOrders.ts' // seat: the court kinds
 import type { OrdersState } from './state.ts'
 import { commissionEnd } from './commission.ts' // lane N3c: the patronage order
-import { seatStrike } from './strike.ts' // lane R2
+import { cardOrder, seatStrike, strikeBlocked } from './strike.ts' // lane R2, lane Y2
+import { RIVAL_V } from '../presets.ts' // lane Y2
 
 const YEARS = describeOrderKinds().map((k) => k.years)
 const RESERVED = describeOrderKinds().map((k) => k.reserved === true)
@@ -207,6 +208,10 @@ export function ordersBegin(s: HistoryState, ox: OrdersState): void {
       // seat: the court kinds' effects at give (seatOrders.ts); some are done (or fail) at once
       const st = seatGive(s, ox, s.pol!, k)
       if (st !== OrderStatus.Active) { resolve(s, ox, k, st, st === OrderStatus.Fulfilled ? OrderReason.Done : ox.reason[k], seat); continue }
+    }
+    if (kd === OrderKind.War && s.pol !== null && s.seatRules >= RIVAL_V && cardOrder(ox, k)) { // lane Y2: a card's war that cannot be declared fails now, and says why
+      const no = strikeBlocked(s, s.pol, ox.actor[k], t, 0.8)
+      if (no !== OrderReason.None) { resolve(s, ox, k, OrderStatus.Failed, no, seat); continue }
     }
     if (kd === OrderKind.War && s.pol !== null) seatStrike(s, ox, s.pol, k) // lane R2: a card's war is declared now when it can be (orders/strike.ts)
     if (kd === OrderKind.Settle || kd === OrderKind.Explore) {

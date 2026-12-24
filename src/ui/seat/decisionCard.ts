@@ -32,6 +32,17 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text?: s
   if (text !== undefined) e.textContent = text
   return e
 }
+/** An option's line of consequence; lane Y3: what it can win and what it costs, one under the other (throne/bargain.ts). */
+function bargainNote(m: CardModel['options'][number]): HTMLElement {
+  if (!m.stakes.win) return el('span', 'seat-opt-note', m.note)
+  const box = el('span', 'seat-opt-note')
+  for (const [side, head, text] of [['win', 'Gain', m.stakes.win], ['price', 'Price', m.stakes.price]] as const) {
+    const e = el('span', `seat-opt-${side}`)
+    e.append(el('strong', '', `${head}. `), document.createTextNode(text))
+    box.append(e)
+  }
+  return box
+}
 /** An element holding trusted, generated SVG markup (our own art strings, no user text). */
 function svgHost(cls: string, svg: string): HTMLElement {
   const e = el('span', cls)
@@ -104,6 +115,15 @@ export function createDecisionCard(parent: HTMLElement): DecisionCard {
       // banner and situation
       const banner = el('div', 'seat-banner')
       banner.append(el('h2', 'seat-banner-title', title), el('div', 'seat-banner-sub', model.sub))
+      // lane Y2: the reign's ambition, its count always in sight
+      if (model.goal) {
+        const g = el('div', 'seat-goal')
+        const bar = el('span', 'seat-goal-bar'), fill = el('span', 'seat-goal-fill')
+        fill.style.width = `${Math.round(model.goal.share * 100)}%`
+        bar.append(fill)
+        g.append(el('span', 'seat-goal-name', model.goal.name), bar, el('strong', 'seat-goal-count', model.goal.short), ...(model.goal.moved !== 0 ? [el('span', `seat-goal-moved trend-${model.goal.moved > 0 ? 1 : -1}`, `${model.goal.moved > 0 ? '▲ +' : '▼ −'}${Math.abs(model.goal.moved)}`)] : []))
+        banner.append(g)
+      }
       const sit = el('div', 'seat-situation')
       sit.append(svgHost('seat-scene-frame', decisionScene(D.kind[d], d)), el('p', 'seat-situation-text', model.situation))
       // cards
@@ -130,7 +150,7 @@ export function createDecisionCard(parent: HTMLElement): DecisionCard {
         const head = el('span', 'seat-opt-head')
         head.append(el('span', 'seat-opt-num', String(order.length)), el('span', 'seat-opt-label', m.label))
         const risk = el('span', `seat-opt-risk risk-${m.stakes.risk}`, `Risk: ${m.stakes.risk}`)
-        b.append(badge, head, svgHost('seat-opt-frame', optionArt(glyphInner(m.key), d * 8 + i)), el('span', 'seat-opt-tag', m.tag), el('span', 'seat-opt-note', m.note), risk, ...(m.stakes.odds ? [el('span', 'seat-opt-odds', m.stakes.odds)] : []))
+        b.append(badge, head, svgHost('seat-opt-frame', optionArt(glyphInner(m.key), d * 8 + i)), el('span', 'seat-opt-tag', m.tag), bargainNote(m), ...(m.goal ? [el('span', 'seat-opt-goal', m.goal)] : []), risk, ...(m.stakes.odds ? [el('span', 'seat-opt-odds', m.stakes.odds)] : []))
         b.addEventListener('click', () => choose(i, true))
         row.append(b)
       }
@@ -148,6 +168,7 @@ export function createDecisionCard(parent: HTMLElement): DecisionCard {
       const rest = el('div', 'seat-since-rest')
       rest.hidden = true
       rest.append(...told.more.map(draw))
+      if (model.rival) rest.append(el('p', 'seat-rival', model.rival)) // lane Y2
       if (model.ambitionMore) rest.append(el('p', 'seat-ambition', model.ambitionMore))
       if (model.hud) {
         const o = el('p', 'seat-odds')
@@ -155,6 +176,8 @@ export function createDecisionCard(parent: HTMLElement): DecisionCard {
         o.title = 'If things stay as they are: the chance of 50 years with no overthrow, contested succession, default, lost town or lost war (the throne panel has the hazards).'
         since.append(o)
       }
+      // (merge v6: the ambition's count stands under the title (lane Y2): the row then says who the rival is and what they want)
+      const lead = model.goal ? (model.rivalShort ? el('span', 'seat-rival', model.rivalShort) : null) : model.ambitionShort ? el('span', 'seat-ambition', model.ambitionShort) : null
       // one row: the ambition as it stands, and More, which opens what it asks and the lines held back
       if (rest.childElementCount) {
         const more = el('button', 'seat-since-more')
@@ -162,10 +185,10 @@ export function createDecisionCard(parent: HTMLElement): DecisionCard {
         const word = el('span', 'seat-since-word'), n = told.more.length
         const set = (open: boolean) => { rest.hidden = !open; more.setAttribute('aria-expanded', String(open)); word.textContent = open ? 'Less ▴' : n ? `More (${n}) ▾` : 'More ▾' }
         set(false)
-        more.append(el('span', 'seat-ambition', model.ambitionShort), word)
+        more.append(lead ?? el('span', ''), word)
         more.addEventListener('click', () => set(rest.hidden !== false))
         since.append(more, rest)
-      } else if (model.ambitionShort) since.append(el('p', 'seat-ambition', model.ambitionShort))
+      } else if (lead) since.append(lead)
       screen.append(banner, sit, ...(since.childElementCount ? [since] : []), authorityMeter(model.authority), row)
       // the court's own course, Show me
       const actions = el('div', 'seat-actions')

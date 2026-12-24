@@ -858,7 +858,7 @@ const historyView = lazyHistoryView(
 
 // seat mode (ui/seat): decision cards over the timeline; the worker plays the seat's run from pause to pause.
 // (a later chunk, onboarding bundle split: a seat= link whose world came first starts its seat once it is in)
-appChunks.then(() => Promise.all([import('./ui/seat/seatController.ts'), import('./ui/seat/decisionCard.ts'), import('./ui/seat/throne/dashboard.ts'), import('./ui/story/dramaStrip.ts'), import('./ui/seat/throne/summary.ts'), import('./ui/seat/throne/sceneView.ts')])).then(([{ createSeatController }, { createDecisionCard }, { createSeatDashboard }, { setSeatMarks }, { shareLink: reignShareLink }, { createSceneView, scenesOn }]) => {
+appChunks.then(() => Promise.all([import('./ui/seat/seatController.ts'), import('./ui/seat/decisionCard.ts'), import('./ui/seat/throne/dashboard.ts'), import('./ui/story/dramaStrip.ts'), import('./ui/seat/throne/summary.ts'), import('./ui/seat/throne/sceneView.ts')])).then(([{ createSeatController }, { createDecisionCard }, { createSeatDashboard, createSeatChip }, { setSeatMarks }, { shareLink: reignShareLink }, { createSceneView, scenesOn }]) => {
 // lane N3: the seat dashboard (the context panel while seated) and the drama strip's seat marks
 const seatSeat = () => decodeSeat(new URL(window.location.href).searchParams.get('seat') ?? '')
 let dashShown = false
@@ -881,6 +881,7 @@ const dash = createSeatDashboard({
     window.location.assign(u.href)
   },
 })
+const seatChip = createSeatChip(app, () => overlay.showPanelTab('seat-dash'), () => historyView.year) // lane Y2: the ambition's count and the rival, between cards
 const seatCard = createDecisionCard(app) // (n4b: Show me's peek asks whether the card is still open)
 // lane Y1: the great moments of the seat's own wars, played before the next card (a reloaded page does not show the last one again)
 seatScenes = scenesOn
@@ -905,6 +906,7 @@ seatCtl = createSeatController({
   onUpdate: (h) => {
     lastSeatHistory = h
     dash.update(h)
+    seatChip.update(h)
     // lane N3b: on a phone, the throne's tab opens with the first decision of the reign (play-test: nobody found it)
     if (h?.seat && h.seat.decisions.count > 0 && !dashShown) { dashShown = true; overlay.showPanelTab('seat-dash') }
     const D = h?.seat?.decisions
