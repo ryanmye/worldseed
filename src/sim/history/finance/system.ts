@@ -22,7 +22,7 @@
 
 import { CITY } from '../government/params.ts' // governments:
 import { socPatronO } from '../society/api.ts' // society:
-import { BondKind, EventType, GrievanceKind, LenderKind, LoanEnd, OrderKind, PolityEnd, WarKind } from '../../../contract.ts'
+import { BondKind, CoinWhy as Cw, EventType, GrievanceKind, LenderKind, LoanEnd, OrderKind, PolityEnd, WarKind } from '../../../contract.ts'
 import type { EventType as EventTypeT } from '../../../contract.ts'
 import { CLASS } from '../goods/params.ts'
 import { Good } from '../../../contract.ts'
@@ -40,7 +40,7 @@ import { headroomOf, rateOf } from './hooks.ts'
 import { recordGrievance } from '../polity/grievances.ts' // oaths:
 import { crownOrdered } from '../orders/hooks.ts' // seat:
 import { SEAT } from '../seat/params.ts' // seat:
-import { bindKept } from '../seat/bind.ts' // lane Z2
+import { bindKept, coinSeen, coinYear } from '../seat/bind.ts' // lane Z2
 import { BIND } from '../seat/bindParams.ts' // lane Z2
 import { at } from '../polity/grudgeState.ts'
 
@@ -152,6 +152,8 @@ export function fiscalYear(s: HistoryState, ps: PolityState, fin: FinanceState):
     // income
     let coin = fin.coinYear[p] + fin.coinNext[p]
     const bound = s.bind !== null && p === s.seatHeld // lane Z2 (seated runs of link version 7): what the lords and the lenders take before the crown does; a full chest eaten; dear wars
+    let eaten = 0, repaid = 0, credit = 0 // (merge v7: for the seat's chest)
+    if (bound) coinSeen(s, p)
     if (bound && divert) { const kept = bindKept(s, p) * coin; coin -= kept; if (s.abandoned[cap] < 0) s.wealth[cap] += kept }
     fin.coinYear[p] = 0; fin.coinNext[p] = 0
     fin.taxSm[p] += FIN.revSmooth * (fin.taxYear[p] - fin.taxSm[p]); fin.taxYear[p] = 0
@@ -191,12 +193,13 @@ export function fiscalYear(s: HistoryState, ps: PolityState, fin: FinanceState):
     fin.spendYear[p] = E
     fin.diag.outCourt += court; fin.diag.outGarrison += garrison; fin.diag.outWorks += works; fin.diag.outWar += war; fin.diag.outTrib += trib
     fin.treas[p] += coin - E
-    if (bound && divert && s.abandoned[cap] < 0) { const x = BIND.eat * (fin.treas[p] - BIND.eatFrom * R0); if (x > 0) { fin.treas[p] -= x; s.wealth[cap] += x } } // lane Z2: the court eats
+    if (bound && divert && s.abandoned[cap] < 0) { const x = BIND.eat * (fin.treas[p] - BIND.eatFrom * R0); if (x > 0) { fin.treas[p] -= x; s.wealth[cap] += x; eaten += x } } // lane Z2: the court eats
     // interest
     let interest = 0
     const open = p < fin.open.length ? fin.open[p] : null
     if (open !== null) for (const k of open) interest += fin.lRate[k] * fin.lPrin[k]
     fin.interest[p] = interest
+    let paidInterest = 0
     if (interest > 0) {
       const paidShare = fin.treas[p] >= interest ? 1 : fin.treas[p] > 0 ? fin.treas[p] / interest : 0
       for (const k of open!) {
@@ -205,7 +208,7 @@ export function fiscalYear(s: HistoryState, ps: PolityState, fin: FinanceState):
         if (paid > 0) { fin.lPaid[k] += paid; if (divert) lenderTake(s, fin, fin.lKind[k], fin.lId[k], paid, false, p) }
         if (paid < due) { fin.lPrin[k] += due - paid; if (fin.lPrin[k] > fin.lPeak[k]) fin.lPeak[k] = fin.lPrin[k] } // (arrears of interest capitalised)
       }
-      fin.treas[p] -= interest * paidShare
+      fin.treas[p] -= interest * paidShare; paidInterest = interest * paidShare
       fin.diag.outInterest += interest * paidShare
     }
     // spend-back and overflow
@@ -214,7 +217,7 @@ export function fiscalYear(s: HistoryState, ps: PolityState, fin: FinanceState):
       s.wealth[cap] += back
       fin.diag.homeBack += back
       const top = FIN.reserveCap * R0
-      if (fin.treas[p] > top) { const x = fin.treas[p] - top; s.wealth[cap] += x; fin.treas[p] = top; fin.diag.overflow += x }
+      if (fin.treas[p] > top) { const x = fin.treas[p] - top; s.wealth[cap] += x; fin.treas[p] = top; eaten += x; fin.diag.overflow += x }
     }
     // rate, borrowing, repayment
     fin.debt[p] = debtOf(fin, p)
@@ -240,7 +243,7 @@ export function fiscalYear(s: HistoryState, ps: PolityState, fin: FinanceState):
           if (fin.lRate[k] > fin.lRateMax[k]) fin.lRateMax[k] = fin.lRate[k]
           fin.lPrin[k] += y
           if (fin.lPrin[k] > fin.lPeak[k]) fin.lPeak[k] = fin.lPrin[k]
-          fin.treas[p] += y
+          fin.treas[p] += y; credit += y
           fin.diag.lent += y
           need -= y; room -= y
         }
@@ -251,7 +254,7 @@ export function fiscalYear(s: HistoryState, ps: PolityState, fin: FinanceState):
           if (!(pay > 0)) break
           const x = pay < fin.lPrin[k] ? pay : fin.lPrin[k]
           fin.lPrin[k] -= x
-          fin.treas[p] -= x
+          fin.treas[p] -= x; repaid += x
           pay -= x
           fin.diag.repaid += x
           lenderTake(s, fin, fin.lKind[k], fin.lId[k], x, true, p)
@@ -260,6 +263,7 @@ export function fiscalYear(s: HistoryState, ps: PolityState, fin: FinanceState):
       }
       fin.debt[p] = debtOf(fin, p)
     }
+    if (bound) coinYear(s, p, [[Cw.Taxes, coin - (E - war)], [Cw.War, -war], [Cw.Interest, -paidInterest], [Cw.Eaten, -eaten], [Cw.Credit, credit], [Cw.Repaid, -repaid]])
     // arrears and the army's pay
     fin.unpaid[p] = fin.treas[p] < 0 && (money || fin.debt[p] > 0) ? fin.unpaid[p] + 1 : 0
     const u = fin.unpaid[p] / FIN.unpaidFull

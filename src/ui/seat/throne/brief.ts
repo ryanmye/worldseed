@@ -11,16 +11,20 @@ export const wordsOf = (t: string): number => (t ? t.split(/\s+/).filter((x) => 
 /** What is shown at once, what is held back ('' nothing), and the whole text in its order. */
 export interface Cut { now: string; more: string; all: string }
 const CHANCE = /\d+ chances? in \d+/
+/** What an answer does to Authority, in figures: a price that decides (merge v7, AI play-test: "Give up Moloshemur: The quarrel ends today.", its Authority −12 under Details). */
+const AUTHORITY = /Authority [−+]\d+/
+/** Why a war is a grave one: our own capital, or the realm (merge v7, AI play-test: "9 chances in 10 that we come out ahead", "Risk: grave", and no reason). */
+const GRAVE = /end of the realm|our capital\b/
 /** As many whole sentences from the start as `most` words hold, one at least, and the first that tells a chance if none of them does; the rest is held back. */
 /** (`alone`: a chance too long to stand beside the first sentence stands by itself.) */
 export function cut(t: string, most: number, alone = false): Cut {
   const xs = sentences(t)
-  const odds = xs.findIndex((x) => CHANCE.test(x))
-  if (alone && odds > 0 && wordsOf(xs[0]) + wordsOf(xs[odds]) > most) return { now: xs[odds], more: xs.filter((_, i) => i !== odds).join(' '), all: t }
+  const odds = xs.findIndex((x) => CHANCE.test(x)), auth = xs.findIndex((x) => AUTHORITY.test(x)), dire = xs.findIndex((x) => GRAVE.test(x)), kept = (i: number) => i === odds || i === auth || i === dire
+  if (alone && odds > 0 && wordsOf(xs[0]) + wordsOf(xs[odds]) > most) return { now: xs.filter((_, i) => kept(i)).join(' '), more: xs.filter((_, i) => !kept(i)).join(' '), all: t }
   if (odds > 0) most -= wordsOf(xs[odds])
   let n = 1, w = wordsOf(xs[0] ?? '')
   while (n < xs.length && w + wordsOf(xs[n]) <= most) { w += wordsOf(xs[n]); n++ }
-  const now = xs.filter((_, i) => i < n || i === odds), more = xs.filter((_, i) => i >= n && i !== odds)
+  const now = xs.filter((_, i) => i < n || kept(i)), more = xs.filter((_, i) => i >= n && !kept(i))
   return { now: now.join(' '), more: more.join(' '), all: t }
 }
 

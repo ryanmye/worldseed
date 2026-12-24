@@ -20,12 +20,12 @@ import { hiddenLabel, hiddenSituation, hiddenTitle, oldCourt } from './throne/hi
 import { freeTownWords } from './throne/freeTown.ts' // merge r5
 import { rivalDeed, rivalOption, rivalSituation, rivalTitle, rivalWarWords, rivalWho } from './throne/rival.ts' // lane Y2
 import { steerOption, steerSituation, steerTitle } from './throne/steer.ts' // lane Z1
-import { bindAt, reckonOption, reckonSituation, reckonTitle, sumBadge } from './throne/bind.ts' // lane Z2
+import { bindAt, reckonOption, reckonSituation, reckonTitle, sumBadge, warCostBadge } from './throne/bind.ts' // lane Z2
 import { BIND } from '../../sim/history/seat/bindParams.ts' // lane Z2
-import { oathOf } from '../../sim/history/seat/bindParams.ts' // lane Z2
+import { oathOf, paysLords } from '../../sim/history/seat/bindParams.ts' // lane Z2
 import { aimOption } from './throne/ambition.ts' // lane Y2
-import { isStoryKind, storyAt, storyDeed, storyOption, storySituation, storyTitle } from './stories.ts' // lane ts0
-import { friendsWords, weakWords, matchedClaimWords, openingTitle, openingWords, seekAllyLabel, warOnUsWords, warOptionWords, marchWords } from './throne/warWords.ts' // lane W1
+import { isStoryKind, storyAt, storyAuthority, storyDeed, storyOption, storySituation, storyTitle } from './stories.ts' // lane ts0
+import { friendsWords, truceBroken, weakWords, matchedClaimWords, openingTitle, openingWords, seekAllyLabel, warOnUsWords, warOptionWords, marchWords } from './throne/warWords.ts' // lane W1
 import { asked, revenueWords, weighed } from './throne/bargain.ts' // lane Y3
 import { captainMemory, famousCaptain, memoryWords } from './throne/memory.ts' // lane Y3
 import { FIN } from '../../sim/history/finance/params.ts' // lane R4: the Credit card's reasons
@@ -254,8 +254,22 @@ export function warChooser(h: History, p: number, q: number, year: number): 'you
   }
   return who
 }
+/**
+ * Merge v7 (link version 7): a war of realm p's that its ruler did not choose: 'lords', who march by themselves while Authority is low
+ * (seat/bind.ts lordsMarch), or the ally it came in for ({ ally }); null: neither, or an older link.
+ */
+export function warUnasked(h: History, p: number, q: number, year: number): 'lords' | { ally: number } | null {
+  const S = h.seat, W = h.wars
+  if (!S?.binds) return null
+  for (let w = 0; w < W.count; w++) if (W.attacker[w] === p && W.defender[w] === q && W.startYear[w] === year && W.ally[w] >= 0) return { ally: W.defender[W.ally[w]] }
+  let d = S.decisions.count - 1
+  while (d >= 0 && S.decisions.year[d] >= year) d--
+  return warChooser(h, p, q, year) === 'court' && d >= 0 && (S.binds[d]?.authority ?? 100) < BIND.leagueFrom ? 'lords' : null
+}
 function warLead(h: History, p: number, q: number, year: number, them: string): string {
-  const who = warChooser(h, p, q, year)
+  const who = warChooser(h, p, q, year), why = who === 'court' ? warUnasked(h, p, q, year) : null
+  if (why === 'lords') return `The lords have marched on ${them} without you.`
+  if (why !== null) return `${polityWord(h, why.ally)} was attacked, and our oath has brought us into its war with ${them}.`
   return who === 'you' ? `At your word, we have declared war on ${them}.`
     : who === 'left' ? `The court, to which you left the matter, has declared war on ${them}.`
     : `Our court has declared war on ${them}.`
@@ -388,7 +402,7 @@ function situationNow(h: History, d: number): string {
       : `${us} pays ${name} as its overlord. The tribute is heavy; the overlord is far.`
     case DecisionKind.Credit: return `The treasury of ${us} is short: ${creditWhy(h, d)}.`
     case DecisionKind.Betrayal: return `${us} fights beside ${name} in its war, and our levies are worn out. The enemy would take our own peace.`
-    case DecisionKind.WarOnUs: return `In ${y} ${name} declared war on ${us}. ${rivalWarWords(h, subj, y) || 'Its armies gather at the border.'} ${warOnUsWords(h, d)}`.trimEnd() // (lane W1: how strong they are, and who could be asked)
+    case DecisionKind.WarOnUs: return `In ${y} ${name} declared war on ${us}${truceBroken(h, d)}. ${rivalWarWords(h, subj, y) || 'Its armies gather at the border.'} ${warOnUsWords(h, d)}`.trimEnd() // (lane W1: how strong they are, and who could be asked)
     case DecisionKind.Opening: if (claimAdvOf(D.info?.[d] ?? -1) >= 0) return matchedClaimWords(h, d, claimAdvOf(D.info![d])) ?? `${claimWords(name, us, claimAdvOf(D.info![d]))} ${friendsWords(h, d)}`.trimEnd() // lane R2; lane W1: its friends named
       return openingWords(h, d, D.info?.[d] !== 1) ?? (D.info?.[d] === 1 ? weakWords(h, d, name) : `${name} is in turmoil: its court is divided and its levies uncertain. Our forces at the border are the stronger.`)
     case DecisionKind.Plague: return `${capFirst(name)} has reached ${at}. The sick fill the streets; the ships still come in.`
@@ -1029,7 +1043,7 @@ export function optionMeta(h: History, d: number, option: number): { tag: string
   if (mine !== null) return { tag: mine.tag, tint: mine.tint, badge: mine.badge, key, court: D.orderStart[o] === D.orderStart[o + 1] }
   if (D.kind[d] === DecisionKind.Ambition) return { tag: 'Ambition', tint: AIM_TINT[key] ?? 'court', badge: aimOption(h, d, option)?.badge ?? '', key, court: false }
   if (storyDeed(h, d, option)) return { tag: 'Court', tint: 'court', badge: 'Risk', key, court: false } // lane ts0
-  if (D.orderStart[o] === D.orderStart[o + 1]) return { tag: 'Court', tint: 'court', badge: 'Wait', key, court: true }
+  if (D.orderStart[o] === D.orderStart[o + 1]) return { tag: 'Court', tint: 'court', badge: key === K.FightOn && D.kind[d] === DecisionKind.WarOnUs && bindAt(h, d) ? warCostBadge(false) : 'Wait', key, court: true } // (merge v7: a war is paid for every year)
   const kind = D.orderKind[D.orderStart[o]]
   const n = D.orderStart[o + 1] - D.orderStart[o]
   const m = OPTION_KIND[kind] ?? ['Court', 'court', '']
@@ -1040,8 +1054,10 @@ export function optionMeta(h: History, d: number, option: number): { tag: string
   const b = bindAt(h, d) // lane Z2 (link version 7): the badge is the price
   if (b && D.info) {
     const k = D.kind[d]
-    if (kind === OrderKind.Placate) badge = sumBadge(k === DecisionKind.Disaster || k === DecisionKind.Patronage || k === DecisionKind.Battle ? SEAT.placateR : b.price)
-    if (kind === OrderKind.Designate) badge = D.orderTarget[D.orderStart[o]] === D.info[d] ? sumBadge(oathOf(b.price)) : `Authority −${BIND.law}`
+    if (kind === OrderKind.War) badge = warCostBadge(true)
+    if (kind === OrderKind.Placate) badge = sumBadge(paysLords(k) ? b.price : SEAT.placateR) // (merge v7: as the order takes it, seat/bind.ts bindPay: a story's price is its own)
+    if (kind === OrderKind.Designate && isStoryKind(k)) badge = /Authority [−+]\d+/.exec(storyAuthority(h, d, option))?.[0] ?? m[2] // (merge v7: a story's own price; the law's is not taken there, seat/bind.ts bindChoice)
+    else if (kind === OrderKind.Designate) badge = D.orderTarget[D.orderStart[o]] === D.info[d] ? sumBadge(oathOf(b.price)) : `Authority −${BIND.law}`
     if (kind === OrderKind.Fortify && key === SeatOptionKey.Grant) badge = sumBadge(BIND.charter)
   }
   return { tag: m[0], tint: m[1], badge, key, court: false }

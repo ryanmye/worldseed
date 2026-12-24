@@ -5,6 +5,7 @@
 // (History.seat.decisions foe*, sim/history/seat/foes.ts); a decision without them says what it said before.
 import { DecisionKind, OrderKind, SeatOptionKey, StructureType } from '../../../contract.ts'
 import type { History } from '../../../contract.ts'
+import { WAR } from '../../../sim/history/polity/params.ts'
 import { FoeRole } from '../../../sim/history/seat/foes.ts'
 import { otherWord, townWord } from '../seatFormat.ts'
 import { HUD, HUD_N } from '../../../sim/history/seat/hud.ts'
@@ -164,6 +165,15 @@ export function warOnUsWords(h: History, d: number): string {
   const a = rows.find((f) => f.role === FoeRole.OurAlly)
   const ask = a ? ` ${cap(otherWord(h, a.polity, D.polity[d]))}, ${strengthWords(a.strength)}, has its own quarrel with them and could be asked for help.` : ''
   return `They are ${strengthWords(t.strength)}.${D.foeCost ? gateWords(h, d).replace(/^ But /, ' ').replace(/^ (.)/, (m) => m.toUpperCase()).replace(/each year of the war that they take it, and the country round it/, 'each year that they take it') : ''}${ask}` // (lane Z1: and what they could do to our capital)
+}
+
+/** Merge v7: ", eight years into a truce of thirty": the enemy of War is declared on us breaks the peace it swore ('' none; before link version 7 the card said nothing of it). */
+export function truceBroken(h: History, d: number): string {
+  const D = h.seat!.decisions, p = D.polity[d], q = D.subject[d], y = D.year[d], W = h.wars
+  if (!h.seat!.binds) return ''
+  let e = -1
+  for (let w = 0; w < W.count; w++) if (W.endYear[w] >= 0 && W.endYear[w] < y && ((W.attacker[w] === p && W.defender[w] === q) || (W.attacker[w] === q && W.defender[w] === p))) e = Math.max(e, W.endYear[w])
+  return e >= 0 && e + WAR.truce > y ? `, and broke the truce it had sworn until ${e + WAR.truce}` : ''
 }
 
 /** The ally an option asks for by name: "Seek an ally: Rise" (null: not one). */

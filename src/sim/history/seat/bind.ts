@@ -18,7 +18,7 @@
 //
 // Everything a card says of these is History.seat.binds, a row per decision. Only in seated runs of link version 7 or later, with a stream of
 // its own ('history-bind'): unseated histories and older links never come here (HistoryState.bind null).
-import { AccessionHow, BindWhy as Y, DecisionKind, EventType, OrderKind, OrderReason, OrderStatus, PurseDeed as Pd, ReckonWhy as Rw, ReignEnd, SeatOptionKey as K, WarOutcome } from '../../../contract.ts'
+import { AccessionHow, BindWhy as Y, CoinWhy as Cw, DecisionKind, EventType, OrderKind, OrderReason, OrderStatus, PurseDeed as Pd, ReckonWhy as Rw, ReignEnd, SeatOptionKey as K, WarOutcome } from '../../../contract.ts'
 import type { SeatBind } from '../../../contract.ts'
 import type { Rng } from '../../rng.ts'
 import { hash01 } from '../../rng.ts'
@@ -35,7 +35,7 @@ import { commissionAfford, commissionOf, commissionPick, commissionTown } from '
 import { SEAT } from './params.ts'
 import type { SeatState } from './state.ts'
 import { isStoryKind } from './stories/params.ts'
-import { BIND, coupOf, coverOf, faceOf, hoardOf, keptOf, leaguePriceOf, lordsCarry, oathOf, obeyOf, overLawOf, priceOfLords } from './bindParams.ts'
+import { BIND, coupOf, coverOf, faceOf, hoardOf, keptOf, leaguePriceOf, lordsCarry, oathOf, obeyOf, overLawOf, paysLords, priceOfLords } from './bindParams.ts'
 
 type Order = [number, number, number]
 interface Opt { key: number; orders: Order[] }
@@ -75,19 +75,38 @@ export interface BindState {
   work: number
   /** Points moved since the last card, by cause. */
   moved: Map<Y, number>
+  /** Merge v7: what moved the chest since the last card, by cause (years of revenue), and what the chest held when it was last looked at (NaN: not yet). */
+  coin: Map<Cw, number>
+  held: number
   /** Events seen; the reign on the throne; the heir sworn to. */
   seen: number
   reign: number
   /** Ordinary cards a Reckoning still stands in for (seat/watch.ts). */
   owed: number
 }
-export const createBind = (seed: number, rng: Rng): BindState => ({ seed, rng, rows: [], rowYear: [], rowKind: [], paid: [], cover: 1, quietUntil: -1, quiet: 1, armed: -1, loan: 0, due: -1, refused: -1000, given: [], rights: -1000, league: -1, leagueCard: -1000, leagueOver: -1000, defied: 0, fallen: -1, ask: -1, last: [-1000, -1000, -1000, -1000], work: -1, moved: new Map(), seen: 0, reign: -2, owed: 0 })
+export const createBind = (seed: number, rng: Rng): BindState => ({ seed, rng, rows: [], rowYear: [], rowKind: [], paid: [], cover: 1, quietUntil: -1, quiet: 1, armed: -1, loan: 0, due: -1, refused: -1000, given: [], rights: -1000, league: -1, leagueCard: -1000, leagueOver: -1000, defied: 0, fallen: -1, ask: -1, last: [-1000, -1000, -1000, -1000], work: -1, moved: new Map(), coin: new Map(), held: NaN, seen: 0, reign: -2, owed: 0 })
 
 const mine = (s: HistoryState, p: number): BindState | null => (s.bind !== null && p >= 0 && p === s.seatHeld ? s.bind : null)
 /** Authority of realm p now, 0..100. */
 export const authorityNow = (s: HistoryState, p: number): number => Math.max(0, 100 - (100 * deferenceOf(s, p)) / SEAT.deferFull)
 /** p's chest in years of its ordinary revenue (0 without coin). */
 export const chestOf = (s: HistoryState, p: number): number => { const R = finRevOrd(s, p); return R > 0 ? s.fin!.treas[p] / R : 0 }
+/** Merge v7: the chest of the seat's realm moved by `x` coin for `why` (told on the next card; it moves nothing itself). */
+function coinFor(B: BindState, R0: number, x: number, why: Cw): void { if (R0 > 0 && x !== 0) B.coin.set(why, (B.coin.get(why) ?? 0) + x / R0) }
+/** finance/system.ts fiscalYear, before the year's coin: what was paid out or came in since the last look. */
+export function coinSeen(s: HistoryState, p: number): void {
+  const B = mine(s, p)
+  if (B === null || s.fin === null) return
+  if (Number.isFinite(B.held)) coinFor(B, finRevOrd(s, p), s.fin.treas[p] - B.held, Cw.Paid)
+  B.held = s.fin.treas[p]
+}
+/** finance/system.ts fiscalYear: what the year did to the chest, by cause; and what it holds after. */
+export function coinYear(s: HistoryState, p: number, parts: readonly (readonly [Cw, number])[]): void {
+  const B = mine(s, p)
+  if (B === null || s.fin === null) return
+  for (const [w, x] of parts) coinFor(B, finRevOrd(s, p), x, w)
+  B.held = s.fin.treas[p]
+}
 const unpaid = (s: HistoryState, p: number): boolean => s.fin !== null && p < s.fin.pcap && s.fin.unpaid[p] >= 1
 /** Times the lords were paid in living memory. */
 const timesPaid = (s: HistoryState, B: BindState): number => B.paid.filter((y) => s.year - y < BIND.memory).length
@@ -102,6 +121,18 @@ export function shift(s: HistoryState, p: number, points: number, why: Y): void 
   else { const v = deferenceOf(s, p); if (v > 0) { const run = s.defer!.run[p], fig = s.defer!.figurehead[p]; deferenceRelease(s, p, Math.max(0, 1 - (points * SEAT.deferFull) / 100 / v)); s.defer!.run[p] = run; if (fig && deferenceOf(s, p) >= SEAT.deferDecline / 2) s.defer!.figurehead[p] = 1 } }
   const d = authorityNow(s, p) - was
   if (Math.abs(d) >= 0.5) B.moved.set(why, (B.moved.get(why) ?? 0) + d)
+}
+
+/**
+ * Merge v7 (polity/war.ts declarations): may p start a war of its own accord? The seat's realm only while its lords act for themselves: Authority
+ * below leagueFrom now, and on the last card of an earlier year, so that the meter had said so. Wars ordered, and those of a bond, do not ask.
+ */
+export function lordsMarch(s: HistoryState, p: number): boolean {
+  const B = mine(s, p)
+  if (B === null) return true
+  let i = B.rows.length - 1
+  while (i >= 0 && B.rowYear[i] >= s.year) i--
+  return i >= 0 && B.rows[i].authority < BIND.leagueFrom && authorityNow(s, p) < BIND.leagueFrom
 }
 
 // --- What the systems ask --------------------------------------------------------------------------------------------------------
@@ -156,8 +187,6 @@ export function bindPay(s: HistoryState, ox: OrdersState, k: number): number | n
   const kind = d >= 0 && d < B.rows.length ? B.rowKind[d] : -1
   return paysLords(kind) ? (kind === DecisionKind.Reckoning ? leaguePriceOf(B.rows[d].price) : B.rows[d].price) : null
 }
-/** The cards whose gold goes to the lords (or to towns that have learned from them); relief is grain, a story's and a rival's price is their own. */
-export const paysLords = (kind: number): boolean => kind === DecisionKind.Crisis || kind === DecisionKind.General || kind === DecisionKind.Houses || kind === DecisionKind.Revolt || kind === DecisionKind.Default || kind === DecisionKind.Reckoning
 export function bindPaid(s: HistoryState, ox: OrdersState, k: number): void {
   const p = ox.actor[k], B = mine(s, p)
   if (B === null) return
@@ -207,6 +236,7 @@ export function bindGive(s: HistoryState, ox: OrdersState, ps: PolityState, k: n
     return OrderStatus.Fulfilled
   }
   if (ox.kind[k] === OrderKind.Rights) {
+    if (B.rng.next() >= BIND.rightsSign) return no() // (too few of them sign: nothing is given, and the league stands)
     B.given.push({ share: BIND.rightsShare, until: s.year + BIND.rightsYears })
     shift(s, p, -BIND.rights, Y.Rights)
     B.rights = s.year
@@ -219,7 +249,7 @@ export function bindGive(s: HistoryState, ox: OrdersState, ps: PolityState, k: n
   switch (t) {
     case Pd.OpenChest: if (!spend(BIND.open)) return no(); shift(s, p, BIND.openGain, Y.Gift); B.quietUntil = s.year + BIND.openYears; B.quiet = BIND.openCover; break
     case Pd.ArmLevies: if (!spend(BIND.arm)) return no(); B.armed = s.year + BIND.armYears; break
-    case Pd.TakeLoan: get(BIND.loan * R0); B.loan = BIND.owed; B.due = s.year + BIND.loanYears; break
+    case Pd.TakeLoan: coinSeen(s, p); get(BIND.loan * R0); coinYear(s, p, [[Cw.Loan, BIND.loan * R0]]); B.loan = BIND.owed; B.due = s.year + BIND.loanYears; break
     case Pd.PayLenders: if (!finSpend(s, p, B.loan * R0, 'other')) return no(); B.due = -1; B.loan = 0; break
     case Pd.GiveCustoms: B.given.push({ share: BIND.customs, until: s.year + BIND.customsYears }); B.due = -1; B.loan = 0; break
   }
@@ -248,6 +278,22 @@ export function bindChoice(s: HistoryState, st: SeatState, d: number, o: number,
 
 // --- The year --------------------------------------------------------------------------------------------------------------------
 
+/**
+ * Merge v7 (AI play-test: "the war ends even" beside "a war lost −10"): who came out of war w the better by the towns that changed hands for
+ * good, the rule of its report (ui/seat/throne/warEnd.ts warResult): 1 we did, -1 they did, 0 even; null: no town did, or the terms say it.
+ */
+function townsSay(s: HistoryState, ps: PolityState, p: number, w: number): number | null {
+  const o = ps.wOutcome[w], foe = ps.wAtt[w] === p ? ps.wDef[w] : ps.wAtt[w]
+  if (o === WarOutcome.Conquest || o === WarOutcome.Tribute || o === WarOutcome.Vassalage || ps.pEnded[foe] >= 0) return null
+  const falls = new Map<number, number>()
+  for (const e of s.events) if (e.type === EventType.Conquered && e.value === w && e.settlement >= 0) falls.set(e.settlement, (falls.get(e.settlement) ?? 0) + 1)
+  let nl = 0, ng = 0, L = 0, G = 0
+  for (const [t, n] of falls) { if (n % 2 === 0) continue; if (ps.polity[t] === p) { ng++; G += s.pop[t] } else if (ps.polity[t] === foe) { nl++; L += s.pop[t] } }
+  if (nl + ng === 0) return null
+  const k = nl === ng ? 2 : 1.25
+  return ng >= nl && G >= k * L ? 1 : nl >= ng && L >= k * G ? -1 : 0
+}
+
 /** The year's news for Authority, the loan's day and the lords' league (before the seat's year: it may take the throne). */
 export function bindYear(s: HistoryState, st: SeatState): void {
   const B = s.bind, ps = s.pol, R = s.rul
@@ -267,7 +313,8 @@ export function bindYear(s: HistoryState, st: SeatState): void {
       case EventType.PeaceMade: {
         const w = x.value
         if (w < 0 || w >= ps.wAtt.length || (ps.wAtt[w] !== p && ps.wDef[w] !== p)) break
-        const o = ps.wOutcome[w], att = ps.wAtt[w] === p
+        const o = ps.wOutcome[w], att = ps.wAtt[w] === p, t = townsSay(s, ps, p, w)
+        if (t !== null) { if (t !== 0) shift(s, p, t > 0 ? BIND.warWon : -BIND.warLost, t > 0 ? Y.WarWon : Y.WarLost); break }
         const up = o === WarOutcome.AttackerGains || o === WarOutcome.Conquest || o === WarOutcome.Tribute || o === WarOutcome.Vassalage
         if (up || o === WarOutcome.DefenderGains) shift(s, p, up === att ? BIND.warWon : -BIND.warLost, up === att ? Y.WarWon : Y.WarLost)
         break
@@ -331,7 +378,7 @@ export function reckonCard(s: HistoryState, st: SeatState, ps: PolityState, p: n
       xs.sort((x, y) => y[0] - x[0])
       return card([...xs.map(([, o]) => o).filter((o) => o.key === K.Commission || can(o)).slice(0, 3), { key: K.Retrench, orders: [] }])
     }
-    case Rw.Empty: return card([purse(K.TakeLoan, Pd.TakeLoan), ...(polityOrder(s.orders!, OrderKind.Levy, p) < 0 ? [{ key: K.Levy, orders: [[OrderKind.Levy, p, -1] as Order] }] : []), { key: K.Retrench, orders: [] }].filter((o) => o.orders.length === 0 || o.orders[0][0] !== OrderKind.Purse || can(o)))
+    case Rw.Empty: return card([purse(K.TakeLoan, Pd.TakeLoan), ...(s.orders === null || polityOrder(s.orders, OrderKind.Levy, p) < 0 ? [{ key: K.Levy, orders: [[OrderKind.Levy, p, -1] as Order] }] : []), { key: K.Retrench, orders: [] }].filter((o) => o.orders.length === 0 || o.orders[0][0] !== OrderKind.Purse || can(o)))
     case Rw.Due: return card([...[purse(K.PayLenders, Pd.PayLenders), purse(K.GiveCustoms, Pd.GiveCustoms)].filter(can), { key: K.RepudiateDebts, orders: [] }])
     case Rw.League: {
       const purged = s.orders !== null && polityOrder(s.orders, OrderKind.Purge, p) >= 0
@@ -350,13 +397,15 @@ export function bindShown(s: HistoryState, st: SeatState, d: number, kind: numbe
   const promise: number[] = []
   if (kind === DecisionKind.Heir) for (let i = st.heirStart[d]; i < st.heirStart[d + 1]; i++) promise.push(promiseOf(B, p, st.heirBorn[i]))
   const a = authorityNow(s, p), n = timesPaid(s, B)
+  if (p >= 0) coinSeen(s, p)
   B.rows.push({
     authority: a, moved: [...B.moved].map(([w, x]) => [w, Math.round(x)] as [Y, number]).filter(([, x]) => x !== 0), obey: obeyOf(a), face: ps !== null && p >= 0 ? faceOf(a, ps.pWars[p] > 0, unpaid(s, p)) : 0, kept: p >= 0 ? bindKept(s, p) : 0,
+    spent: [...B.coin].map(([w, x]) => [w, Math.round(10 * x) / 10] as [Cw, number]).filter(([, x]) => x !== 0),
     chest: chestOf(s, p), price: p >= 0 ? lordsPrice(s, p) : 0, paid: n, cover: coverOf(n), owed: B.due >= 0 ? B.loan : 0, due: B.due,
     work: kind === DecisionKind.Reckoning && B.work >= 0 ? B.work : -1, league: B.league, rights: s.year - B.rights < BIND.rightsYears ? B.rights : -1, peril: B.league >= 0 && ps !== null && p >= 0 && R !== null ? perilOf(s, B, ps, p) * (1 - BIND.held - (BIND.heldAuth * a) / 100) : 0, promise,
   })
   B.rowYear.push(s.year); B.rowKind.push(kind)
-  B.moved.clear()
+  B.moved.clear(); B.coin.clear()
   if (kind !== DecisionKind.Reckoning) return
   B.last[info] = s.year
   if (info === Rw.League) B.leagueCard = s.year
@@ -377,4 +426,4 @@ export function bindUnpaidLenders(s: HistoryState, st: SeatState, d: number, o: 
 export function heirWorth(s: HistoryState, p: number, born: number): number { const B = mine(s, p); return B === null || s.year - born < BIND.known ? 0 : promiseOf(B, p, born) }
 /** The price of the lords' oath now. */
 export const oathNow = (s: HistoryState, p: number): number => oathOf(lordsPrice(s, p))
-export const copyBinds = (B: BindState): SeatBind[] => B.rows.map((x) => ({ ...x, moved: x.moved.map((m) => [...m] as [Y, number]), promise: x.promise.slice() }))
+export const copyBinds = (B: BindState): SeatBind[] => B.rows.map((x) => ({ ...x, moved: x.moved.map((m) => [...m] as [Y, number]), spent: x.spent.map((m) => [...m] as [Cw, number]), promise: x.promise.slice() }))

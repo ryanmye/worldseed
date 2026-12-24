@@ -7,7 +7,7 @@ import type { History, Ruler } from '../../../contract.ts'
 import { reasonWords, statusAt } from '../../nudgeFormat.ts'
 import { landmarkNameSaid } from '../../languageData.ts' // lane R3: its town as said that year
 import { commissionBuild } from '../../../sim/history/orders/commission.ts' // lane N3c
-import { AMBITION_WORDS, optionLabel, polityWord, subjectWord, townWord, warChooser } from '../seatFormat.ts'
+import { AMBITION_WORDS, optionLabel, polityWord, subjectWord, townWord, warChooser, warUnasked } from '../seatFormat.ts'
 import { crownedAs, heirName, heirOf, reignAt } from './heirs.ts'
 import { deciderName } from '../decider.ts'
 import { allyStatus, bondNews, oldCourt } from './hiddenText.ts' // lane R1
@@ -281,6 +281,8 @@ export function realmNews(h: History, p: number, from: number, to: number, wars 
     const y = W.startYear[w]
     if (y <= from || y > to || (W.attacker[w] !== p && W.defender[w] !== p)) continue
     const q = W.attacker[w] === p ? W.defender[w] : W.attacker[w]
+    const why = W.attacker[w] === p && warChooser(h, p, q, y) === 'court' ? warUnasked(h, p, q, y) : null // (merge v7: who decided it)
+    if (why !== null) { out.push({ year: y, kind: 'war', war: w, text: why === 'lords' ? `${y}: the lords have marched on ${polityWord(h, q)} without you.` : `${y}: ${polityWord(h, why.ally)} was attacked, and our oath has brought us into its war with ${polityWord(h, q)}.` }); continue }
     out.push({ year: y, kind: 'war', war: w, text: W.attacker[w] === p ? `${y}: ${{ you: 'we declare', left: 'the court, as you left it to, declares', court: 'our court declares' }[warChooser(h, p, q, y)]} war on ${polityWord(h, q)}.` : `${y}: ${polityWord(h, q)} declares war on us.` })
   }
   // lane N3d: towns that rose and broke away (a won rising: the Revolt with no RevoltCrushed after it), and the named heirs who died
@@ -290,6 +292,8 @@ export function realmNews(h: History, p: number, from: number, to: number, wars 
   for (let e = 0; e < E.length; e++) {
     const x = E[e]
     if (x.year <= from || x.year > to) continue
+    // (merge v7: a default told where it happened: AI play-test, "debts not paid −15" and no word of any)
+    if (x.type === EventType.CrownDefault && x.value === p && S?.binds) out.push({ year: x.year, kind: 'loss', text: `${x.year}: the crown could not pay the interest on its war debts. The lenders have written off ${Math.round((x.extra ?? 0) * 100)}% and tell everyone.` })
     if (x.type === EventType.Revolt && x.other >= 0 && x.other === cap(x.year)) {
       let crushed = false
       for (let j = e + 1; j < E.length && E[j].year === x.year; j++) if (E[j].type === EventType.RevoltCrushed && E[j].settlement === x.settlement) { crushed = true; break }

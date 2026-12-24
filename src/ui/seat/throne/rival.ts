@@ -8,6 +8,7 @@ import { SEAT } from '../../../sim/history/seat/params.ts'
 import { ORDERS } from '../../../sim/history/orders/params.ts'
 import { WALLS } from '../../../sim/history/polity/params.ts'
 import { otherWord, townWord } from '../seatFormat.ts'
+import { warTowns } from './warEnd.ts' // merge v7
 import { strangerName } from '../stories.ts'
 import { hash } from './heirs.ts'
 import { costRisk, chanceWords, foeRows, marchRisk, warGravity, warOptionWords, marchWords } from './warWords.ts'
@@ -158,6 +159,17 @@ export function rivalNews(h: History, p: number, from: number, to: number): { ye
   return out
 }
 
+/** Merge v7 (AI play-test: "got what he came for" of a rival two years dead and a town that held): the war took other towns than the one asked for ('' it took that one, or none was asked for). */
+function wonOther(h: History, x: SeatRival, w: Who, want: string): string {
+  const x0 = x.log.filter((l) => l.act === A.War || l.act === A.OurWar).pop()
+  if (!h.seat!.binds || x.want < 0 || !x0) return ''
+  const t = warTowns(h, x.us, x0.n)
+  if (t.lost.includes(x.want)) return ''
+  const n = t.lost.length, old = rivalWho(h, x, x0.year), R = h.rulers?.[leaderAt(h, x, x0.year).ruler], dead = R !== undefined && R.ended >= 0 && R.ended <= x.end
+  const lost = n === 0 ? '' : n <= 2 ? t.lost.map((i) => townWord(h, i, x.end)).join(' and ') : `${n} towns`
+  return `${dead ? `The war outlived ${old.full}, who began it` : `${cap(w.full)} never had ${want}`}.${dead ? ` ${want} held` : ' It held'}${lost ? `; ${lost} did not, and we are the smaller for it` : ', but the war is lost'}.`
+}
+
 /** How the rivalry ended, whole. */
 export function rivalEnding(h: History, x: SeatRival): string {
   const w = rivalWho(h, x, x.end), last = x.log[x.log.length - 1], want = x.want >= 0 ? townWord(h, x.want, x.end) : ''
@@ -168,7 +180,7 @@ export function rivalEnding(h: History, x: SeatRival): string {
     case E.Bought: return `${cap(w.full)} took our coin and died with the peace still kept. Whoever comes after ${w.him} has no quarrel with us.`
     case E.Wed: return `Our house and ${w.full}’s are joined by marriage. The quarrel ended at the wedding table; their children will have a claim here, as ours will there.`
     case E.Outlived: return `${cap(w.full)} is gone, and the heir has let the old quarrel drop. We outlived ${w.him}.`
-    case E.Won: return x.kind === Kd.Realm ? (last?.act === A.War || last?.act === A.OurWar ? `${cap(w.full)} got what ${w.he} came for${want ? `: the war is over, and we are the smaller for it` : ''}.` : `${cap(w.full)} has us under ${w.his} hand. ${cap(w.he)} got what ${w.he} wanted.`) : `${want || 'The town'} opened its gates to ${w.full} and shut them on us.`
+    case E.Won: return x.kind === Kd.Realm ? (last?.act === A.War || last?.act === A.OurWar ? wonOther(h, x, w, want) || `${cap(w.full)} got what ${w.he} came for${want ? `: the war is over, and we are the smaller for it` : ''}.` : `${cap(w.full)} has us under ${w.his} hand. ${cap(w.he)} got what ${w.he} wanted.`) : `${want || 'The town'} opened its gates to ${w.full} and shut them on us.`
     case E.Gone: return `${cap(w.full)} will not trouble us again: ${x.kind === Kd.Realm ? `${w.place} no longer stands at our border` : `${w.place} answers to someone else now`}. It was none of our doing.`
     case E.Friends: return `${cap(w.full)} and we have sworn an alliance. Stranger things have ended quarrels.`
     case E.Given: return `We gave ${w.full} the town ${w.he} asked for. ${cap(w.he)} has kept the peace, as ${w.he} promised; our lords count it a poor bargain.`
@@ -217,7 +229,7 @@ export function rivalWarWords(h: History, q: number, year: number): string {
   if (!x || x.kind !== Kd.Realm || x.polity !== q || !x.log.some((l) => l.act === A.War && l.year === year) || !x.log.some((l) => l.act === A.Muster && l.year < year && l.year >= year - 3)) return '' // (one that comes as another's ally comes for no town)
   // (merge v6, AI play-test #6: a refusal is told of the ruler who was refused, not of the heir who came)
   const w = rivalWho(h, x, year), no = x.log.filter((l) => l.act === A.Refused && l.year < year).pop(), then = no ? leaderAt(h, x, no.year) : null, want = x.want >= 0 ? townWord(h, x.want, year) : ''
-  return want ? `${cap(w.short)} has come for ${want}${no ? `, which you would not give ${then && then.heirs !== leaderAt(h, x, year).heirs ? rivalWho(h, x, no.year).short : w.him} in ${deedYear(no)}` : ''}. If ${w.he} ${w.plural ? 'take' : 'takes'} it ${w.he} will go home content; our capital is not what ${w.he} came for. If ${want} holds for two summers, ${w.he} will go home without it. ${x.hold >= 0 ? `The captains give ${want} ${chanceWords(x.hold)}.` : ''}` : `${cap(w.short)} has come for tribute, and will go home when we pay it.`
+  return want ? `${cap(w.short)} has come for ${want}${no ? `, which you would not give ${then && then.heirs !== leaderAt(h, x, year).heirs ? rivalWho(h, x, no.year).short : w.him} in ${deedYear(no)}` : ''}. If ${w.he} ${w.plural ? 'take' : 'takes'} it, or any two towns of ours, ${w.he} will go home content; our capital is not what ${w.he} came for. If ${want} holds for two summers, ${w.he} will go home without it. ${x.hold >= 0 ? `The captains give ${want} ${chanceWords(x.hold)}.` : ''}` : `${cap(w.short)} has come for tribute, and will go home when we pay it.`
 }
 
 // --- The card ----------------------------------------------------------------------------------------------------------------

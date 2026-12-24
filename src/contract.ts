@@ -3894,6 +3894,8 @@ export type PurseDeed = (typeof PurseDeed)[keyof typeof PurseDeed]
 export interface SeatBind {
   /** Authority 0..100, and the points a new ruler, a war or the like took or gave since the card before, by cause ([BindWhy, points]). */
   authority: number; moved: [BindWhy, number][]
+  /** Merge v7: what filled and emptied the chest since the card before, in years of revenue, by cause ([CoinWhy, years]). */
+  spent: [CoinWhy, number][]
   /** The chance that an order the lords must carry out is carried out; that they go home when told to; the share of the taxes they keep back. */
   obey: number; face: number; kept: number
   /** The chest (years of revenue); what quieting the lords costs now (years of revenue), how often they were paid in living memory, and what is left of the danger of a coup while the gold is remembered (a factor). */
@@ -3912,6 +3914,9 @@ export interface SeatBind {
 /** lane Z2: what moved Authority. */
 export const BindWhy = { NewRuler: 0, WarWon: 1, WarLost: 2, Default: 3, Paid: 4, Waited: 5, Faced: 6, Defied: 7, Tax: 8, Purge: 9, Law: 10, Work: 11, Gift: 12, Rights: 13, Capital: 14, Bowed: 15, Unpaid: 16, Beaten: 17, Left: 18 } as const
 export type BindWhy = (typeof BindWhy)[keyof typeof BindWhy]
+/** Merge v7: what moved the chest: the year's taxes less court, garrisons and works; the wars; interest; what the court eats of a full chest; old debts repaid, new ones made without a card; paid out or taken in between; the lenders' loan; a default. */
+export const CoinWhy = { Taxes: 0, War: 1, Interest: 2, Eaten: 3, Repaid: 4, Credit: 5, Paid: 6, Loan: 7 } as const
+export type CoinWhy = (typeof CoinWhy)[keyof typeof CoinWhy]
 /** lane Z1: what turned in a war of the seat's (SeatSteer.why). */
 export const SteerWhy = { TownLost: 0, TownWon: 1, CaptainLost: 2, CaptainTaken: 3, Beaten: 4, TheirCaptain: 5, ChestEmpty: 6, AllyGone: 7, Lull: 8, Worn: 9 } as const
 export type SteerWhy = (typeof SteerWhy)[keyof typeof SteerWhy]

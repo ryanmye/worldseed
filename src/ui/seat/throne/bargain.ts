@@ -92,8 +92,8 @@ export function bargain(h: History, d: number, option: number): Bargain | null {
 
   switch (kind) {
     case DK.WarOnUs: {
-      const x = sideOf(foes)
-      if (key === K.FightOn) return { win: 'No terms, no tribute: what we hold at the end is ours, theirs included.', price: `${Number.isFinite(x) ? `They are ${strengthWords(x)}. ` : ''}Towns can fall every year it lasts, and the realm wears thin.` }
+      const x = sideOf(foes), foe = foes.find((f) => f.role === FoeRole.Target), lose = foe && Number.isFinite(foe.cost) ? foe.cost : -1, gain = foe?.win ?? NaN // (merge v7: what the war is worth, as before one of ours)
+      if (key === K.FightOn) return { win: `No terms, no tribute: what we hold at the end is ours, theirs included.${lose >= 0 ? ` ${Cap(chanceWords(gain))} that we come out ahead.` : ''}`, price: `${lose >= 0 ? `${Cap(chanceWords(lose))} that we lose more than we win. ` : ''}${Number.isFinite(x) ? `They are ${strengthWords(x)}. ` : ''}Towns can fall every year it lasts, and the realm wears thin.` }
       if (key === K.SuePeace) return { ...peace, price: `${peace.price} It costs no coin, and they know that we asked.` }
       if (key === K.OfferTribute) return { win: `${Cap(chanceWords(six ? BARGAIN.submit : SEAT.submitChance))} each year, once the war is a year old, that they take the silver and go home.`, price: `A tenth of what our capital takes in, every year for ${VASSAL.tributeYears} years; and we bow to them.` }
       if (key === K.SeekAlly) { const q = target(OrderKind.Ally), a = foes.find((f) => f.role === FoeRole.OurAlly); if (a && a.join >= 0) return { win: `${Cap(chanceWords(a.join))} that ${name(q)}, ${strengthWords(a.strength)}, takes the field beside us this year.`, price: 'Nothing if they refuse. If they come, their next war is ours too.' } }
@@ -111,10 +111,11 @@ export function bargain(h: History, d: number, option: number): Bargain | null {
       const lawHeir = law >= 0 ? heirOf(h, d, law) : null
       // lane Z2: what is said of each of them; a poor ruler is a danger to the throne for as long as he sits on it
       const said = (born: number): string => { if (!z) return ''; for (let i = D.heirStart![d]; i < D.heirStart![d + 1]; i++) if (D.heirBorn![i] === born) return promiseWords(z.promise[i - D.heirStart![d]] ?? 0, y - born, D.heirFlags![i] & 1 ? 'she' : 'he', D.heirFlags![i] & 1 ? 'her' : 'him'); return '' }
+      const poor = (born: number): boolean => { if (z) for (let i = D.heirStart![d]; i < D.heirStart![d + 1]; i++) if (D.heirBorn![i] === born) return (z.promise[i - D.heirStart![d]] ?? 0) <= BIND.slow && said(born) !== ''; return false } // (merge v7: the one reason to pass the law's heir over comes first)
       if (key === K.NameHeir && !own) {
         const born = target(OrderKind.Designate), x = heirOf(h, d, born), n = x?.name ?? 'the heir'
         if (born === law) return z
-          ? { win: `A disputed succession falls from ${pct(now)} to ${pct(now * SEAT.designateLaw)}, and the new ruler keeps ${BIND.heir - BIND.sworn} Authority more. ${said(law)}`.trimEnd(), price: `Lords swear for gifts: ${revenueWords(oathOf(z.price))}.${chest}` }
+          ? { win: `A disputed succession falls from ${pct(now)} to ${pct(now * SEAT.designateLaw)}, and the new ruler keeps ${BIND.heir - BIND.sworn} Authority more. ${poor(law) ? 'But a poor ruler is weaker in war, and likelier to be overthrown.' : said(law)}`.trimEnd(), price: `${poor(law) ? `${said(law)} ` : ''}Lords swear for gifts: ${revenueWords(oathOf(z.price))}.${chest}` }
           : { win: `The lords swear to ${n} while you live: the chance of a disputed succession falls from ${pct(now)} to ${pct(now * SEAT.designateLaw)}.${y - born < 16 ? ` ${n} is ${y - born}, and would need regents if you died soon.` : ''}`, price: six ? `Lords swear for gifts: ${revenueWords(BARGAIN.oath)}.${chest}` : 'The others of the house are passed over, and know it.' }
         const grown = lawHeir !== null && y - law < 16 && y - born >= 16
         const why = grown ? `${n} is ${y - born} and could rule tomorrow. The law’s heir, ${lawHeir!.name}, is ${y - law}, and a child on the throne means regents.` : x?.child ? `Your own child on the throne, not a cousin the law prefers.` : `${n}, whom you trust, and not the one the law picks.`

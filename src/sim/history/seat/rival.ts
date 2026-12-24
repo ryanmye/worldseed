@@ -740,7 +740,8 @@ export function rivalCard(s: HistoryState, st: SeatState, ps: PolityState, p: nu
   const friend: Option = { key: K.SeekAlly, orders: [[OrderKind.Ally, p, af]] }
   const theirs = realm ? frontOf(s, ps, x)[0] : x.town
   const burn: Option = { key: K.Reprisal, orders: [[OrderKind.Reprisal, p, theirs]] }
-  const canGuard = want >= 0 && !ready(ps, T, want) && (realm || s.pop[want] >= ORDERS.fortifyPop * WALLS.pop)
+  const canGuard = (!realm || s.bind === null || canPay(s, ps, p, RIVAL.works)) && want >= 0 && // (merge v7: works the chest cannot pay for are not offered, ui throne/bind.ts tooDear)
+    !ready(ps, T, want) && (realm || s.pop[want] >= ORDERS.fortifyPop * WALLS.pop)
   // (merge v6, AI play-test #6: "holds with about 9 chances in 10, not 9 chances in 10": before an army gathers, walls are offered only where they would tell)
   const tenth = (walled: boolean): number => Math.round(10 * holdChance(s, ps, x, walled, T.levies >= 0, T.friend >= 0))
   const wall = canGuard && (!realm || tenth(true) > tenth(false))

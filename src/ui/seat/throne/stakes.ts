@@ -10,7 +10,7 @@ import { HUD, hudRowOf, oddsOfRow, oddsPct } from './hudModel.ts'
 import { commissionBuild } from '../../../sim/history/orders/commission.ts' // lane N3c
 import { heirOf, heirPhrase, heirsAt } from './heirs.ts'
 import { hiddenLikely, oldCourt } from './hiddenText.ts' // lane R1
-import { isStoryKind, storyAuthority, storyOdds, storyOption } from '../stories.ts' // lane ts0
+import { isStoryKind, storyAuthority, storyDefers, storyOdds, storyOption } from '../stories.ts' // lane ts0
 import { STORY_RISK } from '../../../sim/history/seat/stories/params.ts' // lane ts0
 import { rivalOption } from './rival.ts' // lane Y2
 import { steerOption } from './steer.ts' // lane Z1
@@ -129,7 +129,7 @@ export function oddsAfter(h: History, d: number, option: number): number {
   if (option < 0) {
     // a deferral: deference + deferCost(divisive), the overthrow factor (1 + deferOverthrow x k), k = min(1, dv / deferFull)
     const dv = Number.isFinite(r[HUD.Deference]) ? r[HUD.Deference] : 0
-    const k0 = Math.min(1, dv / SEAT.deferFull), k1 = Math.min(1, (dv + deferCost(D.divisive[d])) / SEAT.deferFull)
+    const k0 = Math.min(1, dv / SEAT.deferFull), k1 = Math.min(1, (dv + deferCost(D.divisive[d]) + storyLeft(h, d)) / SEAT.deferFull)
     r[HUD.Overthrow] *= (1 + SEAT.deferOverthrow * k1) / (1 + SEAT.deferOverthrow * k0)
     const c = (1 + SEAT.deferContest * k1) / (1 + SEAT.deferContest * k0)
     r[HUD.Contest] *= c
@@ -163,6 +163,15 @@ export function oddsAfter(h: History, d: number, option: number): number {
   return oddsOfRow(r)
 }
 
+/** What leaving story card d adds to the deferral: its court's pick is carried out as well (0 another card). */
+export const storyLeft = (h: History, d: number): number => { const D = h.seat!.decisions; return isStoryKind(D.kind[d]) && D.courtPick[d] >= 0 ? storyDefers(h, d, D.courtPick[d]) : 0 }
+/** A story's arrest is a purge like any other: its chance (merge v7, AI play-test: the one grave option without one). */
+function storyArrest(h: History, d: number, option: number): string {
+  const D = h.seat!.decisions, o = D.optStart[d] + option
+  for (let j = D.orderStart[o]; j < D.orderStart[o + 1]; j++) if (D.orderKind[j] === OrderKind.Purge) return 'At least 1 chance in 7 that it goes wrong, and that is the throne lost.'
+  return ''
+}
+
 /** The stakes of option `option` of decision d. */
 export function stakesOf(h: History, d: number, option: number): Stakes {
   const D = h.seat!.decisions
@@ -182,7 +191,7 @@ export function stakesOf(h: History, d: number, option: number): Stakes {
   if (key === K.Purge && D.kind[d] === DecisionKind.Crisis) likely = `The usurper’s throne is safer while it holds; ${oldCourt(h, d) === 'the old house' ? 'the old house' : 'the old ruler’s men'} will remember.`
   likely = hiddenLikely(h, d, option) ?? seekAllyLikely(h, d, option) ?? likely // lane R1; lane W1
   if (court && key === K.Endure && D.kind[d] === DecisionKind.Disaster) likely = 'Nothing is done: the stricken bury their dead and rebuild without the crown.' // (lane W4: not "the crisis runs its course")
-  if (isStoryKind(D.kind[d])) likely = [storyOption(h, d, option)?.likely ?? '', storyAuthority(h, d, option)].filter(Boolean).join(' ') // lane ts0
+  if (isStoryKind(D.kind[d])) likely = [storyOption(h, d, option)?.likely ?? '', storyArrest(h, d, option), storyAuthority(h, d, option)].filter(Boolean).join(' ') // lane ts0
   if (key === K.LawDecides) {
     const law = D.info?.[d] ?? -1
     const x = law >= 0 ? heirOf(h, d, law) : null
@@ -205,7 +214,7 @@ export function stakesOf(h: History, d: number, option: number): Stakes {
   // (merge r5: a march's risk is the captains' own reckoning, and fighting on a war declared on us that of the enemy's strength, not one word for every such card)
   const town = key === K.MarchOn ? foeRows(h, d).find((f) => f.role === FoeRole.Town) : undefined
   if (town) risk = marchRisk(town.join)
-  if (key === K.FightOn && D.kind[d] === DecisionKind.WarOnUs) { const x = sideOf(foeRows(h, d)); if (Number.isFinite(x)) risk = fightRisk(x, atOurGates(foeRows(h, d)) !== undefined) }
+  if (key === K.FightOn && D.kind[d] === DecisionKind.WarOnUs) { const x = sideOf(foeRows(h, d)); if (Number.isFinite(x)) risk = costRisk(foeRows(h, d)) || fightRisk(x, atOurGates(foeRows(h, d)) !== undefined) } // (merge v7: by the chance that it costs more than it wins, where that is told)
   if (key === K.Commission && !court && r0) { // (lane N3c; lane R4: the years left and the asks left as the court can reckon them)
     const kind = (D.info?.[d] ?? -1) % 16
     const most = asksOf(h)
