@@ -225,3 +225,5 @@ Act like a sensible player before judging anything (in the browser: **after the 
   Make a bargain, Take them in, Act against them, Back the first in line, Back the other one), Give a great evening, Pay for something for the town, and what the house is (A merchant
   house, A hidden order). Greedy Unify gives evenings and collects friends; Riches sells; Faith founds the order; aggressive keeps papers and makes enemies. The season's card uses the
   approach's keys (Offer them a purse, Offer them what they want, Lean on their weakness), so the old stances hold.
+  Greedy reads the season's own warning: an ask after which "the purse would then lose" more than 3 marks a year is not made, and evenings and gifts wait until the purse gains 5 a year
+  (it went broke every time without it: runs/z3/post7-first.txt).

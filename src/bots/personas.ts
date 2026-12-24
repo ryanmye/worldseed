@@ -213,6 +213,9 @@ function best(card: CardModel, score: (o: CardModel['options'][number]) => numbe
 /** The chance an official takes it, as the option says (0..1; 0 not said). */
 const takes = (o: CardModel['options'][number]): number => Number(/(\d+)% they take it/.exec(o.note)?.[1] ?? 0) / 100
 
+/** (v19, lane z3) The card says that the purse would lose coin every year from then on, more than a few marks. */
+const drains = (o: CardModel['options'][number]): boolean => Number(/purse would then lose (\d+)/.exec(o.note)?.[1] ?? 0) > 3
+
 /** No information: every option says the same thing (or none says anything). */
 function noInfo(card: CardModel): boolean {
   return card.options.length === 0 || new Set(card.options.map((o) => o.note)).size <= 1
@@ -277,7 +280,7 @@ export const PERSONAS: Record<PersonaId, (ambition?: number) => Persona> = {
       // (v12, lane W1: a war the card calls the realm's possible end is no lever for an ambition: the option's risk word, grave)
       // (v15: a network's officials are paid every year: none is bought while the purse gains under 5 marks a year; the houses come first)
       const poor = card.network !== undefined && card.network.net < 5
-      const want = (o: CardModel['options'][number]) => (poor && (o.key === K.Approach || o.key === K.UseWord || o.key === K.LookOver) ? -1 : st[o.key] > 0 && WAR_KEYS.has(o.key) && o.stakes.risk === 'grave' ? -1 : idle(o) ? 0 : st[o.key])
+      const want = (o: CardModel['options'][number]) => ((poor && (o.key === K.Approach || o.key === K.UseWord || o.key === K.LookOver || o.key === K.GreatEvening || o.key === K.GoodName)) || drains(o) ? -1 : st[o.key] > 0 && WAR_KEYS.has(o.key) && o.stakes.risk === 'grave' ? -1 : idle(o) ? 0 : st[o.key])
       // (among a court's officials, the one likeliest to say yes)
       const b = best(card, (o) => want(o) * 10 - risk(o.key) - (isWait(o) ? 0.5 : 0) - authorityCost(o) + (card.network !== undefined && (o.key === K.Approach || o.key === K.BuyOfficial || o.key === K.OfferWant || o.key === K.LeanOn) ? takes(o) : 0))
       const pick = card.options.find((o) => o.option === b.i)!
