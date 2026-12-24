@@ -9,6 +9,7 @@ import { generateWorld, simulateHistory } from '../sim/index.ts'
 import type { History, HistoryOptions, Order, SeatOptions } from '../contract.ts'
 import { createSeatController } from '../ui/seat/seatController.ts'
 import type { DecisionCard } from '../ui/seat/decisionCard.ts'
+import type { WarScene } from '../ui/seat/throne/scenes.ts'
 import { decisionCardModel, type CardModel } from '../ui/seat/cardModel.ts'
 import { rngOf, type Decision, type Persona, type PersonaMemory } from './personas.ts'
 
@@ -27,6 +28,8 @@ export interface BotRun {
   historyOptions: HistoryOptions
   cards: CardLog[]
   messages: MessageLog[]
+  /** lane Y1: the scenes of the realm's own wars the player would have seen between cards. */
+  scenes: WarScene[]
   /** The o= the run left (encodeOrders) and the seat= (encodeSeat): the run's URL. */
   o: string
   seatParam: string
@@ -79,6 +82,7 @@ export async function runBot(cfg: RunConfig): Promise<BotRun> {
   const mem: PersonaMemory = { seen: [] }
   const cards: CardLog[] = []
   const messages: MessageLog[] = []
+  const scenes: WarScene[] = []
   let orders: Order[] = []
   let latest = 0
   let worldMs = 0, firstCardMs = -1, pauses = 0
@@ -91,7 +95,7 @@ export async function runBot(cfg: RunConfig): Promise<BotRun> {
       done = true
       handler = null
       resolve({
-        seed: cfg.seed, seat: cfg.seat, persona: cfg.persona.id, historyOptions: cfg.historyOptions, cards, messages,
+        seed: cfg.seed, seat: cfg.seat, persona: cfg.persona.id, historyOptions: cfg.historyOptions, cards, messages, scenes,
         o: encodeOrders(orders), seatParam: encodeSeat(cfg.seat), history: h, lost, pauses, wallMs: now(), worldMs, firstCardMs,
       })
     }
@@ -127,6 +131,7 @@ export async function runBot(cfg: RunConfig): Promise<BotRun> {
       setOrders: (o) => { orders = decodeOrders(encodeOrders(o)) },
       setUrlParam: () => {},
       flyTo: () => {},
+      playScene: (_h, s) => { scenes.push(s); return false },
       watchYears: (y) => y,
       progress: () => {},
     })

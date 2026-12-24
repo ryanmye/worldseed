@@ -67,3 +67,9 @@ html.compact .battle-map.bm-inline {
 .bm-mark { position: absolute; top: -5px; width: 0; height: 0; margin-left: -4px; border: 4px solid transparent; border-top: 6px solid #ffcf87; pointer-events: none; }
 /* lane W5: a phone's inline replay keeps the captains and what decided the day; Why has the rest */
 html.compact .battle-map.bm-inline :is(.bm-chip-also, .bm-chip-con) { display: none; }
+/* lane Y1: suspense: what decided the day keeps its room, unread, until the turning point; a relief is named once it is on the field */
+.bm-verdict { position: relative; display: flex; flex-wrap: wrap; gap: 4px 6px; }
+.bm-verdict:empty { display: none; }
+.bm-veiled .bm-verdict > * { visibility: hidden; }
+.bm-veiled .bm-verdict::after { content: 'The day is still in the balance'; position: absolute; left: 2px; top: 3px; font-style: italic; opacity: 0.7; }
+.bm-relief-due .bm-of-relief { visibility: hidden; }

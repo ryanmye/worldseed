@@ -43,7 +43,7 @@ const round = (x: number) => (x >= 1000 ? Math.round(x / 100) * 100 : Math.round
 const holderAt = (h: History, id: number, q: number) => h.polity[Math.max(0, Math.min(h.snapshotCount - 1, q)) * h.settlements.length + id]
 
 /** The capital of polity q in the year before `year` (-1). */
-function capitalBefore(h: History, q: number, year: number): number {
+export function capitalBefore(h: History, q: number, year: number): number {
   const P = h.polities?.[q]
   let c = -1
   if (P) for (let i = 0; i < P.capitals.length; i++) if (P.capitalYears[i] < year) c = P.capitals[i]
@@ -106,9 +106,9 @@ function warThatBrought(h: History, p: number, w: number, foe: number): number {
   return -1
 }
 
-const WAR_KEYS: ReadonlySet<number> = new Set([SeatOptionKey.Strike, SeatOptionKey.JoinWar, SeatOptionKey.Avenge, SeatOptionKey.CallBluff])
+export const WAR_KEYS: ReadonlySet<number> = new Set([SeatOptionKey.Strike, SeatOptionKey.JoinWar, SeatOptionKey.Avenge, SeatOptionKey.CallBluff])
 /** The player's choice behind war w: the war ordered, the overlord defied, the chance or the ally's call passed over, else the answer to its declaration. */
-function choiceBehind(h: History, p: number, w: number, foe: number): { d: number; text: string } | null {
+export function choiceBehind(h: History, p: number, w: number, foe: number): { d: number; text: string } | null {
   const D = h.seat?.decisions
   if (!D) return null
   // (the protector of a realm the player struck: the strike is the choice behind this war too)

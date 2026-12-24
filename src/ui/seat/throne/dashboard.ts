@@ -12,6 +12,7 @@ import { heirsAt, heirPhrase, reignAt, crownedAs } from './heirs.ts'
 import { realmArms, portrait, realmColour } from './heraldry.ts'
 import { ageMilestone, hudModel, oddsSentence } from './hudModel.ts'
 import { reignSummary, shareLink } from './summary.ts'
+import { scenesOn, setScenesOn } from './sceneView.ts' // lane Y1
 
 export interface SeatDashboard {
   readonly root: HTMLElement
@@ -191,6 +192,15 @@ export function createSeatDashboard(deps: SeatDashboardDeps): SeatDashboard {
       }
       root.append(rs)
     }
+    // ---- lane Y1: scenes on or off ----
+    const sw = el('label', 'seat-dash-scenes')
+    const box = el('input', '')
+    box.type = 'checkbox'
+    box.checked = scenesOn()
+    box.addEventListener('change', () => setScenesOn(box.checked))
+    sw.append(box, el('span', '', 'Show my wars as scenes'))
+    sw.title = 'The great moments of your own wars (a ruler fallen, a capital taken, a war decided) are played before the next card. Off: they are told on the card.'
+    root.append(sw)
     void crownedAs
     contextChanged()
   }

@@ -9,6 +9,7 @@ import type { DecisionCard } from './decisionCard.ts'
 import { seatEndWords, seatWords } from './seatFormat.ts'
 import { storyEndings } from './stories.ts' // merge r5
 import { lastWar } from './throne/warEnd.ts' // lane W3
+import { sceneAt, type WarScene } from './throne/scenes.ts' // lane Y1
 import { reignSummary } from './throne/summary.ts' // lane N3: the reign's end told
 import { SeatKind } from '../../contract.ts'
 
@@ -39,6 +40,11 @@ export interface SeatControllerDeps {
   onUpdate?(h: History | null): void
   /** lane W6: bring the past reigns (the dashboard's list) into view. */
   pastReigns?(): void
+  /** lane Y1: play a scene of the seat's own war (throne/sceneView.ts), then `done`; false: none is shown (scenes off, or this one
+   * seen already). Absent: no scenes (the bots give a counter). */
+  playScene?(h: History, s: WarScene, done: () => void): boolean
+  /** lane Y1: a scene still open goes (the seat left). */
+  closeScene?(): void
   /** lane N3: a reign's share link (the page's address with its year; absent: no link). */
   shareLink?(year: number): string
 }
@@ -131,8 +137,17 @@ export function createSeatController(deps: SeatControllerDeps): SeatController {
       prevPause = lastPause
       lastPause = h.years
       deps.onUpdate?.(h)
+      // lane Y1: the great moment of the realm's own war since the last card comes first, as its year does
+      let scene = deps.playScene && (cards.length > 0 || lost) ? sceneAt(h, h.years) : null
       // (wait for the timeline to reach the pause, then ask)
-      wait = setInterval(() => {
+      const watch = () => {
+        if (scene && deps.year() >= scene.year - 0.5) {
+          const s = scene
+          scene = null
+          clearWait()
+          if (deps.playScene!(h, s, () => { if (seat) wait = setInterval(watch, 200) })) return
+          wait = setInterval(watch, 200)
+        }
         if (deps.year() < h.years - 1e-6) return
         clearWait()
         if (lost) {
@@ -153,11 +168,13 @@ export function createSeatController(deps: SeatControllerDeps): SeatController {
           card.message(`The reign of ${sum.title} ends`, sum.lines.join(' '), [{ label: 'Continue', run: () => tell(i + 1) }], sum.callbacks, extra)
         }
         tell(0)
-      }, 200)
+      }
+      wait = setInterval(watch, scene ? 50 : 200)
     },
     stop() {
       if (!seat) return
       clearWait()
+      deps.closeScene?.()
       card.hide()
       seat = null
       deps.onUpdate?.(null)

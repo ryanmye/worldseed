@@ -10,10 +10,10 @@ import './battleMap.css'
 import { BattleFlag, BattleKind, BattleWeather, Biome, RIVER_FLOW_THRESHOLD } from '../contract.ts'
 import type { History, World } from '../contract.ts'
 import { terrainColor } from '../render/palette.ts'
-import { battleTitle, battleTurn, captainWords, captainsLine, decidingRows, groundOf, reliefColour, reliefName, roundMen, sideColours, standingWords, temperClauses } from './battleFormat.ts'
+import { battleTitle, battleTurn, captainWords, captainsLine, decidingRows, fromOurSide, groundOf, reliefColour, reliefName, roundMen, sideColours, standingWords, temperClauses } from './battleFormat.ts'
 import { battlesOf, townAt } from './battlesData.ts'
-import { CONTACT, MOMENT_S, blockAt, buildTimeline, jitter, momentAt, phaseAt, pivotOf, rateAt, reliefAt, sidesAt } from './battleTimeline.ts'
-import type { BlockPose, Timeline } from './battleTimeline.ts'
+import { CONTACT, MOMENT_S, blockAt, buildTimeline, decisiveCut, jitter, momentAt, phaseAt, pivotOf, rateAt, reliefAt, revealedAt, sidesAt } from './battleTimeline.ts'
+import type { BlockPose, Cut, Timeline } from './battleTimeline.ts'
 import { politiesOf } from './politiesData.ts'
 import { addShortcut } from './shortcuts.ts'
 
@@ -32,6 +32,11 @@ export interface BattleOpenOptions {
   inline?: boolean
   /** Called once when this replay closes (by hand, by itself, or replaced by another). */
   onDone?: () => void
+  /** Lane Y1: called once when the turning point is reached: what tells the winner may show from then on. */
+  onReveal?: () => void
+  /** Lane Y1: a throne scene (ui/seat/throne/sceneView.ts): the field alone in `host`, the decisive minutes, the seat's realm told as
+   * "our men"; `onEnd` when they have played (the field stays until close). The timeline is left to the scene. */
+  scene?: { host: HTMLElement; us: number; onEnd(): void }
 }
 
 export interface BattleMap {
@@ -57,6 +62,8 @@ const FIG_MIN_W = 7
 const FIG_MIN_H = 12
 /** onboarding: an inline replay closes this many ms after its end. */
 const INLINE_LINGER_MS = 2500
+/** Lane Y1: under "reduce motion" a scene shows two stills, the armies met and the turning point, this long each (ms). */
+const STILLS_MS = [2600, 3600] as const
 
 export function createBattleMap(deps: BattleMapDeps): BattleMap {
   const root = document.createElement('div')
@@ -108,6 +115,29 @@ export function createBattleMap(deps: BattleMapDeps): BattleMap {
   let tl: Timeline | null = null
   let t = 0, playing = false, si = 1, last = 0, raf = 0
   let inline = false, onDone: (() => void) | null = null, lingerTimer = 0
+  // lane Y1: the scene being played, its cut of the day; whether the turning point has been seen
+  let scene: BattleOpenOptions['scene'] | null = null, cut: Cut | null = null, revealed = true, onReveal: (() => void) | null = null
+  let stills: number[] = []
+  /** A line of the replay from the seat's side: "the attackers" are our men or the enemy's. */
+  const said = (text: string): string => {
+    const h = deps.history()
+    if (!scene || !h || !tl) return text
+    const B = h.battles, usAtt = B.attacker[battle] === scene.us
+    const foe = `the men of ${politiesOf(h)?.names[usAtt ? B.defender[battle] : B.attacker[battle]] ?? 'the enemy'}`
+    const out = fromOurSide(text, usAtt, foe)
+    return out.charAt(0).toUpperCase() + out.slice(1)
+  }
+  /** What names the winner, or a relief not yet on the field, shows once it has been seen on the field. */
+  function reveal(): void {
+    if (!tl) return
+    root.classList.toggle('bm-relief-due', !!tl.turn && tl.turn.kind === 'joined' && !revealed && t < tl.turn.t - 2)
+    if (revealed || !revealedAt(tl, t)) return
+    revealed = true
+    root.classList.remove('bm-veiled', 'bm-relief-due')
+    const f = onReveal
+    onReveal = null
+    f?.()
+  }
   const pose: BlockPose = { x: 0, y: 0, depth: 0, facing: 1, alive: 1 }
   const px = SIZE / (2 * SPAN)
   const toX = (x: number): number => SIZE / 2 + x * px
@@ -431,8 +461,9 @@ export function createBattleMap(deps: BattleMapDeps): BattleMap {
       ctx.fillStyle = mo.pivot ? '#ffcf87' : 'rgba(255,255,255,0.35)'; ctx.fillRect(0, top, SIZE, 2)
       if (mo.pivot) { ctx.font = `600 ${Math.round(12 * ui)}px system-ui, sans-serif`; ctx.fillStyle = '#ffcf87'; ctx.fillText('The turning point', SIZE / 2, top + 18 * ui) }
       let fs = Math.round(19 * ui)
-      do ctx.font = `600 ${fs}px system-ui, sans-serif`; while (ctx.measureText(mo.text).width > SIZE - 24 && --fs > 12)
-      ctx.fillStyle = '#fff6e4'; ctx.fillText(mo.text, SIZE / 2, top + (mo.pivot ? 43 : 26) * ui)
+      const told = said(mo.text)
+      do ctx.font = `600 ${fs}px system-ui, sans-serif`; while (ctx.measureText(told).width > SIZE - 24 && --fs > 12)
+      ctx.fillStyle = '#fff6e4'; ctx.fillText(told, SIZE / 2, top + (mo.pivot ? 43 : 26) * ui)
       ctx.globalAlpha = 1
     }
     // lane W5: the men standing on each side, as one bar (the relief's hatched, beside the side it came to)
@@ -451,8 +482,9 @@ export function createBattleMap(deps: BattleMapDeps): BattleMap {
     if (tr && (ph.kind === 'clash' || ph.kind === 'flank') && t >= tr.t - 2 && t < tr.t + 2.5) lab = tr.kind === 'joined' ? (t < tr.t ? `A relief comes up beside ${tr.side === 0 ? 'the attackers' : 'the defenders'}` : 'The relief falls on the enemy') : (t < tr.t ? 'The lines clash' : `A wing of ${tr.side === 0 ? 'the defenders' : 'the attackers'} goes over`) // lane R5
     // lane W5: the relief is counted beside the side it came to
     const jw = left === null ? '' : ` and ${standingWords(B.menJ?.[battle] ?? 0, left)} of the relief`
-    phase.textContent = `${lab} · ${standingWords(B.menA[battle], a)}${tr?.side === 0 ? jw : ''} against ${standingWords(B.menD[battle], d)}${tr?.side === 1 ? jw : ''} still standing`
+    phase.textContent = `${said(lab)} · ${standingWords(B.menA[battle], a)}${tr?.side === 0 ? jw : ''} against ${standingWords(B.menD[battle], d)}${tr?.side === 1 ? jw : ''} still standing`
     scrub.value = String(Math.round((t / tl.seconds) * 1000))
+    reveal()
   }
 
   /** Lane W5: a light diagonal hatch over a rectangle: the relief's mark beside its colour. */
@@ -470,7 +502,11 @@ export function createBattleMap(deps: BattleMapDeps): BattleMap {
     if (now - last >= 1000 / fps - 1) {
       const dt = last > 0 ? Math.min(0.25, (now - last) / 1000) : 0
       last = now
-      t += dt * SPEEDS[si] * (still() ? 1 : rateAt(tl, t)) // (lane W5: the turning point plays slowly)
+      t += dt * (cut ? cut.rate(t) : SPEEDS[si] * (still() ? 1 : rateAt(tl, t))) // (lane W5: the turning point plays slowly)
+      if (cut && t >= cut.to) { // lane Y1: the scene's minutes are over; the field stands behind its result
+        t = cut.to; playing = false; frame(); scene?.onEnd()
+        return
+      }
       if (t >= tl.seconds) {
         t = tl.seconds; playing = false; play.textContent = '▶'
         if (inline) lingerTimer = window.setTimeout(() => api.close(), INLINE_LINGER_MS)
@@ -511,10 +547,14 @@ export function createBattleMap(deps: BattleMapDeps): BattleMap {
     else { frame(); if (!playing) setPlaying(true) }
   })
   scrub.addEventListener('input', () => { if (!tl) return; t = (Number(scrub.value) / 1000) * tl.seconds; frame() })
-  addShortcut({ keys: ['Escape'], label: 'Esc', description: 'Close the battle replay', group: 'Panels', first: true, run: () => { if (battle < 0) return false; api.close(); return true } })
+  addShortcut({ keys: ['Escape'], label: 'Esc', description: 'Close the battle replay', group: 'Panels', first: true, run: () => { if (battle < 0 || scene) return false; api.close(); return true } })
 
   const finish = () => {
     window.clearTimeout(lingerTimer)
+    for (const x of stills) window.clearTimeout(x)
+    stills = []
+    onReveal = null
+    if (scene) { scene = null; cut = null; root.classList.remove('bm-scene'); deps.host.appendChild(root) }
     lingerTimer = 0
     const done = onDone
     onDone = null
@@ -531,7 +571,12 @@ export function createBattleMap(deps: BattleMapDeps): BattleMap {
       battle = b
       tl = buildTimeline(h, w, b)
       const year = h.battles.year[b]
-      deps.setYear?.(year)
+      onReveal = opts?.onReveal ?? null
+      revealed = false
+      root.classList.add('bm-veiled')
+      scene = opts?.scene ?? null
+      cut = scene ? decisiveCut(tl) : null
+      if (scene) { root.classList.add('bm-scene'); scene.host.appendChild(root) } else deps.setYear?.(year)
       fitView(tl)
       drawGround(h, w, tl, year)
       mark.style.left = `${(100 * pivotOf(tl).t / tl.seconds).toFixed(1)}%`
@@ -543,7 +588,12 @@ export function createBattleMap(deps: BattleMapDeps): BattleMap {
         ? `Some ${roundMen(B.menA[b])} ships of ${nameOf(B.attacker[b])} against ${roundMen(B.menD[b])} of ${nameOf(B.defender[b])}`
         : `Some ${roundMen(B.menA[b])} of ${nameOf(B.attacker[b])} against perhaps ${roundMen(B.menD[b])} of ${nameOf(B.defender[b])}`
       const rel = battleTurn(h, b)
-      if (rel && rel.kind === 'joined') sub.textContent += `; ${reliefName(h, b)}, some ${roundMen(rel.men)}, beside ${rel.toDef ? 'the defenders' : 'the attackers'}` // lane W5
+      if (rel && rel.kind === 'joined') { // lane W5; lane Y1: said once it is on the field
+        const e = document.createElement('span')
+        e.className = 'bm-of-relief'
+        e.textContent = `; ${reliefName(h, b)}, some ${roundMen(rel.men)}, beside ${rel.toDef ? 'the defenders' : 'the attackers'}`
+        sub.appendChild(e)
+      }
       // n4b: the side legend (attackers first), in the colours the figures are drawn in
       sides.replaceChildren()
       const cols = sideColours(pd?.css[B.attacker[b]], pd?.css[B.defender[b]])
@@ -558,7 +608,7 @@ export function createBattleMap(deps: BattleMapDeps): BattleMap {
       }
       if (tl.turn && tl.turn.kind === 'joined' && tl.turn.third >= 0) { // lane R5: the relief, in its own colours
         const chip = document.createElement('span')
-        chip.className = 'bm-side'
+        chip.className = 'bm-side bm-of-relief'
         const sw = document.createElement('i')
         sw.className = 'bm-hatch'
         sw.style.backgroundColor = reliefColour(pd?.css[tl.turn.third], cols[0], cols[1])
@@ -567,7 +617,10 @@ export function createBattleMap(deps: BattleMapDeps): BattleMap {
       }
       // n5: the legend: ground, weather, what decided it
       legend.replaceChildren()
-      const chip = (k: string, v: string, cls: string) => { const e = document.createElement('span'); e.className = `bm-chip ${cls}`; const s = document.createElement('b'); s.textContent = k; e.append(s, ' ' + v); legend.appendChild(e) }
+      const chip = (k: string, v: string, cls: string) => { const e = document.createElement('span'); e.className = `bm-chip ${cls}`; const s = document.createElement('b'); s.textContent = k; e.append(s, ' ' + v); (cls === 'bm-chip-ground' || cls === 'bm-chip-weather' ? legend : verdict).appendChild(e) }
+      // lane Y1: what decided the day keeps its room under the field, and is not to be read before the turning point
+      const verdict = document.createElement('span')
+      verdict.className = 'bm-verdict'
       if (B.kind[b] !== BattleKind.Naval) chip('Ground', groundOf(h, b), 'bm-chip-ground')
       const tlx = tl
       const wx = ['clear', 'rain', 'fog', 'snow', 'heat'][tlx.weather] ?? 'clear'
@@ -576,8 +629,17 @@ export function createBattleMap(deps: BattleMapDeps): BattleMap {
       if (temper.length) chip('Captains', temper.join('; '), 'bm-chip-captains') // lane W5
       // n4c: ranked by their share of the odds, the numbers included (decidingRows)
       for (const [k, v] of decidingRows(h, b)) chip(k, v, k === 'Decided by' ? 'bm-chip-why' : k === 'Also' ? 'bm-chip-also' : 'bm-chip-con')
+      legend.appendChild(verdict)
       root.classList.remove('hidden')
-      t = 0
+      t = cut ? cut.from : 0
+      if (cut && still()) {
+        // lane Y1, "reduce motion": the armies met, then the turning point, as stills
+        const p = pivotOf(tl).t + 0.4
+        setPlaying(false)
+        frame()
+        stills = [window.setTimeout(() => { t = p; frame() }, STILLS_MS[0]), window.setTimeout(() => scene?.onEnd(), STILLS_MS[0] + STILLS_MS[1])]
+        return
+      }
       frame()
       setPlaying(true)
     },

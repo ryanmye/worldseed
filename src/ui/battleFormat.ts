@@ -822,3 +822,11 @@ export function sideColours(a: string | undefined, d: string | undefined): [stri
   const best = SIDE_FALLBACK[3]
   return [ca, best]
 }
+
+/** Lane Y1: a line about a battle told from one side ("the defenders held the ford" -> "our men held the ford"): `usAtt`, we were the attackers; `foe`, the other side's words. */
+export function fromOurSide(text: string, usAtt: boolean, foe: string): string {
+  const w = (us: boolean, own: string) => (us ? `our men${own && '’s'}` : own ? `${foe.replace(/^the men of /, '')}’s` : foe)
+  return text
+    .replace(new RegExp(`(wing of the ${usAtt ? 'defenders' : 'attackers'} (?:goes|went) over) to the enemy`), '$1 to us')
+    .replace(/the attackers(')?/gi, (_, q) => w(usAtt, q ?? '')).replace(/the defenders(')?/gi, (_, q) => w(!usAtt, q ?? ''))
+}
