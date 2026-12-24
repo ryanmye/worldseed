@@ -765,7 +765,7 @@ year at most; `Esc` or "Do nothing — let the elders of the house decide" takes
     heirs at one table, a debt, a singer, the house across the street, a clerk with a second book, a family from a town that fell, a clerk who watches you). Each answer leads somewhere:
     someone who **owes you** (likelier to say yes, half the price), a **paper** on someone (much likelier when leaned on, a third of the price), an **enemy** who speaks against you
     while in office (exposure every year), an informer, a new house, coin, an honest name. Some come back years later with a second card. Bide our time lets it be.
-  - **A season at the court** replaces "Whom shall we approach": it comes about five years after you place an informer (or the year after Look over the officials), and then about every eight years. One option asks two officials
+  - **A season at the court** replaces "Whom shall we approach": it comes about seven years after you place an informer (sooner with a word used) (or the year after Look over the officials), and then about every eight years. One option asks two officials
     at once (three after a great evening) in **one way**; "Only ..." asks one of them, 8 points likelier. Each option gives everyone's chance and price; the answers come at once.
   - **Which way suits whom.** *A purse*: those who want coin, and gamblers. *What they want*: a grudge and a wish to rise or be safe, but rising needs two offices, the chancellor or
     a friend on the throne, and safety needs a house abroad (the option says when you lack it); a share costs little today and double pay later. *Leaning*: gamblers with

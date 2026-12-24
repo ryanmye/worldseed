@@ -185,7 +185,7 @@ function asks(s: HistoryState, st: SeatState, nx: NetworkState): Ask[] {
   }
   if (since(D.NetNudge) >= NET.nudgeEvery) for (let q = 0; q < nx.exp.length; q++) if (livePolity(ps, q) && controls(nx, q)) out.push({ kind: D.NetNudge, polity: q, info: 0, options: [...pulls(s, nx, ps, q, st.people).slice(0, 5), bide] })
   // (lane z3: from version 7 the back room comes every planEvery years, whatever else came, and right after the first card)
-  if (o7 === null ? s.year - st.lastCard >= NET.planEvery : st.dYear.length === 1 || (s.year - st.lastCard >= 2 && s.year - st.lastKind[D.NetVenue] >= OPEN.planEvery)) {
+  if (o7 === null ? s.year - st.lastCard >= NET.planEvery : st.dYear.length === 1 || (s.year - st.lastCard >= OPEN.doorGap && s.year - st.lastKind[D.NetVenue] >= OPEN.planEvery)) {
     const q = focus(s, nx)
     const list: Opt[] = []
     const house = (abroad: boolean): void => {
