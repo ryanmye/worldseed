@@ -165,7 +165,8 @@ function yearWords(h: History, x: SeatSteer, c: number, who: string): string {
   const out: string[] = [], not = (a: number, b: number) => (n(a) === n(b) ? ', as now' : `, not ${n(b)}`)
   if (y.aim >= 0 && n(y.take) > 0) out.push(`about ${n(y.take)} chance${n(y.take) === 1 ? '' : 's'} in 10 that we take ${townWord(h, y.aim, x.year)} next year${y.aim === x.aim ? not(y.take, x.take) : ''}`)
   if (x.next >= 0 && x.next !== capital(h, x.us, x.year) && (n(y.falls) > 0 || n(x.falls) > 0)) out.push(`${out.length ? n(y.falls) : n(y.falls) === 0 ? 'hardly any chance' : `about ${n(y.falls)} chance${n(y.falls) === 1 ? '' : 's'} in 10`} that ${townWord(h, x.next, x.year)} falls${out.length ? '' : ' next year'}${not(y.falls, x.falls)}`)
-  return `${battleWords(x, c, who)}${out.length ? ` The year with ${who}: ${out.join('; ')}.` : ''}`
+  const battle = battleWords(x, c, who), town = out.length ? ` The year with ${who}: ${out.join('; ')}.` : ''
+  return / or without\.$/.test(battle) && /, not /.test(town) ? town + battle : battle + town // (the figure that changes stands first: a short card shows one)
 }
 
 export interface SteerOption { label: string; win: string; price: string; risk: string; badge: string; tag: string; tint: OptionTint }
