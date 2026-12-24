@@ -261,6 +261,7 @@ export function wallsNoop(h: History, d: number, option: number): string {
   if (D.orderStart[o + 1] === D.orderStart[o] || D.orderKind[D.orderStart[o]] !== OrderKind.Fortify) return ''
   const t = D.orderActor[D.orderStart[o]], y = D.year[d]
   if (t < 0 || t >= h.settlements.length || !h.population) return ''
+  if (D.kind[d] === DecisionKind.Rival) return '' // (lane Y2: a ditch and a garrison where the town is too small for stone: seat/rival.ts)
   for (const x of h.structures) if (x.type === StructureType.Walls && x.settlement === t && x.builtYear <= y && (x.lostYear < 0 || x.lostYear > y)) return 'its walls are already up'
   const S = h.settlements.length, q = Math.max(0, Math.min(h.snapshotCount - 1, Math.floor(y / h.snapshotInterval)))
   const pop = h.population[q * S + t]

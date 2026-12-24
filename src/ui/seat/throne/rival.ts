@@ -5,6 +5,8 @@ import { DecisionKind, RivalAct as A, RivalEnd as E, RivalKind as Kd, RivalStage
 import type { History, SeatRival } from '../../../contract.ts'
 import { RIVAL } from '../../../sim/history/seat/rival.ts'
 import { SEAT } from '../../../sim/history/seat/params.ts'
+import { ORDERS } from '../../../sim/history/orders/params.ts'
+import { WALLS } from '../../../sim/history/polity/params.ts'
 import { otherWord, townWord } from '../seatFormat.ts'
 import { strangerName } from '../stories.ts'
 import { hash } from './heirs.ts'
@@ -97,6 +99,7 @@ function before(h: History, x: SeatRival, w: Who, year: number): string {
   if (!old) return ''
   const o = rivalWho(h, old, old.end), n = x.start - old.end, ago = n === 1 ? 'a year' : `${n} years`
   switch (old.outcome) {
+    case E.Held: return `${cap(o.short)} came for ${old.want >= 0 ? townWord(h, old.want, year) : 'a town'} in ${old.log.filter((l) => l.act === A.War).pop()?.year ?? old.end} and went home without it. ${cap(w.place)} has not forgotten, and neither has ${old.want >= 0 ? townWord(h, old.want, year) : 'the town'}.`
     case E.Beaten: return `We beat ${o.short} in ${old.end}, and ${w.place} has had ${ago} to think about it.`
     case E.Given: { const t = old.cards[old.cards.length - 1]; return t && t.want >= 0 ? `We gave ${w.place} ${townWord(h, t.want, year)} in ${t.year} to be left in peace. It bought us ${ago}.` : '' }
     case E.Bought: return `${cap(o.short)} was paid to be quiet and died quiet, in ${old.end}. ${cap(w.short)} was not paid anything.`
@@ -121,7 +124,8 @@ export function rivalDeed(h: History, x: SeatRival, l: SeatRival['log'][number],
     case A.Ally: return `${n} made a friend of ${otherWord(h, l.n, x.us)}, which likes us no better`
     case A.Muster: return x.kind === Kd.Realm ? `${n} gathered an army` : `${n} called on ${at} to rise`
     case A.War: return `${n} came over the border with an army`
-    case A.BackDown: return `${n} looked at our border, thought better of it, and sent the levies home`
+    case A.BackDown: if (l.n === 1) return `${n} counted the fires at ${at || 'our border'}, counted ${w.plural ? 'their' : w.his} own, and sent the army home`
+      return `${n} looked at our border, thought better of it, and sent the levies home`
     case A.RoseFailed: return `${n} called on ${at} to rise, and ${at} stayed in its beds`
     case A.Heir: return `${n} took up the old quarrel along with the ${x.kind === Kd.Realm ? 'crown' : 'keys of the town'}`
     case A.OurWar: return `we took the war to ${w.place}`
@@ -132,6 +136,9 @@ export function rivalDeed(h: History, x: SeatRival, l: SeatRival['log'][number],
     case A.ReprisalFailed: return `our riders were beaten off at ${at}`
     case A.MatchSought: return `we offered ${soft ? w.him : w.full} a marriage`
     case A.Crowned: return `${n} put on a crown: ${w.place} is a realm now`
+    case A.Friend: return `${otherWord(h, l.n, x.us)} gave us its word against ${soft ? w.him : w.short}`
+    case A.NoFriend: return `${otherWord(h, l.n, x.us)} wished us luck, and nothing more`
+    case A.Held: return `${n} went home from ${at} without it`
     case A.Broke: return `${at} shut its gates on our officers and followed ${soft ? w.him : w.short}`
   }
   return ''
@@ -155,6 +162,7 @@ export function rivalEnding(h: History, x: SeatRival): string {
   const n = x.end - x.start, span = n >= 2 ? `${n} years of it` : 'It was short'
   switch (x.outcome) {
     case E.Beaten: return x.kind === Kd.Town ? `${w.place} is ours, and ${w.full} rules nothing now. That quarrel is over.` : `${cap(w.full)} is beaten. ${span}, and ${w.he} will not trouble us again.`
+    case E.Held: { const f = x.log.find((l) => l.act === A.Held)?.n ?? -1; return `${want} held. ${cap(w.full)} came for it with an army and went home without it, and now ${w.his} own lords are asking what it was for. Here the towns are quieter${x.gain > 0 ? `, and your lords stand up when you come in (Authority +${x.gain})` : ''}.${f >= 0 ? ` ${cap(otherWord(h, f, x.us))}, which had stopped answering our letters, has sent a very civil one.` : ''} It will be years before anyone tries us again.` }
     case E.Bought: return `${cap(w.full)} took our coin and died with the peace still kept. Whoever comes after ${w.him} has no quarrel with us.`
     case E.Wed: return `Our house and ${w.full}’s are joined by marriage. The quarrel ended at the wedding table; their children will have a claim here, as ours will there.`
     case E.Outlived: return `${cap(w.full)} is gone, and the heir has let the old quarrel drop. We outlived ${w.him}.`
@@ -206,7 +214,7 @@ export function rivalWarWords(h: History, q: number, year: number): string {
   const x = rivalNow(h, year)
   if (!x || x.kind !== Kd.Realm || x.polity !== q || !x.log.some((l) => l.act === A.War && l.year === year) || !x.log.some((l) => l.act === A.Muster && l.year < year && l.year >= year - 3)) return '' // (one that comes as another's ally comes for no town)
   const w = rivalWho(h, x, year), no = x.log.filter((l) => l.act === A.Refused && l.year < year).pop(), want = x.want >= 0 ? townWord(h, x.want, year) : ''
-  return want ? `${cap(w.short)} has come for ${want}${no ? `, which you would not give ${w.him} in ${deedYear(no)}` : ''}. If ${w.he} ${w.plural ? 'take' : 'takes'} it, or any two towns of ours, ${w.he} will call it a victory and go home; our capital is not what ${w.he} came for. Hold on for ${RIVAL.hold} years, and ${w.his} own lords will call ${w.him} home beaten.` : `${cap(w.short)} has come for tribute, and will go home when we pay it.`
+  return want ? `${cap(w.short)} has come for ${want}${no ? `, which you would not give ${w.him} in ${deedYear(no)}` : ''}. If ${w.he} ${w.plural ? 'take' : 'takes'} it ${w.he} will go home content; our capital is not what ${w.he} came for. If ${want} holds for two summers, ${w.he} will go home without it. ${x.hold >= 0 ? `The captains give ${want} ${chanceWords(x.hold)}.` : ''}` : `${cap(w.short)} has come for tribute, and will go home when we pay it.`
 }
 
 // --- The card ----------------------------------------------------------------------------------------------------------------
@@ -225,6 +233,7 @@ export function rivalTitle(h: History, d: number): string | null {
   if (!at) return null
   const { x, c } = at, w = whoOf(h, x, c, c.year), want = c.want >= 0 ? townWord(h, c.want, c.year) : ''
   switch (c.stage) {
+    case St.Eve: return `${cap(w.short)} is still at the border`
     case St.Muster: return c.kind === Kd.Realm ? `${cap(w.full)} gathers an army` : c.kind === Kd.Town ? `${cap(w.full)} calls on ${want} to rise` : `Spears in ${w.place}: ${w.short}`
     case St.Heir: return c.kind === Kd.Realm ? `A new ruler in ${w.place}: ${w.short}` : `${cap(w.short)} takes over in ${w.place}`
     case St.Again: return want ? `${cap(w.full)} asks again for ${want}` : `${cap(w.full)} asks again`
@@ -259,10 +268,14 @@ export function rivalSituation(h: History, d: number): string | null {
     return `${who} ${before(h, x, w, y) || whyWords(h, x, w, y)} ${ask} ${last}`
   }
   const past = memory(h, x, y, 2)
+  if (c.stage === St.Eve) {
+    const done = lastPrep(h, x, c)
+    return `${cap(w.short)}’s army is still there. ${done} There is time for one thing more before it moves. The captains now give it ${chanceWords(c.chance)} that ${w.he} ${w.plural ? 'march' : 'marches'}${c.hold.length ? `, and if ${w.he} ${w.plural ? 'do' : 'does'}, ${chanceWords(c.hold[0]).replace('about ', '')} that ${want} holds` : ''}.`
+  }
   if (c.stage === St.Muster) {
     const n = chanceWords(c.chance)
     const lead = c.kind === Kd.Realm ? `${pick(x, c.year, [`The roads to our border are full of ${w.place}’s spears, and they are not there to trade.`, `Merchants home from ${w.place} say there is not a cart, a mule or a cook to be hired there: the army has them all.`, `At night you can count the fires across the border from the walls of ${want || 'our last town'}. Last week there were six.`])} ${want ? `${cap(w.short)} still wants ${want}.` : ''}` : c.kind === Kd.Town ? `Riders from ${w.place} read ${w.short}’s letter aloud in the market of ${want}: throw out the tax men, and we will come.` : `${cap(w.short)} is counting spears in the yard, and no one in ${want} asks what for.`
-    return `${lead} ${past} Our captains give it ${n} that ${c.kind === Kd.Realm ? `${w.he} ${w.plural ? 'march' : 'marches'} within the year` : `${want} rises within the year`}, if we do nothing.`.replace(/\s+/g, ' ')
+    return `${lead} ${past} Our captains give it ${n} that ${c.kind === Kd.Realm ? `${w.he} ${w.plural ? 'march' : 'marches'} within two years` : `${want} rises within two years`}, if we do nothing.${c.hold.length ? ` If ${w.he} ${w.plural ? 'come' : 'comes'}, ${want} as it stands has ${chanceWords(c.hold[0])} of holding for two summers, and then ${w.he} must go home without it.` : ''}`.replace(/\s+/g, ' ')
   }
   if (c.stage === St.Heir) return `${cap(w.short)}${w.plural ? '' : `, ${age},`} has the ${c.kind === Kd.Realm ? 'crown' : 'keys'} of ${w.place} now, and the quarrel with us came with ${c.kind === Kd.Realm ? 'it' : 'them'}. ${past} But a new ruler has other worries, and may be glad to be rid of an old one. It will never be cheaper to end this.`.replace(/\s+/g, ' ')
   const paid = x.log.some((l) => l.act === A.Paid && l.year < y)
@@ -272,6 +285,21 @@ export function rivalSituation(h: History, d: number): string | null {
 const armyWords = (r: number): string => (r < 0.15 ? 'a fraction of ours' : r < 0.42 ? 'a third the size of ours' : r < 0.6 ? 'half the size of ours' : r < 0.85 ? 'smaller than ours' : r < 1.2 ? 'as strong as ours' : `${r.toFixed(1)} times the strength of ours`)
 const strengthOf = (r: number): string => (r >= 5 ? 'far more than our levies could carry' : r >= 1.4 ? 'more than our levies could carry' : r >= 0.8 ? 'about a match for our levies' : 'less than our levies could carry')
 
+/** What came of the first thing we did about its army, for the second card. */
+function lastPrep(h: History, x: SeatRival, c: Card): string {
+  const p = x.cards.filter((y) => y.stage === St.Muster && y.year < c.year).pop(), want = c.want >= 0 ? townWord(h, c.want, c.year) : 'the town'
+  if (p?.key === K.Fortify) return `At ${want} the ditch is dug, the palisade is up and the garrison is complaining about the food.`
+  if (p?.key === K.Levy) return `Our levies have come in, with their own boots and somebody else’s spears.`
+  const l = x.log.find((y) => y.year > (p?.year ?? 0) && y.year <= c.year && (y.act === A.Friend || y.act === A.NoFriend))
+  return l ? `${cap(rivalDeed(h, x, l, true))}.` : ''
+}
+
+/** The town has the people for walls of stone (ORDERS.fortifyPop of WALLS.pop), at the last snapshot. */
+function big(h: History, id: number, year: number): boolean {
+  const S = h.settlements.length, q = Math.max(0, Math.min(h.snapshotCount - 1, Math.floor(year / h.snapshotInterval)))
+  return id >= 0 && h.population[q * S + id] >= ORDERS.fortifyPop * WALLS.pop
+}
+
 export interface RivalOption { label: string; note: string; risk: string; badge: string; tag: string; tint: 'war' | 'diplomacy' | 'court' | 'coin' | 'works' }
 
 /** Option `option` of Rival card d: its button, what it costs and could win, its risk (null: not a Rival card). */
@@ -279,8 +307,10 @@ export function rivalOption(h: History, d: number, option: number): RivalOption 
   const at = rivalAt(h, d)
   if (!at) return null
   const D = h.seat!.decisions, { x, c } = at, y = c.year, w = whoOf(h, x, c, y), want = c.want >= 0 ? townWord(h, c.want, y) : ''
-  const o = D.optStart[d] + option, key = D.optKey[o], muster = c.stage === St.Muster, heir = c.stage === St.Heir, realm = c.kind === Kd.Realm
+  const o = D.optStart[d] + option, key = D.optKey[o], muster = c.stage === St.Muster || c.stage === St.Eve, heir = c.stage === St.Heir, realm = c.kind === Kd.Realm
   const cut = (f: number) => chanceWords(c.chance * f)
+  // (what a thing made ready does: the town's odds if the army comes, and how likely it still is to come)
+  const odds = (i: number, f: number) => (c.hold.length > i && c.hold[i] >= 0 ? ` If ${w.he} ${w.plural ? 'come' : 'comes'}, ${want} holds with ${chanceWords(c.hold[i])}, not ${chanceWords(c.hold[0]).replace('about ', '')}${muster ? `; and ${w.he} ${w.plural ? 'are' : 'is'} less likely to come (${cut(f)})` : ''}.` : '')
   const act = realm ? `${w.he} ${w.plural ? 'march' : 'marches'}` : `${want} rises`
   switch (key) {
     case K.YieldTown: return { label: realm ? `Give up ${want}` : `Let ${want} go`, note: `The quarrel ends today. ${want} is lost to us${realm ? `, and ${w.place} is the stronger for it` : ''}; our own lords will call it weakness (Authority −${Math.round((RIVAL.yieldDefer / SEAT.deferFull) * 100)}).`, risk: 'some', badge: '−1 town', tag: 'Diplomacy', tint: 'court' }
@@ -288,14 +318,14 @@ export function rivalOption(h: History, d: number, option: number): RivalOption 
     case K.OfferMatch: return { label: `Offer ${w.short} a marriage`, note: `A dowry of ${revenue(c.price * (heir ? 1 : RIVAL.dowry))}, paid whether or not ${w.he} ${w.plural ? 'agree' : 'agrees'}: ${chanceWords(c.match)}. If the houses marry, the quarrel is over; and one day their heirs may claim our throne, or ours theirs.`, risk: 'some', badge: 'Dowry', tag: 'Diplomacy', tint: 'diplomacy' }
     case K.Refuse: return { label: `Refuse ${w.him}`, note: `It costs nothing today. ${cap(w.he)} will remember it: expect raids${realm ? ', and one day an army' : `, and trouble in ${want}`}.`, risk: 'some', badge: 'Free today', tag: 'Court', tint: 'court' }
     case K.Reprisal: { const t = D.orderTarget[D.orderStart[o]]; return { label: `Burn ${townWord(h, t, y)}`, note: `Our riders cross by night and take what they can carry: a fifth of the town’s wealth, if they get in. The captains give it ${chanceWords(c.chance)}. It shows ${w.him} we can bite, and ${w.he} will be the angrier for it.`, risk: 'high', badge: 'Raid', tag: 'War', tint: 'war' } }
-    case K.Fortify: return { label: `Wall ${want}`, note: `The masons start at once, and a garrison goes with them. ${cap(w.he)} may still come: ${cut(RIVAL.walls)} then, not ${chanceWords(c.chance).replace('about ', '')}. Walls stay when the danger is past.`, risk: 'low', badge: 'Walls', tag: 'Works', tint: 'works' }
+    case K.Fortify: return { label: muster ? `Wall ${want}` : `Refuse ${w.him}, and wall ${want}`, note: `Half a year’s revenue: a ditch, a palisade and a garrison by autumn${big(h, c.want, y) ? ', and stone in two years, which stays' : ''}.${odds(1, RIVAL.walls)}`, risk: 'low', badge: '−½ yr revenue', tag: 'Works', tint: 'works' }
     case K.Crush: return { label: `Send a garrison to ${want}`, note: `Soldiers in the market, and walls to follow. ${muster ? `${want} rises with ${cut(RIVAL.garrison)}, not ${chanceWords(c.chance).replace('about ', '')}.` : `${cap(w.he)} will find it harder to raise the town.`} No one there will thank us.`, risk: 'low', badge: 'Garrison', tag: 'Works', tint: 'works' }
-    case K.Levy: return { label: 'Call up the levies', note: `Every town sends men and money, and complains of both. When ${w.he} ${w.plural ? 'look' : 'looks'} across the border there will be someone looking back: ${cut(RIVAL.levies)} that ${w.he} ${w.plural ? 'march' : 'marches'}, not ${chanceWords(c.chance).replace('about ', '')}.`, risk: 'some', badge: 'Unrest', tag: 'War', tint: 'war' }
-    case K.SeekAlly: { const q = D.orderTarget[D.orderStart[o]], f = otherWord(h, q, x.us); return { label: `Seek an ally: ${f}`, note: `${cap(f)} has no love for ${w.place}. If it stands with us in time, ${w.he} may think again (${cut(RIVAL.ally)}), and if ${w.he} ${w.plural ? 'come' : 'comes'} we do not fight alone. It may also say no, or come too late.`, risk: 'some', badge: 'Ally', tag: 'Diplomacy', tint: 'diplomacy' } }
+    case K.Levy: return { label: 'Call up the levies', note: `Every town sends men and money, and complains of both.${odds(2, RIVAL.levies)}`, risk: 'some', badge: 'Unrest', tag: 'War', tint: 'war' }
+    case K.SeekAlly: { const q = D.orderTarget[D.orderStart[o]], f = otherWord(h, q, x.us); return { label: `Seek an ally: ${f}`, note: `${cap(f)} has its own reasons to fear ${w.place}, and will say yes with ${chanceWords(c.hold[4] ?? 0)}. An army on two fronts is half an army.${odds(3, RIVAL.ally).replace(' If ', ' With its word, if ')}`, risk: 'some', badge: 'Ally', tag: 'Diplomacy', tint: 'diplomacy' } }
     case K.Strike: { const g = warGravity(foeRows(h, d)); return { label: heir ? `Strike while the throne is new` : `Strike first`, note: `War today, on our terms. Win, and ${w.short} is finished as a rival, with towns to show for it. ${warOptionWords(h, d)}`, risk: g === 'grave' ? 'grave' : g === 'light' ? 'some' : 'high', badge: 'War', tag: 'War', tint: 'war' } }
     case K.MarchOn: { const t = foeRows(h, d).find((f) => f.role === FoeRole.Town); return { label: `March on ${w.place}`, note: marchWords(h, d).replace('if the town falls it is ours, and no realm stands behind it', `if ${w.place} falls it is ours and ${w.short} is finished`), risk: t ? marchRisk(t.join) : 'high', badge: 'March', tag: 'War', tint: 'war' } }
     case K.Placate: return { label: `Send gold to ${want}`, note: `Half a year’s revenue for the lords and the towns that grumble. ${want} is calmer for a while (${cut(RIVAL.garrison)} that it rises), and it learns that grumbling pays.`, risk: 'low', badge: '−½ yr revenue', tag: 'Coin', tint: 'coin' }
-    case K.Endure: return muster ? { label: 'Stand and wait', note: `We do nothing, and find out. ${cap(chanceWords(c.chance))} that ${act}.`, risk: c.chance >= 0.45 ? 'high' : 'some', badge: 'Wait', tag: 'Court', tint: 'court' }
+    case K.Endure: return muster ? { label: c.stage === St.Eve ? 'Trust to what is done' : 'Stand and wait', note: c.stage === St.Eve ? `What is done is done. ${cap(chanceWords(c.chance))} that ${act}; ${chanceWords(c.hold[0] ?? 0)} that ${want} holds if ${w.he} ${w.plural ? 'do' : 'does'}.` : `We do nothing, and find out. ${cap(chanceWords(c.chance))} that ${act}.`, risk: c.chance * (1 - (c.hold[0] ?? 0)) >= 0.45 ? 'high' : 'some', badge: 'Wait', tag: 'Court', tint: 'court' }
       : { label: 'Leave it as it is', note: `Nothing is spent and nothing is mended: the quarrel goes on under a new ${realm ? 'crown' : 'hand'}.`, risk: 'some', badge: 'Wait', tag: 'Court', tint: 'court' }
   }
   return null
@@ -312,7 +342,10 @@ export function rivalCame(h: History, d: number): string {
     case K.Reprisal: return no ? 'our riders were beaten off, and left men behind' : 'our riders came home with full saddlebags, and there was smoke behind them'
     case K.Refuse: return x.log.some((l) => l.year > c.year && l.year <= c.year + 12 && l.act === A.Raid) ? `${w.short} sent riders instead of envoys` : `${w.short}’s envoys went home and said nothing at the border`
     case K.Endure: case K.Fortify: case K.Crush: case K.Levy: case K.SeekAlly: {
-      if (c.stage !== St.Muster) return c.key === K.Endure ? `the quarrel with ${w.short} went on` : ''
+      if (c.key === K.SeekAlly) { const l = x.log.find((y) => y.year === c.year + 1 && (y.act === A.Friend || y.act === A.NoFriend)); if (l) return rivalDeed(h, x, l) }
+      if (c.key === K.Fortify && c.kind === Kd.Realm) return `there was a ditch round ${want} by autumn, and a garrison behind it`
+      if (c.key === K.Levy) return 'the levies came in, grumbling'
+      if (c.stage !== St.Muster && c.stage !== St.Eve) return c.key === K.Endure ? `the quarrel with ${w.short} went on` : ''
       const l = x.log.find((y) => y.year > c.year && y.year <= c.year + 4 && (y.act === A.War || y.act === A.BackDown || y.act === A.RoseFailed || y.act === A.Broke))
       return !l ? (c.key === K.Endure ? `nothing came of it` : '') : l.act === A.War ? `${w.short} came all the same` : l.act === A.Broke ? `${want} rose all the same` : l.act === A.BackDown ? `${w.short} sent ${w.his} army home` : `${want} did not rise`
     }
