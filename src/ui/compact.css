@@ -783,7 +783,11 @@ html.compact-landscape .bm-inline .bm-bar button:is(:first-child, :nth-last-chil
   /* (the war's other battles: in the replay opened by hand) */
   display: none;
 }
+html.compact-landscape .battle-map.bm-inline .bm-bar {
+  gap: 2px;
+}
 html.compact-landscape .battle-map.bm-inline .bm-bar button {
+  padding: 0;
   min-width: 44px;
 }
 html.compact-landscape .battle-map.bm-inline > .bm-canvas {
