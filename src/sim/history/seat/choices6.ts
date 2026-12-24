@@ -32,6 +32,8 @@ import { WALLS } from '../polity/params.ts'
 import { SEAT } from './params.ts'
 import type { SeatState } from './state.ts'
 import { BARGAIN, CHOICES_V, charterChance } from './bargainParams.ts'
+import { authorityNow, heirWorth, lordsPrice, oathNow, paysLords } from './bind.ts' // lane Z2
+import { BIND } from './bindParams.ts' // lane Z2
 
 const K = SeatOptionKey, OK = OrderKind, DK = DecisionKind
 type Order = [number, number, number]
@@ -97,23 +99,26 @@ export function weighCards(s: HistoryState, st: SeatState, ps: PolityState, p: n
   const coup = R !== null && p < R.pcap && R.cur[p] >= 0 ? overthrowHazard(s, ps, R, p) : 0
   const years = fin !== null && p < fin.pcap && fin.revOrd[p] > 0 ? fin.treas[p] / fin.revOrd[p] : NaN
   const purge: Opt = { key: K.Purge, orders: [[OK.Purge, p, -1]] }
+  const B = s.bind !== null // lane Z2 (link version 7)
   for (let i = cards.length - 1; i >= 0; i--) {
     const c = cards[i], info = c.info ?? -1
     const drop = () => { cards.splice(i, 1) }
     const only = (ok: (o: Opt) => boolean) => { c.options = c.options.filter(ok) }
     // a gift nobody can pay; one that is still working (it would calm the towns or end a crisis, but buys no more safety for the throne); a purge on a purge
     const calms = c.kind === DK.Revolt || c.kind === DK.Disaster || c.kind === DK.Crisis || c.kind === DK.Houses
-    only((o) => !o.orders.some((x) => (x[0] === OK.Placate && (!gift || (paid && !calms))) || (x[0] === OK.Purge && purged)))
+    const can = B && paysLords(c.kind) ? affords(s, p, lordsPrice(s, p) / BARGAIN.spare) : gift // (lane Z2: the lords have a price of their own)
+    only((o) => !o.orders.some((x) => (x[0] === OK.Placate && (!can || (paid && !calms))) || (x[0] === OK.Purge && purged)))
     switch (c.kind) {
       case DK.Crisis: // (a disputed throne or a regency had one answer: pay)
         if (info < 1000 && R !== null && !purged && (coup >= BARGAIN.stir || s.year - R.rAcc[R.cur[p]] < 2) && !c.options.some((o) => o.key === K.Purge)) c.options.splice(Math.max(0, c.options.findIndex((o) => o.orders.length === 0)), 0, purge)
+        if (B && c.options.some((o) => o.key === K.Endure)) c.options.splice(Math.min(1, c.options.length - 1), 0, { key: K.FaceDown, orders: [[OK.Command, p, -1]] }) // lane Z2: on the crown's word alone
         break
       case DK.Heir: {
         // the law's heir a child and another grown, or another the ruler's own child and the law's not: a real question; else only whether to pay for the oath
         const law = c.info ?? -1, o = p * RULERS.heirs
         const slot = (born: number) => { for (let j = 0; j < R!.hN[p]; j++) if (R!.hBorn[o + j] === born) return o + j; return -1 }
         const a = slot(law), child = (born: number) => { const x = slot(born); return x >= 0 && R!.hChild[x] === 1 }
-        only((x) => x.orders.length === 0 || (x.orders[0][2] === law ? affords(s, p, BARGAIN.oath) : (s.year - law < 16 && s.year - x.orders[0][2] >= 16) || (a >= 0 && !child(law) && child(x.orders[0][2]))))
+        only((x) => x.orders.length === 0 || (x.orders[0][2] === law ? affords(s, p, B ? oathNow(s, p) : BARGAIN.oath) : (B && heirWorth(s, p, x.orders[0][2]) >= heirWorth(s, p, law) + 0.4) || (s.year - law < 16 && s.year - x.orders[0][2] >= 16) || (a >= 0 && !child(law) && child(x.orders[0][2]))))
         // (only whether to pay for an oath: worth the throne's time when the doubt is great)
         if (!c.options.some((x) => x.orders.length > 0 && x.orders[0][2] !== law) && contestChance(s, ps, R!, p) < SEAT.heirContest) drop()
         break
@@ -123,6 +128,7 @@ export function weighCards(s: HistoryState, st: SeatState, ps: PolityState, p: n
       case DK.Idea: if ((amb !== AmbitionKind.Riches && amb !== AmbitionKind.Monument) || !affords(s, p, BARGAIN.seed)) drop(); break
       case DK.WarChest: // (the war the player has just chosen is no news; what it will be paid with is, when the chest is thin)
         // (lane Y1's finding: and never for a war already over, or an enemy that is no more: seed 61343, 826)
+        if (B && (years >= 1 || s.bind!.ask >= 0)) { drop(); break } // (lane Z2: an empty chest has a card of its own)
         if (!atWar(ps, p, c.subject) || ps.pEnded[c.subject] >= 0 || (info === 1 && years >= BARGAIN.chest && ordered(s, p, c.subject))) drop()
         break
       case DK.Battle:
@@ -148,11 +154,13 @@ export function weighCards(s: HistoryState, st: SeatState, ps: PolityState, p: n
         const d = lastOf(st, DK.FreeTown, (x) => st.dSubject[x] === v)
         if (d >= 0 && s.year - st.dYear[d] < BARGAIN.townAgain && !s.events.some((e) => e.year > st.dYear[d] && e.settlement === v && e.type === EventType.Revolt)) { drop(); break }
         const [r, u] = marchFront(s, ps, p, v)
-        if (u >= 0 && r > 0 && s.pop[v] >= ORDERS.fortifyPop * WALLS.pop && affords(s, p, BARGAIN.charter)) c.options.splice(1, 0, { key: K.Grant, orders: [[OK.Fortify, v, -1]] })
+        if (u >= 0 && r > 0 && s.pop[v] >= ORDERS.fortifyPop * WALLS.pop && affords(s, p, B ? BIND.charter : BARGAIN.charter)) c.options.splice(1, 0, { key: K.Grant, orders: [[OK.Fortify, v, -1]] })
         break
       }
+      case DK.Credit: if (B) drop(); break // lane Z2: seat/bind.ts asks about an empty chest
       case DK.Patronage: {
         if (info >= 16) { c.options.splice(1, 0, { key: K.Levy, orders: [[OK.Commission, p, c.subject], [OK.Levy, p, -1]] }); break }
+        if (B && amb !== AmbitionKind.Monument && info !== LandmarkKind.Monument) { drop(); break } // (lane Z2: the full chest has a card of its own)
         // a full treasury: once a reign and not twice in chestAgain years, or for a monument to a war won, or for the ambition; and friends can be bought with it as well as stone
         const r0 = R !== null && p < R.pcap && R.cur[p] >= 0 ? R.rAcc[R.cur[p]] : -1
         if (amb !== AmbitionKind.Monument && info !== LandmarkKind.Monument && lastOf(st, DK.Patronage, (x) => st.dYear[x] >= r0 || s.year - st.dYear[x] < BARGAIN.chestAgain) >= 0) { drop(); break }
@@ -178,7 +186,7 @@ export function choiceEffects(s: HistoryState, st: SeatState, d: number, o: numb
   if (ps === null || p < 0 || ps.pEnded[p] >= 0) return
   const key = st.optKey[st.optStart[d] + o], v = st.dSubject[d]
   switch (st.dKind[d]) {
-    case DK.Heir: if (key === K.NameHeir && !failed) spend(s, p, BARGAIN.oath); return
+    case DK.Heir: if (key === K.NameHeir && !failed && (s.bind === null || st.orderTarget[st.orderStart[st.optStart[d] + o]] === st.dInfo[d])) spend(s, p, s.bind !== null ? oathNow(s, p) : BARGAIN.oath); return // (lane Z2: an heir against the law is named on the crown's word, not for gifts)
     case DK.Match: if (key === K.Arrange && !failed) spend(s, p, BARGAIN.dowry); return
     case DK.Crop: if (key === K.TakeUp && !failed) spend(s, p, BARGAIN.seed); return
     case DK.Idea: if (key === K.Seek && !failed) spend(s, p, BARGAIN.seed); return
@@ -195,8 +203,10 @@ export function choiceEffects(s: HistoryState, st: SeatState, d: number, o: numb
       if (key !== K.Grant || !freeTown(s, ps, v)) return
       const [r, u, dist] = marchFront(s, ps, p, v)
       if (u < 0 || s.orders === null) return
-      const yes = s.orders.rng.next() < charterChance(marchChance(r))
-      if (!spend(s, p, yes ? BARGAIN.charter : BARGAIN.charter * BARGAIN.charterLost) || !yes) return
+      const B = s.bind !== null, price = B ? BIND.charter : BARGAIN.charter
+      const yes = s.orders.rng.next() < charterChance(marchChance(r)) + (B ? (BIND.charterAuth * authorityNow(s, p)) / 100 : 0)
+      if (!spend(s, p, yes ? price : price * BARGAIN.charterLost) || !yes) return
+      if (B) st.wonTowns.add(v) // (lane Z2: a town that came by treaty is a town of the land all the same)
       setPolity(s, ps, v, p, dist)
       ps.unrest[v] = 0.05
       logEvent(s, EventType.Joined, v, ps.pCapital[p], p)

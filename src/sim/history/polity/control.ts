@@ -11,6 +11,7 @@
 
 import { govLocal } from '../government/system.ts' // governments:
 import { seatMass } from '../orders/hooks.ts' // seat:
+import { bindMass } from '../seat/bind.ts' // lane Z2
 import type { Heap } from '../heap.ts'
 import type { HistoryState } from '../state.ts'
 import { FAR, grip, inCrisis, powerOf, reachOf } from './state.ts'
@@ -97,6 +98,7 @@ function controlOf(s: HistoryState, ps: PolityState, p: number, heap: Heap, list
   if (s.rul !== null) ps.pMass[p] *= rulerMass(s.rul, p) // rulers: an able ruler's realm is stronger
   if (s.gov !== null) { const gm = govLocal(s, s.gov, p, cap); if (gm !== 1) ps.pMass[p] *= gm } // governments: money hires armies (GOV.merc)
   if (s.orders !== null && s.orders.nPolity > 0) ps.pMass[p] *= seatMass(s.orders, p) // seat: a purge holds (the army's best men gone)
+  if (s.bind !== null) ps.pMass[p] *= bindMass(s, p) // lane Z2 (seated runs of link version 7): the levies armed
   let multi = 0
   for (let q = 0; q < NP; q++) if (pop > 0 && peoplePop[q] >= POLITY.multiShare * pop) multi++
   ps.pMulti[p] = multi >= 2 ? 1 : 0

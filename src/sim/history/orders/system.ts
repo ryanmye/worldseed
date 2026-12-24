@@ -34,6 +34,7 @@ import { commissionEnd } from './commission.ts' // lane N3c: the patronage order
 import { cardOrder, seatStrike, strikeBlocked } from './strike.ts' // lane R2, lane Y2
 import { RIVAL_V } from '../presets.ts' // lane Y2
 import { isNetOrder, netCheck, netGive } from '../network/acts.ts' // lane sn0
+import { bindRefuses } from '../seat/bind.ts' // lane Z2
 
 const YEARS = describeOrderKinds().map((k) => k.years)
 const RESERVED = describeOrderKinds().map((k) => k.reserved === true)
@@ -206,6 +207,7 @@ export function ordersBegin(s: HistoryState, ox: OrdersState): void {
     const why = kd >= 0 && kd < YEARS.length ? (RESERVED[kd] ? OrderReason.SystemOff : check(s, ox, k)) : OrderReason.NoTarget // (reserved kinds, R40: never act)
     if (why !== OrderReason.None) { resolve(s, ox, k, OrderStatus.Failed, why, seat); continue }
     if (isNetOrder(kd)) { const st = netGive(s, ox, k); resolve(s, ox, k, st, st === OrderStatus.Fulfilled ? OrderReason.Done : ox.reason[k], seat); continue } // lane sn0: done at once
+    if (s.bind !== null && bindRefuses(s, ox, k)) { resolve(s, ox, k, OrderStatus.Failed, OrderReason.Disobeyed, seat); continue } // lane Z2: the lords do not carry it out
     ox.status[k] = OrderStatus.Active
     ox.until[k] = s.year + YEARS[kd]
     if (isSeatKind(kd)) {

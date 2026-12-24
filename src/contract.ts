@@ -3243,14 +3243,18 @@ export const OrderKind = {
   HoldLine: 162, // seat: a polity fights a war from behind its walls, and leaves the enemy what lies beyond (target: the enemy's polity)
   HireMen: 163, // seat: a polity hires soldiers for some years of a war (target: the enemy's polity)
   Captive: 164, // seat: a captured captain changes hands for silver (target: a commander: ours, bought back; theirs, sold)
+  // lane Z2 (its block 165–168): what binds a crown (seat/bind.ts)
+  Command: 165, // seat: a polity's ruler orders the quarrelling lords home (no target); they obey or they do not, this year
+  Purse: 166, // seat: a polity's crown does something with its chest or its debts (target: a PurseDeed)
+  Rights: 167, // seat: a polity's crown signs away rights to its sworn lords (no target)
 } as const
 export type OrderKind = (typeof OrderKind)[keyof typeof OrderKind]
 /**
- * Rows in the order-kind table (describeOrderKinds), live and reserved: 0–20, 22, 136, 143, 155 (lane W1; 144–154 placeholders) 156–159 (lane Y2) and 160–164 (lane Z1) live (10–22 and 143 seat-mode's, given by
+ * Rows in the order-kind table (describeOrderKinds), live and reserved: 0–20, 22, 136, 143, 155 (lane W1; 144–154 placeholders) 156–159 (lane Y2) and 160–164 (lane Z1) and 165–167 (lane Z2) live (10–22 and 143 seat-mode's, given by
  * decision cards only), 21 and 23–142 reserved placeholders that later plans replace in place (MASTER-PLAN §3.2, R40; 84–142 the
  * registry's later claims). The table is array-indexed by kind, so it stays contiguous.
  */
-export const ORDER_KIND_COUNT = 165
+export const ORDER_KIND_COUNT = 168
 
 /** One nudge. `year` >= 1 (earlier years act at year 1); `target` per kind (describeOrderKinds), absent or -1 when the kind takes none. */
 export interface Order {
@@ -3307,6 +3311,7 @@ export const OrderReason = {
   NoHeir: 27, // seat: Designate: no such heir in the ruler's family, or the heir died first
   NoGeneral: 28, // seat: Purge, Placate: nothing threatens the throne (a hint for the UI only: the order may still be given)
   // (29–31 and 33–38 reserved, §3.2; 32 spare)
+  Disobeyed: 41, // lane Z2: the lords who should have carried it out did not (Authority was low)
   Rising: 39, // lane N3c: Commission: the work was given up when its town rose or the realm fell into civil war
   AtWar: 40, // lane N3c: Commission: a war took the masons and the coin (a yearly chance while the realm is at war)
 } as const
@@ -3506,6 +3511,10 @@ const ORDER_KINDS: readonly OrderKindInfo[] = [
   { kind: OrderKind.HoldLine, key: 'holdline', label: 'Hold the line', actor: OrderRole.Polity, target: OrderRole.Polity, years: 1, effect: 'The army stands behind the line and attacks no more; what lies beyond is left to the enemy.', seatOnly: true },
   { kind: OrderKind.HireMen, key: 'hire', label: 'Hire soldiers', actor: OrderRole.Polity, target: OrderRole.Polity, years: 1, effect: 'Paid soldiers fight beside the levies for some years.', seatOnly: true },
   { kind: OrderKind.Captive, key: 'captive', label: 'Settle for a captive', actor: OrderRole.Polity, target: OrderRole.Heir, years: 1, effect: 'A captured captain goes home for silver.', seatOnly: true },
+  // lane Z2: what binds a crown (165–167)
+  { kind: OrderKind.Command, key: 'command', label: 'Order the lords home', actor: OrderRole.Polity, target: OrderRole.None, years: 1, effect: 'The lords obey, or they see that they need not.', seatOnly: true },
+  { kind: OrderKind.Purse, key: 'purse', label: 'Spend or raise coin', actor: OrderRole.Polity, target: OrderRole.Settlement, years: 1, effect: 'The crown opens its chest, or finds a way to fill it.', seatOnly: true },
+  { kind: OrderKind.Rights, key: 'rights', label: 'Sign the lords’ charter', actor: OrderRole.Polity, target: OrderRole.None, years: 1, effect: 'The lords have it in writing, and go home.', seatOnly: true },
 ]
 
 /** The order kinds with their labels, the roles of actor and target, and how long each stays in force (a fresh copy; reserved rows included, flagged). */
@@ -3612,6 +3621,8 @@ export const DecisionKind = {
   Rival: 127, // the realm's rival wants something, gathers an army, or has a new ruler (`info` = the row of History.seat.rivals * 8 + the RivalStage)
   // lane Z1 (its block 128–129; link version 7 and later)
   WarTurn: 128, // a war of the realm's has turned (`info` = the row of History.seat.steers; `subject` the enemy)
+  // lane Z2 (its id 129; link version 7 and later)
+  Reckoning: 129, // the crown's chest is full or empty, a debt falls due, or the lords have sworn a league (`info` = the ReckonWhy; `subject` the realm)
   // lane ts0: throne stories (80–85, the registry's throne arcs), by family; `info` = the run (History.seat.stories) * 8 + the card's stage
   StoryCourt: 80, // those who rule in the throne's name: regents, ministers, consorts, captors
   StoryCaptain: 81, // the sword beside the throne: kingmakers, generals, magnates
@@ -3706,6 +3717,17 @@ export const SeatOptionKey = {
   /** Hire soldiers. */ HireMen: 204,
   /** Buy our captured captain back. */ RansomOurs: 205,
   /** Sell theirs. */ SellTheirs: 206,
+  // lane Z2 (its block 207–216): what binds a crown (seat/bind.ts)
+  /** Order the lords home, on the crown's word alone. */ FaceDown: 207,
+  /** Open the chest to the lords. */ OpenChest: 208,
+  /** Arm and drill the levies. */ ArmLevies: 209,
+  /** Forgive the towns a year's taxes. */ ForgiveTaxes: 210,
+  /** Take a loan with a day on it. */ TakeLoan: 211,
+  /** Sell the crown's offices and dues. */ SellOffices: 212,
+  /** Pay the lenders what is due. */ PayLenders: 213,
+  /** Ask the lenders for more time. */ RenewLoan: 214,
+  /** Give the lenders the customs instead. */ GiveCustoms: 215,
+  /** Sign the lords' charter of rights. */ GrantRights: 216,
   // lane sn0 (shadow-network's 60–127): the options of a Network seat's cards
   /** Open a house in the realm the card is about. */ OpenHouse: 60,
   /** Open a house in another realm. */ OpenAbroad: 61,
@@ -3841,10 +3863,38 @@ export interface SeatHistory {
   rivals?: SeatRival[]
   /** lane Z1: the realm's wars as they stood each time a card asked about one (link version 7 and later; absent in older links), a row per WarTurn decision, in order. */
   steers?: SeatSteer[]
+  /** lane Z2: what the crown could buy and command at each decision (link version 7 and later; absent in older links): one row per decision, in order. */
+  binds?: SeatBind[]
   /** lane sn0: the shadow network of a Network seat (link version 6 and later; absent for every other seat). */
   network?: SeatNetwork
 }
 
+/** lane Z2: what a Reckoning card is about (its info). */
+export const ReckonWhy = { Full: 0, Empty: 1, Due: 2, League: 3 } as const
+export type ReckonWhy = (typeof ReckonWhy)[keyof typeof ReckonWhy]
+/** lane Z2: what a Purse order does. */
+export const PurseDeed = { OpenChest: 0, ArmLevies: 1, ForgiveTaxes: 2, TakeLoan: 3, SellOffices: 4, PayLenders: 5, RenewLoan: 6, GiveCustoms: 7, RefuseLenders: 8 } as const
+export type PurseDeed = (typeof PurseDeed)[keyof typeof PurseDeed]
+/** lane Z2: the crown at a decision, as its own court reckons it (seat/bind.ts). */
+export interface SeatBind {
+  /** Authority 0..100, and the points a new ruler, a war or the like took or gave since the card before, by cause ([BindWhy, points]). */
+  authority: number; moved: [BindWhy, number][]
+  /** The chance that an order the lords must carry out is carried out; that they go home when told to; the share of the taxes they keep back. */
+  obey: number; face: number; kept: number
+  /** The chest (years of revenue); what quieting the lords costs now (years of revenue), how often they were paid in living memory, and what is left of the danger of a coup while the gold is remembered (a factor). */
+  chest: number; price: number; paid: number; cover: number
+  /** What is owed to the lenders with a day on it (years of revenue; 0 nothing) and the year; how often it was put off. */
+  owed: number; due: number; put: number
+  /** The year the lords swore their league (-1: none), and the chance a year that they come for the throne. */
+  league: number; peril: number
+  /** Reckoning cards that offer a great work: its LandmarkKind (-1). */
+  work: number
+  /** Heir cards: per heir in order (SeatDecisions.heirBorn) what is said of them, -1..1. */
+  promise: number[]
+}
+/** lane Z2: what moved Authority. */
+export const BindWhy = { NewRuler: 0, WarWon: 1, WarLost: 2, Default: 3, Paid: 4, Waited: 5, Faced: 6, Defied: 7, Tax: 8, Purge: 9, Law: 10, Work: 11, Gift: 12, Sold: 13, Rights: 14, Capital: 15, Bowed: 16, Unpaid: 17, Beaten: 18, Left: 19 } as const
+export type BindWhy = (typeof BindWhy)[keyof typeof BindWhy]
 /** lane Z1: what turned in a war of the seat's (SeatSteer.why). */
 export const SteerWhy = { TownLost: 0, TownWon: 1, CaptainLost: 2, CaptainTaken: 3, Beaten: 4, TheirCaptain: 5, ChestEmpty: 6, AllyGone: 7, Lull: 8, Worn: 9 } as const
 export type SteerWhy = (typeof SteerWhy)[keyof typeof SteerWhy]
@@ -4270,7 +4320,7 @@ const RESERVED_DECISION_KINDS_3: readonly (readonly [string, readonly string[]])
 ]
 
 /** Rows in the decision-kind table: 0–127 (126–127 lane Y2's); 0–17 seat-mode's, 18–101 reserved until their owners fill them (R40), 102–112 the surfacing lane's, 113 lane N3c's, 114 lane R5's, 115–124 placeholders, 125 lane W1's. */
-export const DECISION_KIND_COUNT = 129
+export const DECISION_KIND_COUNT = 130
 
 const DECISION_KINDS: readonly DecisionKindInfo[] = [
   // seat-mode (0–17, §3.5): live rows (the watcher offers those whose order kinds exist; see seat/watch.ts)
@@ -4345,6 +4395,8 @@ const DECISION_KINDS: readonly DecisionKindInfo[] = [
   { kind: DecisionKind.Rival, key: 'rival', label: 'Your rival' },
   // lane Z1
   { kind: DecisionKind.WarTurn, key: 'warTurn', label: 'The war turns' },
+  // lane Z2
+  { kind: DecisionKind.Reckoning, key: 'reckoning', label: 'The crown’s reckoning' },
 ]
 
 /** The seat-decision kinds (a fresh copy; reserved rows included, flagged). */
@@ -4460,6 +4512,7 @@ export function orderFeasible(h: History, order: Order, year: number): OrderReas
     // seat-mode's court kinds (given by decision cards, which check them on the simulation's state: orders/system.ts orderCheck)
     case OrderKind.Repudiate: case OrderKind.Defy: case OrderKind.Submit: case OrderKind.Ally: case OrderKind.Marry: case OrderKind.Betray:
     case OrderKind.Terms: case OrderKind.HoldLine: case OrderKind.HireMen: case OrderKind.Captain: case OrderKind.Captive: // lane Z1
+    case OrderKind.Command: case OrderKind.Purse: case OrderKind.Rights: // lane Z2
     case OrderKind.Designate: case OrderKind.Placate: case OrderKind.Purge: case OrderKind.Borrow: case OrderKind.Levy: case OrderKind.Recall: case OrderKind.ExileRises: case OrderKind.ExileHome: {
       if (h.polities.length === 0) return OrderReason.SystemOff
       if (!polAlive(a)) return OrderReason.NoActor
