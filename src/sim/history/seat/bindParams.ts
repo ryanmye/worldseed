@@ -54,8 +54,8 @@ export const BIND = {
   leagueFrom: 60, league: 0.06, leagueUnpaid: 0.04, leagueCrisis: 0.02, leagueDefault: 0.015, leagueRest: 15, leagueTowns: 3,
   /** The chance a year, from the second on, that they come for the throne; how often they are held at the gate; and that they simply go home once Authority is back at leagueEnd. */
   come: 0.06, comeWeak: 0.14, comeUnpaid: 0.1, comeWar: 0.03, defiedCome: 0.08, held: 0.25, heldAuth: 0.45, leagueEnd: 65, fade: 0.3,
-  /** Its card comes again while it stands. The lords paid to leave it: the price times, and the chance; their charter: this share of the revenue for good (rightsYears), and at most so many. */
-  leagueAgain: 6, leaguePay: 1.5, leaguePaid: 0.75, rightsShare: 0.07, rightsYears: 100,
+  /** Its card comes again while it stands. The lords paid to leave it: the price times, and the chance; their charter: the chance that enough of them sign, this share of the revenue for good (rightsYears), and at most so many. */
+  leagueAgain: 5, leaguePay: 1.5, leaguePaid: 0.75, rightsSign: 0.7, rightsShare: 0.07, rightsYears: 100,
   /** A free town's council signs more readily with a crown that is obeyed; its charter's price. */
   charterAuth: 0.2, charter: 0.75,
 } as const

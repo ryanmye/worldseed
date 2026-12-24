@@ -127,7 +127,7 @@ export function reckonOption(h: History, d: number, option: number): ReckonOptio
     case K.PayLenders: return { label: 'Pay them', win: 'The paper is burnt, and they will lend again.', price: `${cap(revenueWords(x.owed))}. The chest holds ${yrs(x.chest)}.`, risk: 'low', badge: sumBadge(x.owed), tag: 'Coin', tint: 'coin' }
     case K.GiveCustoms: return { label: 'Give them the customs', win: 'The debt is gone, and not a coin leaves the chest.', price: `${pc(BIND.customs)} of the revenue is theirs for ${BIND.customsYears} years.`, risk: 'some', badge: `−${pc(BIND.customs)} revenue`, tag: 'Coin', tint: 'coin' }
     case K.RepudiateDebts: return { label: 'Send them away unpaid', win: `The chest keeps its ${yrs(Math.max(0, x.chest))}, and we owe nobody.`, price: `Authority −${BIND.refused}, and no loan for ${BIND.loanAgain} years. Lords who hear of it wonder what their own papers are worth.`, risk: 'high', badge: 'Credit', tag: 'Coin', tint: 'coin' }
-    case K.GrantRights: return { label: 'Sign their charter', win: 'The league is over the day the ink is dry.', price: `${pc(BIND.rightsShare)} of the revenue is theirs for ${BIND.rightsYears} years, and Authority −${BIND.rights}.`, risk: 'some', badge: 'Rights', tag: 'Court', tint: 'court' }
+    case K.GrantRights: return { label: 'Sign their charter', win: `${cap(chanceWords(BIND.rightsSign))} that enough of them sign, and the league is over.`, price: `If they do, ${pc(BIND.rightsShare)} of the revenue is theirs for ${BIND.rightsYears} years, and Authority −${BIND.rights}.`, risk: 'some', badge: 'Rights', tag: 'Court', tint: 'court' }
     case K.Placate: return { label: 'Buy them out of it', win: `${cap(chanceWords(BIND.leaguePaid))} that the league falls apart. Enough of them must take it. A coup is ${pc(1 - x.cover)} less likely while the gold is remembered.`, price: `${cap(revenueWords(leaguePriceOf(x.price)))}.${x.paid ? ` They were paid ${times(x.paid)} in living memory: each time is dearer, and quiets fewer.` : ''}`, risk: 'some', badge: sumBadge(leaguePriceOf(x.price)), tag: 'Coin', tint: 'coin' }
     case K.Purge: return { label: 'Arrest its leaders', win: 'The league is over, and no coup for twelve years.', price: `At least 1 chance in 7 that they strike first, and that is the throne lost. It is more under a weak ruler. The army is a tenth weaker, and Authority −${BIND.purge}.`, risk: 'high', badge: 'Risk', tag: 'Court', tint: 'court' }
     case K.Endure: return { label: 'Wait', win: `Nothing is given away.${league ? ` If Authority is back at ${BIND.leagueEnd}, they may simply go home.` : ''}`, price: `${cap(chanceWords(x.peril))} a year that they take the throne.`, risk: x.peril >= 0.08 ? 'grave' : 'high', badge: 'Wait', tag: 'Court', tint: 'court' }
@@ -172,7 +172,7 @@ export function reckonCame(h: History, d: number, year: number): string {
     case K.PayLenders: return 'the lenders burnt the paper and bowed'
     case K.GiveCustoms: return 'the lenders’ clerks sit at the harbour now'
     case K.RepudiateDebts: return 'the lenders went away without shouting, which was noticed'
-    case K.GrantRights: return 'the lords keep their copy in three different churches'
+    case K.GrantRights: return ok ? 'the lords signed, and keep their copy in three different churches' : 'too few of the lords would sign it, and the league still stands'
     case K.Placate: case K.Purge: case K.Endure: { const l = next?.league ?? -1; return l < 0 ? 'the league fell apart' : 'the league still stands' }
   }
   return ''
