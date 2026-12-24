@@ -8,6 +8,7 @@ import type { Rng } from '../../rng.ts'
 import { createRng } from '../../rng.ts'
 import type { HistoryState } from '../state.ts'
 import { RULERS } from './params.ts'
+import { createClaims, type ClaimState } from './claimants.ts' // lane tsB
 
 /** Context for the next polity founded (set around civil wars and partitions; Ctx.None otherwise). */
 export const Ctx = { None: 0, Partition: 1, Civil: 2 } as const
@@ -102,6 +103,8 @@ export interface RulerState {
   /** Mortality: survival to each whole age (0..MAX_AGE). */
   surv: Float64Array
   diag: RulerDiag
+  /** lane tsB: the heirs of houses driven out (claimants.ts): memory only, until an order uses it. */
+  claims: ClaimState
 }
 
 export interface RulerDiag {
@@ -160,6 +163,7 @@ export function createRulers(s: HistoryState): RulerState {
     ctx: Ctx.None, ctxSrc: -1, ctxDyn: -1, ctxBorn: 0, ctxFemale: 0, ctxGeneral: -1, ctxDead: -1, evSeen: 0,
     surv: survival(),
     diag: { successions: 0, clean: 0, regencies: 0, contested: 0, extinct: 0, usurped: 0, partible: 0, civil: 0, partitions: 0, unions: 0, passedOver: 0, wars: 0, marriages: 0, cadet: 0 },
+    claims: createClaims(),
   }
   // (one literal: under 128 properties it stays in fast mode; two joined with Object.assign would not, at this size)
   return a as RulerState
