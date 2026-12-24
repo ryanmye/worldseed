@@ -10,6 +10,20 @@ export function followByDefault(params: URLSearchParams, firstVisit: boolean): b
   return firstVisit
 }
 
+/** lane W7: on a phone the first history shows once this much of it is told. */
+export const PHONE_FIRST_YEARS = 500
+
+/**
+ * The years of the first history to simulate and show before the rest (the worker's firstYears; the longer run of the same
+ * world is then swapped in while the first plays), undefined to wait for all of it. Everywhere a run past 2000 years shows
+ * its first 2000. On a phone any run shows its first 500: the sim is the wait there, and its early centuries take a small
+ * part of it. `whole`: the address names something the early years may not have (a comparison, a realm, a town).
+ */
+export function firstRunYears(o: { years: number; phone: boolean; startYear: number; whole: boolean }): number | undefined {
+  if (o.phone && !o.whole && o.startYear < PHONE_FIRST_YEARS && o.years > PHONE_FIRST_YEARS) return PHONE_FIRST_YEARS
+  return o.years > 2000 ? 2000 : undefined
+}
+
 // ---------- the start page's play paths ----------
 
 export const PlayPath = { Watch: 'watch', Explore: 'explore', Rule: 'rule', /** lane N3: the second curated throne */ Old: 'old', /** lane N4d: Watch, following one realm */ Realm: 'realm' } as const

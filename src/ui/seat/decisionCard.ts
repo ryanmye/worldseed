@@ -1,6 +1,6 @@
 // seat: the decision screen (seat-mode §6.3). A dimmed backdrop over the globe; a title banner with the situation and its
-// header illustration (procedural, art/scenes.ts); 2-4 portrait option cards in a row (on a phone, a scroll-snap carousel
-// with the next card peeking and Prev / Next); below them "Let the court decide" (the court's own course: Esc) and a small
+// header illustration (procedural, art/scenes.ts); 2-4 portrait option cards in a row (on a phone, lane W7: full-width rows, one under
+// the other, the whole screen scrolling and the court's button pinned at its foot); below them "Let the court decide" (the court's own course: Esc) and a small
 // "Show me" that lifts the screen to look at the place, with a pill to come back. Each card is one labelled button: a
 // corner badge (what it costs or risks), the option's name, a framed illustration (its glyph over a small landscape in the
 // card's tint), a type tag and a line of consequence. Keys 1-4 pick the cards in order. The art is decorative (aria-hidden).
@@ -64,11 +64,15 @@ function authorityMeter(a: CardModel['authority']): HTMLElement {
   return box
 }
 
+/** lane W7: on a phone, taps this soon (ms) after the decision screen comes up are not choices. */
+const TAP_GUARD_MS = 450
+
 export function createDecisionCard(parent: HTMLElement): DecisionCard {
   // the decision screen
   const screen = el('div', 'seat-screen hidden')
   screen.setAttribute('role', 'dialog')
   screen.setAttribute('aria-modal', 'true')
+  screen.tabIndex = -1
   const peekPill = el('button', 'seat-peek-back hidden', 'Back to the decision')
   peekPill.type = 'button'
   // the message panel
@@ -103,7 +107,10 @@ export function createDecisionCard(parent: HTMLElement): DecisionCard {
       // cards
       let court = -1
       let done = false
-      const choose = (i: number) => { if (done) return; done = true; clearKeys(); pick(i) }
+      // lane W7 (phone): the screen comes up by itself while the globe or the timeline is being touched: a tap that lands on it
+      // in its first moments was meant for what was there before, and chooses nothing
+      const shownAt = performance.now()
+      const choose = (i: number, tap = false) => { if (done || (tap && compact && performance.now() - shownAt < TAP_GUARD_MS)) return; done = true; clearKeys(); pick(i) }
       const row = el('div', 'seat-cards')
       const order: number[] = []
       court = model.defer.option
@@ -122,7 +129,7 @@ export function createDecisionCard(parent: HTMLElement): DecisionCard {
         head.append(el('span', 'seat-opt-num', String(order.length)), el('span', 'seat-opt-label', m.label))
         const risk = el('span', `seat-opt-risk risk-${m.stakes.risk}`, `Risk: ${m.stakes.risk}`)
         b.append(badge, head, svgHost('seat-opt-frame', optionArt(glyphInner(m.key), d * 8 + i)), el('span', 'seat-opt-tag', m.tag), el('span', 'seat-opt-note', m.note), risk, ...(m.stakes.odds ? [el('span', 'seat-opt-odds', m.stakes.odds)] : []))
-        b.addEventListener('click', () => choose(i))
+        b.addEventListener('click', () => choose(i, true))
         row.append(b)
       }
       // lane N3: since the last card: the realm's news (who died, who reigns) and what came of earlier choices
@@ -144,20 +151,6 @@ export function createDecisionCard(parent: HTMLElement): DecisionCard {
         if (model.hud.oddsWhy) since.append(el('p', 'seat-odds-why', model.hud.oddsWhy)) // (lane N3d)
       }
       screen.append(banner, sit, ...(since.childElementCount ? [since] : []), authorityMeter(model.authority), row)
-      // phone: Prev / Next under the carousel
-      if (compact && order.length > 1) {
-        const nav = el('div', 'seat-nav')
-        const prev = el('button', 'seat-nav-btn', 'Prev'), next = el('button', 'seat-nav-btn', 'Next')
-        prev.type = next.type = 'button'
-        const pager = el('span', 'seat-nav-pager', `1 / ${order.length}`)
-        const at = () => Math.round(row.scrollLeft / Math.max(1, (row.firstElementChild as HTMLElement | null)?.offsetWidth ?? 1))
-        const go = (k: number) => { const c = row.children[Math.max(0, Math.min(order.length - 1, k))] as HTMLElement | undefined; c?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }) }
-        prev.addEventListener('click', () => go(at() - 1))
-        next.addEventListener('click', () => go(at() + 1))
-        row.addEventListener('scroll', () => { pager.textContent = `${Math.min(order.length, at() + 1)} / ${order.length}` }, { passive: true })
-        nav.append(prev, pager, next)
-        screen.append(nav)
-      }
       // the court's own course, Show me
       const actions = el('div', 'seat-actions')
       {
@@ -168,7 +161,7 @@ export function createDecisionCard(parent: HTMLElement): DecisionCard {
         skip.append(el('span', 'seat-skip-label', words), el('span', 'seat-skip-note', model.defer.note))
         skip.title = `${words}: ${pickWords}. ${hint} (Esc)`
         skip.setAttribute('aria-label', `${words}. They would choose ${pickWords}. ${hint} (Escape)`)
-        skip.addEventListener('click', () => choose(court))
+        skip.addEventListener('click', () => choose(court, true))
         actions.append(skip)
       }
       if (showMe) {
@@ -196,7 +189,9 @@ export function createDecisionCard(parent: HTMLElement): DecisionCard {
         } else if (e.key === 'Escape' && court >= 0) { e.preventDefault(); e.stopImmediatePropagation(); choose(court) }
       }
       window.addEventListener('keydown', keys, true)
-      ;(row.firstElementChild as HTMLElement | null)?.focus({ preventScroll: true })
+      // (phone: the screen itself takes the focus: a ring on the first option read as one already chosen)
+      screen.scrollTop = 0
+      ;(compact ? screen : (row.firstElementChild as HTMLElement | null))?.focus({ preventScroll: true })
     },
     message(title, text, buttons, _callbacks, extra) {
       clearKeys()
@@ -205,6 +200,7 @@ export function createDecisionCard(parent: HTMLElement): DecisionCard {
       msg.replaceChildren()
       msg.classList.remove('hidden')
       msg.classList.toggle('seat-compact', isCompact())
+      msg.classList.toggle('seat-status', !buttons) // (phone: a line above the timeline, not a sheet over it)
       msg.append(el('div', 'seat-msg-title', title), el('p', 'seat-msg-text', text))
       if (extra) msg.append(extra)
       if (buttons) {

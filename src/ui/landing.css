@@ -413,3 +413,61 @@ html.landing-planting .landing-about {
 .landing-throne:hover {
   color: var(--landing-text);
 }
+
+/* lane W7: the start page on a phone. The ways to play come first, the seed, the years and the preset under them; every
+   control at least 44 px; the first screen measured without the browser's bars (svh), clear of the notch and the home bar */
+@media (max-width: 640px) {
+  .landing-header {
+    padding: calc(env(safe-area-inset-top, 0px) + 4px) 16px 0;
+  }
+  .landing-site {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .landing-hero {
+    min-height: calc(100svh - 0.4 * var(--disc));
+    padding: calc(env(safe-area-inset-top, 0px) + 56px) 16px 24px;
+  }
+  .landing-form {
+    margin-top: 24px;
+  }
+  .landing-form > .landing-paths {
+    order: -1;
+    margin-bottom: 14px;
+  }
+  .landing-paths > .landing-start {
+    min-height: 64px;
+    font-size: 19px;
+  }
+  .landing-path[value='explore'] {
+    grid-column: 1 / -1;
+  }
+  .landing-paths > .landing-path-or {
+    grid-column: 1 / -1;
+    justify-self: center;
+    min-height: 44px;
+    margin: -4px 0 0;
+    padding: 0 16px;
+    border: 0;
+    background: none;
+    color: var(--landing-text-2);
+    font: inherit;
+    font-size: 15px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .landing-fields {
+    grid-template-columns: minmax(0, 1fr) 92px;
+  }
+  .landing-plant {
+    height: 44px;
+  }
+  .landing-throne {
+    padding: 12px;
+  }
+  .landing button,
+  .landing label {
+    touch-action: manipulation;
+  }
+}

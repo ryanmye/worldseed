@@ -25,7 +25,7 @@ describe('the controller', () => {
     const seat = { kind: SeatKind.Polity, id: 3, from: 700 } as unknown as SeatOptions
     const reign = (id: number, acceded: number, ended: number) => ({ id, polity: 3, acceded, ended, born: acceded - 30, end: 1, dynasty: 0, predecessor: -1, name: `K${id}` })
     const h = {
-      years: 880, events: [], rulers: [reign(0, 690, 720), reign(1, 720, 750), reign(2, 750, 790), reign(3, 790, 860)],
+      years: 880, events: [], wars: { count: 0 }, rulers: [reign(0, 690, 720), reign(1, 720, 750), reign(2, 750, 790), reign(3, 790, 860)],
       seat: { seat, lostYear: -1, polityAt: new Int32Array(181).fill(3), decisions: { count: 1, year: [880], place: [-1], polity: [3], chosen: [-1] } },
     } as unknown as History
     const log: string[] = []

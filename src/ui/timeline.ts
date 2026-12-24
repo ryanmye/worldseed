@@ -215,7 +215,21 @@ export function createTimeline(container: HTMLElement, callbacks: TimelineCallba
   })
   speedBox.appendChild(speedCycle)
 
-  row.append(playBtn, yearBox, stats, speedBox)
+  // lane W7: ‹ › step a snapshot on a phone (compact.css shows them there), the ← / → keys' touch equivalent: a finger on
+  // the slider moves some six years at a time
+  const stepBox = document.createElement('div')
+  stepBox.className = 'tl-steps'
+  for (const dir of [-1, 1]) {
+    const b = document.createElement('button')
+    b.type = 'button'
+    b.className = 'btn tl-step'
+    b.textContent = dir < 0 ? '‹' : '›'
+    b.setAttribute('aria-label', dir < 0 ? 'Step back' : 'Step forward')
+    b.addEventListener('click', () => api.step(dir))
+    stepBox.appendChild(b)
+  }
+
+  row.append(playBtn, yearBox, stepBox, stats, speedBox)
 
   const slider = document.createElement('input')
   slider.type = 'range'

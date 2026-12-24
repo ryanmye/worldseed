@@ -1,13 +1,15 @@
 /* The phone layout (compact.ts sets html.compact, and html.compact-landscape on its side; sheet.ts the sheet-*
    classes on the overlay). Every rule here hangs off html.compact, save the few that hide the phone-only controls
-   elsewhere: the desktop layout is untouched. Touch targets are at least 40 px; inside the sheet the panels are drawn
-   at --sheet-zoom (their desktop design, 292 px wide, scaled up to the phone's width), so 31 px there is 40 on screen. */
+   elsewhere: the desktop layout is untouched. Touch targets are at least 44 px (lane W7); inside the sheet the panels are drawn
+   at --sheet-zoom (their desktop design, 292 px wide, scaled up to the phone's width), so 34 px there is 44 on screen. */
 
 /* phone-only controls */
 .top-bar .menu-btn,
 .popover-close,
 .tl-speed-btn.tl-speed-cycle,
 .tl-speed-cycle,
+.tl-steps,
+.start-page-btn,
 .lib-toc-btn,
 .compact-legends {
   display: none;
@@ -25,6 +27,24 @@ html.compact {
 }
 html.compact body {
   overscroll-behavior: none;
+}
+/* a pinch or a double tap on the bars zoomed the whole page, with no way to tell it from the globe's own zoom: there they
+   only scroll (the texts to read, the decision screen, the sagas and the library, still zoom) */
+html.compact .overlay {
+  touch-action: pan-x pan-y;
+}
+html.compact button {
+  touch-action: manipulation;
+}
+/* (no hover-blur recomputed under every bar on every frame of the globe) */
+html.compact .overlay .panel,
+html.compact .story-root > *,
+html.compact .city-card {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+html.compact .story-root :is(.story-card, .story-chip, .story-toast) {
+  background: rgba(13, 17, 27, 0.92);
 }
 html.compact .overlay {
   font-size: 14px;
@@ -68,8 +88,8 @@ html.compact .seed-input {
   font-size: 16px;
   width: 100%;
   min-width: 64px;
-  max-width: 120px;
-  height: 40px;
+  max-width: 150px;
+  height: 44px;
 }
 html.compact-landscape .seed-label {
   flex: none;
@@ -78,23 +98,24 @@ html.compact-landscape .seed-input {
   width: 96px;
 }
 html.compact .top-bar .btn {
-  min-height: 40px;
-  min-width: 40px;
+  min-height: 44px;
+  min-width: 44px;
   font-size: 14px;
   padding: 0 11px;
 }
 html.compact .top-bar .menu-btn {
   display: inline-flex;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   flex: none;
+  margin-left: auto;
 }
 html.compact .proj-switch {
   flex: none;
 }
 html.compact .proj-switch .proj-btn {
-  padding: 0 10px;
+  padding: 0 14px;
 }
 
 /* ---------- popovers: full-screen sheets; the menu a drawer from the top ---------- */
@@ -167,18 +188,19 @@ html.compact .help-note {
 }
 /* the sun and quality controls */
 html.compact .settings-pop :is(.seg-btn, .btn) {
-  min-height: 40px;
+  min-height: 44px;
   font-size: 14px;
 }
 html.compact .settings-pop :is(.sun-label, .sun-value) {
   font-size: 14px;
 }
 html.compact .settings-pop .sun-slider {
-  height: 32px;
+  height: 44px;
 }
 /* the menu: the bar's other buttons, then the view and the layers */
 html.compact .menu-tools {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   padding-bottom: 10px;
 }
@@ -187,6 +209,10 @@ html.compact .menu-tools .btn {
   height: 44px;
   font-size: 15px;
   padding: 0 14px;
+}
+html.compact .menu-tools .start-page-btn {
+  display: inline-flex;
+  align-items: center;
 }
 html.compact .menu-tools .icon-btn {
   width: 48px;
@@ -222,7 +248,7 @@ html.compact .menu-pop .layer-group legend {
   font-size: 12px;
 }
 html.compact .menu-pop .layer-toggle {
-  min-height: 40px;
+  min-height: 44px;
   font-size: 15px;
   gap: 10px;
 }
@@ -272,7 +298,7 @@ html.compact .sheet-grabber {
   align-items: center;
   justify-content: center;
   width: 100%;
-  height: 22px;
+  height: 24px;
   padding: 0;
   border: none;
   background: none;
@@ -287,7 +313,7 @@ html.compact .sheet-grabber span {
 html.compact .sheet-tabs {
   display: flex;
   flex: none;
-  min-height: 48px;
+  min-height: 52px;
   gap: 6px;
   overflow-x: auto;
   scrollbar-width: none;
@@ -301,10 +327,10 @@ html.compact .sheet-tabs::-webkit-scrollbar {
 }
 html.compact .sheet-tab {
   flex: none;
-  height: 40px;
-  padding: 0 14px;
+  height: 44px;
+  padding: 0 15px;
   border: 1px solid var(--ctl-border);
-  border-radius: 20px;
+  border-radius: 22px;
   background: var(--ctl-bg);
   color: var(--text-2);
   font: inherit;
@@ -366,9 +392,15 @@ html.compact .inspector .insp-flyin {
   font-size: 12px;
   padding: 0 12px;
 }
-/* touch targets in the panels: 31 px at the sheet's zoom is 40 on screen */
+/* touch targets in the panels: 34 px at the sheet's zoom is 44 on screen */
 html.compact .side-column.right > .panel.sheet-active :is(button, select) {
-  min-height: 31px;
+  min-height: 34px;
+}
+html.compact .side-column.right > .panel.sheet-active :is(.ev-why, .ev-replay) {
+  min-width: 34px;
+}
+html.compact .side-column.right > .panel.sheet-active .chr-realm {
+  min-height: 34px;
 }
 
 /* ---------- the timeline: full width above the sheet's handle ---------- */
@@ -390,24 +422,82 @@ html.compact .timeline {
   background: rgba(13, 17, 27, 0.9);
   backdrop-filter: none;
 }
+/* two lines: play, the year, the steps, Follow and the speed; under them the stats (or the realm followed, or what is
+   being simulated) and the story's time left */
 html.compact .tl-row {
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+}
+html.compact .tl-row > * {
+  order: 3;
+}
+html.compact .tl-row > .tl-realm {
+  order: 2;
+}
+html.compact .tl-row > :is(.tl-play, .tl-year, .tl-steps, .tl-follow, .tl-speed) {
+  order: 0;
+}
+html.compact .tl-speed {
+  order: 1;
+}
+html.compact .tl-row::after {
+  /* (the line break) */
+  content: '';
+  order: 1;
+  flex: 0 0 100%;
+  height: 0;
+}
+html.compact .tl-steps {
+  display: flex;
+}
+html.compact .tl-step {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 22px;
+  line-height: 1;
+}
+html.compact .tl-step + .tl-step {
+  margin-left: -1px;
 }
 html.compact .tl-play {
   width: 44px;
   height: 44px;
 }
 html.compact .tl-year {
+  flex: 1 1 auto;
   min-width: 0;
 }
 html.compact .tl-year-label {
   display: none;
 }
 html.compact .tl-year-value {
-  font-size: 30px;
+  font-size: 27px;
 }
 html.compact .tl-stats {
-  font-size: 12.5px;
+  display: flex;
+  gap: 10px;
+  flex: 1 1 0;
+  overflow: hidden;
+  min-height: 20px;
+  align-items: center;
+  font-size: 13px;
+}
+html.compact .tl-stats > div:first-child {
+  flex: none;
+}
+html.compact .tl-stats > div {
+  min-width: 0;
+}
+/* (one line: the status, or the realm's chip, in the stats' place) */
+html.compact .tl-stats.has-status > div,
+html.compact .tl-row:has(> .tl-realm:not(.hidden)) .tl-stats:not(.has-status) > div {
+  display: none;
+}
+html.compact .tl-status {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #ffd68a;
 }
 html.compact .tl-speed-btn {
   display: none;
@@ -416,21 +506,29 @@ html.compact .tl-speed .tl-speed-cycle {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 52px;
-  height: 40px;
-  padding: 0 10px;
+  min-width: 48px;
+  height: 44px;
+  padding: 0 8px;
   font-size: 15px;
   font-weight: 600;
 }
 html.compact .tl-slider {
-  margin: 4px 0 0;
-  height: 30px;
+  margin: 0;
+  height: 40px;
+}
+html.compact .tl-slider::-webkit-slider-thumb {
+  width: 26px;
+  height: 26px;
+  margin-top: -11px;
+}
+html.compact .tl-drama {
+  margin-bottom: -14px;
 }
 html.compact .tl-ticks {
   font-size: 12px;
 }
 html.compact .tl-hint {
-  min-height: 40px;
+  min-height: 44px;
   font-size: 14px;
 }
 html.compact .tl-note {
@@ -502,6 +600,20 @@ html.compact-landscape .bottom-slot {
 html.compact-landscape .tl-ticks {
   display: none;
 }
+/* (wide enough for one line) */
+html.compact-landscape .tl-row::after {
+  display: none;
+}
+html.compact-landscape .tl-year {
+  flex: 0 0 auto;
+}
+html.compact-landscape .tl-stats > div {
+  display: none;
+}
+html.compact-landscape .side-column.right > .panel.sheet-active :is(button, select),
+html.compact-landscape .side-column.right > .panel.sheet-active .chr-realm {
+  min-height: 37px;
+}
 html.compact-landscape .tl-year-value {
   font-size: 26px;
 }
@@ -527,7 +639,7 @@ html.compact .hearth-note {
   font-size: 13px;
 }
 html.compact .hearth-btn {
-  height: 40px;
+  height: 44px;
   padding: 0 18px;
   font-size: 15px;
 }
@@ -536,6 +648,153 @@ html.compact .city-card {
   max-width: calc(100vw - 16px);
   min-width: 0;
   font-size: 13px;
+}
+html.compact-landscape .city-card {
+  left: calc(var(--safe-l) + 8px);
+  right: calc(var(--sheet-col-w) + var(--safe-r) + 8px);
+  width: auto;
+  transform: none;
+}
+html.compact .city-card .cc-ctl {
+  gap: 8px;
+}
+html.compact .city-card .cc-ctl button {
+  min-width: 44px;
+  height: 44px;
+  font-size: 17px;
+}
+html.compact .city-card .cc-ctl .cc-back {
+  font-size: 14px;
+}
+
+/* ---------- a battle's replay (battleMap.css): a sheet of its own, the field as large as leaves the controls in view ---------- */
+
+html.compact body > .battle-map,
+html.compact .battle-map {
+  box-sizing: border-box;
+  left: 0;
+  right: 0;
+  top: auto;
+  bottom: 0;
+  transform: none;
+  width: auto;
+  max-height: calc(100dvh - var(--safe-t));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 10px calc(var(--safe-r) + 12px) calc(var(--safe-b) + 8px) calc(var(--safe-l) + 12px);
+  border-radius: 14px 14px 0 0;
+  background: rgb(18, 20, 26);
+}
+html.compact .bm-title {
+  font-size: 17px;
+}
+html.compact .battle-map > * {
+  flex: none;
+}
+html.compact .bm-canvas {
+  align-self: center;
+  width: min(100%, 46dvh);
+}
+html.compact .bm-legend,
+html.compact .bm-sides {
+  font-size: 13px;
+}
+/* the controls stay at the foot while the text above them scrolls */
+html.compact .bm-bar {
+  position: sticky;
+  bottom: calc(-8px - var(--safe-b));
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin: 0 -12px;
+  padding: 0 12px 6px;
+  background: rgb(18, 20, 26);
+}
+html.compact .bm-bar button,
+html.compact .battle-map.bm-inline .bm-bar button {
+  min-width: 52px;
+  height: 44px;
+  font-size: 16px;
+}
+/* (the scrubber, or the track lane W5 wraps it in with the turning point's mark, on a row of its own) */
+html.compact .bm-bar > :is(.bm-scrub, .bm-track) {
+  order: -1;
+  flex: 1 0 100%;
+}
+html.compact .bm-bar .bm-scrub {
+  height: 32px;
+  margin: 0;
+}
+/* inline, while the story goes on: under the top bar, the field smaller, what decided the day under it */
+html.compact body > .battle-map.bm-inline {
+  left: calc(var(--safe-l) + 8px);
+  right: calc(var(--safe-r) + 8px);
+  top: calc(var(--compact-top, 64px) + 4px);
+  bottom: auto;
+  width: auto;
+  max-height: calc(100dvh - var(--compact-top, 64px) - var(--compact-bottom, 220px) - 12px);
+  transform: none;
+  border-radius: 12px;
+  padding: 8px 12px;
+}
+html.compact .bm-inline .bm-canvas {
+  width: min(100%, 30dvh);
+}
+html.compact .bm-inline :is(.bm-sub, .bm-chip-also, .bm-chip-con, .bm-chip-weather) {
+  display: none;
+}
+@media (max-height: 700px) {
+  html.compact .bm-inline .bm-canvas {
+    width: min(100%, 23dvh);
+  }
+}
+/* on its side: the field at the left, everything else in a column beside it */
+html.compact-landscape .battle-map {
+  top: 0;
+  height: 100dvh;
+  max-height: none;
+  border-radius: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: repeat(6, auto) 1fr;
+  gap: 4px 14px;
+  padding-top: 8px;
+}
+html.compact-landscape .battle-map.hidden {
+  display: none;
+}
+html.compact-landscape .battle-map > * {
+  grid-column: 2;
+}
+html.compact-landscape .battle-map > .bm-canvas {
+  grid-column: 1;
+  grid-row: 1 / span 8;
+  align-self: start;
+  position: sticky;
+  top: 0;
+  width: auto;
+  height: calc(100dvh - 24px - var(--safe-b));
+}
+html.compact-landscape body > .battle-map.bm-inline {
+  top: 0;
+  right: calc(var(--sheet-col-w) + var(--safe-r));
+  left: 0;
+  height: auto;
+  max-height: calc(100dvh - var(--compact-bottom, 120px) - 4px);
+  padding-left: calc(var(--safe-l) + 12px);
+}
+html.compact-landscape .bm-inline .bm-bar button:is(:first-child, :nth-last-child(2)) {
+  /* (the war's other battles: in the replay opened by hand) */
+  display: none;
+}
+html.compact-landscape .battle-map.bm-inline .bm-bar {
+  gap: 2px;
+}
+html.compact-landscape .battle-map.bm-inline .bm-bar button {
+  padding: 0;
+  min-width: 44px;
+}
+html.compact-landscape .battle-map.bm-inline > .bm-canvas {
+  height: calc(100dvh - var(--compact-bottom, 120px) - 30px);
 }
 
 /* ---------- the saga reader and the Library: full screen; the Library's contents a drawer from the top ---------- */

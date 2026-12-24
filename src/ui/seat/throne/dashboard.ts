@@ -50,6 +50,7 @@ export function createSeatDashboard(deps: SeatDashboardDeps): SeatDashboard {
   const title = el('h3', 'panel-title', 'Your throne')
   root.append(title)
   root.setAttribute('aria-label', 'Your throne')
+  root.hidden = true // (lane W7: no empty Your throne tab on a phone while no throne is held)
   let active = false
   deps.host.insertBefore(root, deps.host.querySelector(':scope > .chronicle'))
   registerContext({ id: 'seat', priority: 10, root, active: () => active })

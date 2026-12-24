@@ -94,7 +94,7 @@ Changelog:
   in proportion to the armies (5,000 against 650 shows about 8 blocks to 1). "Decided by: fortune" when the victors had
   less than 15 chances in 100 before the day's luck. Commanders may have a temperament (bold, cautious, cunning, beloved),
   shown beside their name in the battle summary.
-- v17 (2026-12-24, round 4, lanes w2 to w6 together; no new control):
+- v17 (2026-12-24, round 4, lanes w2 to w7 together; new controls on a phone only):
   - Battles (w5): the replay closes in on the armies as they advance, and stops on **the turning point** (told in a line
     across the field, played slowly, marked by a small arrow over the scrubber); a bar on top shows the men standing; terrain
     and weather are drawn on the field itself. A relief has a colour apart from both sides and a hatch, is counted, and is
@@ -118,6 +118,13 @@ Changelog:
     crisis or an order's cover counts for the years such things last, not for 50. An even war costs a fifth of the odds
     or so, not nine tenths; a crisis no longer raises them. The figures now run from about 5% to 75%, and most great realms read
     30-55%. The odds-why line names a crisis, a usurpation or a new war only as what a rise came in spite of.
+  - Phone (w7): **phone layout only** (narrower than 700 px, or a phone on its side); a desktop is as
+    before. The decision screen is one scrolling column: the options are full-width rows under each other, every word shown
+    (the sideways carousel with Prev / Next is gone), "Do nothing" and **Show me** pinned at the foot; a tap in the first
+    half second after it comes up chooses nothing. The timeline has two lines and **‹ ›** buttons that step the years. The view
+    and the captions move up with the bottom sheet. Captions say "tap to read". A battle's replay is a sheet of its own.
+    The Chronicle is the second tab. The menu (☰) also holds **Start page** and **Random**. The start page puts the ways to play first.
+    The first 500 years are shown while the rest is simulated, and a first visit gets a short "what to tap" card.
 
 ## 1. Starting a world
 
@@ -150,6 +157,9 @@ Changelog:
   preset with `<key>=1` or `<key>=0`: `oaths`, `balance`, `arms`, `families`, `finance`, `society`, `beliefs`, `barriers`,
   `disasters`, `battles`, `coldWars`, `warRestraint`, `absentee`, `causes`, `governments` (for example
   `preset=dramatic&battles=0` is the dramatic world without battles).
+- **On a phone** the first 500 years play as soon as they are told ("Telling the first centuries", with the year reached);
+  "Extending to year 2000…" shows on the timeline while the rest comes, and the slider then runs to 2000. A link to a realm, a
+  town, a comparison or a later year waits for the whole history (onboardPolicy.ts firstRunYears).
 - **Loading:** the bar reads "Simulating…" and then "Drawing the map…". The first ~20 years play at the intro rate of 20
   years a second (timeline.ts INTRO_YEARS_PER_SECOND); after that, 1× is 20/3 ≈ 6.7 years a second.
 
@@ -243,7 +253,8 @@ Changelog:
 
 The right column shows the Chronicle, View and one **context panel**: Factions, or Why while it is open, or the story's
 battle. The other panels sit under **More panels (n)** (click it to show them; "Fewer panels" hides them again), and empty
-panels are hidden. On a phone the sheet's tabs put the context panel first and hide empty tabs.
+panels are hidden. On a phone the sheet's tabs put the context panel first, then the
+Chronicle, and hide empty tabs; raising the sheet moves the globe's centre and the captions up with it (at full height the captions wait).
 
 Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all keys):
 - `C` **Chronicle**: notable events up to the year shown, newest first. While the pointer is over the list (or a row has
@@ -271,6 +282,7 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
   6000; historyYears.ts): "Extending to year 2500…" shows under the timeline, and the "~N min" estimate jumps. It is not a
   stall, and a realm you follow may run on for centuries. `←`/`→` step one snapshot, `Shift+←`/`→` ten,
   and `Home`/`End` go to the first or last year.
+- On a phone: **‹ ›** beside the year step one snapshot (and pause), one button cycles the speeds, the eye is Follow.
 - `1`–`4` set the speed to ¼×, 1×, 4× or 16× (timeline.ts SPEEDS); the speed buttons on the bar do the same. 1× is 6.7
   years a second. In throne mode the timeline plays up to each pause, so 16× shortens the waits between cards.
 
@@ -335,6 +347,8 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
     and, where the option scales a hazard by a known factor (Placate, Purge, naming an heir, suing for peace), **"Odds of
     50 years unshaken: 42% → 47%"**. On the succession card the risk words are one scale (lane N3d): naming the law's own
     heir is low (fewer contest it), "Let the law decide" is some ("Odds …: 46%, unchanged"), naming another is high.
+  - On a phone the cards are rows, one under the other (two by two on its side): scroll for the rest, tap one to choose; a tap
+    in the first half second after the screen comes up is ignored (lane W7).
   - Keys `1`–`4` pick the cards in order. While a card is shown the number keys belong to it: they do not change the
     playback speed (lane N3; before, `1`–`4` also set ¼×–16×). **Show me** lifts the screen and flies to the place; the pill
     "Back to the decision" (or `Esc`) brings it back. If you were following the story, following resumes once the card is

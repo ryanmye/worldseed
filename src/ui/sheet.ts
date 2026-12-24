@@ -24,6 +24,8 @@ export interface Sheet {
   show(key: string): void
   /** The sheet's height at rest, peek (CSS px from the bottom edge, safe area included); 0 outside the compact layout. */
   peekHeight(): number
+  /** The sheet's height over the view as it stands (peek or half; at full the view is given up and keeps half's place); 0 outside the compact layout. */
+  viewHeight(): number
   /** Re-measure the heights (the window, the top bar or the timeline changed size). */
   measure(): void
 }
@@ -122,7 +124,7 @@ export function createSheet(deps: SheetDeps): Sheet {
   }
 
   // ---------- the tabs ----------
-  const rank = (p: HTMLElement) => (keyOf(p) === 'inspector' ? 0 : p.classList.contains('rail-context') ? 1 : 2)
+  const rank = (p: HTMLElement) => (keyOf(p) === 'inspector' ? 0 : p.classList.contains('rail-context') ? 1 : keyOf(p) === 'chronicle' ? 2 : 3) // (lane W7: the Chronicle next: it was the last of a dozen)
   const tabFor = new Map<string, HTMLButtonElement>()
   function syncTabs() {
     // ui-additions 2/4: the context panel's tab first (after the inspector's), empty panels' tabs hidden (ui/onboard.ts)
@@ -237,6 +239,7 @@ export function createSheet(deps: SheetDeps): Sheet {
     grabber.setAttribute('aria-label', s === 'peek' ? 'Raise the panels' : s === 'half' ? 'Raise the panels to full height' : 'Lower the panels')
     applyPanels()
     place(heights[s], false)
+    if (current) deps.onLayout() // (lane W7: the view moves with it; not yet while the overlay is being built)
   }
 
   // ---------- dragging the handle; tapping it ----------
@@ -403,6 +406,7 @@ export function createSheet(deps: SheetDeps): Sheet {
     setState,
     show,
     peekHeight: () => (on ? heights.peek : 0),
+    viewHeight: () => (!on ? 0 : state === 'peek' ? heights.peek : heights.half),
     measure,
   }
   current = api

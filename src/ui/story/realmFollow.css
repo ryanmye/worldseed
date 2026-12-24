@@ -44,14 +44,18 @@
 .tl-realm-x:hover {
   color: var(--text, #fff);
 }
+/* (phone, lane W7: on the row's second line, in the stats' place, its name in full) */
 html.compact .tl-realm {
-  max-width: 84px;
-  padding-left: 6px;
-  font-size: 10px;
+  max-width: none;
+  min-width: 0;
+  flex: 0 1 auto;
+  padding: 0 0 0 12px;
+  font-size: 14px;
 }
 html.compact .tl-realm-x {
-  min-width: 28px;
-  min-height: 28px;
+  min-width: 48px;
+  min-height: 44px;
+  font-size: 20px;
 }
 /* the Factions detail's button, beside Take this throne */
 .realm-follow {
