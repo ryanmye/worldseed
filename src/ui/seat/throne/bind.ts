@@ -94,7 +94,7 @@ export function reckonSituation(h: History, d: number): string | null {
       const n = leagueAge(h, d)
       const how = `${cap(chanceWords(x.peril))} a year that they take the throne: and that is the end of this house.`
       if (n > 0) return `The league of ${x.league} still stands, and more seals hang from it now. Its men no longer lower their voices in the corridor. ${how}`
-      return `${say(`The great lords of ${us} met in a barn, for want of a roof they could all agree on, and swore to stand together against ${r ? `${r.female ? 'Queen' : 'King'} ${r.name}` : 'the throne'}.`, `Eleven lords of ${us} have put their seals to one paper. The steward, who was asked to be the twelfth, has brought us a copy.`)} Authority stands at ${Math.round(x.authority)}: they do not fear the crown. ${how}`
+      return `${say(`The great lords of ${us} met in a barn, for want of a roof they could all agree on, and swore to stand together against ${r ? `${r.female ? 'Queen' : 'King'} ${r.name}` : 'the throne'}.`, `Eleven lords of ${us} have put their seals to one paper. The steward, who was asked to be the twelfth, has brought us a copy.`)} ${x.rights >= 0 ? `They have had their charter since ${x.rights}. This time they want the crown.` : `Authority stands at ${Math.round(x.authority)}: they do not fear the crown.`} ${how}`
     }
   }
   return null

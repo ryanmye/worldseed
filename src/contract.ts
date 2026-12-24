@@ -3884,6 +3884,8 @@ export interface SeatBind {
   owed: number; due: number
   /** The year the lords swore their league (-1: none), and the chance a year that they come for the throne. */
   league: number; peril: number
+  /** The year the lords' charter still in force was signed (-1: none): it is signed once in its time. */
+  rights: number
   /** Reckoning cards that offer a great work: its LandmarkKind (-1). */
   work: number
   /** Heir cards: per heir in order (SeatDecisions.heirBorn) what is said of them, -1..1. */

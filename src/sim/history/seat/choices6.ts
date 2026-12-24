@@ -158,6 +158,7 @@ export function weighCards(s: HistoryState, st: SeatState, ps: PolityState, p: n
         break
       }
       case DK.Credit: if (B) drop(); break // lane Z2: seat/bind.ts asks about an empty chest
+      case DK.Default: if (B && s.year - s.bind!.last[1] < 10) drop(); break // (lane Z2: the empty chest was asked about: this is what came of it, and the news tells it)
       case DK.Patronage: {
         if (info >= 16) { c.options.splice(1, 0, { key: K.Levy, orders: [[OK.Commission, p, c.subject], [OK.Levy, p, -1]] }); break }
         if (B && amb !== AmbitionKind.Monument && info !== LandmarkKind.Monument) { drop(); break } // (lane Z2: the full chest has a card of its own)

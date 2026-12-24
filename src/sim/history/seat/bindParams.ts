@@ -18,7 +18,7 @@ export const BIND = {
   /** A chest above `hoard` years is worth a throne: the danger of a coup rises by this much a year of it; a rival's price too. */
   hoard: 4, hoardCoup: 0.15, hoardRival: 0.15,
   /** The full chest is put to the throne from this many years on, once in fullEvery years. */
-  full: 4.5, fullEvery: 45,
+  full: 4.5, fullEvery: 55,
   open: 2, openGain: 14, openCover: 0.6, openYears: 15,
   arm: 1.5, armMass: 1.2, armYears: 12,
   /** The empty chest: below this with a war on or soldiers unpaid (else it fills again and is no question), once in emptyEvery years. */

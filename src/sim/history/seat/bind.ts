@@ -60,6 +60,8 @@ export interface BindState {
   due: number
   refused: number
   given: { share: number; until: number }[]
+  /** The year the lords' charter was signed (-1000 never). */
+  rights: number
   /** The league: since when (-1), its last card, the last one's end; they were defied. The year the throne was lost to it (-1). */
   league: number
   leagueCard: number
@@ -79,7 +81,7 @@ export interface BindState {
   /** Ordinary cards a Reckoning still stands in for (seat/watch.ts). */
   owed: number
 }
-export const createBind = (seed: number, rng: Rng): BindState => ({ seed, rng, rows: [], rowYear: [], rowKind: [], paid: [], cover: 1, quietUntil: -1, quiet: 1, armed: -1, loan: 0, due: -1, refused: -1000, given: [], league: -1, leagueCard: -1000, leagueOver: -1000, defied: 0, fallen: -1, ask: -1, last: [-1000, -1000, -1000, -1000], work: -1, moved: new Map(), seen: 0, reign: -2, owed: 0 })
+export const createBind = (seed: number, rng: Rng): BindState => ({ seed, rng, rows: [], rowYear: [], rowKind: [], paid: [], cover: 1, quietUntil: -1, quiet: 1, armed: -1, loan: 0, due: -1, refused: -1000, given: [], rights: -1000, league: -1, leagueCard: -1000, leagueOver: -1000, defied: 0, fallen: -1, ask: -1, last: [-1000, -1000, -1000, -1000], work: -1, moved: new Map(), seen: 0, reign: -2, owed: 0 })
 
 const mine = (s: HistoryState, p: number): BindState | null => (s.bind !== null && p >= 0 && p === s.seatHeld ? s.bind : null)
 /** Authority of realm p now, 0..100. */
@@ -207,6 +209,7 @@ export function bindGive(s: HistoryState, ox: OrdersState, ps: PolityState, k: n
   if (ox.kind[k] === OrderKind.Rights) {
     B.given.push({ share: BIND.rightsShare, until: s.year + BIND.rightsYears })
     shift(s, p, -BIND.rights, Y.Rights)
+    B.rights = s.year
     endLeague(s, B)
     if (ps.pCrisisUntil[p] > s.year + 1) ps.pCrisisUntil[p] = s.year + 1
     return OrderStatus.Fulfilled
@@ -332,7 +335,8 @@ export function reckonCard(s: HistoryState, st: SeatState, ps: PolityState, p: n
     case Rw.Due: return card([...[purse(K.PayLenders, Pd.PayLenders), purse(K.GiveCustoms, Pd.GiveCustoms)].filter(can), { key: K.RepudiateDebts, orders: [] }])
     case Rw.League: {
       const purged = s.orders !== null && polityOrder(s.orders, OrderKind.Purge, p) >= 0
-      return card([{ key: K.GrantRights, orders: [[OrderKind.Rights, p, -1]] }, ...(chestOf(s, p) >= lordsPrice(s, p) * BIND.leaguePay ? [{ key: K.Placate, orders: [[OrderKind.Placate, p, -1] as Order] }] : []), { key: K.FaceDown, orders: [[OrderKind.Command, p, -1]] }, ...(purged ? [] : [{ key: K.Purge, orders: [[OrderKind.Purge, p, -1] as Order] }]), { key: K.Endure, orders: [] }])
+      // (a charter is signed once in its time: lords who have one and swear again want the crown)
+      return card([...(s.year - B.rights >= BIND.rightsYears ? [{ key: K.GrantRights, orders: [[OrderKind.Rights, p, -1] as Order] }] : []), ...(chestOf(s, p) >= lordsPrice(s, p) * BIND.leaguePay ? [{ key: K.Placate, orders: [[OrderKind.Placate, p, -1] as Order] }] : []), { key: K.FaceDown, orders: [[OrderKind.Command, p, -1]] }, ...(purged ? [] : [{ key: K.Purge, orders: [[OrderKind.Purge, p, -1] as Order] }]), { key: K.Endure, orders: [] }])
     }
   }
   return null
@@ -349,7 +353,7 @@ export function bindShown(s: HistoryState, st: SeatState, d: number, kind: numbe
   B.rows.push({
     authority: a, moved: [...B.moved].map(([w, x]) => [w, Math.round(x)] as [Y, number]).filter(([, x]) => x !== 0), obey: obeyOf(a), face: ps !== null && p >= 0 ? faceOf(a, ps.pWars[p] > 0, unpaid(s, p)) : 0, kept: p >= 0 ? bindKept(s, p) : 0,
     chest: chestOf(s, p), price: p >= 0 ? lordsPrice(s, p) : 0, paid: n, cover: coverOf(n), owed: B.due >= 0 ? B.loan : 0, due: B.due,
-    work: kind === DecisionKind.Reckoning && B.work >= 0 ? B.work : -1, league: B.league, peril: B.league >= 0 && ps !== null && p >= 0 && R !== null ? perilOf(s, B, ps, p) * (1 - BIND.held - (BIND.heldAuth * a) / 100) : 0, promise,
+    work: kind === DecisionKind.Reckoning && B.work >= 0 ? B.work : -1, league: B.league, rights: s.year - B.rights < BIND.rightsYears ? B.rights : -1, peril: B.league >= 0 && ps !== null && p >= 0 && R !== null ? perilOf(s, B, ps, p) * (1 - BIND.held - (BIND.heldAuth * a) / 100) : 0, promise,
   })
   B.rowYear.push(s.year); B.rowKind.push(kind)
   B.moved.clear()
@@ -361,7 +365,7 @@ export function bindShown(s: HistoryState, st: SeatState, d: number, kind: numbe
 /** What a cautious court does with a reckoning it is left (seat/watch.ts record). */
 export function bindCourt(opts: readonly Opt[], info: number): number {
   const at = (...ks: number[]) => { for (const k of ks) { const i = opts.findIndex((o) => o.key === k); if (i >= 0) return i } return opts.length - 1 }
-  return info === Rw.Due ? at(K.PayLenders, K.GiveCustoms) : info === Rw.League ? at(K.GrantRights) : info === Rw.Empty ? at(K.Levy, K.Retrench) : at(K.Retrench)
+  return info === Rw.Due ? at(K.PayLenders, K.GiveCustoms) : info === Rw.League ? at(K.GrantRights, K.Placate) : info === Rw.Empty ? at(K.Levy, K.Retrench) : at(K.Retrench)
 }
 /** The lenders' day was let go by (the option without orders of their card, or no answer to it). */
 export function bindUnpaidLenders(s: HistoryState, st: SeatState, d: number, o: number): void {
