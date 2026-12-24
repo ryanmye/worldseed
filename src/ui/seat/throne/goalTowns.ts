@@ -19,29 +19,33 @@ export function goalTowns(h: History, p: number, from: number, to: number): Goal
   let start = S.seat.from
   for (let d = 0; d < D.count; d++) if (D.kind[d] === DecisionKind.Ambition && D.year[d] < to && D.chosen[d] !== -1) start = D.year[d]
   const N = h.settlements.length, every = h.snapshotInterval, W = h.wars, count = (y: number) => at[y - S.seat.from] ?? 0
-  /** Who held town t at the first snapshot from year y on (-2: none yet), and at the last before it. */
+  /** Who held town t at the first snapshot from year y on (-2: none yet), and at the last before it (then what the wars did to it since). */
   const after = (t: number, y: number) => { const q = Math.ceil(y / every); return q < h.snapshotCount ? h.polity[q * N + t] : -2 }
-  const before = (t: number, y: number) => h.polity[Math.max(0, Math.min(h.snapshotCount - 1, Math.floor((y - 1) / every))) * N + t]
+  const now = new Map<number, { who: number; year: number }>()
+  const before = (t: number, y: number) => { const q = Math.max(0, Math.min(h.snapshotCount - 1, Math.floor((y - 1) / every))), x = now.get(t); return x && x.year > q * every ? x.who : h.polity[q * N + t] }
   // the towns won, by year: in a war of ours, by a march, by a charter; and those the enemy took
   const won = new Map<number, Set<number>>(), taken = new Map<number, Map<number, number>>()
   const add = (y: number, t: number) => { if (!won.has(y)) won.set(y, new Set()); won.get(y)!.add(t) }
   for (const e of h.events) {
-    if (e.type !== EventType.Conquered || e.year <= start || e.year > to || !(e.value >= 0 && e.value < W.count) || (W.attacker[e.value] !== p && W.defender[e.value] !== p)) continue
+    if (e.type !== EventType.Conquered || e.year <= start - every || e.year > to || !(e.value >= 0 && e.value < W.count) || (W.attacker[e.value] !== p && W.defender[e.value] !== p)) continue
     const foe = W.attacker[e.value] === p ? W.defender[e.value] : W.attacker[e.value]
     if (!taken.has(e.year)) taken.set(e.year, new Map())
-    taken.get(e.year)!.set(e.settlement, foe)
-    if (W.kind[e.value] === WarKind.CivilWar || before(e.settlement, e.year) !== p) add(e.year, e.settlement)
+    if (before(e.settlement, e.year) === p) taken.get(e.year)!.set(e.settlement, foe)
+    // (each fall passes the town to the other side; a civil war's towns were ours in the last snapshot, and the rebels' by now)
+    const who = W.kind[e.value] !== WarKind.CivilWar && before(e.settlement, e.year) === p ? foe : p
+    now.set(e.settlement, { who, year: e.year })
+    if (who === p) add(e.year, e.settlement); else won.get(e.year)?.delete(e.settlement)
   }
   ;(h.orders ?? []).forEach((o, k) => { const r = h.orderOutcomes?.[k]; if (o.kind === OrderKind.March && o.actor === p && r?.status === OrderStatus.Fulfilled && r.year > start && r.year <= to) add(r.year, o.target ?? -1) })
   if (S.binds) for (const c of charters(h)) if (c.yes && c.year > start) add(c.year, c.town)
   const inIt = new Set<number>(), out = new Set<number>(), res: GoalTown[] = []
   for (let y = start + 1; y <= to; y++) {
     const was = y === start + 1 ? 0 : count(y - 1), n = count(y)
-    const gain = [...(won.get(y) ?? [])].filter((t) => { const q = after(t, y); return !inIt.has(t) && (q === p || q === -2) })
+    const gain = [...(won.get(y) ?? [])].filter((t) => !inIt.has(t))
     if (n === was && gain.length === 0) continue
     const rest = n - was - gain.length
     const note = (how: GoalTown['how'], towns: number[], among: number[], k: number, holder: number) => { if (y > from) res.push({ year: y, how, towns, among, n: k, to: holder }) }
-    if (rest < 0 && gain.some((t) => after(t, y) === -2)) return res // (won, and lost again before anyone wrote it down)
+    if (rest < 0 && gain.some((t) => after(t, y) !== p)) return res // (won, and lost again before anyone wrote it down)
     if (gain.length) note('won', gain, [], gain.length, p)
     for (const t of gain) { inIt.add(t); out.delete(t) }
     if (rest < 0) {

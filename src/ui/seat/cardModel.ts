@@ -193,7 +193,7 @@ export function decisionCardModel(h: History, d: number, n: number, total: numbe
   const z = bindAt(h, d), situation = decisionSituation(h, d) // lane Z2
   // lane v8b (AI play-test #8): a war paid with borrowed money says so when it has happened
   const lent = first ? borrowedAt(z) : 0
-  if (lent) newsItems.push({ year: D.year[d], kind: 'loss', text: `The court borrowed ${revenueWords(lent)} for the war, at interest, without asking you.` })
+  if (lent) newsItems.push({ year: D.year[d], kind: 'debt', text: `The court borrowed ${revenueWords(lent)} for the war, without asking.` })
   // lane v8b (AI play-test #8): the town that joined or left the count under the title is named
   if (first && g && g.met < 0) newsItems.push(...goalTownWords(h, D.polity[d], Math.max(since, chosen), D.year[d], decisionTitle(h, d)).map((x) => ({ year: x.year, kind: 'goal' as const, text: x.text, names: x.names })))
   const short = tooDear(h, d)

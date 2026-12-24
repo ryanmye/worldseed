@@ -1,7 +1,7 @@
 // lane R1 (play-test #3, THRONE): the words of the throne's hidden drama, for the cards of sim/history/seat/hiddenDrama.ts and
 // the bond changes in the realm's news. DOM-free (the card model, the dashboard's feed and the bots read the same lines). Every
 // line reads the History as recorded: the bond (History.bonds), the war (History.wars), the reigns (History.rulers).
-import { AccessionHow, BondEnd, BondKind, DecisionKind, EventType, OrderKind, PolityOrigin, ReignEnd, SeatOptionKey, WarOutcome } from '../../../contract.ts'
+import { AccessionHow, BondEnd, BondKind, DecisionKind, EventType, OrderKind, PolityOrigin, ReignEnd, RivalAct, RivalEnd, SeatOptionKey, WarOutcome } from '../../../contract.ts'
 import type { History } from '../../../contract.ts'
 import { VASSAL } from '../../../sim/history/polity/params.ts'
 import { OVERLORD_INFO, RISE_INFO, SEIZED } from '../../../sim/history/seat/hiddenDrama.ts'
@@ -193,6 +193,9 @@ export function hiddenSituation(h: History, d: number): string | null {
     const foe = otherWord(h, info, p), friend = otherWord(h, subj, p)
     const lord = bondAt(h, p, info, y)
     const what = lord < 0 ? 'a rival at least our size' : h.bonds!.kind[lord] === BondKind.Tribute ? 'whose tribute we pay' : 'our own overlord'
+    // lane v8b (AI play-test #8: it "threatens" us, and three lines on it "has sent a very civil letter"): both are so, and are told as one
+    const calm = (h.seat?.rivals ?? []).find((x) => x.us === p && x.outcome === RivalEnd.Held && x.end > y - 10 && x.end <= y && x.log.some((l) => l.act === RivalAct.Held && l.n === info))
+    if (calm) return `${capFirst(foe)} writes civilly since ${calm.want >= 0 ? townWord(h, calm.want, y) : 'our town'} held, but it is ${lord < 0 ? 'at least our size' : what}, and its old quarrels with ${us} and with ${friend} are not settled. ${capFirst(friend)} has none with us, and might stand with us.`
     return `${capFirst(foe)}, ${what}, threatens ${us}, and ${friend} too. ${capFirst(friend)} has no quarrel with us, and might stand with us against it.`
   }
   if (k === DecisionKind.AllyCalls && info >= 0 && info < h.wars.count) {

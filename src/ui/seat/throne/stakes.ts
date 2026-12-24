@@ -165,6 +165,9 @@ export function oddsAfter(h: History, d: number, option: number): number {
 
 /** What leaving story card d adds to the deferral: its court's pick is carried out as well (0 another card). */
 export const storyLeft = (h: History, d: number): number => { const D = h.seat!.decisions; return isStoryKind(D.kind[d]) && D.courtPick[d] >= 0 ? storyDefers(h, d, D.courtPick[d]) : 0 }
+/** lane v8b (AI play-test #8: "at least 1 chance in 7 … that is the throne lost" was some, high and grave on three cards): the one word for it, by the scale of the lords' league (bind.ts Endure: from 8 in 100 that the throne goes). */
+export const PURGE_RISK = 'grave'
+const purges = (h: History, d: number, option: number): boolean => { const D = h.seat!.decisions, o = D.optStart[d] + option; for (let j = D.orderStart[o]; j < D.orderStart[o + 1]; j++) if (D.orderKind[j] === OrderKind.Purge) return true; return false }
 /** A story's arrest is a purge like any other: its chance (merge v7, AI play-test: the one grave option without one). */
 function storyArrest(h: History, d: number, option: number): string {
   const D = h.seat!.decisions, o = D.optStart[d] + option
@@ -207,6 +210,7 @@ export function stakesOf(h: History, d: number, option: number): Stakes {
   const after = oddsAfter(h, d, option)
   let odds = Number.isFinite(now) && Number.isFinite(after) && Math.abs(after - now) >= 0.005 ? `Odds of 50 years unshaken: ${pct(now)} → ${pct(after)}` : ''
   let risk = riskWord(key)
+  if (purges(h, d, option)) risk = PURGE_RISK // lane v8b
   // (lane W1: a war's risk is that of everyone it would be fought against, not one word for every Strike)
   if (!court && D.orderKind[D.orderStart[o]] === OrderKind.War) { const g = warGravity(foeRows(h, d)); if (g === 'grave') risk = 'grave'; else if (g === 'light') risk = 'some'
     const c = gateOf(foeRows(h, d)); if (c >= 0.25) risk = 'grave'; else if (c > 0 && risk !== 'grave') risk = 'high'

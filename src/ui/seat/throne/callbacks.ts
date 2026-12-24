@@ -210,7 +210,7 @@ export function callbacksAt(h: History, year: number, since: number, span = 25, 
   return [...ends, ...out.sort((a, b) => b.year - a.year || b.d - a.d)].slice(0, max)
 }
 
-export interface NewsItem { year: number; kind: 'succession' | 'reign' | 'war' | 'ambition' | 'milestone' | 'callback' | 'works' | 'loss' | 'rival' | /** lane v8b */ 'goal' | 'house'; text: string; ruler?: number; /** Merge r6d: the war begun. */ war?: number; /** lane v8b: the towns a line about the goal names. */ names?: string[] }
+export interface NewsItem { year: number; kind: 'succession' | 'reign' | 'war' | 'ambition' | 'milestone' | 'callback' | 'works' | 'loss' | 'rival' | /** lane v8b */ 'goal' | 'house' | 'debt'; text: string; ruler?: number; /** Merge r6d: the war begun. */ war?: number; /** lane v8b: the towns a line about the goal names. */ names?: string[] }
 
 /** lane N3c: a commissioned work by name ("the Laiku Market"), or "the work at Laiku" before it is begun. */
 function workName(h: History, id: number, town: number, year: number): string {

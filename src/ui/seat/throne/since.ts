@@ -33,7 +33,7 @@ function optionExtra(m: CardModel): number {
   const note = o.stakes.win ? wrap(`Gain. ${o.stakes.win}`) + wrap(`Price. ${o.stakes.price}`) : wrap(o.note)
   return Math.max(0, note + (o.goal ? wrap(o.goal) : 0) + (o.stakes.odds ? 1 : 0) - OPTION) + tableLines(m)
 }
-const RANK: Record<NewsItem['kind'], number> = { reign: 3, succession: 3, loss: 4, war: 5, works: 8, milestone: 7, ambition: 7, callback: 6, rival: 4, goal: 0.8, house: 0.4 }
+const RANK: Record<NewsItem['kind'], number> = { reign: 3, succession: 3, loss: 4, war: 5, works: 8, milestone: 7, ambition: 7, callback: 6, rival: 4, goal: 0.8, house: 0.4, debt: 0.7 }
 /** "King Mechil II" in a news line ('' none). */
 const rulerIn = (t: string): string => /(?:King|Queen) \S+?(?: [IVX]+)?(?=[ ,(])/.exec(t)?.[0] ?? ''
 
@@ -60,14 +60,14 @@ export function sinceOf(m: CardModel, watched: Watched | null): Since {
   for (const t of m.newsRest) add(6, { kind: 'news', text: t })
   // (a story's ending comes without a "Because": the payoff, before all else)
   for (const c of m.callbacks) add(!/^Because /.test(c.text) ? 0 : c.gamble ? 0.5 : 6, { kind: 'callback', text: c.text })
-  if (m.hud?.oddsWhy) add(9, { kind: 'news', text: m.hud.oddsWhy })
+  if (m.hud?.oddsWhy && (!m.hud.oddsNote || m.hud.oddsWhy.includes(' in spite of '))) add(9, { kind: 'news', text: m.hud.oddsWhy })
   items.sort((a, b) => a.rank - b.rank || a.at - b.at)
   const out: Since = { now: [], more: [] }
   let room = Math.max(LEAST - Math.min(2, optionExtra(m)), Math.min(MOST, ROOM - lines(m.situation)) - optionExtra(m))
   let words = 0
   for (const x of items) {
     if (x.names?.length && x.names.every((t) => out.now.some((y) => `${y.title ?? ''} ${y.text}`.includes(t)))) { out.more.push(x.item); continue } // lane v8b: (the town of the goal is named above)
-    if (short && out.now.length > 0 && words + wordsOf(x.item.title ?? '') + wordsOf(x.item.text) > SHORT_WORDS) { out.more.push(x.folded && x.item.text === '' ? x.folded : x.item); continue }
+    if (short && out.now.length > 0 && !(x.names && / left us /.test(x.item.text)) && words + wordsOf(x.item.title ?? '') + wordsOf(x.item.text) > SHORT_WORDS) { out.more.push(x.folded && x.item.text === '' ? x.folded : x.item); continue }
     words += wordsOf(x.item.title ?? '') + wordsOf(x.item.text)
     const folded = x.item.title !== undefined && x.item.text === ''
     if (out.now.length < most && (x.n <= room || (out.now.length === 0 && !x.folded))) {

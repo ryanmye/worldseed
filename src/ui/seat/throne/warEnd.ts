@@ -185,7 +185,10 @@ export function warReport(h: History, p: number, w: number): WarReport | null {
   const s: string[] = []
   // what changed hands
   if (lost.length) s.push(`${cap(names(h, lost, y))} ${lost.length > 1 ? 'are' : 'is'} lost to them.`)
-  if (gained.length) s.push(`${cap(names(h, gained, y))} ${gained.length > 1 ? 'are' : 'is'} ours now.`)
+  // lane v8b (AI play-test #8: "Weldiya is ours now" beside "0 of 8 towns"): a town that left again in the year of the peace is told so
+  const slipped = y % h.snapshotInterval === 0 && ourEnd !== y ? gained.filter((t) => holderAt(h, t, y / h.snapshotInterval) !== p) : [], kept = gained.filter((t) => !slipped.includes(t))
+  if (kept.length) s.push(`${cap(names(h, kept, y))} ${kept.length > 1 ? 'are' : 'is'} ours now.`)
+  if (slipped.length) s.push(`We won ${names(h, slipped, y)}, and lost ${slipped.length > 1 ? 'them' : 'it'} again before the year was out.`)
   if (lost.length && gained.length) { // (lane Y4: the grounds of the verdict)
     const L = peopleOf(h, lost, w), G = peopleOf(h, gained, w)
     s.push(`${round(L)} people went with the ${lost.length > 1 ? `${lost.length} towns` : 'town'} lost, ${round(G)} came with the ${gained.length > 1 ? `${gained.length} towns` : 'town'} gained.`)
