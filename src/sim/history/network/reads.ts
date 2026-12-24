@@ -43,7 +43,7 @@ export function worldWealth(s: HistoryState): number {
 
 /** A year's takings of a house of `kind` at town id. */
 export function takings(s: HistoryState, id: number, kind: number, mean: number): number {
-  const k = s.pop[id] / 1000
+  const k = s.pop[id] / 100
   const rich = mean > 0 && s.pop[id] > 0 ? clamp(s.wealth[id] / s.pop[id] / mean, NET.richMin, NET.richMax) : 1
   const q = realmOf(s, id)
   const cap = q >= 0 && s.pol!.pCapital[q] === id && (kind === VenueKind.GamingHouse || kind === VenueKind.MusicHouse) ? NET.capitalMul : 1
@@ -65,6 +65,7 @@ export function books(s: HistoryState, nx: NetworkState): { income: number; upke
   const ps = s.pol
   for (let i = 0; i < nx.tPol.length; i++) if (nx.tTo[i] < 0 && livePolity(ps, nx.tPol[i])) upkeep += NET.tieYear * tierMul(ps, nx.tPol[i])
   for (let q = 0; q < nx.ear.length; q++) if (nx.ear[q] >= 0) upkeep += NET.informerYear
+  upkeep += NET.hoard * (nx.coin > 0 ? nx.coin : 0)
   return { income, upkeep }
 }
 
@@ -165,7 +166,7 @@ export function lastHouse(nx: NetworkState, id: number): number {
 
 /** Town id can take a house of `kind` (one of each kind a town). */
 export function fits(s: HistoryState, nx: NetworkState, id: number, kind: number): boolean {
-  if (!liveTown(s, id) || kind < 0 || kind > VenueKind.MusicHouse || s.pop[id] < 1000 * NET.needs[kind]) return false
+  if (!liveTown(s, id) || kind < 0 || kind > VenueKind.MusicHouse || s.pop[id] < 100 * NET.needs[kind]) return false
   for (let v = 0; v < nx.vTown.length; v++) if (nx.vTown[v] === id && nx.vKind[v] === kind && nx.vClose[v] < 0) return false
   return true
 }

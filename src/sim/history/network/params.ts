@@ -6,13 +6,14 @@ import { DecisionKind, NetOffice, SeatOptionKey as K, VenueKind } from '../../..
 export { NETWORK_V } from '../presets.ts'
 
 export const NET = {
-  // the founding: the merchant house's purse, and what its honest trade brings a year
-  coin0: 60, trade: 6,
-  // takings of a house: rate[kind] x size, size = k / (1 + k / sizeHalf) with k the town's thousands of people, x its wealth a
+  // the founding: the merchant house's purse, and what its honest trade brings a year; hoard: the share of the purse that hiding and
+  // moving it costs a year
+  coin0: 80, trade: 6, hoard: 0.03,
+  // takings of a house: rate[kind] x size, size = k / (1 + k / sizeHalf) with k the town's hundreds of people, x its wealth a
   // head over the world's (richMin..richMax), x capitalMul in a capital (music and gaming houses)
-  rate: { [VenueKind.Tavern]: 0.9, [VenueKind.GamingHouse]: 1.5, [VenueKind.WineHouse]: 1.05, [VenueKind.MusicHouse]: 1.3 } as Record<number, number>,
+  rate: { [VenueKind.Tavern]: 0.42, [VenueKind.GamingHouse]: 0.62, [VenueKind.WineHouse]: 0.46, [VenueKind.MusicHouse]: 0.58 } as Record<number, number>,
   sizeHalf: 30, richMin: 0.7, richMax: 1.6, capitalMul: 1.25,
-  // what a house needs of its town (thousands of people), costs to open and to keep, and draws in exposure a year
+  // what a house needs of its town (hundreds of people), costs to open and to keep, and draws in exposure a year
   needs: { [VenueKind.Tavern]: 0.8, [VenueKind.GamingHouse]: 4, [VenueKind.WineHouse]: 2, [VenueKind.MusicHouse]: 6 } as Record<number, number>,
   open: { [VenueKind.Tavern]: 18, [VenueKind.GamingHouse]: 40, [VenueKind.WineHouse]: 26, [VenueKind.MusicHouse]: 50 } as Record<number, number>,
   keep: { [VenueKind.Tavern]: 1.5, [VenueKind.GamingHouse]: 3, [VenueKind.WineHouse]: 2, [VenueKind.MusicHouse]: 4 } as Record<number, number>,
@@ -21,7 +22,7 @@ export const NET = {
   abroadMul: 1.4, farCells: 25,
   // prices by the realm's size (chiefdom, kingdom, empire)
   tier: [0.7, 1, 1.6] as readonly number[],
-  informer: 10, informerYear: 3, tie: 20, tieYear: 4, strike: 95, silence: 10, silencePer: 0.45, sell: 14, levy: 30,
+  informer: 14, informerYear: 3, tie: 30, tieYear: 6.5, strike: 140, silence: 10, silencePer: 0.55, sell: 20, levy: 45,
   // exposure a year: the houses' drip and tieDrip an official, x hunterMul under a ruler who hunts us, x spyMul with the spymaster
   // ours, x lowMul while lying low; it keeps expKeep a year (lowKeep while lying low)
   tieDrip: 0.7, hunterMul: 1.5, spyMul: 0.65, lowMul: 0.4, expKeep: 0.9, lowKeep: 0.84, lowYears: 8, lowTake: 0.7,
@@ -33,7 +34,7 @@ export const NET = {
   asked: 50, known: 100, raid0: 0.03, raid1: 0.22, judgeMul: 0.5, raidCoin: 0.15, raidKeep: 0.6, crackCoin: 0.4, crackLeft: 35,
   // an official consents with tieOdds (tieBlind without an informer), less under a hunter; an official is lost with tieGone a year and
   // tieSweep at a new reign (hunterSweep when the new ruler hunts us); our man for an empty chair: placeOdds, at placeMul of the price
-  tieOdds: 0.88, tieBlind: 0.6, tieHunter: 0.2, tieGone: 0.035, tieSweep: 0.12, hunterSweep: 0.3, placeOdds: 0.8, placeMul: 0.5,
+  tieOdds: 0.88, tieBlind: 0.6, tieHunter: 0.2, tieGone: 0.02, tieSweep: 0.08, hunterSweep: 0.22, placeOdds: 0.8, placeMul: 0.5,
   // a court in turmoil, or a word used: officials cost cheapMul for cheapYears
   cheapMul: 0.6, cheapYears: 2,
   // a ruler hunts us: able (hunterAble) where we are noticed (hunterSeen), or questions were being asked at the accession
@@ -43,8 +44,8 @@ export const NET = {
   trace0: 0.3, traceSeen: 0.35, traceTie: 0.05, traceMiss: 0.2, traceMin: 0.08, traceMax: 0.9,
   // informers waver; left unpaid, they betray us within waverYears
   waver: 0.03, waverYears: 2, betray: 0.4, payMore: 8,
-  // four of five offices rule a realm; held ruleYears, the ending is told
-  control: 4, ruleYears: 10,
+  // four of five offices rule a realm (an empty chair may stand slipYears before the hold is lost); held ruleYears, the ending is told
+  control: 4, slipYears: 2, ruleYears: 10,
   // cadence: the back room every planEvery years without another card; the other cards' own gaps
   planEvery: 3, askEvery: 4, nudgeEvery: 6, wordEvery: 9, ledgerEvery: 4, runway: 4, matterYears: 3,
   // word from a court: an old ruler, a crown in need

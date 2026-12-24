@@ -119,9 +119,14 @@ function yearOf(s: HistoryState, nx: NetworkState): void {
   // the realms held from behind the throne
   for (let q = 0; q < nx.exp.length; q++) {
     const h = nx.held.find((x) => x.polity === q && x.to < 0), c = livePolity(ps, q) && controls(nx, q)
-    if (c && !h) { nx.held.push({ polity: q, from: year, to: -1, ruled: -1 }); netLog(s, nx, NetLog.Control, q); matter(s, nx, DecisionKind.NetNudge, q, 0) }
-    else if (!c && h) { h.to = year; netLog(s, nx, NetLog.ControlLost, q) }
-    else if (h && h.ruled < 0 && year - h.from >= NET.ruleYears) { h.ruled = year; netLog(s, nx, NetLog.Ruled, q) }
+    if (c && !h) { nx.held.push({ polity: q, from: year, to: -1, ruled: -1 }); netLog(s, nx, NetLog.Control, q) }
+    else if (!c && h) {
+      if (nx.slip[q] < 0) nx.slip[q] = year // (an empty chair: the others hold the realm while it is filled)
+      if (!livePolity(ps, q) || year - nx.slip[q] >= NET.slipYears) { h.to = year; nx.slip[q] = -1; netLog(s, nx, NetLog.ControlLost, q) }
+      continue
+    }
+    nx.slip[q] = -1
+    if (c && h && h.ruled < 0 && year - h.from >= NET.ruleYears) { h.ruled = year; netLog(s, nx, NetLog.Ruled, q) }
   }
   words(s, nx)
   nx.matters = nx.matters.filter((m) => m.until >= year && livePolity(ps, m.polity))
