@@ -84,9 +84,53 @@ Changelog:
   power whole 2): it costs no coin.
 
 <!-- stories:begin -->
-- **T4 (regent).** Cautious shares the seal and buys it back. Aggressive keeps the guard, or takes the seal and
-  arrests. Always-defer ends with a regent for life. Greedy for Endure keeps the regent weak: the risk of taking the
-  seal is real only when the throne is already shaky.
+- **T2 (kingmaker).** Cautious pays or outbids. Aggressive arrests at the second card. Greedy for Union takes the
+  betrothal, for Endure settles the heir. Always-defer laughs, lets them dine, and learns how the story ends.
+- **T4 (regent).** Cautious shares the seal and buys it back. Aggressive keeps the guard, and arrests the regent when
+  the grievance comes. Giving the regent the whole seal is for a player who needs the lords quiet now (it ends the
+  crisis and has the best odds on the card). Always-defer ends with a regent for life. Greedy for Endure keeps the
+  regent weak and pays for it: the risk of taking the seal is real only when the throne is already shaky.
+- **T5 (exile).** Cautious writes a welcome, sends gold, and holds the bridges. Aggressive watches the roads and
+  marches, at the risk of the throne. Greedy for Endure brings the exile home: no battle, and another heir. Greedy for
+  Union takes the marriage. Never march when the realm is in crisis or the neighbour is much the larger.
+- **T6 (unlooked).** Cautious buys the copies and reads them out later. Aggressive reads the decree aloud at once.
+  Always-defer plays the fool to the end. Greedy for Endure buys the copies, or keeps smiling while the throne is
+  shaky.
+- **T8 (consort).** Cautious sends the letters on. Aggressive reads them and guards the door. Greedy for Union treats
+  the treaty as a step to the claim. Always-defer trusts by neglect, which the consort takes for trust.
+- **T9 (usurpersheir).** Cautious gives the graves back and burns or reads the letters. Aggressive dismisses the old
+  servants and arrests the steward. Greedy for Endure gives the graves back (the throne is safer for years) and reads
+  the letters.
+- **T10 (chalice).** Cautious pays, or shares the purse and later names an heir. Aggressive taxes, then thanks the
+  magnate and sends them home, or arrests. Refusing the magnate in a realm still in trouble works only if the treasury
+  and the wars are put right within five years. Always-defer gives away the purse, the credit and in the end the rule.
+  Greedy for Endure pays first and keeps the magnate out: every step the magnate is given costs Authority.
+- **T11 (impostor).** Cautious hears the claimant and then pays them to go. Aggressive arrests them at once. Greedy
+  for Endure hears them, then takes them in or pays; it does not let them gather an army. Watch the nurse: one who is
+  moved and says nothing has seen the child.
+- **T12 (loyalgeneral).** Cautious burns the list and locks the letter away. Aggressive arrests. Greedy for Endure
+  pays: the grant and the reading both make the throne safer for fifteen years, and the arrest is the one option that
+  can lose it at once. Always-defer never thanks the captain, and the ending says so.
+- **T13 (curse).** Cautious pays the debt and does the letters on the day. Aggressive looks for the hand, and walks
+  through the market. Greedy for Endure pays the debt (the throne is safer for years). Look for a culprit only when
+  the chandler’s line points there.
+- **T14 (mandate).** Cautious opens the granaries, later names an heir. Aggressive clears the steps. Always-defer uses
+  the side door and puts the cord in a drawer. Greedy for Endure pays while the treasury allows it, and goes down in
+  person only when much Authority is lost already or the throne is safe enough to bear ten uneasy years.
+- **T15 (captive).** Cautious buys the key. Aggressive keeps the old guard and walks out or arrests. Greedy for Endure
+  keeps the guard and buys. Always-defer signs, and rides round the courtyard for life.
+- **T16 (nephew).** Cautious says nothing, or sends the child to school, and gives them work at sixteen. Aggressive
+  sets a guard and later sends them over the border. Greedy for Endure names the child: a named heir makes the next
+  succession calmer. A guard on the door is remembered.
+- **T18 (election).** Cautious sends the presents, then names the heir. Aggressive refuses the oath and arrests the
+  elector, which can cost the throne. Always-defer signs, keeps the promise and lets the electors choose. Greedy for
+  Endure looks at the heir: put a grown one forward; if there is none, pay.
+- **T21 (reformer).** Cautious settles twice. Aggressive measures everything and arrests the lord. Greedy for Riches
+  sends the clerk home, for Endure buys the lords. Always-defer lets the court try her, and the village goes on paying
+  for the lake.
+- **T22 (conqueror).** Cautious shares out the provinces, or waits, and pays the captains after the death. Aggressive
+  names nobody and later takes the keys. Greedy for Endure has the captains swear to the child and pays them. Read the
+  quartermaster’s line: taking the keys from a loyal one gains nothing.
 <!-- stories:end -->
 
 ## Shared setup (every persona, every driver)
