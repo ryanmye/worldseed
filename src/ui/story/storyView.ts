@@ -35,7 +35,7 @@ import { battleSummary, battleTitle, decidingShort, describeBattle } from '../ba
 import { contextChanged, registerContext } from '../contextPanel.ts'
 import { createDramaStrip } from './dramaStrip.ts'
 import { arcEntries, findArcs } from './arcs.ts'
-import { createStoryCard, type CaptionMore, type StoryCard } from './storyCard.ts'
+import { createStoryCard, type Caption, type CaptionMore, type StoryCard } from './storyCard.ts'
 import { buildRealmStory, defaultRealm, EntryKindR, REALM_AUTO, REALM_PACE, type RealmStory } from './realmFollow.ts' // lane N4d: follow one realm
 import { handoverLine, thenLine, turnCaption } from './realmTurns.ts' // lane W3
 import { createRealmChip } from './realmChip.ts'
@@ -44,6 +44,7 @@ import { withEventNames } from '../renamingData.ts'
 import { promUnitOf } from './plan.ts'
 import { isTrivia, WORLD_GAPS } from './watchPace.ts' // lane W6
 import { capitalAt, politiesOf } from '../politiesData.ts'
+import { buildPrologue, firstWarBeats, prologueYear, type Prologue } from './prologue.ts' // lane Y4
 
 export interface StoryViewDeps {
   /** The overlay root (the card and notices go in it). */
@@ -85,6 +86,10 @@ export interface StoryViewDeps {
   onRealm?(polity: number, entries: Int32Array | null, name: string, changed: boolean): void
   /** lane N4d: follow=realm:<id> from the address (null: none). */
   initialRealm?: number | null
+  /** lane Y4: the history shown is the early part of a longer run still being simulated. */
+  partial?(): boolean
+  /** lane Y4: whether the world's story may open with its prologue (prologue=0 in the address: every year from 0). */
+  prologue?: boolean
 }
 
 export interface StoryView {
@@ -607,8 +612,8 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
       director.resume()
       if (!deps.timeline.playing) deps.play?.()
     },
-    onNext: () => (director.state === DirectorState.Dwell ? director.next() : hideCap()),
-    onClose: () => (director.state === DirectorState.Dwell ? director.next() : hideCap()),
+    onNext: () => (pro ? proNext() : director.state === DirectorState.Dwell ? director.next() : hideCap()),
+    onClose: () => (pro ? endPrologue() : director.state === DirectorState.Dwell ? director.next() : hideCap()),
     // n4b: reading an expanded caption holds the story there (the timeline pauses, and plays on when the reading ends)
     onReading: (on) => {
       if (on && deps.timeline.playing) {
@@ -627,7 +632,7 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
   let looseCaption = false
   /** n4c: the year of the caption shown (NaN none). */
   let capYear = NaN
-  function showCap(c: ReturnType<typeof captionOf>, loose: boolean) {
+  function showCap(c: Caption & { year: number; pinCell: number; pinLabel: string }, loose: boolean) {
     card.showCaption(c)
     capYear = c.year
     deps.quiet?.(loose) // n4c: a jump's caption: the moving layers step back while it shows
@@ -769,6 +774,7 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
   // user input on the globe suspends following
   const onInput = () => {
     turn.active = false
+    if (pro) { pro.still = true; return } // (lane Y4: the camera is the viewer's; the prologue tells on)
     director.suspend()
   }
   deps.canvas.addEventListener('pointerdown', onInput)
@@ -863,6 +869,82 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
     })
   }
 
+  // ---------- lane Y4: the prologue (prologue.ts) ----------
+  let pro: { p: Prologue; k: number; t: number; a: number; year: number; still: boolean; partial: boolean } | null = null
+  let proMay = deps.prologue !== false
+  function startPrologue(): boolean {
+    if (!proMay || pro || realm || !history || !deps.timeline.playing || deps.timeline.year >= 1) return false
+    proMay = false
+    const partial = deps.partial?.() ?? false
+    const p = buildPrologue(history, politiesOf(history), partial)
+    if (!p) return false
+    pro = { p, k: 0, t: 0, a: 0, year: deps.timeline.year, still: false, partial }
+    proLine()
+    return true
+  }
+  function proLine() {
+    const l = pro!.p.lines[pro!.k]
+    const cell = l.place >= 0 && history ? history.settlements[l.place].cell : -1
+    const h = history!
+    showCap({
+      eyebrow: 'Prologue', title: l.title, body: l.body, more: null, pinCell: cell, pinLabel: l.place >= 0 ? townAt(h, l.place, Math.floor(l.from)) : '',
+      show: null, year: NaN,
+      alt: { label: 'From year 0', title: 'Watch every year from the start instead', run: () => { endPrologue(); deps.timeline.setYear(0); director.resume(); deps.play?.() } }, prologue: true,
+    }, false)
+    if (!pro!.still && cell >= 0 && !inView(cell)) flyTo(cell, DIRECTOR.dist[1], reducedMotion() ? 0 : 1.8)
+  }
+  /** On to the prologue's next line, or to its end. */
+  function proNext() {
+    if (!pro) return
+    const { p } = pro
+    if (pro.k + 1 >= p.lines.length) {
+      if (p.war >= 0 && deps.timeline.year < p.to) deps.timeline.setYear(p.to)
+      endPrologue()
+      return
+    }
+    pro.k++
+    pro.t = 0
+    pro.a = pro.year = p.lines[pro.k].from
+    deps.timeline.setYear(pro.year)
+    proLine()
+  }
+  /** Normal pace from the year shown. */
+  function endPrologue() {
+    if (!pro) return
+    pro = null
+    hideCap()
+    deps.timeline.setSlow(1, 0.4)
+    resetNotes(deps.timeline.year)
+    lastYear = tickYear = deps.timeline.year
+    progressClock = 1
+  }
+  /** A frame of the prologue: the year by the wall clock (a slow device skips years, it does not take longer). */
+  function tickPrologue(wall: number, year: number) {
+    const s = pro!
+    // (the user scrubbed, stepped or jumped, turned following off or took the globe or another story: let go)
+    if (deps.timeline.scrubbing || Math.abs(year - s.year) > 40 + s.p.to * 0.1 || !director.on || realm) { endPrologue(); return }
+    if (!deps.timeline.playing || deps.cityEngaged()) { if (Math.abs(year - s.year) > 5) endPrologue(); return } // (paused; stepped away from it: let go)
+    if (s.p.war < 0 && !(deps.partial?.() ?? false)) { endPrologue(); return } // (no more is coming: play on from here)
+    s.t += wall
+    const at = prologueYear(s.p, s.k, s.t, s.a)
+    if (at.over) { proNext(); return }
+    const step = Math.max(0, at.year - s.year)
+    s.year = at.year
+    // (the timeline's own rate follows, for the map's pulses; the year itself is set)
+    deps.timeline.setSlow(Math.max(0.01, Math.min(20, step / Math.max(1e-3, wall) / (deps.timeline.speed * DIRECTOR.yps1x))), 0)
+    if (Math.abs(year - at.year) > 0.2) deps.timeline.setYear(Math.min(at.year, deps.timeline.years))
+  }
+  /** The history grew while the prologue ran: the same lines, now to the first war. */
+  function regrowPrologue() {
+    if (!pro || !history) return
+    const p = buildPrologue(history, politiesOf(history))
+    if (!p || p.lines.length <= pro.k) { endPrologue(); return }
+    const was = pro.p.lines.length
+    pro.p = p
+    pro.partial = false
+    if (pro.k === was - 1) { pro.a = deps.timeline.year; pro.year = pro.a; pro.t = 0 }
+  }
+
   // ---------- plan ----------
   function rebuildPlan() {
     drama = worldDrama // (lane N4d: the world's; a realm's story is built over it below)
@@ -873,7 +955,7 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
       // lane W6: small news only fills a stretch, and no stretch is long
       const h = history
       const minor = Uint8Array.from(drama.rep, (i) => (i >= 0 && isTrivia(h, h.events[i]) ? 1 : 0))
-      plan = buildStoryPlan(drama, index.notableYear, { focus, until: history.years, arcs: arcEntries(findArcs(history), drama.rep), minor, gaps: WORLD_GAPS })
+      plan = buildStoryPlan(drama, index.notableYear, { focus, until: history.years, arcs: arcEntries(findArcs(history), drama.rep), minor, gaps: WORLD_GAPS, must: firstWarBeats(index, drama) })
     }
     // lane N4d: following a realm, its own story (the world's drama and plan give its meanwhile notes)
     worldDrama = drama
@@ -1012,6 +1094,8 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
         card.clearNotices()
       }
       rebuildPlan()
+      if (pro && extend) regrowPrologue()
+      else if (pro) endPrologue()
       if (!h && director.on) setFollow(false)
     },
     setFocus(polities) {
@@ -1027,6 +1111,7 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
     },
     userMoved: () => {
       turn.active = false
+      if (pro) endPrologue()
       director.suspend()
     },
     setFollowOnShow(on) {
@@ -1038,6 +1123,7 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
         pendingOn = false
         setFollow(true, !openPaused)
         openPaused = false
+        startPrologue() // lane Y4
       }
       stepTurn(dt)
       strip.setRange(deps.timeline.years)
@@ -1049,6 +1135,13 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
       const now = performance.now()
       const wall = Math.min(WALL_DT_MAX, (now - tickAt) / 1000)
       tickAt = now
+      if (pro) {
+        heartClock += dt
+        tickPrologue(wall, year)
+        if (pinCell >= 0) syncPin()
+        card.setProgress(pro ? 'Prologue' : '', 'The centuries before the first war, in a few seconds; then normal pace')
+        return
+      }
       director.tick(Math.max(dt, director.state === DirectorState.Dwell ? wall : 0))
       if (director.on) {
         heartClock += dt

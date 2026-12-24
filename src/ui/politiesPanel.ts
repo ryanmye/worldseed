@@ -232,6 +232,8 @@ export function createPolitiesView(deps: PolitiesViewDeps): PolitiesView {
   let pendingSelect = deps.initialPolity
   /** lane R3: scroll the card into sight once it is drawn (select's reveal). */
   let revealCard = false
+  /** lane Y4: the height of a card's name and its two buttons: less than this in sight, and the card is scrolled up. */
+  const CARD_HEAD = 150
   let inspected = -1
   let knownMask: Float32Array | null = null
   let year = 0
@@ -311,7 +313,7 @@ export function createPolitiesView(deps: PolitiesViewDeps): PolitiesView {
   root.addEventListener('click', onClick)
   slot.addEventListener('click', (e) => {
     const pl = (e.target as HTMLElement).closest('[data-polity]') as HTMLElement | null
-    if (pl) api.select(Number(pl.dataset.polity))
+    if (pl) api.select(Number(pl.dataset.polity), true)
   })
 
   function currentView(): PolityView {
@@ -1369,8 +1371,11 @@ export function createPolitiesView(deps: PolitiesViewDeps): PolitiesView {
         // lane R3 (play-test 3: "Factions shows the realm's card" while following, but the card was under a long list, out of
         // sight): the card's title at the top of the panel's scroll
         revealCard = false
-        const top = detail.getBoundingClientRect().top - body.getBoundingClientRect().top
-        if (top > body.clientHeight - 60 || top < 0) body.scrollTop += top - 2
+        // (lane Y4: rects are screen px, scrollTop is the panel's own: on a phone the sheet is zoomed, and the card scrolled past
+        // its name, Take this throne and Follow this realm)
+        const at = body.getBoundingClientRect()
+        const top = (detail.getBoundingClientRect().top - at.top) * (at.height > 0 ? body.offsetHeight / at.height : 1)
+        if (top > body.clientHeight - CARD_HEAD || top < 0) body.scrollTop += top - 2
       }
       updateInspector()
     },

@@ -610,6 +610,8 @@ export function createHistoryView(deps: HistoryViewDeps, initial: InitialHistory
     battleOpen: () => battleMap.isOpen(),
     initialPlay: initial.play, // lane W6: a play=0 link opens paused, following or not
     holding: () => holdingYear(),
+    partial: () => interim !== null, // lane Y4: the prologue waits for the longer run
+    prologue: new URLSearchParams(window.location.search).get('prologue') !== '0',
     play: () => { timeline.play(); requestRender(); deps.wake() }, // n4c: wake the frame loop (it sleeps while paused)
     contextHost: deps.right, // ui-additions 2: the story's battle as the context panel
     // lane N4d: following one realm: the chronicle lists its entries, the Factions card (the context panel's realm) shows it

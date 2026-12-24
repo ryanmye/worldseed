@@ -394,6 +394,7 @@ export function createInspector(container: HTMLElement, callbacks: InspectorCall
       cell = s.cell
       landEl.classList.toggle('hidden', ix.land === null)
       trade.show(ix, id)
+      root.dataset.town = String(id) // (lane Y4: the phone's sheet raises the Town tab for a new town only)
       root.classList.remove('hidden')
     },
     hide() {
