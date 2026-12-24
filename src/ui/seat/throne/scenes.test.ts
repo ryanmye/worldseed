@@ -31,6 +31,7 @@ describe('the choice of scenes', () => {
     for (const s of scenesOf(h, 900)) {
       const x = sceneWords(h, s, 900)
       expect(`${x.eyebrow} ${x.title} ${x.before}`).not.toMatch(/\b(won|lost|falls|fell|killed|taken|ours now|defeat|victor)/i)
+      if (s.kind === 'battle') expect(x.headline).toMatch(/^The day is (ours|lost)$/)
       for (const t of [x.headline, ...x.rows.map((r) => r.text)]) expect(t).not.toMatch(/undefined|NaN|\bnull\b|\.\./)
     }
   })

@@ -127,9 +127,10 @@ export function moments(h: History, p: number, from: number, to: number): WarSce
     for (const t of gained) share += shareOf(h, foe, t, W.startYear[w])
     const res = warResult(h, p, w), over = [p, foe].some((q) => h.polities?.[q]?.endedYear === y)
     const s = 20 + Math.min(20, 4 * (lost.length + gained.length)) + Math.min(14, 40 * share) + (res === 'drawn' ? 0 : 6) + (over ? 25 : 0) + (W.kind[w] === WarKind.CivilWar ? 10 : 0) + (byYourWord(h, p, w) ? 12 : 0)
-    // its greatest battle since the last card
+    // its greatest battle since the last card, one that went the war's way before one that did not
     let b = -1
-    if (B) for (const i of battlesOf(h)!.byWar.get(w) ?? []) if (B.year[i] > from && B.year[i] <= y && (B.attacker[i] === p || B.defender[i] === p) && (b < 0 || battleScore(h, i, p) >= battleScore(h, b, p))) b = i
+    const weight = (i: number) => battleScore(h, i, p) + (res !== 'drawn' && (B!.winner[i] === (B!.attacker[i] === p ? 0 : 1)) === (res === 'won') ? 100 : 0)
+    if (B) for (const i of battlesOf(h)!.byWar.get(w) ?? []) if (B.year[i] > from && B.year[i] <= y && (B.attacker[i] === p || B.defender[i] === p) && (b < 0 || weight(i) >= weight(b))) b = i
     const tb = b >= 0 ? B!.target[b] : lost[0] ?? gained[0] ?? capitalBefore(h, foe, y)
     add('warEnd', Math.min(84, s), y, w, b, tb)
   }
@@ -256,7 +257,7 @@ export function sceneWords(h: History, s: WarScene, to: number): SceneWords {
     s.kind === 'king' || s.kind === 'foeKing' ? `${rulerTitle(r!)}${s.kind === 'foeKing' ? ` of ${them}` : ''} ${r!.end === ReignEnd.Sack ? 'is killed as the capital falls' : minor ? 'is killed in the fighting' : 'falls in battle'}`
     : s.kind === 'capital' ? `${place}, our capital, falls`
     : s.kind === 'foeCapital' ? `${place}, their capital, is ours`
-    : rep ? rep.title.replace(/ \([^)]*\)$/, '')
+    : rep && s.kind === 'warEnd' ? rep.title.replace(/ \([^)]*\)$/, '')
     : wonDay ? 'The day is ours' : 'The day is lost'
   if (b >= 0) {
     const name = battleTitle(h, b), said = whyWords(h, b, usAtt, wonDay, `the men of ${other}`)
