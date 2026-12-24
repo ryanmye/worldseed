@@ -22,12 +22,14 @@ import { doorShut, holderOf, ours } from './people.ts'
 import { courting, isNetOrder } from './acts.ts'
 import { broke } from './system.ts'
 import { doorOptions, evening, foes, hoard, orderFaith, season } from './door.ts' // lane z3
+import { holdAsk } from './hold.ts' // lane v8a
+import { QUIET_V } from '../presets.ts' // lane v8a
 import type { NetworkState } from './state.ts'
 import { attempts, bestHouse, books, controls, countBits, exposureNext, housesIn, livePolity, officesIn, payIn, quote, raidChance, sizeOf, realmOf, removable, takings, temperOf, worldWealth } from './reads.ts'
 
 type Ord = [number, number, number]
 /** An option: its key, its orders (kind, actor, target), the figures of which order the card quotes (-1 the first), its object and detail. */
-interface Opt { key: number; orders: Ord[]; quote?: number; at?: number; detail?: number; who?: number; /** lane z3: everyone it asks. */ asks?: NetAsk[] }
+export interface Opt { key: number; orders: Ord[]; quote?: number; at?: number; detail?: number; who?: number; /** lane z3: everyone it asks. */ asks?: NetAsk[] }
 interface Ask { kind: number; polity: number; info: number; options: Opt[]; /** What is shown greyed: too dear now, or a door that is shut (found among the options when not given). */ short?: Short[]; /** lane z3: every way of asking everyone. */ asks?: NetAsk[] }
 interface Short extends Opt { why: number }
 
@@ -45,21 +47,21 @@ function focus(s: HistoryState, nx: NetworkState): number {
   return best
 }
 
-const net = (kind: number, target: number): Ord => [kind, 0, target]
-const bide: Opt = { key: K.Bide, orders: [] }
-const strike = (q: number): Opt => ({ key: K.RemoveRuler, orders: [net(O.NetAssassinate, q)] })
-const silence = (q: number): Opt => ({ key: K.BuySilence, orders: [net(O.NetBribe, q)] })
-const lieLow = (q: number): Opt => ({ key: K.LieLow, orders: [net(O.NetCutouts, q)] })
+export const net = (kind: number, target: number): Ord => [kind, 0, target]
+export const bide: Opt = { key: K.Bide, orders: [] }
+export const strike = (q: number): Opt => ({ key: K.RemoveRuler, orders: [net(O.NetAssassinate, q)] })
+export const silence = (q: number): Opt => ({ key: K.BuySilence, orders: [net(O.NetBribe, q)] })
+export const lieLow = (q: number): Opt => ({ key: K.LieLow, orders: [net(O.NetCutouts, q)] })
 const flee = (q: number): Opt => ({ key: K.Flee, orders: [net(O.NetRelocate, q * 8 + 1)], at: q })
-const after = (key: number, q: number, mode: number): Opt => ({ key, orders: [net(O.NetAfter, q * 8 + mode)], at: q })
+export const after = (key: number, q: number, mode: number): Opt => ({ key, orders: [net(O.NetAfter, q * 8 + mode)], at: q })
 /** Those in office in q who are not ours. */
 const open = (nx: NetworkState, q: number): number[] => [0, 1, 2, 3, 4].filter((o) => !(officesIn(nx, q) & (1 << o)) && holderOf(nx, q, o) >= 0).map((o) => holderOf(nx, q, o))
 const approach = (nx: NetworkState, id: number): Opt => ({ key: K.Approach, orders: [net(O.NetTie, id * 8 + NetWay.Begin)], at: nx.people[id].role, who: id })
 /** Look over the officials of q: the next card names each who is not ours. */
-const lookOver = (s: HistoryState, nx: NetworkState, q: number): Opt[] => (!courting(nx, q) && open(nx, q).some((x) => !doorShut(nx.people[x], s.year)) ? [{ key: K.LookOver, orders: [net(O.NetFocus, q * 8 + 1)], at: q }] : [])
+export const lookOver = (s: HistoryState, nx: NetworkState, q: number): Opt[] => (!courting(nx, q) && open(nx, q).some((x) => !doorShut(nx.people[x], s.year)) ? [{ key: K.LookOver, orders: [net(O.NetFocus, q * 8 + 1)], at: q }] : [])
 
 /** The house that closes (NetVenue + 7 closes the last opened of its town): the watched one's town, or the poorest. */
-function closing(s: HistoryState, nx: NetworkState, q: number, poorest: boolean): Opt[] {
+export function closing(s: HistoryState, nx: NetworkState, q: number, poorest: boolean): Opt[] {
   const all = housesIn(s, nx, q)
   if (housesIn(s, nx).length < 2 || all.length === 0) return []
   const mean = worldWealth(s)
@@ -71,7 +73,7 @@ function closing(s: HistoryState, nx: NetworkState, q: number, poorest: boolean)
 }
 
 /** What the captured realm q can be made to do: war on the neighbour it stands best against, peace, an heir of our choosing, calm, a levy. */
-function pulls(s: HistoryState, nx: NetworkState, ps: PolityState, q: number, people: number): Opt[] {
+export function pulls(s: HistoryState, nx: NetworkState, ps: PolityState, q: number, people: number, /** lane v8a: everything it could do, uncut (hold.ts). */ all = false): Opt[] {
   const out: Opt[] = []
   const hand = (m: number): Ord => net(O.NetRacket, q * 8 + m)
   let foe = -1, adv = 0, enemy = -1
@@ -111,13 +113,14 @@ function pulls(s: HistoryState, nx: NetworkState, ps: PolityState, q: number, pe
   if (pop > 0 && un / pop / UNREST.revolt >= OPEN.calmFrom) out.push(calm)
   const pulled = nx.log.filter((l) => l.kind === NetLog.Pulled && l.polity === q), lastOf = (m: number): number => pulled.reduce((a, l) => (l.a === m ? Math.max(a, l.year) : a), -1000)
   if (s.year - lastOf(NetPull.Levy) >= OPEN.levyRest) out.push(levy)
+  if (all) return feasible(s, out)
   if (out.length < 2 && !out.includes(calm)) out.push(calm)
   const last = pulled.length > 0 ? pulled[pulled.length - 1].a : -1, mode = (o: Opt): number => o.orders[o.orders.length - 1][2] & 7
   const list = feasible(s, out)
   return [...list.filter((o) => mode(o) !== last), ...list.filter((o) => mode(o) === last)].slice(0, 4)
 }
 
-const say = (key: number, id: number, how: number): Opt => ({ key, orders: [net(O.NetWant, id * 8 + how)], who: id })
+export const say = (key: number, id: number, how: number): Opt => ({ key, orders: [net(O.NetWant, id * 8 + how)], who: id })
 
 /** The year's possible cards. */
 function asks(s: HistoryState, st: SeatState, nx: NetworkState): Ask[] {
@@ -198,7 +201,7 @@ function asks(s: HistoryState, st: SeatState, nx: NetworkState): Ask[] {
     out.push({ kind: D.NetLedger, polity: f, info: Math.max(0, Math.floor(nx.coin / (b.upkeep - b.income))), options: [...closing(s, nx, f, true),
       ...(last ? [{ key: K.DropOfficial, orders: [net(O.NetRetrench, last.polity * 8 + last.role)], at: last.role, who: last.id }] : []), ...(ear >= 0 ? [{ key: K.SellWord, orders: [net(O.NetSellIntel, ear)], at: ear }] : []), bide] })
   }
-  if (since(D.NetNudge) >= NET.nudgeEvery) for (let q = 0; q < nx.exp.length; q++) if (livePolity(ps, q) && controls(nx, q)) out.push({ kind: D.NetNudge, polity: q, info: 0, options: [...pulls(s, nx, ps, q, st.people).slice(0, 5), bide] })
+  if (since(D.NetNudge) >= NET.nudgeEvery) for (let q = 0; q < nx.exp.length; q++) if (livePolity(ps, q) && controls(nx, q)) out.push({ kind: D.NetNudge, polity: q, ...(s.seatRules >= QUIET_V ? holdAsk(s, st, nx, ps, q) : { info: 0, options: [...pulls(s, nx, ps, q, st.people).slice(0, 5), bide] }) })
   // (lane z3: from version 7 the back room comes every planEvery years, whatever else came, and first right after the first one at the door)
   if (o7 === null ? s.year - st.lastCard >= NET.planEvery : (st.lastKind[D.NetVenue] < 0 && !nx.matters.some((m) => m.kind === D.NetDoor)) || (st.lastKind[D.NetVenue] >= 0 && s.year - st.lastCard >= OPEN.doorGap && (s.year - st.lastKind[D.NetVenue] >= OPEN.planEvery || s.year - st.lastCard >= NET.planEvery + 1))) {
     const q = focus(s, nx)
@@ -227,7 +230,7 @@ function asks(s: HistoryState, st: SeatState, nx: NetworkState): Ask[] {
 }
 
 /** The other realms the network could turn to, the ones it has most in first. */
-function turns(s: HistoryState, nx: NetworkState, but: number): Opt[] {
+export function turns(s: HistoryState, nx: NetworkState, but: number): Opt[] {
   const all: [number, number][] = []
   for (let q = 0; q < nx.exp.length; q++) {
     const n = housesIn(s, nx, q).length, m = ours(nx, q).length
@@ -236,7 +239,7 @@ function turns(s: HistoryState, nx: NetworkState, but: number): Opt[] {
   return all.sort((a, b) => b[1] - a[1] || a[0] - b[0]).map(([q]) => ({ key: K.TurnTo, orders: [net(O.NetFocus, q * 8)], at: q }))
 }
 
-const feasible = (s: HistoryState, opts: Opt[]): Opt[] => opts.filter((o) => o.orders.every(([k, a, t]) => orderCheck(s, k, a, t) === OrderReason.None))
+export const feasible = (s: HistoryState, opts: Opt[]): Opt[] => opts.filter((o) => o.orders.every(([k, a, t]) => orderCheck(s, k, a, t) === OrderReason.None))
 
 /** The options that only the purse stands in the way of. */
 const dear = (s: HistoryState, opts: Opt[]): Short[] => opts.filter((o) => {

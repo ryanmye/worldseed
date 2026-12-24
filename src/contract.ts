@@ -4243,6 +4243,8 @@ export interface NetTale {
   chose2: number
   well2: boolean
 }
+/** lane v8a (link version 8): what a NetNudge card is about (its info & 7; Cold: info >> 3 the person): the council's day, the eyes on our doors, the head under the crown, a war, the last chair, one of ours grown cold, a neighbour, a full strongroom. */
+export const HoldMatter = { Council: 0, Eyes: 1, Crown: 2, War: 3, Chair: 4, Cold: 5, Abroad: 6, Plenty: 7 } as const
 /** What a captured realm was made to do (NetRacket's mode). */
 export const NetPull = { War: 0, Peace: 1, Calm: 2, Levy: 3, Heir: 4, /** lane z3 */ Ally: 5, Build: 6 } as const
 
