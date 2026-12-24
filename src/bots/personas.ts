@@ -207,6 +207,9 @@ export function authorityLeft(card: CardModel): number {
   return (v - c) / 100
 }
 
+/** v14: what an option costs in Authority, as its line says it (a story's "Authority −22."): twenty points weigh as much as one step of a stance. */
+const authorityCost = (o: CardModel['options'][number]): number => Number(/Authority −(\d+)/.exec(o.note)?.[1] ?? 0) / 2
+
 function make(id: PersonaId, goal: string, choose: Persona['choose']): Persona {
   return { id, goal, choose }
 }
@@ -256,7 +259,7 @@ export const PERSONAS: Record<PersonaId, (ambition?: number) => Persona> = {
       const poor = card.network !== undefined && card.network.net < 5
       const want = (o: CardModel['options'][number]) => (poor && (o.key === K.BuyOfficial || o.key === K.UseWord || o.key === K.LookOver) ? -1 : st[o.key] > 0 && WAR_KEYS.has(o.key) && o.stakes.risk === 'grave' ? -1 : st[o.key])
       // (among a court's officials, the one likeliest to say yes)
-      const b = best(card, (o) => want(o) * 10 - risk(o.key) - (isWait(o) ? 0.5 : 0) + (card.network !== undefined && o.key === K.BuyOfficial ? takes(o) : 0))
+      const b = best(card, (o) => want(o) * 10 - risk(o.key) - (isWait(o) ? 0.5 : 0) - authorityCost(o) + (card.network !== undefined && o.key === K.BuyOfficial ? takes(o) : 0))
       const pick = card.options.find((o) => o.option === b.i)!
       const lever = card.options.some((o) => want(o) > 0)
       // (v7, n3d, LLM play-test #2: greedy Unify reports a drought of levers as aggressive does: the cards since the last that moved it)

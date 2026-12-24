@@ -81,7 +81,7 @@ Changelog:
   How each story should be played, below (written by `scripts/story-primer.ts --write`).
 - v14 (2026-12-24, merge of the throne stories; primer v19, link version 5): every built story is in play; how each persona plays each is
   listed under "Throne stories" below, written from the stories' own files. Greedy Riches now gives a story's power away (Give the
-  power whole 2): it costs no coin.
+  power whole 2): it costs no coin. Greedy weighs the Authority an option says it costs (twenty points are one step of a stance).
 - v15 to v17 (2026-12-24, lane/sn0, primer v20): the shadow network (a Network seat): stances on SeatOptionKey 60-103 and its thirteen
   cards. Aggressive saves for a ruler's removal once the purse gains 5 marks a year, holds frightened people to it, cuts loose those who are taken
   and leads captured realms to war. `greedy:1` (Unify) plays for **control**: looks over a court when the purse can pay (5 marks a year or more), takes

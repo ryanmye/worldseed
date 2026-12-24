@@ -16,7 +16,7 @@ import { cap1, nameOther, secondTown, toppled } from './court.ts'
 import { emp, psi } from '../../society/api.ts'
 import { End, type CardWords, type StoryDef, type StoryOption, type StoryRun, type StoryView, type StoryWords } from './types.ts'
 
-const SETTLED = 4, SPREAD = 9, ABLE = 1.05, PRESS = 2, AFTER = 4, HOLD = 6
+const SETTLED = 4, SPREAD = 7, ABLE = 1.05, PRESS = 2, AFTER = 4, HOLD = 6
 const FIRST = { None: 0, Measured: 1, Quiet: 2, Home: 3 } as const
 const LAST = { None: 0, Stood: 1, Arrested: 2, Settled: 3, Tried: 4, Unpaid: 5 } as const
 export const OUT = { Stood: 1, Arrested: 2, Settled: 3, Tried: 4, Unpaid: 5, DiedBefore: 6, DiedAfter: 7, Struck: 8, Toppled: 9 } as const
@@ -45,12 +45,17 @@ export const story: StoryDef = {
   begin(v) {
     const age = v.year - v.R.rBorn[v.r], since = v.year - v.R.rAcc[v.r]
     if (v.house < 0 || age < 20 || age > 52 || since < 2 || v.R.rAbility[v.r] < ABLE || v.ps.pMembers[v.p] < 2) return null
-    // (merge r5: with the pressure met from the first years, seed 1 opened it in 715 whatever was played: the clerk now comes SETTLED years
-    // into a reign, or later by how much has been ordered from the throne so far, so that no two reigns meet it in the same year)
-    if (since < SETTLED + ((v.s.orders?.n ?? 0) * 5 + v.r * 3) % SPREAD) return null
+    // (merge r5: the pressure is met from one year on whatever is played, and seed 1 opened the story in 715 for every persona: the clerk now
+    // comes SETTLED years into a reign, and in one year of SPREAD, which what has been answered at the throne so far decides: a Choice's
+    // target is its card x 8 + the option. Only orders already due are counted: a link's replay holds all of its orders from the first year)
+    if (since < SETTLED) return null
+    let given = 0
+    const ox = v.s.orders
+    if (ox) for (let i = 0; i < ox.n; i++) if (ox.year[i] <= v.year) given += 1 + (ox.target[i] & 7)
+    const due = (v.year + given) % SPREAD === 0 // (the year the great families split is a date of its own)
     let split = false
     for (let e = v.from; e < v.s.events.length; e++) { const x = v.s.events[e]; if (x.type === EventType.EliteFactions && x.value === v.p) split = true }
-    if (!split && !(emp(v.s, v.p) >= 1 && psi(v.s, v.p) >= PRESS)) return null
+    if (!split && !(due && emp(v.s, v.p) >= 1 && psi(v.s, v.p) >= PRESS)) return null
     return {
       data: [v.r * 7 + 3, secondTown(v), v.r * 7 + 4, 0, FIRST.None, LAST.None, 0],
       card: { stage: 0, options: [
