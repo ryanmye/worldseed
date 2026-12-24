@@ -122,15 +122,16 @@ export function contestChanceOf(ps: PolityState, R: RulerState, p: number, law: 
 /**
  * The chance that p's succession would be contested if its ruler died now, for the heir its law picks now (a prediction:
  * the real succession may first change the law, and a chiefdom or elective throne may pass outside the pool). 0 without a
- * ruler or an heir; contested successions are not drawn during a crisis, so also 0 then.
+ * ruler or an heir; contested successions are not drawn during a crisis, so also 0 then (`calm`: the chance as it will be once
+ * the crisis is over, and for a house without an heir the chance the new house is contested; lane W2, the HUD's row).
  */
-export function contestChance(s: HistoryState, ps: PolityState, R: RulerState, p: number): number {
+export function contestChance(s: HistoryState, ps: PolityState, R: RulerState, p: number, calm = false): number {
   const dead = R.cur[p]
-  if (dead < 0 || R.rDyn[dead] < 0 || ps.pCrisisUntil[p] > s.year) return 0
+  if (dead < 0 || R.rDyn[dead] < 0 || (!calm && ps.pCrisisUntil[p] > s.year)) return 0
   const people = ps.pPeople[p]
   const law = R.law[people]
   const heir = pickHeir(R, p, law, R.cognatic[people] === 1, s.year)
-  if (heir < 0) return 0
+  if (heir < 0) return calm ? SUCCESSION.extinctContested : 0
   const c = contestChanceOf(ps, R, p, law, dead, heir, s.year)
   const cs = s.soc !== null ? c + socContest(s, p) : c // (society h4, as succession adds it)
   return s.defer !== null ? cs * deferContestMul(s, p) : cs // (rulers: deference strengthens the rival centres)

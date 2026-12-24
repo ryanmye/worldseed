@@ -110,7 +110,7 @@ export function createSeatDashboard(deps: SeatDashboardDeps): SeatDashboard {
     if (m) {
       const odds = el('div', 'seat-dash-odds')
       odds.title = oddsSentence(m)
-      odds.append(el('span', 'seat-dash-odds-num', m.oddsText), el('span', 'seat-dash-odds-label', 'odds the realm stands 50 years, if things stay as they are'), el('span', `seat-dash-change trend-${m.oddsTrend}`, m.oddsChange))
+      odds.append(el('span', 'seat-dash-odds-num', m.oddsText), el('span', 'seat-dash-odds-label', 'odds of 50 years unshaken'), el('span', `seat-dash-change trend-${m.oddsTrend}`, m.oddsChange))
       root.append(odds)
       if (m.oddsWhy) root.append(el('div', 'seat-dash-odds-why', m.oddsWhy)) // (lane N3d)
       const meters = el('div', 'seat-dash-meters')
