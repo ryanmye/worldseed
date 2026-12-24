@@ -18,7 +18,7 @@ export interface HeirInfo {
   relation: string
 }
 
-function hash(a: number, b: number, c: number): number {
+export function hash(a: number, b: number, c: number): number {
   let x = (Math.imul(a ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(b + 0x632be5ab, 0xc2b2ae35) ^ Math.imul(c + 17, 0x27d4eb2f)) >>> 0
   x ^= x >>> 15; x = Math.imul(x, 0x2c1b3c6d) >>> 0; x ^= x >>> 12; x = Math.imul(x, 0x297a2d39) >>> 0; x ^= x >>> 15
   return x >>> 0

@@ -56,6 +56,8 @@ import { FoeRole, doomed, foesOf, type Foe } from './foes.ts' // lane W1
 import { callChance, callableAlly } from '../orders/allyCall.ts' // lane W1
 import { WAR_HONESTY_V } from '../presets.ts' // lane W1
 import { recallCandidate } from '../battles/recall.ts' // lane R5
+import { storyPass, storyShown, type StoryAsk } from './stories/director.ts' // lane ts0: throne stories
+import { STORY_DIVISIVE, STORY_RISK, isStoryKind } from './stories/params.ts' // lane ts0
 /** lane N3c: the masons' ask (Patronage, info >= 16) comes whatever the gap, cooldown or deference: unanswered, the work stops. */
 const masons = (c: { kind: number; info?: number }): boolean => c.kind === DecisionKind.Patronage && (c.info ?? -1) >= 16
 
@@ -63,12 +65,12 @@ const masons = (c: { kind: number; info?: number }): boolean => c.kind === Decis
 export type O = [number, number, number]
 export interface Option { key: number; orders: O[] }
 /** info: a kind's detail (lane N3: SeatState.dInfo). */
-export interface Card { kind: number; subject: number; place: number; options: Option[]; info?: number }
+export interface Card { kind: number; subject: number; place: number; options: Option[]; info?: number; /** lane ts0: a throne story's card. */ story?: StoryAsk }
 
 const RANK = new Int32Array(DECISION_KIND_COUNT).fill(99)
 PRIORITY.forEach((k, i) => { RANK[k] = i })
 /** lane R1: a card's place in the year's order: its kind's, but the absorption warning (Overlord info 7) after the rising that shrank the realm. */
-const rankOf = (c: Card): number => (c.kind === DecisionKind.Overlord && c.info === 7 ? RANK[DecisionKind.Revolt] + 0.5 : RANK[c.kind])
+const rankOf = (c: Card): number => (c.story ? (c.story.card.replaces?.length ? RANK[c.story.card.replaces[0]] : RANK[DecisionKind.Overlord] + 0.5) : c.kind === DecisionKind.Overlord && c.info === 7 ? RANK[DecisionKind.Revolt] + 0.5 : RANK[c.kind])
 
 /** The options among `opts` whose orders all pass the check now (a court option, with none, always does). */
 function feasible(s: HistoryState, opts: Option[]): Option[] {
@@ -815,6 +817,16 @@ export function seatWatch(s: HistoryState, st: SeatState): void {
   if (s.year <= st.opts.from || st.lostYear >= 0) return
   const cards: Card[] = []
   candidates(s, st, from, cards)
+  // lane ts0: a throne story's card, at most one a year (stories/director.ts; none before link version 4). It comes whatever the
+  // gap, as the director keeps its own, and stands in for the ordinary card of the same matter (never for a coup's own card).
+  const ask = storyPass(s, st, from)
+  if (ask !== null) {
+    const opts = feasible(s, ask.card.options)
+    if (opts.length >= 2 && opts.some((o) => o.orders.length === 0)) {
+      for (let i = cards.length - 1; i >= 0; i--) if (ask.card.replaces?.includes(cards[i].kind) && (cards[i].info ?? -1) < 1000) cards.splice(i, 1)
+      cards.push({ kind: ask.def.kind, subject: ask.def.id, place: ask.card.place ?? s.pol!.pCapital[st.polity], options: opts, story: ask })
+    }
+  }
   if (cards.length === 0) return
   // stable by priority (then the order found in)
   const order = cards.map((_, i) => i).sort((a, b) => rankOf(cards[a]) - rankOf(cards[b]) || a - b)
@@ -825,8 +837,8 @@ export function seatWatch(s: HistoryState, st: SeatState): void {
     if (c.kind === DecisionKind.Plague) { if (st.epidemics.has(c.subject)) continue; st.epidemics.add(c.subject) }
     if ((st.newRows >= SEAT.maxCards && !masons(c)) || seenKind.has(c.kind)) continue
     if (!masons(c) && s.year - st.lastKind[c.kind] < coolOf(st, c.kind, c.info)) continue
-    if (!masons(c) && repeats(st, s.year, c)) continue // (lane N3: the same matter again within SEAT.repeatYears; the masons' second ask is a new one)
-    const urgent = URGENT.indexOf(c.kind) >= 0 || (c.kind === DecisionKind.WarChest && c.info === 1) || masons(c) || hiddenUrgent(c.kind, c.info ?? -1) // (lane R1) // (lane N3d: a war of our own declaring; lane N3c: the masons' ask)
+    if (!masons(c) && !c.story && repeats(st, s.year, c)) continue // (lane N3: the same matter again within SEAT.repeatYears; the masons' second ask is a new one)
+    const urgent = c.story !== undefined || URGENT.indexOf(c.kind) >= 0 || (c.kind === DecisionKind.WarChest && c.info === 1) || masons(c) || hiddenUrgent(c.kind, c.info ?? -1) // (lane R1) // (lane N3d: a war of our own declaring; lane N3c: the masons' ask)
     if (!urgent && s.year - st.lastCard < SEAT.minGap) continue
     if (!urgent && s.defer !== null && figureheadOf(s, st.polity)) continue // (rulers: deference: the deciding body rules; only urgent matters reach the throne)
     let opts = feasible(s, c.options)
@@ -835,6 +847,7 @@ export function seatWatch(s: HistoryState, st: SeatState): void {
     if (opts.length < 2 || opts.every((o) => o.orders.length > 0) || opts.length > 8) continue
     if (c.kind === DecisionKind.Patronage && !masons(c) && st.newRows > 0) continue // (lane N3c: only in a year with no other matter)
     seenKind.add(c.kind)
+    if (c.story) c.info = storyShown(s, st, c.story, st.dYear.length, opts.map((o) => o.key)) // lane ts0
     record(s, st, s.year, c, opts)
     st.newRows++
     if (c.kind !== DecisionKind.Patronage) blocking = true
@@ -880,6 +893,8 @@ function recordFoes(s: HistoryState, st: SeatState, c: Card, opts: Option[]): vo
   st.foeStart.push(st.foePolity.length)
 }
 
+const riskOf = (key: number): number => OPTION_RISK[key] ?? STORY_RISK[key] ?? 0.5
+
 function record(s: HistoryState, st: SeatState, year: number, c: Card, opts: Option[]): void {
   st.dYear.push(year); st.dKind.push(c.kind); st.dPolity.push(st.polity); st.dSubject.push(c.subject); st.dPlace.push(c.place)
   st.dInfo.push(c.info ?? -1)
@@ -899,10 +914,10 @@ function record(s: HistoryState, st: SeatState, year: number, c: Card, opts: Opt
   recordFoes(s, st, c, opts) // lane W1
   if (c.kind === DecisionKind.Heir && R !== null && p >= 0) { st.heirReign = R.cur[p]; st.heirLaw = c.info ?? -1 }
   // how divisive (the kind's, a little more with more roads to choose from), and a cautious court's pick (the least risky option)
-  const div = DIVISIVE[c.kind] + (opts.length >= 3 ? 0.05 : 0)
+  const div = (isStoryKind(c.kind) ? STORY_DIVISIVE : DIVISIVE[c.kind]) + (opts.length >= 3 ? 0.05 : 0)
   st.dDiv.push(div > 1 ? 1 : div)
   let pick = 0
-  for (let i = 1; i < opts.length; i++) if ((OPTION_RISK[opts[i].key] ?? 0.5) < (OPTION_RISK[opts[pick].key] ?? 0.5)) pick = i
+  for (let i = 1; i < opts.length; i++) if (riskOf(opts[i].key) < riskOf(opts[pick].key)) pick = i
   // (lane N3b: left the looming Overlord card, the court bows and pays on: the realm's end is the deferral's, not the court's daring)
   if (c.kind === DecisionKind.Overlord && c.info === 1) { const kp = opts.findIndex((o) => o.key === SeatOptionKey.KeepPaying); if (kp >= 0) pick = kp }
   // (lane R1: left the absorption warning, the court bows: Keep paying, or Endure before a neighbour)
