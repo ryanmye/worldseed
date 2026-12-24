@@ -902,7 +902,7 @@ function watchYear(s: HistoryState, st: SeatState): void {
     if (!masons(c) && s.year - st.lastKind[c.kind] < coolOf(st, c.kind, c.info)) continue
     if (!masons(c) && !c.story && !mine && repeats(st, s.year, c)) continue // (lane N3: the same matter again within SEAT.repeatYears; the masons' second ask is a new one)
     const urgent = mine || c.story !== undefined || URGENT.indexOf(c.kind) >= 0 || (c.kind === DecisionKind.WarChest && c.info === 1) || masons(c) || hiddenUrgent(c.kind, c.info ?? -1) // (lane R1) // (lane N3d: a war of our own declaring; lane N3c: the masons' ask)
-    if (!urgent && s.year - st.lastCard < (st.quiet !== null && !(c.kind === DecisionKind.Opening && (st.opts.ambitions?.[0] ?? -1) === AmbitionKind.Unify) ? QUIET.gap : SEAT.minGap)) continue // (lane v8a: routine matters stand further apart, as quiet years are filled)
+    if (!urgent && s.year - st.lastCard < (st.quiet !== null && !counts(st, c) ? QUIET.gap : SEAT.minGap)) continue // (lane v8a: routine matters stand further apart, as quiet years are filled; a chance of war, or of the work the reign is for, does not wait)
     if (!urgent && s.defer !== null && figureheadOf(s, st.polity)) continue // (rulers: deference: the deciding body rules; only urgent matters reach the throne)
     let opts = feasible(s, c.options)
     // (lane W1: the first year's cards of a seat never offers a war that would likely be the realm's end: seed 1234's Gufal, 701)
@@ -913,7 +913,7 @@ function watchYear(s: HistoryState, st: SeatState): void {
     if (!room && st.stories !== null && st.stories.owed >= 1 && !urgent && yieldsToStory(c.kind, c.info ?? -1, st.opts.ambitions?.[0] ?? -1)) { st.stories.owed -= 1; st.lastKind[c.kind] = s.year; continue }
     if (!room && st.rival !== null && st.rival.owed > 0 && (!urgent || warNoise(s, st, c)) && yieldsToRival(st, c)) { st.rival.owed -= 1; st.lastKind[c.kind] = s.year; continue } // lane Y2: nor beside the rival's
     if (!room && s.steer !== null && s.steer.owed > 0 && c.kind !== DecisionKind.WarTurn && !urgent && yieldsToRival(st, c)) { s.steer.owed -= 1; st.lastKind[c.kind] = s.year; continue } // lane Z1: nor beside the war's
-    if (!room && st.quiet !== null && st.quiet.owed > 0 && !urgent && yieldsToRival(st, c)) { st.quiet.owed -= 1; st.lastKind[c.kind] = s.year; continue } // lane v8a: nor beside what quiet years brought
+    if (!room && st.quiet !== null && st.quiet.owed > 0 && !urgent && !counts(st, c) && yieldsToRival(st, c)) { st.quiet.owed -= 1; st.lastKind[c.kind] = s.year; continue } // lane v8a: nor beside what quiet years brought
     if (!room && s.bind !== null && s.bind.owed > 0 && c.kind !== DecisionKind.Reckoning && !urgent && (yieldsToRival(st, c) || c.kind === DecisionKind.General || (c.kind === DecisionKind.Opening && (st.opts.ambitions?.[0] ?? -1) !== AmbitionKind.Unify))) { s.bind.owed -= 1; st.lastKind[c.kind] = s.year; continue } // lane Z2: nor beside the reckoning
     seenKind.add(c.kind)
     if (c.story) c.info = storyShown(s, st, c.story, st.dYear.length, opts.map((o) => o.key)) // lane ts0
@@ -938,6 +938,8 @@ function slowHeir(s: HistoryState, ps: PolityState, R: NonNullable<HistoryState[
   for (let j = 0; j < n; j++) if (HEIRS[j] !== law && s.year - R.hBorn[o + HEIRS[j]] >= RULERS.majority && heirWorth(s, p, R.hBorn[o + HEIRS[j]]) >= w + 0.5) return true
   return false
 }
+/** lane v8a: a routine card that quiet years neither put off nor stand in for: a chance of war, and the great work a reign is for. */
+const counts = (st: SeatState, c: Card): boolean => c.kind === DecisionKind.Opening || (c.kind === DecisionKind.Patronage && (st.opts.ambitions?.[0] ?? -1) === AmbitionKind.Monument)
 /** lane Z1: the ordinary cards of a war under way that its own card tells better: a battle fought, the soldiers unpaid. */
 const steerTells = (c: Card): boolean => c.kind === DecisionKind.Battle || (c.kind === DecisionKind.WarChest && c.info !== 1)
 /** lane Y2: ordinary cards of the same year the rival's own tells better: an opening, a match or spies' news of the same realm, a march on the same town. */

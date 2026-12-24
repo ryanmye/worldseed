@@ -82,15 +82,18 @@ describe('link version 8: long wars and quiet years', () => {
   }, 600_000)
   it('without an order to borrow no war runs the treasury into more than a year of revenue of debt', () => {
     // (the second reign orders nothing at all; interest unpaid is added to a debt in the next year, and the arrears of a peace are covered as they were)
-    const { h, orders } = runs[1], o = resolveRun('realistic', { presetVersion: 8 }).historyOptions
-    let was = 0, years = 0
+    let years = 0
+    for (const [i, preset] of (['dramatic', 'realistic'] as const).entries()) {
+    const { h, orders } = runs[i], o = resolveRun(preset, { presetVersion: 8 }).historyOptions, asked = orders.filter((x) => x.kind === OrderKind.Borrow || x.kind === OrderKind.Purse).map((x) => x.year)
+    let was = 0
     runHistory(generateWorld(3, { subdivisions: 48 }), { ...o, years: h.years, seat: decodeSeat('polity:1:700')!, orders }, (s) => {
       const p = s.seatHeld, f = s.fin
       if (p < 0 || f === null || p >= f.pcap) return
       const R0 = f.revOrd[p], debt = f.debt[p]
-      if (s.pol!.pWars[p] > 0 && s.year > 700) { years++; expect(debt, `${s.year}`).toBeLessThanOrEqual(Math.max(was * 1.4, BIND.unasked * R0) + 1e-6) }
+      if (s.pol!.pWars[p] > 0 && s.year > 700 && !asked.some((y) => s.year >= y && s.year - y <= 10)) { years++; expect(debt, `${s.year}`).toBeLessThanOrEqual(Math.max(was * 1.4, BIND.unasked * R0) + 1e-6) }
       was = debt
     })
+    }
     expect(years).toBeGreaterThan(5)
   })
   it('the same field lost three times running is a turn; a field won between, or another place, begins the count again', () => {

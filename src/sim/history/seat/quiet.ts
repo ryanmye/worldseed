@@ -6,7 +6,7 @@
 // throne already has) and one that leaves it be; the same matter is not brought twice in a lifetime, and the same kind waits its turn behind the others.
 //
 // Pure reads: nothing is drawn and no event is pushed. The rows are History.seat.tidings, absent before link version 8 and for a shadow network.
-import { PurseDeed, ReckonWhy, DecisionKind, EventType, OrderKind, OrderReason, SeatOptionKey as K, TidingWhy as W } from '../../../contract.ts'
+import { AmbitionKind, PurseDeed, ReckonWhy, DecisionKind, EventType, OrderKind, OrderReason, SeatOptionKey as K, TidingWhy as W } from '../../../contract.ts'
 import type { SeatTiding } from '../../../contract.ts'
 import type { HistoryState } from '../state.ts'
 import type { PolityState } from '../polity/state.ts'
@@ -162,7 +162,8 @@ export function quietCard(s: HistoryState, st: SeatState, ps: PolityState, p: nu
   // the largest town without a wall, whatever lies beside it
   if (late && big >= 0) add(W.Walls, 3.5, false, { town: big, n: s.pop[big] }, [wall(big)])
   // silver and the lords' ear, and nothing to do with either: a claim to press, a great work, the levies drilled
-  if (s.bind !== null && s.year - s.bind.last[ReckonWhy.Full] >= QUIET.late && chest >= QUIET.chest && authorityNow(s, p) >= QUIET.authority && ps.pWars[p] === 0) {
+  // (a reign that is for a great work has a card of its own for its silver: watch.ts patronageCard)
+  if (s.bind !== null && st.opts.ambitions?.[0] !== AmbitionKind.Monument && s.year - s.bind.last[ReckonWhy.Full] >= QUIET.late && chest >= QUIET.chest && authorityNow(s, p) >= QUIET.authority && ps.pWars[p] === 0) {
     let foe = -1, ca = 0
     for (const { q } of near) {
       const a = borderAdvantage(ps, p, q)
