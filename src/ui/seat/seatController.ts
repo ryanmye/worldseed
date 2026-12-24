@@ -200,7 +200,11 @@ export function createSeatController(deps: SeatControllerDeps): SeatController {
         const won = first?.live ? null : ambitionWon(h, prevPause, h.years)
         const tell = (i: number) => {
           if (i >= ended.length) {
-            if (won) card.message(won.title, won.text, [{ label: 'Continue', run: go }])
+            if (won) {
+              const dom = typeof document !== 'undefined' && typeof document.createElement === 'function', page = dom ? document.createElement('div') : undefined
+              if (page) { page.className = 'reign-sum'; won.lines.forEach((t, k) => { const x = document.createElement('p'); if (k === 0) x.className = 'reign-best'; x.textContent = t; page.append(x) }) }
+              card.message(won.title, page ? '' : won.text, [{ label: 'Continue', run: go }], undefined, page)
+            }
             else if (ruled) card.message(ruled.title, ruled.text, [{ label: 'End here, and watch on', run: () => api.stop() }, { label: 'Keep the strings in hand', run: go }])
             else go()
             return

@@ -1,7 +1,8 @@
 // seat: words for the decision cards (decisionCard.ts) and for the seat in the Chronicle and Legend (seat-mode §6.3-6.4).
 // DOM-free: reads a History only, so the phrase tables are tested in Node (seatFormat.test.ts).
 import { AccessionHow, BondKind, DEFER_OPTIONS, PolityEnd, DecisionKind, DisasterKind, EventType, LandmarkKind, OrderKind, OrderStatus, ReignEnd, SeatEnd, SeatKind, SeatOptionKey, describeDecisionKinds, describeOrderKinds } from '../../contract.ts'
-import { NET_OPTION_LABEL, houseWords, isNetKind, netBrokenWords, netChoiceWords, netOptionLabel, netSituation, netTitle } from './network/words.ts' // lane sn0
+import { NET_OPTION_LABEL } from './network/optionLabels.ts'
+import { houseWords, isNetKind, netBrokenWords, netChoiceWords, netOptionLabel, netSituation, netTitle } from './network/words.ts' // lane sn0
 import { spokenNameAt } from '../../sim/names/spoken.ts' // language: the name as said in the year
 import type { History } from '../../contract.ts'
 import { DramaCat, registerDrama } from '../story/drama.ts'

@@ -51,11 +51,11 @@ export function waysOf(nx: NetworkState, x: NetPerson): number[] {
 export function askOf(s: HistoryState, nx: NetworkState, x: NetPerson, mode: number): NetAsk {
   const alone = mode > ALONE, way = alone ? mode - ALONE : mode, q = x.polity, held = heldThen(s, nx, q), n = countBits(held), m = tierMul(s.pol!, q)
   const ok = means(s, nx, x, way, held), want = way === NetWay.Want, lean = way === NetWay.Lean, papers = lean && x.paper !== undefined
-  let cost = NET.tie * m * (1 + NET.tieMore * n) * priceMul(x) * (nx.cheap[q] >= s.year ? NET.cheapMul : 1)
+  let cost = NET.tie * m * (1 + OPEN.more * n) * priceMul(x) * (nx.cheap[q] >= s.year ? NET.cheapMul : 1)
   cost *= want ? OPEN.wantCost[x.want] : papers ? OPEN.paperCost : lean ? OPEN.leanCost : 1
   if (x.owes !== undefined && !lean) cost *= OPEN.owesCost
   if (isOrder(nx) && x.want === Want.Coin && want) cost *= 2 // (alms, not wages: a gift to their kin, once)
-  let odds = (nx.ear[q] >= 0 ? OPEN.base : OPEN.blind) + (x.weak === Weak.None ? OPEN.none : 0) + (x.source === 1 ? OPEN.general : 0) - OPEN.crowd * n - OPEN.stage * nx.stage[q] - (hunts(s, nx, q) ? NET.tieHunter : 0)
+  let odds = (nx.ear[q] >= 0 ? OPEN.base : OPEN.blind) + (x.weak === Weak.None ? OPEN.none : 0) + (x.source === 1 ? OPEN.general : 0) - OPEN.crowd * n - OPEN.stage * nx.stage[q] - (hunts(s, nx, q) ? OPEN.hunter : 0)
     - NET.cutOdds * Math.min(3, nx.cuts.filter((y) => s.year - y <= NET.cutMemory).length) + (nx.open!.favour[q] >= s.year ? OPEN.favour : 0) + (alone ? OPEN.aloneOdds : 0)
   odds += want ? (ok ? OPEN.want : OPEN.wantNot)[x.want] : papers ? OPEN.paper : lean ? (ok ? OPEN.lean : OPEN.leanNot)[x.weak] ?? 0
     : OPEN.purseWant[x.want] + (x.weak === Weak.Debts ? OPEN.purseDebts : x.weak === Weak.Pride ? OPEN.pursePride : 0)

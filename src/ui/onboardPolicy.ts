@@ -26,7 +26,7 @@ export function firstRunYears(o: { years: number; phone: boolean; startYear: num
 
 // ---------- the start page's play paths ----------
 
-export const PlayPath = { Watch: 'watch', Explore: 'explore', Rule: 'rule', /** lane N3: the second curated throne */ Old: 'old', /** lane N4d: Watch, following one realm */ Realm: 'realm' } as const
+export const PlayPath = { Watch: 'watch', Explore: 'explore', Rule: 'rule', /** lane N3: the second curated throne */ Old: 'old', /** lane N4d: Watch, following one realm */ Realm: 'realm', /** merge v6: the shadow network */ Network: 'network' } as const
 export type PlayPath = (typeof PlayPath)[keyof typeof PlayPath]
 
 export interface PlayPathSpec {
@@ -43,14 +43,17 @@ export const PLAY_PATHS: readonly PlayPathSpec[] = [
   { path: PlayPath.Watch, label: 'Watch history unfold', hint: 'The camera follows the great events: some seven minutes for 2,000 years', primary: true, alt: { path: PlayPath.Realm, label: 'or follow one realm', hint: 'The camera stays with one realm, the greatest of this world: its rulers, towns, battles and troubles, the small events too' } },
   { path: PlayPath.Rule, label: 'Rule a kingdom', hint: 'Take a throne and decide: heirs, wars, revolts' },
   { path: PlayPath.Old, label: 'Keep an old great power alive', hint: 'A realm of five centuries, its overlord ready to swallow it whole: can you save it?' },
+  { path: PlayPath.Network, label: 'Run a secret network', hint: 'An old merchant house, and a door behind its shop: win a court’s officials one by one, and stay unseen' },
   { path: PlayPath.Explore, label: 'Explore freely', hint: 'Turn the globe yourself; history plays in the background' },
 ]
 
 /**
- * Rule a kingdom: the seat link it opens (the throne lane replaces this with its curated seeds, realms and years).
- * Seed 61343's Kelurair from 700 reached its first card in 14.5 s on a phone viewport in the evaluation.
+ * Rule a kingdom: the seat link it opens. Merge v6 (AI play-test #6: seed 61343's Tidu, the throne until then, has only free towns for
+ * rivals and saw no war with a realm in 100 years): seed 3's Seimilas from 700, 41 towns under a king of thirteen, whose neighbour wants
+ * back the town taken in 681. Six bots over 150 years, both presets: no throne lost in 12 reigns, a war within 20 years in 10 and an
+ * ambition met in 11 (runs/merge-v6/ab4). Links made before keep their own throne (seed= and seat= name it).
  */
-export const THRONE_START = { seed: 61343, seat: 'polity:0:700' }
+export const THRONE_START = { seed: 3, seat: 'polity:1:700' }
 /**
  * lane N3: "Keep an old great power alive" (ui-additions, owner-approved). lane N3b: seed 1's Uhulaun (Dramatic),
  * founded in 510, a vassal of Glakul whose overlord could take it whole within a few years (the looming Overlord card is its
@@ -63,6 +66,12 @@ export const THRONE_START = { seed: 61343, seat: 'polity:0:700' }
  * Merge v6: the start names its own ambition (Endure: "can you save it?"), so no card asks for one before the warning.
  */
 export const OLD_POWER_START = { seed: 1, seat: 'polity:1:1094:amb=0' }
+
+/**
+ * Merge v6: "Run a secret network" (link version 6, Realistic): the shadow network's curated start, a town and a year. Seed 2024's Luta from 1000
+ * was AI play-test #6's (won in 1045).
+ */
+export const NETWORK_START = { seed: 2024, seat: 'network:8:1000' }
 
 /** The address of the Rule a kingdom path (keeps `keep` parameters of the page, e.g. preset=). */
 export function throneUrl(from: URL, keep: readonly string[] = ['preset', 'lang']): URL {

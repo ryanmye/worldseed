@@ -184,13 +184,14 @@ Changelog:
 - **The start page** shows only at the bare URL, or with `intro=1` (main.ts `showLanding`). It has a seed field (with a dice
   for a random seed), a years field (200 to 6000; landing.ts YEARS_MIN/MAX) and **Start**. "Choose where peoples begin" plants
   hearths (written as `c=`). Any other URL parameter opens the app directly.
-- **Play paths** (ui/onboardPolicy.ts PLAY_PATHS): the start page offers three ways in. **Watch history unfold** (the
+- **Play paths** (ui/onboardPolicy.ts PLAY_PATHS): the start page offers these ways in. **Watch history unfold** (the
   primary button; `Enter` in a field picks it) starts the world with Follow the story on. **Rule a kingdom** opens the
-  throne link below (seed 61343, `seat=polity:0:700`) in **Dramatic**, unless you picked a preset on the page first (main.ts
+  curated throne (v22: seed 3's Seimilas, `seat=polity:1:700`; seed 61343's `polity:0:700` before) in **Dramatic**, unless you picked a preset on the page first (main.ts
   onPath, lane N3). **Keep an old great power alive** (lane N3) opens the second curated throne: lane N3b, seed 1's Uhulaun
   from 1094 (`seed=1&seat=polity:1:1094`, Dramatic; 1080 before v17), a realm of nearly six centuries, a vassal whose overlord is about to
   take it whole: its first card is the warning (onboardPolicy.ts OLD_POWER_START; seed 7's Thotakor from 995 no longer
-  lives to its year since the battles merge). **Explore freely** starts the world with
+  lives to its year since the battles merge). **Run a secret network** (v22) opens the shadow network's curated start, seed 2024's Luta
+  from 1000 (`seed=2024&seat=network:8:1000`, Realistic; section 6b). **Explore freely** starts the world with
   Follow off: you turn the globe yourself while history plays.
 - **Direct links:** `?seed=42` opens seed 42; `years=` sets the history's length (default 2000); `year=N` starts the
   timeline at year N; `play=0` starts paused; `lang=1` turns on language drift. New worlds started from the page write
@@ -765,7 +766,7 @@ year at most; `Esc` or "Do nothing — let the elders of the house decide" takes
     heirs at one table, a debt, a singer, the house across the street, a clerk with a second book, a family from a town that fell, a clerk who watches you). Each answer leads somewhere:
     someone who **owes you** (likelier to say yes, half the price), a **paper** on someone (much likelier when leaned on, a third of the price), an **enemy** who speaks against you
     while in office (exposure every year), an informer, a new house, coin, an honest name. Some come back years later with a second card. Bide our time lets it be.
-  - **A season at the court** replaces "Whom shall we approach": it comes about seven years after you place an informer (sooner with a word used) (or the year after Look over the officials), and then about every eight years. One option asks two officials
+  - **A season at the court** replaces "Whom shall we approach": it comes about seven years after you place an informer (sooner with a word used) (or the year after Look over the officials), and then about every seven years; each official you hold makes the next much dearer. One option asks two officials
     at once (three after a great evening) in **one way**; "Only ..." asks one of them, 8 points likelier. Each option gives everyone's chance and price; the answers come at once.
   - **Which way suits whom.** *A purse*: those who want coin, and gamblers. *What they want*: a grudge and a wish to rise or be safe, but rising needs two offices, the chancellor or
     a friend on the throne, and safety needs a house abroad (the option says when you lack it); a share costs little today and double pay later. *Leaning*: gamblers with
