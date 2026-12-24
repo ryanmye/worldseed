@@ -143,7 +143,7 @@ export function bargain(h: History, d: number, option: number): Bargain | null {
       const gone = info === 2 || info === 3, name1 = townWord(h, subj, y), { pop } = townBeside(h, subj, us, y)
       const people = pop >= 20 ? `, ${(Math.round(pop / 10) * 10).toLocaleString('en-US')} people,` : ''
       const realm = gone && townPolity(h, subj, y + 1) >= 0
-      if (key === K.Placate) return { win: `Every town still ours is a third calmer at once${r[HUD.Revolt] >= 0.005 ? ` (another rising stands at ${yearly(r[HUD.Revolt])})` : ''}.${danger ? ` ${coupLine}.` : ''}`, price: `${pays(lords, ' in gifts and lifted dues')}${again}${gone ? ` It does not bring ${name1} back.` : ''}` }
+      if (key === K.Placate) return { win: `Every town still ours is a third calmer at once.${r[HUD.Revolt] >= 0.005 ? ` Another rising stands at ${yearly(r[HUD.Revolt])}.` : ''}${danger ? ` ${coupLine}.` : ''}`, price: `${pays(lords, ' in gifts and lifted dues')}${again}${gone ? ` It does not bring ${name1} back.` : ''}` }
       if (key === K.Strike) return strike(`${name1}${people} back under the crown, and the other towns see what leaving costs.`)
       if (key === K.MarchOn) { const t = foes.find((f) => f.role === FoeRole.Town); return { win: `${t ? `${Cap(chanceWords(t.join))} that ` : ''}${name1}${people} is ours again within the year.`, price: `Men die on both sides. Beaten, the levies come home worn${z ? `, and Authority −${BIND.beaten}` : ', and the next enemy finds them so'}.` } }
       if (key === K.Crush) return { win: `Walls and a garrison at ${name1}: it will not be lost easily again, to rebels or to a neighbour.`, price: 'Its people build them at spearpoint. What they rose about is still there.' }

@@ -23,7 +23,7 @@ export function cut(t: string, most: number): Cut {
 }
 
 /** Words shown at once: the situation; an option's gain and price each; an option told in one text. A story is told whole, and so is the first card of a reign. */
-const SITUATION = 28, SIDE = 11, NOTE = 22
+const SITUATION = 24, SIDE = 10, NOTE = 22
 export interface Brief { situation: Cut; options: { win: Cut; price: Cut; note: Cut }[]; /** Something is held back; the card is told whole. */ more: boolean; whole: boolean }
 export function briefOf(kind: number, situation: string, options: readonly { win: string; price: string; note: string }[]): Brief {
   const whole = (t: string): Cut => ({ now: t, more: '', all: t })

@@ -17,7 +17,7 @@ export interface Since { now: SinceItem[]; more: SinceItem[] }
 
 const MAX_ITEMS = 4
 /** lane Z2: an ordinary card (not a story, nor the reign's first) shows what SHORT_WORDS hold, two things at most and one at least, and a war's report by its headline; the rest is a tap away. */
-const SHORT_ITEMS = 2, SHORT_WORDS = 26
+const SHORT_ITEMS = 2, SHORT_WORDS = 18
 /** Characters a line holds on a phone, and the lines the screen has for the situation and this box together. */
 const COLS = 46, ROOM = 18, LEAST = 4, MOST = 10
 const lines = (t: string): number => Math.ceil(t.length / COLS)
