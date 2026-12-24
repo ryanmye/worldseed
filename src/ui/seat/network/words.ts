@@ -134,12 +134,12 @@ const WORD: Record<number, (h: History, c: NetCard, d: number) => string> = {
   [NetWordKind.OldRuler]: (h, c, d) => pick(d, 4, [`${rulerOf(h, c.reign)} is failing, and the court of ${realm(h, c.polity)} looks past the throne.`, `${rulerOf(h, c.reign)} slept through the council again. Nobody at court of ${realm(h, c.polity)} woke them.`]),
 }
 
-const TEMPER: Record<number, (who: string, q: string) => string> = {
-  [NetTemper.Easy]: (who, q) => `${who} has been told that ${q} has a second court, one that meets after dark. It is not a clever hunt, but it has soldiers.`,
-  [NetTemper.Wrathful]: (who) => `${who} does not send clerks. Doors are broken in first and questions come after: raids are likelier, and our people are harder to get out.`,
-  [NetTemper.Patient]: (who) => `${who} is in no hurry. There is a list, and somebody adds a line to it every week.`,
-  [NetTemper.Pious]: (who) => `${who} prays, and pays no attention to purses: silence costs far more under a ruler like this.`,
-  [NetTemper.Avenger]: (who) => `${who} knows what we tried, and has not slept well since. This is not about the law any more.`,
+const TEMPER: Record<number, readonly ((who: string, q: string) => string)[]> = {
+  [NetTemper.Easy]: [(who, q) => `${who} has been told that ${q} has a second court, one that meets after dark. It is not a clever hunt, but it has soldiers.`, (who) => `${who} wants us found, and has given the work to a cousin.`, (who) => `${who} heard our name from the last reign’s clerks, and kept the clerks.`],
+  [NetTemper.Wrathful]: [(who) => `${who} does not send clerks. Doors are broken in first and questions come after: raids are likelier, and our people are harder to get out.`, (who) => `${who} had a tavern pulled down last month because the beer was sour. Raids are likelier under a ruler like this, and our people are harder to get out.`],
+  [NetTemper.Patient]: [(who) => `${who} is in no hurry. There is a list, and somebody adds a line to it every week.`, (who) => `${who} asked for the tax rolls of ten years, and is reading them. All of them.`, (who, q) => `${who} dines with a different guild of ${q} every week, and asks each the same small question.`],
+  [NetTemper.Pious]: [(who) => `${who} prays, and pays no attention to purses: silence costs far more under a ruler like this.`, (who) => `${who} has had a sermon preached against houses with two doors. Silence costs far more now.`],
+  [NetTemper.Avenger]: [(who) => `${who} knows what we tried, and has not slept well since. This is not about the law any more.`, (who) => `${who} keeps a chair empty at dinner, and says it is for whoever sent us. This one will not let go.`],
 }
 
 /** The hunt, step by step, in the realm of card c. */
@@ -190,7 +190,7 @@ export function netSituation(h: History, d: number): string {
     }
     case D.NetPick: return `Our people have looked over the court of ${q}. ${c.informer ? 'We know what each of them wants.' : 'Without an informer at court we go by gossip, and are refused more often.'} ${bits(c.offices).length === 0 ? 'None is ours yet.' : `${cap(num(bits(c.offices).length))} ${bits(c.offices).length === 1 ? 'is' : 'are'} ours: each one more costs more, and is easier to notice.`}`
     case D.NetSuccession: return add(WORD[info]?.(h, c, d) ?? 'There is news.')
-    case D.NetTarget: return (`${TEMPER[c.temper](rulerOf(h, c.reign), q)} While they reign, every errand of ours there draws two fifths more notice.`)
+    case D.NetTarget: return (`${TEMPER[c.temper][Math.max(0, c.reign) % TEMPER[c.temper].length](rulerOf(h, c.reign), q)} While they reign, every errand of ours there draws two fifths more notice.`)
     case D.NetCrackdown: return (huntWords(h, c, d, info, y))
     case D.NetInformer: {
       if (!x) return ''
@@ -454,7 +454,7 @@ function logLine(h: History, l: SeatNetwork['log'][number]): string {
     case NetLog.Silence: return `the questions in ${q} grew fewer (exposure −${l.a}, some of it only for a while)`
     case NetLog.LowBegan: return `our people in ${q} kept their heads down`
     case NetLog.Sold: return `what we knew of ${q} brought ${marks(l.a)}`
-    case NetLog.Raid: return `the authorities of ${q} raided the house they had watched, and took ${marks(l.b)}`
+    case NetLog.Raid: return `the authorities of ${q} raided ${raided(h, l)}, and took ${marks(l.b)}`
     case NetLog.Crackdown: return `the crown of ${q} shut every house we had there and took ${marks(l.b)}`
     case NetLog.Hunter: return `${rulerOf(h, l.a)} of ${q} began to hunt us`
     case NetLog.Control: return `${q} is ruled from our back room`
@@ -480,6 +480,12 @@ function logLine(h: History, l: SeatNetwork['log'][number]): string {
   return ''
 }
 
+/** The house a raid shut. */
+function raided(h: History, l: SeatNetwork['log'][number]): string {
+  const x = networkOf(h)!.log.find((y) => y.kind === NetLog.Closed && y.year === l.year && y.polity === l.polity && y.b === VenueEnd.Raided)
+  return x ? houseName(h, x.a, l.year) : 'the house they had watched'
+}
+
 /** What came of the player's choices after `since` and up to `year`: "You chose ...: ...". */
 export function netCallbacks(h: History, since: number, year: number): { d: number; text: string }[] {
   const N = networkOf(h), S = h.seat?.decisions
@@ -495,7 +501,9 @@ export function netCallbacks(h: History, since: number, year: number): { d: numb
 /** What befell the network after `since` and up to `year`, not of a choice (what a card tells anyway is left to it). */
 export function netNews(h: History, since: number, year: number): string[] {
   const N = networkOf(h)
-  return N ? N.log.filter((l) => l.d < 0 && l.year > since && l.year <= year && l.kind !== NetLog.Opened && l.kind !== NetLog.Known && l.kind !== NetLog.Mood).map((l) => [l.year, logLine(h, l)] as const).filter(([, t]) => t !== '').map(([y, t]) => `${y}: ${t}.`) : []
+  // (told once: the raid tells the house it shut, and what happened to a person tells that they are gone)
+  const twice = (l: SeatNetwork['log'][number]): boolean => (l.kind === NetLog.Closed && l.b === VenueEnd.Raided) || ((l.kind === NetLog.TieLost || l.kind === NetLog.Left) && (l.b === TieEnd.Betrayed || l.b === TieEnd.CutLoose || l.b === TieEnd.Given || (l.b === TieEnd.Purged)))
+  return N ? N.log.filter((l) => l.d < 0 && !twice(l) && l.year > since && l.year <= year && l.kind !== NetLog.Opened && l.kind !== NetLog.Known && l.kind !== NetLog.Mood).map((l) => [l.year, logLine(h, l)] as const).filter(([, t]) => t !== '').map(([y, t]) => `${y}: ${t}.`) : []
 }
 
 /** The ending of the hand behind the throne, for a hold that reached NET.ruleYears after `since` and up to `year` (null: none). */
@@ -534,6 +542,12 @@ export function netEpilogue(h: History): string {
     const who = talked ? personOf(h, talked.a) : null
     out.push(traced ? `What undid us was ${traced.b & 1 ? `the death of ${rulerOf(h, traced.a)}` : `the attempt on ${rulerOf(h, traced.a)}`} in ${traced.year}: it was traced.` : who ? `What undid us was ${personName(h, who)}, who talked in ${talked!.year}.` : `Nobody betrayed us. We were simply seen too often in ${realm(h, crack.polity)}.`)
     out.push(`The crown knew for a year before it came.`)
+  }
+  else {
+    const raid = [...N.log].reverse().find((l) => l.kind === NetLog.Raid)
+    let since = -1
+    if (raid) for (const l of N.log) if (l.kind === NetLog.Stage && l.polity === raid.polity) since = l.a === 0 ? -1 : since < 0 ? l.year : since
+    if (raid && since >= 0) out.push(`They had been asking about us in ${realm(h, raid.polity)} since ${since}, and took the doors one at a time.`)
   }
   const best = N.held.reduce((m, x) => Math.max(m, (x.to < 0 ? y : x.to) - x.from), 0), top = N.held.find((x) => (x.to < 0 ? y : x.to) - x.from === best)
   out.push(`We had opened ${num(N.venues.length)} house${N.venues.length === 1 ? '' : 's'} and bought ${num(N.ties.length)} official${N.ties.length === 1 ? '' : 's'}${top ? `, and ruled ${realm(h, top.polity)} for ${best} year${best === 1 ? '' : 's'}` : ''}.`)
