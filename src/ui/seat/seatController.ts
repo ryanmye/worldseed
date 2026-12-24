@@ -10,6 +10,7 @@ import { seatEndWords, seatWords } from './seatFormat.ts'
 import { storyEndings } from './stories.ts' // merge r5
 import { lastWar } from './throne/warEnd.ts' // lane W3
 import { reignSummary } from './throne/summary.ts' // lane N3: the reign's end told
+import { reignNode } from './throne/reignCard.ts' // lane Y4
 import { SeatKind } from '../../contract.ts'
 
 export type SeatRequest =
@@ -149,8 +150,10 @@ export function createSeatController(deps: SeatControllerDeps): SeatController {
           if (i >= ended.length) { go(); return }
           const sum = reignSummary(h, ended[i], h.years)
           const link = deps.shareLink?.(sum.year)
-          const extra = typeof document !== 'undefined' && link ? (() => { const a = document.createElement('a'); a.className = 'seat-share'; a.href = link; a.textContent = 'Share this reign'; a.title = 'A link that replays this reign: the same seat and the same choices'; return a })() : undefined
-          card.message(`The reign of ${sum.title} ends`, sum.lines.join(' '), [{ label: 'Continue', run: () => tell(i + 1) }], sum.callbacks, extra)
+          const dom = typeof document !== 'undefined' && typeof document.createElement === 'function'
+          const extra = dom ? reignNode(sum) : undefined // (lane Y4: rows, not a paragraph)
+          if (extra && link) extra.append((() => { const a = document.createElement('a'); a.className = 'seat-share'; a.href = link; a.textContent = 'Share this reign'; a.title = 'A link that replays this reign: the same seat and the same choices'; return a })())
+          card.message(`The reign of ${sum.title} ends`, extra ? '' : sum.lines.join(' '), [{ label: 'Continue', run: () => tell(i + 1) }], sum.callbacks, extra)
         }
         tell(0)
       }, 200)

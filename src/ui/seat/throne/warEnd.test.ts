@@ -71,8 +71,21 @@ describe('how a war ended (lane W3)', () => {
     expect(back.text).toMatch(/^Dengi fell and was won back\. No town changed hands for good\./)
     const even = warReport(mk([{ att: 1, def: 0, from: 850, to: 853, outcome: WarOutcome.WhitePeace, falls: [[1, 851], [4, 852]] }]), 0, 0)!
     expect(even.title).toMatch(/ends even/)
-    expect(even.text).toMatch(/Dengi is lost to them\. Veara is ours now\./)
+    expect(even.text).toMatch(/Dengi is lost to them\. Veara is ours now\. 2,000 people went with the town lost, 2,000 came with the town gained\./)
     expect(warReport(mk([{ att: 1, def: 0, from: 850, to: -1, outcome: WarOutcome.Ongoing }]), 0, 0)).toBeNull()
+  })
+  it('lane Y4: more towns lost than gained is not a war won, whatever the peace says, and a mixed end says so', () => {
+    const T = WarOutcome.AttackerGains
+    const bad = warReport(mk([{ att: 0, def: 1, from: 850, to: 853, outcome: T, falls: [[1, 851], [2, 851], [4, 852]] }]), 0, 0)!
+    expect(bad.result).toBe('lost')
+    expect(bad.title).toBe('The war with Kiwuna costs us more than it won: 2 towns lost, 1 gained (850–853, 3 years)')
+    expect(warReport(mk([{ att: 0, def: 1, from: 850, to: 853, outcome: T, falls: [[1, 851], [2, 851], [4, 852]] }]), 1, 0)!.title).toMatch(/is won at a price: 1 town lost, 2 gained/)
+    // (one great city for two villages: neither)
+    const h = mk([{ att: 0, def: 1, from: 850, to: 853, outcome: T, falls: [[1, 851], [2, 851], [4, 852]] }])
+    for (let s = 0; s < h.snapshotCount; s++) h.population[s * h.settlements.length + 4] = 9000
+    expect(warReport(h, 0, 0)!).toMatchObject({ result: 'drawn', title: 'The war with Kiwuna ends neither won nor lost: 2 towns lost, 1 gained (850–853, 3 years)' })
+    // nothing changed: the recorded gain is no victory
+    expect(warReport(mk([{ att: 0, def: 1, from: 850, to: 853, outcome: T }]), 0, 0)!.title).toMatch(/ends with nothing won/)
   })
   it('the terms: a vassal or a tributary, whichever side attacked', () => {
     const bond = (a: number, b: number, kind: number) => ({ bonds: { count: 1, kind: [kind], a: [a], b: [b], startYear: [860], endYear: [-1], end: [0] } }) as unknown as Partial<History>
@@ -129,7 +142,7 @@ describe('how a war ended (lane W3)', () => {
   it('the reign’s summary names its wars', () => {
     const r = { id: 0, polity: 0, name: 'Emuga', regnal: 1, female: true, born: 850, acceded: 870, ended: 895, end: ReignEnd.Natural, dynasty: 0, how: 1, predecessor: -1 }
     const h = mk([{ att: 0, def: 1, from: 881, to: 888, outcome: WarOutcome.DefenderGains, falls: [[1, 884]] }], [strike], { rulers: [r] } as unknown as Partial<History>)
-    expect(reignSummary(h, r as unknown as NonNullable<History['rulers']>[number], 900).lines.join(' ')).toMatch(/Its war: the war with Kiwuna \(881–888\), lost: Dengi lost\./)
+    expect(reignSummary(h, r as unknown as NonNullable<History['rulers']>[number], 900).lines.join(' ')).toMatch(/888: The war with Kiwuna \(881–888\), lost: Dengi lost\. You chose to strike \(Kiwuna\) in 880\./)
   })
   it('"A common enemy" names the rival, and the friend on the button (a rival our court does not know stays unnamed, and is never the friend)', () => {
     const d = (info: number): D => ({ kind: DecisionKind.AllianceSought, year: 800, subject: 1, info, opts: [[K.SeekAlly, [[OrderKind.Ally, 0, 1]]], [K.Decline, []]], chosen: 0 })

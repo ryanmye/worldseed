@@ -1,20 +1,38 @@
 // Throne slice (lane N3): the reign's end in words (EVALUATION §4 Lane 3: "a reign-end summary card: what you decided, what
 // came of it, your epithet and a share link"). DOM-free: the controller shows it as a message, the bots log it.
-import { DecisionKind, LandmarkRank, OrderStatus, SeatOptionKey, decodeOrders, encodeOrders } from '../../../contract.ts'
+import { DecisionKind, LandmarkRank, OrderKind, OrderStatus, SeatOptionKey, decodeOrders, encodeOrders } from '../../../contract.ts'
 import type { History, Ruler } from '../../../contract.ts'
 import { Ctx } from '../../sagas/facts.ts'
 import { reignFacts, rulerEpithet } from '../../sagas/epithets.ts'
-import { optionLabel, decisionTitle } from '../seatFormat.ts'
+import { decisionTitle } from '../seatFormat.ts'
+import { landmarkNameSaid } from '../../languageData.ts'
 import { callbacksAt, choiceClause, nYears, ordersOfDecisions, rulerTitle } from './callbacks.ts'
 import { crownedAs } from './heirs.ts'
 import { warsEnded } from './warEnd.ts' // lane W3
-import { storyEpitaphs } from '../stories.ts' // lane ts0
+import { isStoryKind, storyEpitaphs } from '../stories.ts' // lane ts0
 
+/** lane Y4: one choice of the reign and what came of it (a choice made again with the same outcome is one row of several years). */
+export interface ReignRow {
+  years: number[]
+  /** "Strike at East Gufal". */
+  what: string
+  /** "won: Zeso won; East Gufal is our vassal" ('' when nothing more is to be said). */
+  came: string
+  /** How much it moved (the greatest few are shown at once). */
+  weight: number
+}
 export interface ReignSummary {
   ruler: number
   title: string
   /** "the Long-reigning" ('' none). */
   epithet: string
+  /** lane Y4 (AI play-test #5: "one unbroken paragraph that lists every choice twice"): short lines, each thing said once: the
+   * reign's best moment ('' none), how long it was and how it ended, its other wars, works and stories, and a row a choice. */
+  best: string
+  reign: string
+  also: string[]
+  rows: ReignRow[]
+  /** All of it as lines, in that order (the bots). */
   lines: string[]
   /** Decisions of the reign whose outcomes the summary tells (the bots' visible-consequence metric). */
   callbacks: number[]
@@ -101,45 +119,90 @@ export function reignSummary(h: History, r: Ruler, year: number): ReignSummary {
   try { epithet = throneEpithet(h, r, year) } catch { epithet = '' }
   const D = h.seat!.decisions
   const end = r.ended >= 0 ? r.ended : year
-  const decided: string[] = []
   const ds: number[] = []
-  for (let d = 0; d < D.count; d++) {
-    if (D.polity[d] !== r.polity || D.year[d] < r.acceded || D.year[d] >= end || D.chosen[d] < 0) continue
-    ds.push(d)
-    decided.push(`${D.year[d]}, ${decisionTitle(h, d)}: ${D.deferred?.[d] === 1 ? `left to the court (${optionLabel(h, d, D.chosen[d]).toLowerCase()})` : optionLabel(h, d, D.chosen[d])}`)
-  }
+  for (let d = 0; d < D.count; d++) if (D.polity[d] === r.polity && D.year[d] >= r.acceded && D.year[d] < end && D.chosen[d] >= 0) ds.push(d)
   // (lane R4: every decision of the reign and an outcome for each: play-test #3 "(and 1 more)" hid one, and "Stay out" or a
   // "Seek an ally" still awaited had no line)
-  const came = callbacksAt(h, end + 1, r.acceded, end - r.acceded + 30, 1000).filter((c) => ds.includes(c.d))
+  const came = new Map<number, string>()
+  for (const c of callbacksAt(h, end + 1, r.acceded, end - r.acceded + 30, 1000)) if (ds.includes(c.d) && !came.has(c.d)) came.set(c.d, c.text)
   const byD = ordersOfDecisions(h)
-  for (const d of ds) {
-    if (came.some((c) => c.d === d)) continue
-    const o = D.optStart[d] + D.chosen[d]
-    const none = D.orderStart[o] === D.orderStart[o + 1]
-    let what: string
-    if (none && D.kind[d] === DecisionKind.Patronage && (D.info?.[d] ?? -1) >= 16) what = 'the masons went unpaid, and they go home'
-    else if (none) what = NO_ORDER[`${D.kind[d]}:${D.optKey[o]}`] ?? NO_ORDER[`*:${D.optKey[o]}`] ?? 'nothing was ordered, and events took their course'
-    else {
-      const ks = byD.get(d) ?? []
-      const open = ks.length === 0 || ks.some((k) => { const x = h.orderOutcomes?.[k]; return !x || x.year < 0 || x.year > end || x.status === OrderStatus.Active || x.status === OrderStatus.Pending })
-      what = open ? 'it was still in hand when the reign ended' : 'nothing more is recorded of it'
+  const wars = warsEnded(h, r.polity, r.acceded - 1, end)
+  /** What came of decision d, without the choice, and its weight. */
+  const outcome = (d: number): [string, number] => {
+    const war = wars.find((w) => w.d === d)
+    if (war) return [`${war.verdict} (${war.year})`, 10 + war.lost.length + war.gained.length]
+    const o = D.optStart[d] + D.chosen[d], ks = byD.get(d) ?? []
+    const kind = ks.length ? h.orders![ks[0]].kind : -1
+    const done = ks.some((k) => h.orderOutcomes?.[k]?.status === OrderStatus.Fulfilled)
+    const text = came.get(d)
+    if (text) {
+      const pre = `Because ${choiceClause(h, d)}`
+      if (!text.startsWith(pre)) return [cap(text.replace(/^Because /, '').replace(/\.$/, '')), 8] // (a story's end)
+      const t = text.slice(pre.length).replace(/^: /, '').replace(/\.$/, '').trim()
+      const w = !t ? 1 : kind === OrderKind.Commission ? (/ was finished /.test(t) ? 9 : 3) : isStoryKind(D.kind[d]) ? 8 : BIG_ORDERS.has(kind) ? (done ? 7 : 5) : MIDDLE_ORDERS.has(kind) ? 4 : done ? 3 : 2
+      return [t, w]
     }
-    came.push({ d, year: D.year[d], text: `Because ${choiceClause(h, d)}: ${what}.` })
+    if (D.orderStart[o] === D.orderStart[o + 1]) return [D.kind[d] === DecisionKind.Patronage && (D.info?.[d] ?? -1) >= 16 ? 'the masons went unpaid, and they go home' : NO_ORDER[`${D.kind[d]}:${D.optKey[o]}`] ?? NO_ORDER[`*:${D.optKey[o]}`] ?? 'nothing was ordered, and events took their course', 1]
+    const open = ks.length === 0 || ks.some((k) => { const x = h.orderOutcomes?.[k]; return !x || x.year < 0 || x.year > end || x.status === OrderStatus.Active || x.status === OrderStatus.Pending })
+    return [open ? 'still in hand when the reign ended' : 'nothing more is recorded of it', open ? 2 : 1]
   }
-  came.sort((a, b) => D.year[a.d] - D.year[b.d] || a.d - b.d)
-  const lines: string[] = []
+  const rows: ReignRow[] = []
+  const same = new Map<string, ReignRow>()
+  for (const d of ds) {
+    const [text, weight] = outcome(d), what = choiceShort(h, d), y = D.year[d]
+    // (the same choice with the same outcome is one row; the outcome's year goes when it is the choice's own)
+    const plain = text.replace(/ \((?:to )?\d+\)$/, '')
+    const key = `${what}|${plain}`, had = same.get(key)
+    if (had) { had.years.push(y); had.came = plain; continue }
+    const row = { years: [y], what, came: text.endsWith(` (${y})`) || text.endsWith(` (${y + 1})`) ? plain : text, weight }
+    same.set(key, row)
+    rows.push(row)
+  }
+  // the best moment: a war's end, a great work finished, a story, else the choice that moved most
+  const other = wars.filter((w) => w.d < 0 || !ds.includes(w.d))
+  const moments: { score: number; text: string; row?: ReignRow }[] = []
+  for (const w of wars) {
+    const row = other.includes(w) ? undefined : same.get([...same.keys()].find((k) => k.startsWith(`${choiceShort(h, w.d)}|${w.verdict}`)) ?? '')
+    const score = (w.result === 'won' ? 12 : w.result === 'lost' ? 7 : 4) + w.gained.length + 0.5 * w.lost.length
+    moments.push({ score, text: `${w.year}: ${cap(w.brief)}.${row ? ` ${cap(choiceClause(h, w.d))}.` : ''}`, row })
+  }
+  const works = finishedNames(h, r, end)
+  for (const w of works) moments.push({ score: 11, text: w })
+  const epitaphs = storyEpitaphs(h, r.id, end) // lane ts0
+  for (const t of epitaphs) moments.push({ score: 10, text: t })
+  for (const row of rows) if (row.weight >= 7 && !moments.some((m) => m.row === row)) moments.push({ score: row.weight, text: rowText(row), row })
+  const best = moments.filter((m) => m.score >= 7).sort((a, b) => b.score - a.score)[0]
   const who = crownedAs(h, r)
   const how = r.end === 2 && r.ended - r.born < 16 ? 'was killed in the fighting' : END[r.end] ?? 'left the throne' // (lane N3d: a child does not lead the army)
-  lines.push(`${who}${who.includes(', crowned as') ? ',' : ''} reigned ${nYears(end - r.acceded)} (${r.acceded}–${end})${r.ended >= 0 ? ` and ${how}, aged ${r.ended - r.born}` : ''}.`)
-  if (decided.length) lines.push(`You decided: ${decided.join('; ')}.`)
-  else lines.push('No matter of this reign came to you.')
-  // (lane N3d: each line its own sentence, capitalised: the play-test's ". you chose…")
-  if (came.length) lines.push(`What came of it: ${came.map((c, i) => { const t = c.text.replace(/^Because /, '').replace(/^(you left it to [^:]*?), they chose/, '$1, and they chose'); return i === 0 ? t : t.charAt(0).toUpperCase() + t.slice(1) }).join(' ')}`)
-  // lane W3: the reign's wars and what each came to
-  const wars = warsEnded(h, r.polity, r.acceded - 1, end)
-  if (wars.length) lines.push(`${wars.length > 1 ? 'Its wars' : 'Its war'}: ${wars.slice(0, 4).map((w) => w.brief).join('. ').replace(/\. the/g, '. The')}${wars.length > 4 ? `. And ${wars.length - 4} more` : ''}.`)
-  lines.push(...storyEpitaphs(h, r.id, end)) // lane ts0
-  return { ruler: r.id, title: `${rulerTitle(r)}${epithet ? ` ${epithet}` : ''}`, epithet, lines, callbacks: came.map((c) => c.d), year: end }
+  const reign = `${who}${who.includes(', crowned as') ? ',' : ''} reigned ${nYears(end - r.acceded)} (${r.acceded}–${end})${r.ended >= 0 ? ` and ${how}, aged ${r.ended - r.born}` : ''}.`
+  const also = [...other.map((w) => `${w.year}: ${cap(w.brief)}.`), ...works, ...epitaphs].map(cap).filter((t) => !best || t !== cap(best.text))
+  const left = rows.filter((x) => x !== best?.row)
+  const lead = best ? cap(best.text) : ''
+  const lines = [...(lead ? [lead] : []), reign, ...also, ...(ds.length === 0 ? ['No matter of this reign came to you.'] : left.map(rowText))]
+  return { ruler: r.id, title: `${rulerTitle(r)}${epithet ? ` ${epithet}` : ''}`, epithet, best: lead, reign, also, rows: left, lines, callbacks: ds, year: end }
+}
+
+const cap = (t: string) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : t)
+const BIG_ORDERS: ReadonlySet<number> = new Set([OrderKind.War, OrderKind.March, OrderKind.Defy])
+const MIDDLE_ORDERS: ReadonlySet<number> = new Set([OrderKind.Marry, OrderKind.Ally, OrderKind.Designate, OrderKind.Seat, OrderKind.Faith, OrderKind.Repudiate, OrderKind.Peace, OrderKind.Submit])
+const lc = (t: string) => (t ? t.charAt(0).toLowerCase() + t.slice(1) : t)
+/** Labels that do not say what the matter was. */
+const VAGUE = /^(Placate them|Endure|Raise taxes|Retrench|Do nothing|Ignore it|Decline)$/
+/** "Strike at East Gufal", "Stay out (Rise)", "Left to the court: endure": the choice of decision d without its year. */
+function choiceShort(h: History, d: number): string {
+  const y = h.seat!.decisions.year[d], t = choiceClause(h, d)
+  const left = /^you left it to (.*?) in \d+, and they chose to (.*)$/.exec(t)
+  if (left) return `Left to ${left[1]}: ${left[2]}`
+  const what = cap(t.replace(/^you chose to /, '').replace(new RegExp(` in ${y}$`), ''))
+  return VAGUE.test(what) ? `${what} (${lc(decisionTitle(h, d))})` : what
+}
+/** "709: Strike at East Gufal: won: Zeso won." */
+export const rowText = (x: ReignRow): string => `${x.years.join(', ')}: ${x.what}${x.came ? `: ${x.came}` : ''}.`
+/** The great works finished in reign r, a line each. */
+function finishedNames(h: History, r: Ruler, end: number): string[] {
+  const L = h.landmarks, out: string[] = []
+  if (L) for (let i = 0; i < L.count; i++) if (L.ruler[i] === r.id && L.rank[i] === LandmarkRank.Great && L.completedYear[i] >= r.acceded && L.completedYear[i] <= end) out.push(`${L.completedYear[i]}: ${cap(landmarkNameSaid(h, i, L.completedYear[i]))} is finished.`)
+  return out
 }
 
 /**

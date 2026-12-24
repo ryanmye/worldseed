@@ -30,13 +30,13 @@ describe('the prologue', () => {
     expect(entryOfEvent(buildHistoryIndex(h), firstWar(h))).toBeGreaterThanOrEqual(0)
   })
   it('with only the early centuries in, says what it knows and waits short of their end', { timeout: 600_000 }, () => {
-    const h = simulateHistory(generateWorld(7), { years: 500 }), pd = politiesOf(h)
+    const h = simulateHistory(generateWorld(7), { years: 560 }), pd = politiesOf(h)
     expect(buildPrologue(h, pd)).toBe(null)
     const p = buildPrologue(h, pd, true)!
     expect(p.war).toBe(-1)
     expect(p.lines.map((l) => l.title)).toEqual(buildPrologue(run(), politiesOf(run()))!.lines.slice(0, 2).map((l) => l.title))
     const at = prologueYear(p, p.lines.length - 1, 60)
     expect(at.over).toBe(false)
-    expect(at.year).toBeLessThan(500)
+    expect(at.year).toBeLessThan(560)
   })
 })

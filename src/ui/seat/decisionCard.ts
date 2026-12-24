@@ -201,7 +201,8 @@ export function createDecisionCard(parent: HTMLElement): DecisionCard {
       msg.classList.remove('hidden')
       msg.classList.toggle('seat-compact', isCompact())
       msg.classList.toggle('seat-status', !buttons) // (phone: a line above the timeline, not a sheet over it)
-      msg.append(el('div', 'seat-msg-title', title), el('p', 'seat-msg-text', text))
+      msg.append(el('div', 'seat-msg-title', title), ...(text ? [el('p', 'seat-msg-text', text)] : []))
+      msg.scrollTop = 0
       if (extra) msg.append(extra)
       if (buttons) {
         const opts = el('div', 'seat-msg-buttons')

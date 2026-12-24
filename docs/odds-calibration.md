@@ -77,3 +77,19 @@ At peace:
 - Rows are of unseated realms. A player's orders reach the odds through the row, but no seated runs were scored.
 - "The realm still stands" is another question: 93% of great realms at peace do 50 years on, 89% of those at war, 72-75% of those
   at war with a foe twice their strength or more.
+
+## A child on the throne (lane Y4, 2026-12-24)
+AI play-test #5 read a rise of the odds when a child inherits (33 → 49, 29 → 49) as backwards. The samples say it is right; the
+figure is unchanged, and only the why-line was reworded. Same samples, grid rows, both presets (`age`, `reign` of each row):
+
+| sample | n | said | came true | Brier | constant |
+|---|---|---|---|---|---|
+| fit, ruler under 16, first 3 years | 675 | 0.46 | 0.44 | 0.230 | 0.247 |
+| fit, ruler 16-39, first 3 years (no usurper) | 2906 | 0.43 | 0.44 | 0.233 | 0.247 |
+| held-out, ruler under 16, first 3 years | 709 | 0.46 | 0.49 | 0.230 | 0.250 |
+| held-out, ruler 16-39, first 3 years (no usurper) | 2895 | 0.42 | 0.43 | 0.228 | 0.245 |
+
+The row before a death against the first after it, when a child under 16 follows: held-out (n 812) said 0.39 → 0.45, came true
+0.38 → 0.48; fit (n 812) 0.39 → 0.46, 0.35 → 0.45. Of the held-out cases where the figure rose by 10 points or more (n 250): said
+0.38 → 0.54, came true 0.40 → 0.52. The old ruler's row holds the succession about to come; once it has come, a young ruler has
+fewer deaths in the next 50 years. A regency's weakness is in the figure (the open crisis), and is smaller than that.

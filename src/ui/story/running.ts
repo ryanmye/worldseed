@@ -33,14 +33,16 @@ export function runKind(h: History, p: number, e: HistoryEvent): RunKind {
   return RunKind.None
 }
 
-/** Per item (year order) 1 when another of its running story is told near it instead. */
-export function givesWay(items: readonly { year: number; kind: RunKind; score: number }[]): Uint8Array {
+/** Per item (year order) 1 when another of its running story is told near it instead. `led`: it led to something great (a default
+ * the year before the throne was seized): told whatever came before it. */
+export function givesWay(items: readonly { year: number; kind: RunKind; score: number; led?: boolean }[]): Uint8Array {
   const out = new Uint8Array(items.length)
   for (const kind of [RunKind.Default, RunKind.Held, RunKind.Quake]) {
     const of = items.map((_, i) => i).filter((i) => items[i].kind === kind)
     if (kind !== RunKind.Default) of.sort((a, b) => items[b].score - items[a].score || a - b)
-    const told: number[] = []
-    for (const i of of) if (told.some((j) => Math.abs(items[j].year - items[i].year) < RUN_AGAIN[kind])) out[i] = 1
+    const told = of.filter((i) => items[i].led)
+    for (const i of of) if (items[i].led) continue
+    else if (told.some((j) => Math.abs(items[j].year - items[i].year) < RUN_AGAIN[kind])) out[i] = 1
     else told.push(i)
   }
   return out

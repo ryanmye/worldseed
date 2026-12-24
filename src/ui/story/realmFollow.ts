@@ -26,8 +26,8 @@ import { findTurns, turnWeight, whyPasses, withTurns, type SuccessorWhy } from '
 import { createDramaCtx, DramaCat, dramaRule, DramaScale, eventScore, reachOf, storyKind, type DramaCtx, type NotableIndex, type StaticDrama } from './drama.ts'
 import { buildStoryPlan, STORY, type StoryPlan, type StoryTune } from './plan.ts'
 import type { PacingTune } from './director.ts'
-import { givesWay, runKind } from './running.ts' // lane Y4: repeats of one kind are one story
-import { greatKind, greatTold, isTrivia, REALM_GAPS } from './watchPace.ts' // lane W6: when beats show
+import { givesWay, runKind, RunKind } from './running.ts' // lane Y4: repeats of one kind are one story
+import { Great, greatKind, greatTold, isTrivia, REALM_GAPS } from './watchPace.ts' // lane W6: when beats show
 
 /** The realm plan's constants (plan.ts STORY overridden): beats every gMin..gMin+window years, kept at speed k when
  * their prominence is at least promPerSpeed·k years. Tuned with storyStats.ts --realm (2000 years, 3 seeds). */
@@ -353,7 +353,13 @@ export function buildRealmStory(ix: NotableIndex, p: number, world: { drama: Sta
   // lane W6: the great events of the realm are told at every speed, small news only fills a stretch, and no stretch is long
   const minor = new Uint8Array(E)
   // lane Y4: of a running story's events (defaults, defenders who hold against the odds) most give way to other news
-  const way = givesWay(Array.from(sd.rep, (i, n) => ({ year: years[n], kind: i >= 0 && kind[n] !== EntryKindR.Meanwhile ? runKind(h, p, h.events[i]) : 0, score: sd.score[n] })))
+  const own = (n: number) => (sd.rep[n] >= 0 && kind[n] !== EntryKindR.Meanwhile ? h.events[sd.rep[n]] : null)
+  const led = (n: number) => { // (a default that a throne seized, a civil war or a bow to another followed within two years)
+    if (runKind(h, p, own(n)!) !== RunKind.Default) return false
+    for (let m = n + 1; m < E && years[m] <= years[n] + 2; m++) { const e = own(m), k = e ? greatKind(h, pd, p, e) : 0; if (k && k !== Great.Default && k !== Great.Capital) return true }
+    return false
+  }
+  const way = givesWay(Array.from(sd.rep, (_, n) => { const e = own(n); return { year: years[n], kind: e ? runKind(h, p, e) : RunKind.None, score: sd.score[n], led: !!e && led(n) } }))
   const great: { year: number; type: number; kind: ReturnType<typeof greatKind>; n: number }[] = []
   for (let n = 0; n < E; n++) {
     if (kind[n] === EntryKindR.Meanwhile) continue
