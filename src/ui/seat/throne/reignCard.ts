@@ -24,7 +24,9 @@ export function reignNode(s: ReignSummary): HTMLElement {
       const li = el('li', '')
       const what = el('span', 'reign-what')
       what.append(el('strong', '', x.what), ...(x.came ? [el('span', 'reign-came', x.came)] : []))
-      li.append(el('span', 'reign-year', x.years.length > 2 ? `${x.years[0]} and ${x.years.length - 1} times more` : x.years.join(', ')), what)
+      const yr = el('span', 'reign-year', x.years.length > 1 ? `${x.years[0]} ×${x.years.length}` : String(x.years[0]))
+      if (x.years.length > 1) yr.title = x.years.join(', ')
+      li.append(yr, what)
       ul.append(li)
     }
     return ul

@@ -260,7 +260,7 @@ html:not(.compact) .side-column > .seat-dash { width: 320px; box-sizing: border-
 .reign-span, .reign-also { color: var(--seat-ink-2, #cfc8ba); }
 .reign-head { margin: 8px 0 2px; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.7; }
 .reign-rows { list-style: none; margin: 0; padding: 0; }
-.reign-rows li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 8px; padding: 5px 0; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+.reign-rows li { display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 8px; padding: 5px 0; border-top: 1px solid rgba(255, 255, 255, 0.08); }
 .reign-year { opacity: 0.7; font-variant-numeric: tabular-nums; }
 .reign-came { display: block; opacity: 0.8; }
 .reign-more > summary { min-height: 34px; display: flex; align-items: center; cursor: pointer; opacity: 0.85; }
