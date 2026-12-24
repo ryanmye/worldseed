@@ -130,7 +130,7 @@ export function weighCards(s: HistoryState, st: SeatState, ps: PolityState, p: n
         break
       case DK.Disaster: // (a flood that takes a few hundred of many thousands is news, unless the capital is struck; taxes from the ruins, only to pay for the carts the treasury cannot; the court moves only when its own city is struck: mergedCards)
         if (s.dx !== null && c.place !== ps.pCapital[p] && c.subject >= 0 && c.subject < s.dx.rows.deaths.length && s.dx.rows.deaths[c.subject] < BARGAIN.calamity * ps.pPop[p]) { drop(); break }
-        only((o) => o.key !== K.Levy || !gift)
+        only((o) => (o.key !== K.Levy || !gift) && (o.key !== K.MoveCourt || s.pop[o.orders[0][2]] >= ORDERS.seatShare * s.pop[c.place])) // (nor a court sent to a town too small to hold it: it never went)
         break
       case DK.Revolt: {
         const share = shareOf(s, ps, p, c.subject)
@@ -144,6 +144,7 @@ export function weighCards(s: HistoryState, st: SeatState, ps: PolityState, p: n
       }
       case DK.FreeTown: {
         const v = c.subject
+        if (amb !== AmbitionKind.Unify && shareOf(s, ps, p, v) < BARGAIN.smallTown) { drop(); break }
         const d = lastOf(st, DK.FreeTown, (x) => st.dSubject[x] === v)
         if (d >= 0 && s.year - st.dYear[d] < BARGAIN.townAgain && !s.events.some((e) => e.year > st.dYear[d] && e.settlement === v && e.type === EventType.Revolt)) { drop(); break }
         const [r, u] = marchFront(s, ps, p, v)

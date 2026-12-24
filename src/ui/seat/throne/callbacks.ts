@@ -122,6 +122,7 @@ function outcomeLine(h: History, d: number, k: number, year: number): { year: nu
       const struck = h.events.some((e) => e.type === EventType.GeneralPurged && e.value === D.polity[d] && e.year >= D.year[d] && e.year <= y && (e.extra ?? 0) === 1)
       const recall = D.chosen[d] >= 0 && D.optKey[D.optStart[d] + D.chosen[d]] === SeatOptionKey.RecallGeneral
       // (lane R4: "Purge the old court" on a usurper's throne broke the old house's friends, not "the general")
+      if (D.kind[d] === DecisionKind.Crisis && (D.info?.[d] ?? -1) < 1000) return { year: y, text: struck ? `the lords were warned, and struck first (${y})` : `the loudest lords were locked away, and no one rose against the throne while the rest remembered it (to ${y})` } // lane Y3
       if (D.kind[d] === DecisionKind.Crisis) return { year: y, text: struck ? `${oldCourt(h, d)}’s friends struck first (${y})` : `${oldCourt(h, d)}’s friends at court were broken; no one rose against the new throne while it held (to ${y})` }
       return { year: y, text: struck ? `the general struck first (${y})` : recall ? `the beaten general was recalled; no general rose while it held (to ${y})` : `the general was broken; no general rose while it held (to ${y})` }
     }

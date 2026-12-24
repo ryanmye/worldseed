@@ -49,7 +49,7 @@ const ON: Partial<Record<number, Partial<Record<number, Lines>>>> = {
     [K.SendRelief]: ['The first carts reach {at} at night. People stand in the road and touch the sacks.', 'Grain goes out to {at} under the crown’s seal, and the seal is what they remember.'],
     [K.Endure]: ['In {at} they stop looking down the road after the ninth day.', 'A letter of sympathy is sent to {at}. It arrives in good condition.'],
     [K.Levy]: ['The tax-gatherers set out with orders to say what it is for. Not everyone believes them.'],
-    [K.MoveCourt]: ['Clerks load the archives onto carts. The people of {at} watch the throne go by under a blanket.'],
+    [K.MoveCourt]: ['Clerks begin to load the archives onto carts. Nobody has yet dared to touch the throne.'],
   },
   [DK.Battle]: {
     [K.FightOn]: ['The dead are counted, the living are fed, and the tents come down before light.', 'The captains draw the next march in the dust with a stick.'],

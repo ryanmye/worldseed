@@ -28,7 +28,7 @@ export const BARGAIN = {
   stir: 0.002,
   /** A war of our own word needs no card about its cost while the treasury holds this many years of revenue. */
   chest: 3,
-  /** A rising of less than this share of the realm's people, put down, is the governors' business, as is a hamlet of less than `hamlet` that breaks away (the news tells it); provinces rising again within riseAgain years a matter only from riseShare. */
+  /** A free town smaller than smallTown is no matter for a throne that does not count towns. A rising of less than this share of the realm's people, put down, is the governors' business, as is a hamlet of less than `hamlet` that breaks away (the news tells it); provinces rising again within riseAgain years a matter only from riseShare. */
   smallTown: 0.03, hamlet: 0.01, riseAgain: 12, riseShare: 0.04,
   /** A free town left in peace comes back to the table after this many years. */
   townAgain: 40,
