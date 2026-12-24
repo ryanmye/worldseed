@@ -22,7 +22,7 @@ import { logEvent } from '../state.ts'
 import type { PolityState } from '../polity/state.ts'
 import { FAR, inCrisis, localOf, projAt, setPolity } from '../polity/state.ts'
 import { atWar } from '../polity/formation.ts'
-import { ALLIANCE, OATH, POLITY, WAR } from '../polity/params.ts'
+import { ALLIANCE, OATH, POLITY, WALLS, WAR } from '../polity/params.ts'
 import { relIdx } from '../polity/relations.ts'
 import { bound } from '../polity/policy.ts'
 import { ally, allied, overlordOf } from '../polity/bonds.ts'
@@ -38,6 +38,7 @@ import { believedMass } from '../beliefs/system.ts'
 import { finCredit, finRevOrd, finSpend } from '../finance/hooks.ts'
 import { whyPending } from '../why.ts'
 import { orderCheck } from '../orders/system.ts'
+import { ORDERS } from '../orders/params.ts'
 import { marchFront } from '../orders/march.ts'
 import { strikeBlocked } from '../orders/strike.ts'
 import type { OrdersState } from '../orders/state.ts'
@@ -57,8 +58,8 @@ export const RIVAL = {
   march: 0.85, walls: 0.5, ally: 0.5, under: 0.85,
   /** A free town's call to the town it wants, or a lord's rising: the chance it breaks away; below UNREST's line; with a garrison. */
   call: 0.6, calm: 0.55, garrison: 0.4,
-  /** Its war ends when it holds the town it came for, or this many of ours. */
-  towns: 2,
+  /** Its war ends when it holds the town it came for, or this many of ours; or, beaten, when after `hold` years it has nothing to show. The levies called up: the chance it marches. */
+  towns: 2, hold: 4, levies: 0.65,
   /** What it asks for peace: years of the crown's revenue, more each time; without finance this share of the capital's wealth a year of it. A dowry's and a crowning gift's share. */
   price: 1.25, again: 0.75, share: 0.12, dowry: 0.5, gift: 0.5,
   /** A dowry softens the old anger (the pair's rivalry times this) before their court answers; a match is offered from this chance on. An heir of the first years always takes the quarrel up. */
@@ -85,6 +86,7 @@ export interface RivalState {
   /** Year it gathered (-1), and what we answered: a garrison or walls, an ally sought. */
   muster: number
   guard: number
+  levies: number
   sought: number
   /** The war between us now (-1), the wars looked at so far, and the last year it had a border with us. */
   war: number
@@ -101,7 +103,7 @@ export interface RivalState {
 }
 
 export const createRival = (rng: Rng, from: number): RivalState => ({
-  rng, runs: [], cur: null, nextRise: from + 1, heat: 0, next: 0, quiet: -1, paid: 0, muster: -1, guard: -1, sought: -1, war: -1, wars: 0, near: 0, ask: -1, askYear: 0, lastCard: -1000, owed: 0, declined: new Map(),
+  rng, runs: [], cur: null, nextRise: from + 1, heat: 0, next: 0, quiet: -1, paid: 0, muster: -1, guard: -1, levies: -1, sought: -1, war: -1, wars: 0, near: 0, ask: -1, askYear: 0, lastCard: -1000, owed: 0, declined: new Map(),
 })
 
 const span = (rng: Rng, [a, b]: readonly number[]): number => a + Math.floor(rng.next() * (b - a + 1))
@@ -131,6 +133,12 @@ function finish(s: HistoryState, T: RivalState, outcome: number): void {
 export const rivalSpares = (ps: PolityState, T: RivalState, p: number, q: number, v: number): boolean => {
   const x = T.cur
   return x !== null && x.polity === p && x.us === q && v === ps.pCapital[q] && T.war >= 0 && ps.wAtt[T.war] === p && ps.wEnd[T.war] < 0
+}
+
+/** The seat's realm and its rival's (either order): their wars are declared here or by a card, never by polity/war.ts declarations. */
+export const rivalPair = (T: RivalState, a: number, b: number): boolean => {
+  const x = T.cur
+  return x !== null && x.kind === Kd.Realm && ((x.us === a && x.polity === b) || (x.us === b && x.polity === a))
 }
 
 export const rivalSwept = (s: HistoryState, st: SeatState): void => { if (st.rival !== null) finish(s, st.rival, E.Swept) }
@@ -340,7 +348,7 @@ function move(s: HistoryState, st: SeatState, ps: PolityState, T: RivalState, x:
   const angry = T.heat >= (weak ? RIVAL.heatWeak : RIVAL.heat)
   const can = x.kind === Kd.Realm ? couldMarch(s, ps, x) > 0 : x.want >= 0 && owner(ps, x.want) === p && x.want !== ps.pCapital[p]
   if (angry && can) {
-    T.muster = s.year; T.guard = -1; T.sought = -1
+    T.muster = s.year; T.guard = -1; T.levies = -1; T.sought = -1
     T.ask = St.Muster; T.askYear = s.year
     note(s, T, A.Muster, x.want)
     return
@@ -368,6 +376,7 @@ function decide(s: HistoryState, ps: PolityState, T: RivalState, x: SeatRival): 
   let c = chanceNow(ps, x)
   if (x.kind === Kd.Realm) {
     if (couldMarch(s, ps, x) <= 0) c = 0
+    if (T.levies >= 0) c *= RIVAL.levies
     if (T.guard >= 0 && !(x.want >= 0 && ps.walls[x.want] > 0)) c *= RIVAL.walls
     if (T.sought >= 0 && ps.relA.some((a, r) => { const y = a === p ? ps.relB[r] : ps.relB[r] === p ? a : -1; return y >= 0 && y !== x.polity && ps.pEnded[y] < 0 && allied(ps, p, y) })) c *= RIVAL.ally
   } else if (x.want < 0 || owner(ps, x.want) !== p || x.want === ps.pCapital[p]) c = 0
@@ -439,7 +448,8 @@ export function rivalYear(s: HistoryState, st: SeatState): void {
     if (T.war >= 0 && ps.wEnd[T.war] < 0) {
       const w = T.war
       if (ps.wAtt[w] === q && x.want < 0 && s.year > ps.wStart[w]) { closeWar(s, ps, w, WarOutcome.AttackerGains); T.war = -1; finish(s, T, E.Won); return } // (no town at the border to take: it wants our tribute, and has it)
-      if (ps.wAtt[w] === q && ((x.want >= 0 && owner(ps, x.want) === q) || ps.wTaken[w] - ps.wRetaken[w] >= RIVAL.towns)) { closeWar(s, ps, w, WarOutcome.AttackerGains, false); T.war = -1; finish(s, T, E.Won) }
+      if (ps.wAtt[w] === q && ((x.want >= 0 && owner(ps, x.want) === q) || ps.wTaken[w] - ps.wRetaken[w] >= RIVAL.towns)) { closeWar(s, ps, w, WarOutcome.AttackerGains, false); T.war = -1; finish(s, T, E.Won); return }
+      if (ps.wAtt[w] === q && s.year - ps.wStart[w] >= RIVAL.hold && ps.wTaken[w] <= ps.wRetaken[w]) { closeWar(s, ps, w, WarOutcome.DefenderGains, false); T.war = -1; finish(s, T, E.Beaten) }
       return
     }
     if (T.war >= 0) {
@@ -587,6 +597,7 @@ export function rivalChoice(s: HistoryState, st: SeatState, d: number, option: n
     case K.Refuse: note(s, T, A.Refused, x.want); T.heat++; return
     case K.Reprisal: note(s, T, failed ? A.ReprisalFailed : A.Reprisal, reprisalTown(st, d, option)); T.heat++; return
     case K.Fortify: case K.Crush: T.guard = s.year; return
+    case K.Levy: T.levies = s.year; return
     case K.SeekAlly: T.sought = s.year; return
     case K.Placate: T.heat = Math.max(0, T.heat - 2); T.guard = s.year; return
     case K.MarchOn: case K.Strike: T.heat++; return
@@ -623,9 +634,9 @@ export function rivalCard(s: HistoryState, st: SeatState, ps: PolityState, p: nu
   const friend: Option = { key: K.SeekAlly, orders: [[OrderKind.Ally, p, af]] }
   const theirs = realm ? frontOf(s, ps, x)[0] : x.town
   const burn: Option = { key: K.Reprisal, orders: [[OrderKind.Reprisal, p, theirs]] }
-  const canGuard = want >= 0 && ps.walls[want] <= 0 && s.pop[want] >= 200
+  const canGuard = want >= 0 && ps.walls[want] <= 0 && s.pop[want] >= ORDERS.fortifyPop * WALLS.pop
   let opts: (Option | false)[]
-  if (stage === St.Muster) opts = [payIt, canGuard && guard, af >= 0 && friend, strikes && strike, marches && marchOn, x.kind === Kd.Lord && { key: K.Placate, orders: [[OrderKind.Placate, p, -1]] }, want >= 0 && yieldIt]
+  if (stage === St.Muster) opts = [payIt, canGuard ? guard : realm && { key: K.Levy, orders: [[OrderKind.Levy, p, -1]] }, af >= 0 && friend, strikes && strike, marches && marchOn, x.kind === Kd.Lord && { key: K.Placate, orders: [[OrderKind.Placate, p, -1]] }, want >= 0 && yieldIt]
   else if (stage === St.Heir) opts = [realm && matchChance(s, ps, p, q) >= RIVAL.matchMin && match, payIt, strikes && strike, marches && marchOn]
   else opts = [want >= 0 && yieldIt, payIt, realm && matchChance(s, ps, p, q) >= RIVAL.matchMin && match, stage === St.Again && marches && marchOn, stage === St.Again && strikes && strike, x.kind !== Kd.Lord && burn, x.kind === Kd.Lord && canGuard && guard]
   const own: Option = { key: stage === St.Muster || stage === St.Heir ? K.Endure : K.Refuse, orders: [] }
