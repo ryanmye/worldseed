@@ -24,7 +24,7 @@ describe('n4c: battles told consistently', () => {
         // (2.4 to 1 for the victors: the square law gives the numbers more than any factor can, play-test 2)
         expect(fs.find((f) => f.forWinner)?.id, `battle ${b}`).toBe(NUMBERS)
         const dec = battleSummary(h, b).find((x) => x[0] === 'Decided by')?.[1] ?? ''
-        expect(dec).toMatch(/numbers told/)
+        expect(dec).toMatch(/^the (attackers|defenders)' numbers, some [\d,]+ against [\d,]+/)
         expect(dec).not.toMatch(/outgeneralled/)
         byNumbers++
       }

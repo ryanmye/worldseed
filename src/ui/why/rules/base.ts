@@ -12,15 +12,14 @@ import { WhyTier, condKey, evKey, warKey } from '../graph.ts'
 import type { WhyNode } from '../graph.ts'
 import type { CauseIndex } from '../causeIndex.ts'
 import { atPlace, ev, ofType, pairKey, placeName, polAt, polName } from '../causeIndex.ts'
-import { battleTurn, decidingRows, decidingSplit, factorClause, turnClause, turnLeads } from '../../battleFormat.ts' // n4c: a battle's deciding factor; lane R5: fortune, the turn of the day
+import { battleTurn, decidingClause, decidingSplit, factorClause, turnClause, turnLeads } from '../../battleFormat.ts' // n4c: a battle's deciding factor; lane R5: fortune, the turn of the day
 import type { History } from '../../../contract.ts'
 
 /** n4c: what decided battle b, as a clause ("the defenders' numbers told, some 11,000 against 4,600 (about 2.4 to 1)"), or ''. */
 function decidingCause(h: History, b: number): string {
-  const lead = decidingRows(h, b).find((r) => r[0] === 'Decided by') // (lane R5: fortune or the turn of the day first)
-  if (lead) return lead[1]
-  const { top, con } = decidingSplit(h, b)
-  if (top) return factorClause(h, b, top)
+  const lead = decidingClause(h, b) // (lane R5: fortune or the turn of the day first)
+  if (lead) return lead
+  const { con } = decidingSplit(h, b)
   if (con[0]) return `the day went to ${h.battles.winner[b] === 0 ? 'the attackers' : 'the defenders'}, though ${factorClause(h, b, con[0], false)}`
   return ''
 }

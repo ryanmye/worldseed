@@ -7,7 +7,7 @@ import type { History, World } from '../contract.ts'
 import { PRESET_PARAMS } from '../sim/history/presets.ts'
 import { BATTLE, BATTLE_TERMS } from '../sim/history/battles/params.ts'
 import { musterOf } from '../sim/history/battles/system.ts'
-import { NUMBERS, RELIEF_MIN_DELTA_E, battleSummary, battleTurn, captainWords, chanceWords, decidingRows, describeBattle, describeBattleEvent, factorClause, reliefColour, reliefLeft, reliefName, sideColours, temperClauses, turnClause, worstDeltaE } from './battleFormat.ts'
+import { NUMBERS, RELIEF_MIN_DELTA_E, battleSummary, battleTurn, captainWords, chanceWords, decidingRows, describeBattle, describeBattleEvent, factorClause, factorNoun, reliefColour, reliefLeft, reliefName, sideColours, temperClauses, turnClause, worstDeltaE } from './battleFormat.ts'
 import { politiesOf } from './politiesData.ts'
 import { blockAt, buildTimeline, momentAt, pivotOf, rateAt, reliefAt } from './battleTimeline.ts'
 import type { BlockPose } from './battleTimeline.ts'
@@ -127,6 +127,21 @@ describe('lane W5: a Dramatic history', () => {
     expect(n).toBeGreaterThan(0)
     const b = land().find((x) => (h.battles.course[x] & BattleCourse.Factor) !== BattleFactor.None)!
     expect(factorClause(h, b, { id: NUMBERS, def: true, forWinner: false })).toMatch(/^the defenders had the numbers/)
+  })
+
+  it('"Decided by" is followed by what decided it, not by a sentence', () => {
+    let n = 0
+    for (const b of land()) for (const [k, v] of decidingRows(h, b)) {
+      if (k !== 'Decided by') continue
+      n++
+      expect(v).not.toBe('')
+      expect(v).not.toMatch(/numbers told|undefined|NaN/)
+      if (!v.startsWith('fortune')) expect(v).not.toMatch(/^(the defenders|the attackers|fog|hunger thinned|sickness ran|a wing of .*, went) (stood|caught|held|won|forced|were|came|gave)/)
+    }
+    expect(n).toBeGreaterThan(0)
+    const b = land().find((x) => (h.battles.course[x] & BattleCourse.Factor) !== BattleFactor.None)!
+    expect(factorNoun(h, b, { id: NUMBERS, def: false, forWinner: true })).toMatch(/^the attackers' numbers, some [\d,]+ against [\d,]+/)
+    for (const id of Object.values(BattleFactor)) if (typeof id === 'number' && id !== BattleFactor.None) for (const def of [true, false]) expect(factorNoun(h, b, { id, def, forWinner: true }), `factor ${id}`).not.toBe('')
   })
 
   it('every replay has one turning point, played slowly; the lines meet without passing', () => {

@@ -327,6 +327,58 @@ export function factorClause(h: History, b: number, f: DecidingFactor, top = tru
   return ''
 }
 
+/** The battle's first decider as a noun phrase, to stand after "Decided by" ("the attackers' numbers, some 5,000 against 3,300", "the ford, held by the defenders"); the sentences use factorClause. */
+export function factorNoun(h: History, b: number, f: DecidingFactor): string {
+  const B = h.battles
+  const w = B.weather[b]
+  const side = f.def ? 'the defenders' : 'the attackers', other = f.def ? 'the attackers' : 'the defenders'
+  switch (f.id) {
+    case NUMBERS: {
+      const many = f.def ? B.menD[b] : B.menA[b], few = f.def ? B.menA[b] : B.menD[b]
+      return `${side}' numbers, some ${roundMen(many)} against ${roundMen(few)} (${oddsWords(many, few)})`
+    }
+    case BattleFactor.Ground: {
+      const g = groundWord(B.flags[b])
+      const at = g ? `${g === 'the shore' ? 'on' : 'in'} ${g}` : ''
+      if (f.def) return g ? `the defenders' stand ${at}` : 'the defenders\' stronger ground'
+      return g ? `the attackers' choice of field, ${at}, short of the town's stronger ground` : 'the attackers\' choice of field, on open ground'
+    }
+    case BattleFactor.Ford: return f.def ? 'the ford, held by the defenders' : 'the crossing, won by the attackers'
+    case BattleFactor.Command: {
+      const n = commanderName(h, f.def ? B.cmdD[b] : B.cmdA[b])
+      return n && n !== 'an unnamed captain' ? `${n}, who outgeneralled the enemy` : `the better captain of ${side}`
+    }
+    case BattleFactor.Supply: return `hunger in the ranks of ${other}`
+    case BattleFactor.Sickness: return `sickness in the camp of ${other}`
+    case BattleFactor.Surprise: return w === BattleWeather.Fog ? `the fog, which gave ${side} surprise` : `surprise: ${side} caught the enemy unready`
+    case BattleFactor.Rain: return `the ${w === BattleWeather.Snow ? 'snow' : 'rain'}, which blunted the ${f.def ? 'attack' : 'defence'}`
+    case BattleFactor.Snow: return f.def ? 'the snow, which broke the attack' : 'the snow, which told on the defenders'
+    case BattleFactor.Heat: return `the heat, which told on ${other}`
+    case BattleFactor.Morale: return `the steadier line of ${side}`
+    case BattleFactor.Height: return f.def ? 'the higher ground, held by the defenders' : 'the attack from the heights'
+    case BattleFactor.Winter: return `the winter, which wore down ${other}`
+  }
+  return ''
+}
+
+/** The turn of the day as a noun phrase, to stand after "Decided by", or ''. */
+export function turnNoun(h: History, b: number): string {
+  const t = battleTurn(h, b)
+  if (!t) return ''
+  const side = t.toDef ? 'the defenders' : 'the attackers', from = t.toDef ? 'the attackers' : 'the defenders'
+  return t.kind === 'joined' ? `${reliefName(h, b)}, some ${roundMen(t.men)} strong, which came up beside ${side}` : `a wing of ${from}, perhaps ${roundMen(t.men)} men, which went over to ${side}`
+}
+
+/** What decided the battle as a clause, for a sentence ("the attackers' numbers told, …"): fortune, the turn of the day or the first decider, or ''. */
+export function decidingClause(h: History, b: number): string {
+  if (fortuneDecided(h, b)) return fortuneWords(h, b)
+  if (turnLeads(h, b)) return turnClause(h, b)
+  const { top } = decidingSplit(h, b)
+  return top ? factorClause(h, b, top) : ''
+}
+
+const fortuneWords = (h: History, b: number) => `fortune: before the day's luck the victors had ${chanceWords(victorsChance(h, b) ?? 0)}`
+
 /** n4c: the battle's factors split for the summaries: the first decider (the heaviest that favoured the victors), the others for them, those against them. */
 export function decidingSplit(h: History, b: number): { top: DecidingFactor | null; also: DecidingFactor[]; con: DecidingFactor[] } {
   const fs = rankedFactors(h, b)
@@ -420,11 +472,11 @@ export function decidingRows(h: History, b: number): [string, string][] {
   const rows: [string, string][] = []
   const t = battleTurn(h, b)
   // lane R5: fortune first when the victors had little chance (Mohu); the turn of the day when it went the victors' way
-  const lead = fortuneDecided(h, b) ? `fortune: before the day's luck the victors had ${chanceWords(victorsChance(h, b) ?? 0)}`
-    : turnLeads(h, b) ? turnClause(h, b) : null
+  const lead = fortuneDecided(h, b) ? fortuneWords(h, b)
+    : turnLeads(h, b) ? turnNoun(h, b) : null
   const also = lead && top ? [top, ...also0] : also0
   if (lead) rows.push(['Decided by', lead])
-  else if (top) rows.push(['Decided by', factorClause(h, b, top)])
+  else if (top) rows.push(['Decided by', factorNoun(h, b, top)])
   const alsoText = also.map((f) => factorClause(h, b, f, false))
   if (t && t.forWinner && !turnLeads(h, b)) alsoText.push(turnClause(h, b)) // (a turn that only added to the victors' advantage, or came second to fortune)
   if (alsoText.length) rows.push(['Also', alsoText.join('; ')])
