@@ -929,7 +929,7 @@ function recordFoes(s: HistoryState, st: SeatState, c: Card, opts: Option[]): vo
     for (const o of opts) for (const [k, , t] of o.orders) if (k === OrderKind.March) { const [r] = marchFront(s, ps, p, t); foes.push({ polity: -1, role: FoeRole.Town, strength: r > 0 ? 1 / r : 99, mass: 0, capital: 0, shadow: 0, join: marchChance(r), known: true }) }
     for (const f of foes) { st.foePolity.push(f.polity); st.foeRole.push(f.role); st.foeStrength.push(f.strength); st.foeJoin.push(f.join)
       // (lane Y3, link version 6: 1 + the chance in 100, a year, that it takes our capital in this war)
-      st.foeNear.push(f.capital <= 0 ? 0 : 1 + (s.seatRules >= CHOICES_V && f.role !== FoeRole.OurAlly && f.role !== FoeRole.Town ? Math.round(100 * gateDanger(s, ps, f.polity, p)) : 0)) }
+      st.foeNear.push(f.capital <= 0 ? 0 : 1 + (s.seatRules >= CHOICES_V && w && f.role !== FoeRole.OurAlly && f.role !== FoeRole.Town ? Math.round(100 * gateDanger(s, ps, f.polity, p)) : 0)) }
   }
   st.foeStart.push(st.foePolity.length)
 }

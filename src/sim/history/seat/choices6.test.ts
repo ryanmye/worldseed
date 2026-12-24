@@ -1,7 +1,7 @@
 // lane Y3: the ordinary cards from link version 6 (choices6.ts), and their words (ui/seat/throne/bargain.ts, memory.ts, reaction.ts):
 // a bot's reign, read card by card. The rules of older links are untouched (scripts/seat-replays.ts keeps their hashes).
 import { beforeAll, describe, expect, it } from 'vitest'
-import { DecisionKind, OrderKind, OrderStatus, SeatKind, SeatOptionKey } from '../../../contract.ts'
+import { DecisionKind, EventType, OrderKind, OrderStatus, SeatKind, SeatOptionKey } from '../../../contract.ts'
 import { runBot, type BotRun } from '../../../bots/headless.ts'
 import { personaOf } from '../../../bots/personas.ts'
 import { resolveRun } from '../../../bots/presets.ts'
@@ -11,7 +11,7 @@ import { ordersOfDecisions } from '../../../ui/seat/throne/callbacks.ts'
 import { isStoryKind } from './stories/params.ts'
 import { charterChance } from './bargainParams.ts'
 import { simulateHistory, generateWorld } from '../../index.ts'
-import { decodeOrders } from '../../../contract.ts'
+import { decodeOrders, decodeSeat } from '../../../contract.ts'
 import { hashAll } from './hashing.ts'
 
 const K = SeatOptionKey
@@ -76,4 +76,27 @@ describe('the ordinary cards of link version 6', () => {
     expect(charterChance(0)).toBeLessThan(charterChance(1))
     expect(charterChance(1)).toBeLessThan(0.7)
   })
+})
+
+// a bot's reign (runs/y3 b3, seed 2718 Realistic, the aggressive): in 1493 it struck at Erteale, 4 towns, for a village; before these rules the
+// card said "about a third of our strength", "Risk: some", and the next year the capital fell and 43 towns with it
+const REIGN = '1402:choice:5:0;1402:choice:5:10;1402:reprisal:6:35;1406:choice:5:16;1406:march:6:577;1412:choice:5:26;1412:levy:6;1414:choice:5:34;1414:purge:6;1421:choice:5:40;1421:war:6:12;1422:choice:5:49;1431:choice:5:56;1431:war:6:13;1431:choice:5:64;1431:marry:6:13;1432:choice:5:73;1435:choice:5:82;1435:reprisal:6:27;1438:choice:5:90;1438:purge:6;1441:choice:5:97;1441:war:6:15;1450:choice:5:105;1454:choice:5:112;1454:march:6:116;1461:choice:5:121;1461:war:6:18;1465:choice:5:129;1465:reprisal:6:83;1466:choice:5:137;1466:seat:6:713;1471:choice:5:144;1472:choice:5:153;1472:fortify:214;1476:choice:5:160;1476:placate:6;1481:choice:5:168;1485:choice:5:176;1485:designate:6:1476;1487:choice:5:186;1487:reprisal:6:83;1488:choice:5:193;1488:purge:6;1488:choice:5:202;1488:purge:6;1490:choice:5:209;1490:levy:6;1494:choice:5:216;1494:war:6:15'
+describe('a war with the enemy at our own gate (link version 6)', () => {
+  it('the card tells the danger to the capital, and its fall leaves the realm a crown', () => {
+    const h = simulateHistory(generateWorld(2718, { subdivisions: 48 }), { ...opts, years: 1496, seat: decodeSeat('polity:6:1400')!, orders: decodeOrders(REIGN) })
+    const D = h.seat!.decisions
+    let d = -1
+    for (let i = 0; i < D.count; i++) if (D.year[i] === 1493 && D.kind[i] === DecisionKind.Opening) d = i
+    expect(d).toBeGreaterThanOrEqual(0)
+    const strike = decisionCardModel(h, d, 1, 1).options.find((x) => x.key === K.Strike)!
+    expect(strike.note).toMatch(/about half our strength, counting only the men we can spare/)
+    expect(strike.note).toMatch(/next to .*, our capital, which has no walls: about 2 chances in 10 each year/)
+    expect(strike.stakes.risk).toBe('high')
+    const us = D.polity[d], fallen = h.events.filter((e) => e.type === EventType.Conquered && e.year === 1494 && h.wars.defender[e.value] !== us && h.wars.attacker[e.value] === us)
+    expect(fallen.length).toBeGreaterThan(1) // (the capital falls all the same)
+    expect(h.seat!.lostYear).toBe(-1)
+    // (no more people than the victor had: 2,908)
+    const S = h.settlements.length, q = Math.floor(1490 / h.snapshotInterval)
+    expect(fallen.reduce((n, e) => n + h.population[q * S + e.settlement], 0)).toBeLessThan(3600)
+  }, 900000)
 })

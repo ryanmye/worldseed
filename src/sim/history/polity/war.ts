@@ -423,7 +423,7 @@ function capitalFalls(s: HistoryState, ps: PolityState, w: number, p: number, q:
   // lane Y3 (seated runs of link version 6): in a war of the seat's realm the shock carries the country round the fallen capital, and no more
   // people than the victor has himself: a realm of 4 towns and 2,900 people took 43 towns and 12,500 in a day (seed 2718, 1494). The rest keep their crown.
   const seated = !civil && s.seatHeld >= 0 && (p === s.seatHeld || q === s.seatHeld)
-  let room = seated ? ps.pPop[p] - s.pop[fallen] : Infinity
+  let room = seated ? ps.pPop[p] - 2 * s.pop[fallen] : Infinity // (the capital, the victor's already, counts in both)
   const far = new Map<number, number>()
   if (seated) { for (const j of rest) far.set(j, base + (ps.dist[j] < FAR ? ps.dist[j] : FAR)); rest.sort((a, b) => far.get(a)! - far.get(b)! || a - b) }
   for (const j of rest) {
