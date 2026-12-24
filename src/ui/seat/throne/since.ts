@@ -70,7 +70,7 @@ export function sinceOf(m: CardModel, watched: Watched | null): Since {
     if (short && out.now.length > 0 && !x.names && words + wordsOf(x.item.title ?? '') + wordsOf(x.item.text) > SHORT_WORDS) { out.more.push(x.folded && x.item.text === '' ? x.folded : x.item); continue }
     words += wordsOf(x.item.title ?? '') + wordsOf(x.item.text)
     const folded = x.item.title !== undefined && x.item.text === ''
-    if (out.now.length < most && (x.n <= room || (out.now.length === 0 && !x.folded))) {
+    if (out.now.length < most && (x.n <= room || x.names !== undefined || (out.now.length === 0 && !x.folded))) {
       out.now.push(x.item); room -= x.n
       if (folded && x.folded) out.more.push(x.folded)
     } else if (x.folded && !folded && out.now.length < most && room >= 1) { out.now.push(x.folded); room -= 1; out.more.push(x.item) } // (no room for the report: its headline)
