@@ -93,7 +93,7 @@ export const revealedAt = (tl: Timeline, t: number): boolean => t >= pivotOf(tl)
 /** Lane Y1: the decisive minutes of a replay, for a throne scene: from the last steps before the lines meet to the end of the rout. */
 export interface Cut { from: number; to: number; /** Playback rate at replay time t. */ rate(t: number): number; /** How long it plays (s). */ seconds: number }
 /** The longest the cut takes up to the turning point, and after its slow moment (s): a long clash is run through faster. */
-const CUT_BEFORE = 5, CUT_AFTER = 4.2
+const CUT_BEFORE = 4.5, CUT_AFTER = 3.6
 export function decisiveCut(tl: Timeline): Cut {
   const p = pivotOf(tl).t, a = p - SLOW_FROM, b = p + SLOW_TO
   const adv = tl.phases.find((q) => q.kind === 'advance')!, rout = tl.phases.find((q) => q.kind === 'rout')!

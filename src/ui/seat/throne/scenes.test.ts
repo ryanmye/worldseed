@@ -25,7 +25,7 @@ describe('the choice of scenes', () => {
     const x = sceneWords(live, s, 710)
     expect(x.headline).toBe('King Ensar falls in battle')
     expect(x.rows.map((r) => r.label)).toEqual(expect.arrayContaining(['The battle', 'The cost', 'The fallen', 'The map', 'Your choice']))
-    expect(x.rows.find((r) => r.label === 'Your choice')!.text).toContain('strike')
+    expect(x.rows.find((r) => r.label === 'Your choice')!.text).toMatch(/East Gufal.*you chose to strike.* in 709/)
   })
   it('what stands before the turning point does not tell the end', () => {
     for (const s of scenesOf(h, 900)) {
@@ -60,7 +60,7 @@ describe('the choice of scenes', () => {
 describe('the replay in a scene', () => {
   it('plays the decisive minutes in 7 to 13 seconds, the turning point among them', () => {
     let n = 0
-    for (let b = 0; b < h.battles.count; b += 3) {
+    for (let b = 0; b < h.battles.count; b++) {
       const tl = buildTimeline(h, w, b), c = decisiveCut(tl), p = pivotOf(tl).t
       expect(c.from).toBeLessThan(p - 0.2)
       expect(c.to).toBeGreaterThan(p + 0.8)

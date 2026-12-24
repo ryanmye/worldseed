@@ -117,7 +117,7 @@ export function choiceBehind(h: History, p: number, w: number, foe: number): { d
     const q = h.wars.defender[own], c = choiceBehind(h, p, own, q)
     if (c !== null && WAR_KEYS.has(D.optKey[D.optStart[c.d] + D.chosen[c.d]])) return { d: c.d, text: `${cap(otherWord(h, foe, p))} came in for ${otherWord(h, q, p)}, after ${choiceClause(h, c.d)}.` }
   }
-  const y0 = h.wars.startYear[w], y1 = h.wars.endYear[w]
+  const y0 = h.wars.startYear[w], y1 = h.wars.endYear[w] < 0 ? Infinity : h.wars.endYear[w] // (lane Y1: a scene asks while the war is still fought)
   const byD = ordersOfDecisions(h)
   const said = (d: number) => choiceClause(h, d).replace(` (${otherWord(h, foe, p)})`, '') // (the report has named the enemy)
   let answer = -1, passed = -1, defied = -1

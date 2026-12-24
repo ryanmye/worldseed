@@ -295,7 +295,7 @@ export function sceneWords(h: History, s: WarScene, to: number): SceneWords {
   else if (!rep && W.endYear[w] < 0) rows.push({ label: 'The war', text: `The ${civil ? 'civil war' : 'war'} with ${them} goes on.` })
   const ch = choiceBehind(h, p, w, foe)
   const said = ch?.text ?? sameYearStrike(h, p, w)
-  if (said) rows.push({ label: 'Your choice', text: said })
+  if (said) rows.push({ label: 'Your choice', text: said.replace(/^(.* came in for (.*), after .*) \(\2\)/, '$1') }) // (the realm struck named once)
   return {
     eyebrow: `${year} · ${civil ? 'civil war' : 'your war'} with ${them}`,
     title: b >= 0 ? cap(battleTitle(h, b)) : `The war with ${them}`,

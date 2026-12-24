@@ -4,7 +4,7 @@ html.scene-on :is(.overlay, .story-root, .seat-msg, .phone-guide) { visibility: 
   position: fixed; inset: 0; z-index: 85; outline: none; color: var(--seat-ink); font-size: 15px; line-height: 1.4;
   display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 12px;
   padding: calc(var(--safe-t, 0px) + 14px) calc(var(--safe-r, 0px) + 14px) calc(var(--safe-b, 0px) + 14px) calc(var(--safe-l, 0px) + 14px);
-  background: linear-gradient(to bottom, rgba(3, 4, 8, 0.55), rgba(3, 4, 8, 0) 22%, rgba(3, 4, 8, 0) 55%, rgba(3, 4, 8, 0.9));
+  background: linear-gradient(to bottom, rgba(3, 4, 8, 0.55), rgba(3, 4, 8, 0) 22%, rgba(3, 4, 8, 0) 42%, rgba(3, 4, 8, 0.82) 72%, rgba(3, 4, 8, 0.95));
 }
 .war-scene.hidden { display: none; }
 .war-scene[data-stage='field'] { background: rgb(6, 8, 13); justify-content: center; }
@@ -13,6 +13,7 @@ html.scene-on :is(.overlay, .story-root, .seat-msg, .phone-guide) { visibility: 
 .ws-eyebrow { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--seat-art-accent); }
 .ws-title { margin: 4px 0 6px; font-size: 24px; line-height: 1.2; font-weight: 700; text-wrap: balance; }
 .ws-before { margin: 0; color: var(--seat-ink-2); }
+.war-scene[data-stage='fly'] .ws-head { text-shadow: 0 0 4px rgb(3, 4, 8), 0 0 12px rgb(3, 4, 8); }
 .ws-field { display: none; }
 .war-scene[data-stage='field'] .ws-field { display: block; margin: 0 -14px; }
 .war-scene[data-stage='field'] .ws-head { padding: 0; }
@@ -32,17 +33,17 @@ html.scene-on :is(.overlay, .story-root, .seat-msg, .phone-guide) { visibility: 
 .battle-map.bm-scene .bm-phase { min-height: 2.8em; text-align: center; opacity: 1; }
 /* the result */
 .ws-result {
-  box-sizing: border-box; width: min(100%, 560px); max-height: 100%; overflow-y: auto; overscroll-behavior: contain; padding: 14px 16px 6px;
+  box-sizing: border-box; width: min(100%, 560px); max-height: 100%; display: flex; flex-direction: column; padding: 14px 16px 6px;
   background: var(--seat-panel); border: 1px solid var(--seat-line); border-top: 3px solid var(--ws-tone, var(--seat-dim)); border-radius: 14px; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.55);
 }
 .ws-won { --ws-tone: #7fcf9f; }
 .ws-lost { --ws-tone: #e2806a; }
 .ws-headline { margin: 4px 0 10px; font-size: 22px; line-height: 1.2; font-weight: 700; text-wrap: balance; }
-.ws-rows { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 7px 12px; margin: 0; }
+.ws-rows { overflow-y: auto; overscroll-behavior: contain; min-height: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 7px 12px; margin: 0; }
 .ws-rows dt { color: var(--seat-dim); font-size: 13px; line-height: 21px; white-space: nowrap; }
 .ws-rows dd { margin: 0; color: var(--seat-ink-2); overflow-wrap: anywhere; }
 .ws-rows dd.ws-choice { color: var(--seat-art-accent); }
-.ws-foot { display: flex; gap: 10px; margin-top: 14px; }
+.ws-foot { flex: none; display: flex; gap: 10px; margin-top: 14px; }
 .ws-foot button { flex: 1; min-height: 48px; border-radius: 10px; border: 1px solid var(--seat-line); background: var(--seat-card); color: var(--seat-ink); font: inherit; font-weight: 600; cursor: pointer; touch-action: manipulation; }
 .ws-foot .ws-continue { flex: 2; background: var(--accent, #5fb8d9); border-color: transparent; color: #06121a; }
 .war-scene button:focus-visible { outline: 2px solid var(--seat-art-accent); outline-offset: 2px; }
@@ -66,7 +67,11 @@ html.compact-landscape .battle-map.bm-scene > .bm-sides { grid-column: 1; grid-r
 html.compact-landscape .battle-map.bm-scene > .bm-phase { grid-column: 1; grid-row: 2; text-align: left; }
 html.compact-landscape .battle-map.bm-scene > .bm-canvas { grid-column: 2; grid-row: 1 / span 2; width: auto; height: calc(100dvh - 28px - var(--safe-t, 0px) - var(--safe-b, 0px)); }
 html.compact-landscape .war-scene .ws-title { font-size: 18px; }
-html.compact-landscape .ws-result { font-size: 14px; }
+html.compact-landscape .ws-result { font-size: 14px; padding: 10px 14px 0; }
+html.compact-landscape .ws-headline { font-size: 19px; margin: 2px 0 6px; }
+html.compact-landscape .ws-rows { gap: 4px 12px; }
+html.compact-landscape .ws-foot { margin-top: 8px; }
+html.compact-landscape .ws-foot button { min-height: 44px; }
 /* the switch in Your throne */
 .seat-dash-scenes { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 13px; cursor: pointer; }
 .seat-dash-scenes input { width: 20px; height: 20px; }
