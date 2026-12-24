@@ -25,12 +25,21 @@ function takenUp(h: History, i: number): number {
   return asked[i] ?? h.seat!.seat.from
 }
 
+/** Town t was realm p's at the end of `year`: the last snapshot and the wars since; one that came by march or charter since then, by the next (merge v8: that alone left out the towns lost again a year later). */
+function heldAt(h: History, p: number, t: number, year: number): boolean {
+  if (heldBefore(h, p, t, year) === p) return true
+  const snap = Math.floor(year / h.snapshotInterval) * h.snapshotInterval, now = (y: number) => y > snap && y <= year
+  return townPolity(h, t, year) === p && ((h.orders ?? []).some((o, k) => o.kind === OrderKind.March && o.target === t && h.orderOutcomes?.[k]?.status === OrderStatus.Fulfilled && now(h.orderOutcomes[k].year)) || charters(h).some((c) => c.yes && c.town === t && now(c.year)))
+}
+
 /** The towns won since `from` in wars of ours or by our levies, and ours at `year`. */
 function townsWon(h: History, p: number, from: number, year: number): number[] {
   const W = h.wars, out = new Set<number>()
   for (const e of h.events) if (e.type === EventType.Conquered && e.year > from && e.year <= year && (W.attacker[e.value] === p || W.defender[e.value] === p)) out.add(e.settlement)
   ;(h.orders ?? []).forEach((o, k) => { const r = h.orderOutcomes?.[k]; if (o.kind === OrderKind.March && o.actor === p && r?.status === OrderStatus.Fulfilled && r.year > from && r.year <= year) out.add(o.target ?? -1) })
-  return [...out].filter((t) => t >= 0 && townPolity(h, t, year) === p)
+  // (merge v8: from link version 7 a town that came by charter counts too, seat/choices6.ts: "No town is new to it", with five of them)
+  if (h.seat?.binds) for (const c of charters(h)) if (c.yes && c.year > from && c.year <= year) out.add(c.town)
+  return [...out].filter((t) => t >= 0 && heldAt(h, p, t, year))
 }
 
 /** Merge v8: the same as the rule of link version 8 counts them (goalTowns.ts `counted`), in the order they came. */
@@ -39,7 +48,7 @@ function wonLater(h: History, p: number, from: number, year: number): number[] {
   for (const e of h.events) if (e.type === EventType.Conquered && e.year > from && e.year <= year && (W.attacker[e.value] === p || W.defender[e.value] === p)) came.push({ year: e.year, t: e.settlement })
   ;(h.orders ?? []).forEach((o, k) => { const r = h.orderOutcomes?.[k]; if (o.kind === OrderKind.March && o.actor === p && r?.status === OrderStatus.Fulfilled && r.year > from && r.year <= year && (o.target ?? -1) >= 0) came.push({ year: r.year, t: o.target! }) })
   for (const c of charters(h)) if (c.yes && c.year > from && c.year <= year) came.push({ year: c.year, t: c.town, charter: true })
-  return [...new Set(counted(h, p, from, came).map((c) => c.t))].filter((t) => townPolity(h, t, year) === p)
+  return [...new Set(counted(h, p, from, came).map((c) => c.t))].filter((t) => heldAt(h, p, t, year))
 }
 
 /** Town t was ours when the ambition was taken up, or until the rebels of a civil war had it: won back, not won. */
