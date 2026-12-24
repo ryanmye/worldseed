@@ -18,6 +18,8 @@ import { otherWord, townWord } from '../seatFormat.ts'
 import { townBeside } from './freeTown.ts'
 import { townPolity } from './callbacks.ts'
 import { isStoryKind } from '../stories.ts'
+import { bindAt, paidBefore, promiseWords } from './bind.ts' // lane Z2
+import { BIND, oathOf, overLawOf } from '../../../sim/history/seat/bindParams.ts' // lane Z2
 
 /** What an option can win, and its price. */
 export interface Bargain { win: string; price: string }
@@ -36,6 +38,7 @@ export function revenueWords(x: number): string {
   if (Math.abs(q - 0.5) < 0.01) return 'half a year’s revenue'
   if (Math.abs(q - 0.75) < 0.01) return 'three quarters of a year’s revenue'
   if (Math.abs(q - 1) < 0.01) return 'a year’s revenue'
+  if (Math.abs(q - x) < 0.01) return `${Math.floor(q)}${['', '¼', '½', '¾'][Math.round((q % 1) * 4)]} years’ revenue`
   return `${x.toFixed(1).replace(/\.0$/, '')} years’ revenue`
 }
 
@@ -51,15 +54,20 @@ function coups(r: ArrayLike<number>): { now: number; gold: number; held: boolean
 export function bargain(h: History, d: number, option: number): Bargain | null {
   const D = h.seat!.decisions
   const kind = D.kind[d], info = D.info?.[d] ?? -1, y = D.year[d], us = D.polity[d], subj = D.subject[d]
-  if (isStoryKind(kind) || kind === DK.Rival || kind === DK.Ambition) return null
+  if (isStoryKind(kind) || kind === DK.Rival || kind === DK.Ambition || kind === DK.WarTurn) return null
   const row = hudRowOf(h, d)
   if (!row) return null
   const r = row, o = D.optStart[d] + option, key = D.optKey[o], own = D.orderStart[o] === D.orderStart[o + 1]
   const six = weighed(h)
   const T = r[HUD.Treasury]
-  const chest = Number.isFinite(T) ? (T < 0.05 ? ' The treasury is empty.' : ` The treasury holds ${T.toFixed(1)} ${T.toFixed(1) === '1.0' ? 'year' : 'years'} of it.`) : ''
+  const chest = bindAt(h, d) ? '' : Number.isFinite(T) ? // (lane Z2: the chest stands above the options)
+    (T < 0.05 ? ' The treasury is empty.' : ` The treasury holds ${T.toFixed(1)} ${T.toFixed(1) === '1.0' ? 'year' : 'years'} of it.`) : ''
+  const z = bindAt(h, d) // lane Z2 (link version 7): what binds the crown
   const pays = (x: number, rest = '') => `${Cap(revenueWords(x))}${rest}.${chest}`
   const c = coups(r)
+  if (z) c.gold = (c.held ? c.now : c.now * z.cover)
+  // (the lords' price, and what they learned from the last time; relief is grain at the old price)
+  const lords = z ? z.price : SEAT.placateR, again = z ? paidBefore(z) : ''
   const foes = foeRows(h, d)
   const target = (k: number) => { for (let j = D.orderStart[o]; j < D.orderStart[o + 1]; j++) if (D.orderKind[j] === k) return D.orderTarget[j]; return -1 }
   const name = (q: number) => otherWord(h, q, us)
@@ -69,8 +77,8 @@ export function bargain(h: History, d: number, option: number): Bargain | null {
   const coupLine = danger ? `A coup falls from ${yearly(c.now)} to ${yearly(c.gold)} while the gold is remembered (up to 15 years)` : ''
   // (no coup is tried in a ruler's first two years: rulers/hazards.ts overthrowExposed; what comes after, the court cannot say)
   const reign = us >= 0 ? reignAt(h, us, y) : null, fresh = !danger && reign !== null && y - reign.acceded < 2
-  const calm = !danger && fresh ? `Every town is a third calmer. If the new ruler proves weak, the gold cuts the danger of a coup by two thirds for fifteen years` : danger ? `${coupLine}, and every town is a third calmer` : 'Every town is a third calmer. No coup is near, so it buys nothing there'
-  const purgeOf = (who: string) => ({ win: `No coup for twelve years${c.now >= 0.001 ? ` (${yearly(c.now)} now)` : ''}, and not a coin spent.`, price: `The army loses a tenth of its strength for as long. ${Cap(who)} may hear of it and strike first: at least 1 chance in 7, more under a weak ruler, and that is the throne lost.` })
+  const calm = !danger && fresh ? `Every town is a third calmer. If the new ruler proves weak, the gold cuts the danger of a coup by ${z ? `${Math.round(100 * (1 - z.cover))}%` : 'two thirds'} for fifteen years` : danger ? `${coupLine}, and every town is a third calmer` : 'Every town is a third calmer. No coup is near, so it buys nothing there'
+  const purgeOf = (who: string) => ({ win: `No coup for twelve years${c.now >= 0.001 ? ` (${yearly(c.now)} now)` : ''}, and not a coin spent.`, price: `At least 1 chance in 7 that ${who} ${who === 'he' ? 'strikes' : 'strike'} first, and that is the throne lost. It is more under a weak ruler. The army loses a tenth of its strength for as long.${z ? ` Authority −${BIND.purge}.` : ''}` })
   const levy = (use: string): Bargain => ({ win: `Taxes as high as they will go, up to ${FIN.taxMax}× the usual, for ten years. ${use}`, price: 'Every town pays, and every town is angrier for it: the restless ones are the first to rise.' })
   const borrow = (use: string): Bargain => ({ win: `Coin now, up to a war chest’s worth. ${use}`, price: `Lenders ask interest every year${r[HUD.Debt] > 0.05 ? `, and we owe ${r[HUD.Debt].toFixed(1)}× our revenue already` : ''}. A crown that cannot pay is ruined with them.` })
   const peace: Bargain = { win: `${Cap(chanceWords(ORDERS.peaceChance))} each year, once the war is a year old, that it ends.`, price: 'Each side keeps what it holds that day: towns we have lost stay lost.' }
@@ -101,31 +109,43 @@ export function bargain(h: History, d: number, option: number): Bargain | null {
     case DK.Heir: {
       const now = r[HUD.Contest] || r[HUD.ContestCalm] || 0, law = info
       const lawHeir = law >= 0 ? heirOf(h, d, law) : null
+      // lane Z2: what is said of each of them; a poor ruler is a danger to the throne for as long as he sits on it
+      const said = (born: number): string => { if (!z) return ''; for (let i = D.heirStart![d]; i < D.heirStart![d + 1]; i++) if (D.heirBorn![i] === born) return promiseWords(z.promise[i - D.heirStart![d]] ?? 0, y - born, D.heirFlags![i] & 1 ? 'she' : 'he', D.heirFlags![i] & 1 ? 'her' : 'him'); return '' }
       if (key === K.NameHeir && !own) {
         const born = target(OrderKind.Designate), x = heirOf(h, d, born), n = x?.name ?? 'the heir'
-        if (born === law) return { win: `The lords swear to ${n} while you live: the chance of a disputed succession falls from ${pct(now)} to ${pct(now * SEAT.designateLaw)}.${y - born < 16 ? ` ${n} is ${y - born}, and would need regents if you died soon.` : ''}`, price: six ? `Lords swear for gifts: ${revenueWords(BARGAIN.oath)}.${chest}` : 'The others of the house are passed over, and know it.' }
+        if (born === law) return z
+          ? { win: `A disputed succession falls from ${pct(now)} to ${pct(now * SEAT.designateLaw)}, and the new ruler keeps ${BIND.heir - BIND.sworn} Authority more. ${said(law)}`.trimEnd(), price: `Lords swear for gifts: ${revenueWords(oathOf(z.price))}.${chest}` }
+          : { win: `The lords swear to ${n} while you live: the chance of a disputed succession falls from ${pct(now)} to ${pct(now * SEAT.designateLaw)}.${y - born < 16 ? ` ${n} is ${y - born}, and would need regents if you died soon.` : ''}`, price: six ? `Lords swear for gifts: ${revenueWords(BARGAIN.oath)}.${chest}` : 'The others of the house are passed over, and know it.' }
         const grown = lawHeir !== null && y - law < 16 && y - born >= 16
-        return { win: grown ? `${n} is ${y - born} and could rule tomorrow. The law’s heir, ${lawHeir!.name}, is ${y - law}, and a child on the throne means regents.` : x?.child ? `Your own child on the throne, not a cousin the law prefers.` : `${n}, whom you trust, and not the one the law picks.`, price: `The law says otherwise, and lords who want a quarrel have one: a disputed succession rises from ${pct(now)} to ${pct(now * SEAT.designateOver)}.${six ? ` Gifts for the oath: ${revenueWords(BARGAIN.oath)}.` : ''}` }
+        const why = grown ? `${n} is ${y - born} and could rule tomorrow. The law’s heir, ${lawHeir!.name}, is ${y - law}, and a child on the throne means regents.` : x?.child ? `Your own child on the throne, not a cousin the law prefers.` : `${n}, whom you trust, and not the one the law picks.`
+        if (z) {
+          const at0 = (b: number): number => { for (let i = D.heirStart![d]; i < D.heirStart![d + 1]; i++) if (D.heirBorn![i] === b) return z.promise[i - D.heirStart![d]] ?? 0; return 0 }
+          const praise = at0(born) > 0 ? said(born) : '', blame = lawHeir && at0(law) < 0 ? said(law) : ''
+          return { win: praise || blame ? `${praise}${blame ? ` Of ${lawHeir!.name}, the law’s choice: ${blame}` : ''}${grown ? ` And ${lawHeir!.name} is ${y - law}.` : ''} A poor ruler is weaker in war, and likelier to be overthrown.`.trimStart() : why, price: `A disputed succession rises from ${pct(now)} to ${pct(now * overLawOf(z.authority))}, and Authority −${BIND.law}. The more the crown is feared, the less they dispute it.` }
+        }
+        return { win: why, price: `The law says otherwise, and lords who want a quarrel have one: a disputed succession rises from ${pct(now)} to ${pct(now * SEAT.designateOver)}.${six ? ` Gifts for the oath: ${revenueWords(BARGAIN.oath)}.` : ''}` }
       }
-      if (key === K.LawDecides) return { win: `No gifts to pay and no one passed over. ${lawHeir ? `The law picks ${lawHeir.name}, ${y - law === 0 ? 'born this year' : `aged ${y - law}`}.` : ''}`.trimEnd(), price: `The doubt stays: ${pct(now)} that the crown is disputed the day you die.` }
+      if (key === K.LawDecides) return z
+        ? { win: `Nothing is spent, and no one is passed over. ${lawHeir ? `The law picks ${lawHeir.name}, ${y - law === 0 ? 'born this year' : `aged ${y - law}`}. ${said(law)}` : ''}`.trimEnd(), price: `${pct(now)} that the crown is disputed the day you die.` }
+        : { win: `No gifts to pay and no one passed over. ${lawHeir ? `The law picks ${lawHeir.name}, ${y - law === 0 ? 'born this year' : `aged ${y - law}`}.` : ''}`.trimEnd(), price: `The doubt stays: ${pct(now)} that the crown is disputed the day you die.` }
       return null
     }
     case DK.Crisis: {
       const open = info < 1000
-      if (key === K.Placate) return { win: `${open ? 'The quarrel ends within the year. ' : ''}${calm}.`, price: pays(SEAT.placateR, ' in gold, and the lords learn that trouble pays') }
+      if (key === K.Placate) return { win: `${open ? 'The quarrel ends within the year. ' : ''}${calm}.`, price: z ? `${pays(lords, ' in gold')}${again || ' The lords learn that trouble pays: the next time is dearer.'}` : pays(SEAT.placateR, ' in gold, and the lords learn that trouble pays') }
       if (key === K.Purge) return purgeOf(open ? 'the loudest of the lords' : 'the old court')
       if (key === K.SuePeace) return peace
       if (key === K.FightOn) return { win: 'The war is not lost with one man: what the army takes from here is ours.', price: 'A new ruler, an open war and lords who are watching both: it is a poor year to be seen losing.' }
-      if (key === K.Endure) return { win: `${unspent}, and no lord is paid for shouting.`, price: open ? (danger ? `The quarrel runs its course, and while it does a coup is about twice as likely: ${yearly(c.now)}.` : 'The quarrel runs its course, for years perhaps, and every neighbour with an army hears of it.') : `The lords decide by themselves whether the new ruler holds${fresh ? '. They will wait a year or two, and then someone may try' : `: a coup stands at ${yearly(c.now)}`}.` }
+      if (key === K.Endure) return { win: `No lord is paid for shouting. ${unspent}.`, price: (z && open ? `Authority −${BIND.waited}: they see that you wait. ` : '') + (open ? (danger ? `The quarrel runs its course, and while it does a coup is about twice as likely: ${yearly(c.now)}.` : 'The quarrel runs its course, for years perhaps, and every neighbour with an army hears of it.') : `The lords decide by themselves whether the new ruler holds${fresh ? '. They will wait a year or two, and then someone may try' : `: a coup stands at ${yearly(c.now)}`}.`) }
       return null
     }
     case DK.Revolt: {
       const gone = info === 2 || info === 3, name1 = townWord(h, subj, y), { pop } = townBeside(h, subj, us, y)
       const people = pop >= 20 ? `, ${(Math.round(pop / 10) * 10).toLocaleString('en-US')} people,` : ''
       const realm = gone && townPolity(h, subj, y + 1) >= 0
-      if (key === K.Placate) return { win: `Every town still ours is a third calmer at once${r[HUD.Revolt] >= 0.005 ? ` (another rising stands at ${yearly(r[HUD.Revolt])})` : ''}.${danger ? ` ${coupLine}.` : ''}`, price: `${pays(SEAT.placateR, ' in gifts and lifted dues')}${gone ? ` It does not bring ${name1} back.` : ''}` }
+      if (key === K.Placate) return { win: `Every town still ours is a third calmer at once.${r[HUD.Revolt] >= 0.005 ? ` Another rising stands at ${yearly(r[HUD.Revolt])}.` : ''}${danger ? ` ${coupLine}.` : ''}`, price: `${pays(lords, ' in gifts and lifted dues')}${again}${gone ? ` It does not bring ${name1} back.` : ''}` }
       if (key === K.Strike) return strike(`${name1}${people} back under the crown, and the other towns see what leaving costs.`)
-      if (key === K.MarchOn) { const t = foes.find((f) => f.role === FoeRole.Town); return { win: `${t ? `${Cap(chanceWords(t.join))} that ` : ''}${name1}${people} is ours again within the year.`, price: 'Men die on both sides. Beaten, the levies come home worn, and the next enemy finds them so.' } }
+      if (key === K.MarchOn) { const t = foes.find((f) => f.role === FoeRole.Town); return { win: `${t ? `${Cap(chanceWords(t.join))} that ` : ''}${name1}${people} is ours again within the year.`, price: `Men die on both sides. Beaten, the levies come home worn${z ? `, and Authority −${BIND.beaten}` : ', and the next enemy finds them so'}.` } }
       if (key === K.Crush) return { win: `Walls and a garrison at ${name1}: it will not be lost easily again, to rebels or to a neighbour.`, price: 'Its people build them at spearpoint. What they rose about is still there.' }
       if (key === K.Fortify) return { win: 'Walls at the capital: harder to take, whoever comes.', price: 'It does nothing for the towns that are angry.' }
       if (key === K.Ignore && gone && six) return { win: `${realm ? 'The quarrel is buried: the bad blood between us falls to a third. ' : ''}No one is sent to die for it, and the coin stays home.`, price: `${name1}${people} is lost for good, and the lords have seen you shrug (Authority −${Math.round((BARGAIN.letGoDefer / SEAT.deferFull) * 100)}).` }
@@ -136,7 +156,7 @@ export function bargain(h: History, d: number, option: number): Bargain | null {
       if (key === K.SuePeace || key === K.OfferTerms) return key === K.OfferTerms ? { win: `${Cap(chanceWords(ORDERS.peaceChance))} each year that they sign while we are ahead, and we keep what we have taken.`, price: 'What we have not taken yet, we will not have.' } : peace
       if (key === K.RewardArmy) return { win: `The soldiers drink to you, not to their general.${danger ? ` ${coupLine}.` : ''}`, price: pays(SEAT.placateR) }
       if (key === K.RecallGeneral) { const p = purgeOf('he'); return { win: `The men blame him, and he is gone. ${p.win}`, price: p.price } }
-      if (key === K.Placate) return { win: `${calm}.`, price: pays(SEAT.placateR) }
+      if (key === K.Placate) return { win: `${calm}.`, price: `${pays(lords)}${again}` }
       if (key === K.Levy) return levy(kind === DK.Default || kind === DK.Credit ? 'It pays the soldiers before it pays anyone else.' : 'It keeps the soldiers paid.')
       if (key === K.Borrow) return borrow(kind === DK.Credit ? 'It covers what is short this year.' : 'The soldiers are paid whatever the harvest.')
       if (key === K.RepudiateDebts) return { win: `Every debt gone at a stroke${r[HUD.Debt] > 0.05 ? `: ${r[HUD.Debt].toFixed(1)}× our yearly revenue` : ''}.`, price: `No one lends to us for some ${FIN.defaultedYears} years, war or no war, and the ruined houses do not forget the name on the seal.` }
@@ -145,14 +165,14 @@ export function bargain(h: History, d: number, option: number): Bargain | null {
       return null
     }
     case DK.Disaster: {
-      if (key === K.SendRelief) return { win: `The stricken eat, and every town in the realm is a third calmer for having seen it.${danger ? ` ${coupLine}.` : ''}`, price: pays(SEAT.placateR, ' in grain and silver') }
+      if (key === K.SendRelief) return { win: `The stricken eat, and every town in the realm is a third calmer for having seen it.${z ? ` Authority +${BIND.gift}.` : ''}${danger ? ` ${coupLine}.` : ''}`, price: pays(SEAT.placateR, ' in grain and silver') }
       if (key === K.MoveCourt) return { win: `The court is out of the ruins and in ${townWord(h, target(OrderKind.Seat), y)}, with its roofs on, if the ruler can be brought to go.`, price: `${Cap(at)} is a capital no more, and the realm is ruled from a smaller town further from some of its borders.` }
       if (key === K.Levy) return levy('It is the only way to pay for carts this treasury cannot.')
       if (key === K.Endure) return { win: `${unspent}.`, price: six ? `${Cap(at)} buries its dead alone and remembers it: it is that much nearer to rising.` : 'The stricken bury their dead and rebuild without the crown, and say so.' }
       return null
     }
     case DK.General: case DK.Houses: {
-      if (key === K.Honour || key === K.Placate) return own ? null : { win: `${kind === DK.General ? 'He is given land and a seat near yours, and his officers silver. ' : ''}${danger ? `${coupLine}.` : 'He has less reason to listen to his friends.'}`, price: pays(SEAT.placateR) }
+      if (key === K.Honour || key === K.Placate) return own ? null : { win: `${kind === DK.General ? 'He is given land and a seat near yours, and his officers silver. ' : ''}${danger ? `${coupLine}.` : 'He has less reason to listen to his friends.'}`, price: `${pays(lords)}${again}` }
       if (key === K.Purge) return purgeOf('he')
       if (key === K.Ignore) return { win: `${unspent}, and a good general stays with the army.`, price: `The men go on saying his name. A coup stands at ${yearly(c.now)}.` }
       return null
@@ -177,8 +197,8 @@ export function bargain(h: History, d: number, option: number): Bargain | null {
     case DK.FreeTown: {
       const t = foes.find((f) => f.role === FoeRole.Town), { pop } = townBeside(h, subj, us, y), n = townWord(h, subj, y)
       const people = pop >= 20 ? `${(Math.round(pop / 10) * 10).toLocaleString('en-US')} people` : 'its people'
-      if (key === K.MarchOn) return { win: `${t ? `${Cap(chanceWords(t.join))} that ${n} falls: ` : ''}${people}, and their taxes, ours within the year.`, price: `One in ${Math.round(1 / WAR.battle)} dies in both towns, whoever wins, and a town taken by force is slow to forgive. Beaten, the realm is worn by a quarter of what it can bear.` }
-      if (key === K.Grant && t) return { win: `${Cap(chanceWords(charterChance(t.join)))} that its council signs: we wall it, they swear to us. No dead, and a town that came by itself.`, price: `${pays(BARGAIN.charter)} Half of it is gone even if they say no. ${h.seat!.seat.ambitions?.[0] === AmbitionKind.Unify ? 'It does not count for your ambition: that asks for towns won.' : 'No poet will sing of it.'}` }
+      if (key === K.MarchOn) return { win: `${t ? `${Cap(chanceWords(t.join))} that ${n} falls: ` : ''}${people}, and their taxes, ours within the year.`, price: `${z ? `Beaten, the levies come home worn, and Authority −${BIND.beaten}. ` : ''}One in ${Math.round(1 / WAR.battle)} dies in both towns, whoever wins, and a town taken by force is slow to forgive.${z ? '' : ' Beaten, the realm is worn by a quarter of what it can bear.'}` }
+      if (key === K.Grant && t) return { win: `${Cap(chanceWords(charterChance(t.join) + (z ? (BIND.charterAuth * z.authority) / 100 : 0)))} that its council signs: we wall it, they swear to us. No dead, and a town that came by itself.`, price: `${pays(z ? BIND.charter : BARGAIN.charter)} Half of it is gone even if they say no. ${z ? '' : h.seat!.seat.ambitions?.[0] === AmbitionKind.Unify ? 'It does not count for your ambition: that asks for towns won.' : 'No poet will sing of it.'}` }
       if (key === K.StayOut) return { win: `No dead, nothing spent, and the levies at home if anyone else comes.`, price: `${n} pays us nothing, and stands open to whoever asks next.` }
       return null
     }

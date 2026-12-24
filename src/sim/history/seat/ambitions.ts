@@ -63,7 +63,7 @@ export function commissioned(s: HistoryState, st: SeatState, id: number): boolea
 }
 
 /** lane N3b: the options that lead the realm to war (Unify asks for one chosen by the player). */
-const WAR_KEYS: readonly number[] = [SeatOptionKey.Strike, SeatOptionKey.FightOn, SeatOptionKey.JoinWar, SeatOptionKey.Avenge, SeatOptionKey.CallBluff, SeatOptionKey.MarchOn]
+const WAR_KEYS: readonly number[] = [SeatOptionKey.Strike, SeatOptionKey.FightOn, SeatOptionKey.JoinWar, SeatOptionKey.Avenge, SeatOptionKey.CallBluff, SeatOptionKey.MarchOn, SeatOptionKey.PressOn]
 
 /** Ambitions of the year (after the seat is resolved; the seat is held). */
 export function seatAmbitions(s: HistoryState, st: SeatState): void {

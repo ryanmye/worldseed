@@ -56,6 +56,8 @@ import type { C1Factors } from '../compose.ts'
 import { govWarMul } from '../government/hooks.ts' // governments:
 import { ORDERS } from '../orders/params.ts' // orders:
 import { madeReady, rivalFoiled, rivalPair, rivalSpares, rivalStand, type Ready } from '../seat/rival.ts' // lane Y2
+import { STEER } from '../seat/steerParams.ts' // lane Z1
+import { steerHolds, steerMight, steerWall } from '../seat/steer.ts' // lane Z1
 import { grievConquered, grudge, grudgeWarEnded, recordGrievance, strongestGrievance } from './grievances.ts' // oaths:
 import { put } from './grudgeState.ts' // oaths:
 import { breakExcess, breakFactor, joinChance, linkAlly, oathBroken, oathTruce, swearTruce } from './oaths.ts' // oaths:
@@ -318,11 +320,12 @@ function strike(s: HistoryState, ps: PolityState, p: number, q: number, u: numbe
   strikeD = projAt(ps, q, ps.dist[v]) * (cap ? WAR.capitalField : 1) * ps.defense[s.cell[v]] * (WAR.fieldWall ? wallFactor(ps, v, cap) : 1) + localOf(s, ps, v)
   if (ps.og !== null && ps.og.arms) { strikeA *= 1 + ARMS.proj * armsAgainst(ps, ps.og, p, q); strikeD *= 1 + ARMS.proj * armsAgainst(ps, ps.og, q, p) } // arms: the pair's arms on its fronts
   if (s.rival !== null) strikeD = strikeAs !== null ? madeReady(s, ps, q, v, strikeD, strikeAs) : rivalStand(s, ps, s.rival, p, q, v, strikeD) // lane Y2 (seated runs of link version 6): the town the rival wants, made ready for it
+  if (s.steer !== null) { strikeA *= steerMight(s.steer, s, p); strikeD *= steerMight(s.steer, s, q) * steerWall(s.steer, s, ps, p, q) } // lane Z1 (seated runs of link version 7): hired men, a line held
   return strikeA / (strikeD + 1e-9)
 }
 
 /** lane Y2: p's best odds of a strike on q's v from its towns beside it (A / D, before a siege's years), were v made ready as `as` says; 0 when none is. Pure reads. */
-export function strikeOn(s: HistoryState, ps: PolityState, p: number, q: number, v: number, as: Ready): number {
+export function strikeOn(s: HistoryState, ps: PolityState, p: number, q: number, v: number, as: Ready | null): number {
   strikeAs = as
   const nb = ps.gNb[v] ?? [], co = ps.gCost[v]
   let best = 0
@@ -361,6 +364,14 @@ function campaignFront(s: HistoryState, ps: PolityState, p: number, q: number, d
     }
   }
   return bestR
+}
+
+/** lane Z1: p's next strike on q in war w, as things stand: [its odds A / D with the siege under way, from, the town]; [0, -1, -1] none. Pure reads. */
+export function nextFront(s: HistoryState, ps: PolityState, w: number, p: number, q: number): [number, number, number] {
+  const r = campaignFront(s, ps, p, q, membersOf(s, ps, q))
+  let x = r
+  if (frontV >= 0 && ps.wAtt[w] === p && ps.wSiege[w] === frontV) for (let k = 0; k < ps.wSiegeYears[w]; k++) x *= WAR.siegeAttrition
+  return [x, frontU, frontV]
 }
 
 /** v falls to p in war w (struck from u at graph cost d). Returns true if v was q's capital. */
@@ -535,6 +546,7 @@ function exhaust(s: HistoryState, ps: PolityState, p: number, dead: number): voi
   const fx = s.fin !== null ? finExhaust(s, p) : null // finance: unpaid soldiers (replaces the poor-capital term)
   if (fx !== null) e += fx
   else if (s.wealth[ps.pCapital[p]] < WAR.poorShare * ps.pMass[p]) e += WAR.poor
+  if (s.steer !== null && p === s.seatHeld && ps.activeWars.some((w) => (ps.wAtt[w] === p || ps.wDef[w] === p) && steerHolds(s.steer!, s, w, p))) e = ps.pExh[p] + STEER.lineWear * (e - ps.pExh[p]) // lane Z1
   ps.pExh[p] = e
 }
 
@@ -552,12 +564,12 @@ export function campaigns(s: HistoryState, ps: PolityState): void {
     const takenBefore = ps.wTaken[w]
     blockade(s, ps, w, p, q) // (v2: the stronger fleet blockades the enemy's ports)
     const def = membersOf(s, ps, q)
-    if (campaignFront(s, ps, p, q, def) > 0) battle(s, ps, w, p, q, frontU, frontV, frontD, true, dead)
+    if (!(s.steer !== null && steerHolds(s.steer, s, w, p)) && campaignFront(s, ps, p, q, def) > 0) battle(s, ps, w, p, q, frontU, frontV, frontD, true, dead)
     if (ps.wEnd[w] >= 0) continue // (v2: ended in the battle: the defender bowed as a vassal)
     // Counteroffensive by a defender stronger on its own front.
     if (ps.pEnded[q] < 0) {
       const att = membersOf(s, ps, p)
-      if (campaignFront(s, ps, q, p, att) >= WAR.counter) battle(s, ps, w, q, p, frontU, frontV, frontD, false, dead)
+      if (!(s.steer !== null && steerHolds(s.steer, s, w, q)) && campaignFront(s, ps, q, p, att) >= WAR.counter) battle(s, ps, w, q, p, frontU, frontV, frontD, false, dead)
     }
     if (ps.wEnd[w] >= 0) continue
     exhaust(s, ps, p, dead[0])

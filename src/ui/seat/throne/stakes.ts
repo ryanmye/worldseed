@@ -13,11 +13,14 @@ import { hiddenLikely, oldCourt } from './hiddenText.ts' // lane R1
 import { isStoryKind, storyAuthority, storyOdds, storyOption } from '../stories.ts' // lane ts0
 import { STORY_RISK } from '../../../sim/history/seat/stories/params.ts' // lane ts0
 import { rivalOption } from './rival.ts' // lane Y2
+import { steerOption } from './steer.ts' // lane Z1
+import { bindAt, obeyWords, reckonOption } from './bind.ts' // lane Z2
+import { coverOf, overLawOf } from '../../../sim/history/seat/bindParams.ts' // lane Z2
 import { aimOption } from './ambition.ts' // lane Y2
 import { bargain, weighed } from './bargain.ts' // lane Y3
 import { BARGAIN } from '../../../sim/history/seat/bargainParams.ts' // lane Y3
 import { FoeRole } from '../../../sim/history/seat/foes.ts'
-import { atOurGates, fightRisk, gateOf, foeRows, marchRisk, seekAllyLikely, sideOf, warGravity } from './warWords.ts' // lane W1
+import { costRisk, atOurGates, fightRisk, gateOf, foeRows, marchRisk, seekAllyLikely, sideOf, warGravity } from './warWords.ts' // lane W1
 import { spokenNameAt } from '../../../sim/names/spoken.ts'
 import { WALLS } from '../../../sim/history/polity/params.ts' // lane R4: walls only for a town with the people
 import { ORDERS } from '../../../sim/history/orders/params.ts'
@@ -109,7 +112,7 @@ export interface Stakes {
   oddsAfter: number
 }
 
-const pct = oddsPct
+const pct = (x: number): string => oddsPct(x) // (asked when called, not when this file loads: the screens’ modules import each other; ../imports.test.ts)
 /** A purge leaves the overthrow hazard near nothing for its years (not 0, so that the usual one can be told from it: odds.ts). */
 const PURGED = 0.02
 
@@ -140,7 +143,7 @@ export function oddsAfter(h: History, d: number, option: number): number {
     // (lane W2: an order's cover is an episode: OvOrders tells odds.ts that the hazard is under one, so past its years the usual counts)
     case K.Placate:
       if (r[HUD.Crisis] > 0) { const e = Math.min(1, r[HUD.Exhaustion] || 0); r[HUD.Overthrow] *= (1 + e) / (2 + e); r[HUD.Crisis] = 0 }
-      if (!(r[HUD.OvOrders] <= SEAT.placateMul)) { r[HUD.Overthrow] *= SEAT.placateMul; r[HUD.OvOrders] = SEAT.placateMul }
+      if (!(r[HUD.OvOrders] <= SEAT.placateMul)) { const b = bindAt(h, d), m = b && D.kind[d] !== DecisionKind.Disaster ? coverOf(b.paid) : SEAT.placateMul; r[HUD.Overthrow] *= m; r[HUD.OvOrders] = m } // (lane Z2: paid again, the gold quiets fewer)
       r[HUD.Unrest] *= SEAT.placateUnrest
       break
     case K.Purge: {
@@ -151,7 +154,7 @@ export function oddsAfter(h: History, d: number, option: number): number {
     case K.NameHeir: {
       const law = D.info?.[d] ?? -1, born = D.orderTarget[D.orderStart[o]]
       // (the next succession only: ContestCalm, the later ones', stays; in a crisis Contest is 0 and the next is ContestCalm)
-      r[HUD.Contest] = (r[HUD.Contest] || r[HUD.ContestCalm] || 0) * (born === law ? SEAT.designateLaw : SEAT.designateOver)
+      r[HUD.Contest] = (r[HUD.Contest] || r[HUD.ContestCalm] || 0) * (born === law ? SEAT.designateLaw : bindAt(h, d) ? overLawOf(bindAt(h, d)!.authority) : SEAT.designateOver)
       break
     }
     case K.SuePeace: case K.OfferTribute: r[HUD.WarLoss] = 0; r[HUD.Wars] = 0; break
@@ -187,6 +190,8 @@ export function stakesOf(h: History, d: number, option: number): Stakes {
   }
   const mine = rivalOption(h, d, option), aim = aimOption(h, d, option) // lane Y2: the rival's options and the ambitions say it themselves
   if (mine !== null) return { likely: mine.note, win: '', price: '', risk: mine.risk, odds: '', oddsAfter: NaN }
+  const war = steerOption(h, d, option) ?? reckonOption(h, d, option) // lane Z1, lane Z2
+  if (war !== null) return { likely: `${war.win} ${war.price}`, win: war.win, price: war.price, risk: war.risk, odds: '', oddsAfter: NaN }
   if (aim !== null) return { likely: aim.note, win: '', price: '', risk: riskWord(key), odds: '', oddsAfter: NaN }
   const r0 = hudRowOf(h, d)
   const now = r0 ? oddsOfRow(r0) : NaN
@@ -195,7 +200,8 @@ export function stakesOf(h: History, d: number, option: number): Stakes {
   let risk = riskWord(key)
   // (lane W1: a war's risk is that of everyone it would be fought against, not one word for every Strike)
   if (!court && D.orderKind[D.orderStart[o]] === OrderKind.War) { const g = warGravity(foeRows(h, d)); if (g === 'grave') risk = 'grave'; else if (g === 'light') risk = 'some'
-    const c = gateOf(foeRows(h, d)); if (c >= 0.25) risk = 'grave'; else if (c > 0 && risk !== 'grave') risk = 'high' } // (lane Y3: a capital at stake is never "some")
+    const c = gateOf(foeRows(h, d)); if (c >= 0.25) risk = 'grave'; else if (c > 0 && risk !== 'grave') risk = 'high'
+    const z = costRisk(foeRows(h, d)); if (z && !(risk === 'grave' && g === 'grave')) risk = z } // lane Z1 // (lane Y3: a capital at stake is never "some")
   // (merge r5: a march's risk is the captains' own reckoning, and fighting on a war declared on us that of the enemy's strength, not one word for every such card)
   const town = key === K.MarchOn ? foeRows(h, d).find((f) => f.role === FoeRole.Town) : undefined
   if (town) risk = marchRisk(town.join)
@@ -214,6 +220,8 @@ export function stakesOf(h: History, d: number, option: number): Stakes {
     else if (key === K.LawDecides) { risk = 'some'; if (Number.isFinite(now)) odds = `Odds of 50 years unshaken: ${pct(now)}, unchanged` }
   }
   const b = bargain(h, d, option) // lane Y3
+  const no = obeyWords(h, d, option) // lane Z2: the lords may not carry it out: the first thing to know of its price
+  if (b && no) b.price = `${no} ${b.price}`
   return { likely: b ? `${b.win} ${b.price}` : likely, win: b?.win ?? '', price: b?.price ?? '', risk, odds, oddsAfter: key === K.LawDecides && Number.isFinite(now) ? now : after }
 }
 
@@ -271,6 +279,7 @@ export function wallsNoop(h: History, d: number, option: number): string {
   const D = h.seat!.decisions
   const o = D.optStart[d] + option
   if (D.orderStart[o + 1] === D.orderStart[o] || D.orderKind[D.orderStart[o]] !== OrderKind.Fortify) return ''
+  if (D.optKey[o] === K.Grant && bindAt(h, d)) return '' // (lane Z2: a charter is a charter, with or without the walls)
   const t = D.orderActor[D.orderStart[o]], y = D.year[d]
   if (t < 0 || t >= h.settlements.length || !h.population) return ''
   if (D.kind[d] === DecisionKind.Rival) return '' // (lane Y2: a ditch and a garrison where the town is too small for stone: seat/rival.ts)

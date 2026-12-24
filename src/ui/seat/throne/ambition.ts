@@ -1,12 +1,13 @@
 // Throne slice (lane N3): the declared ambition in words (play-test #1: "amb= alone is invisible"). The first ambition of
 // seat= (amb=) is the reign's ambition: the HUD shows it with how it stands, the reach screen offers the choice, and with
 // Unify first the "neighbour is weak" card comes more often (sim/history/seat/watch.ts coolOf). DOM-free.
-import { AmbitionKind, DecisionKind, SeatOptionKey as K } from '../../../contract.ts'
+import { AmbitionKind, DecisionKind, SeatOptionKey as K, TermsKind } from '../../../contract.ts'
 import type { History, SeatGoal } from '../../../contract.ts'
 import { SEAT } from '../../../sim/history/seat/params.ts'
 import { AIM_KEYS } from '../../../sim/history/seat/goals.ts' // lane Y2
 import { spokenNameAt } from '../../../sim/names/spoken.ts'
 import { otherWord } from '../seatFormat.ts'
+import { steerAt } from './steer.ts' // lane Z1
 
 export const AMBITIONS: readonly { kind: number; label: string; goal: string; hint: string }[] = [
   { kind: AmbitionKind.Endure, label: 'Endure', goal: `Hold the throne ${SEAT.endureYears} years`, hint: 'Keep the house on the throne: placate the lords, name heirs, avoid reckless wars.' },
@@ -108,7 +109,9 @@ export function goalMove(h: History, d: number, option: number): string {
     case AmbitionKind.Unify:
       if (key === K.MarchOn) return `If the town falls, that makes ${next} towns.`
       if (WARS.has(key)) return `Every town we take and hold counts: ${at} so far.`
-      if (key === K.FightOn || key === K.LetHimFinish) return `Towns taken in this war count too: ${at} so far.`
+      if (key === K.SeekTerms) { const k = steerAt(h, d)?.terms?.kind; return k === TermsKind.TheyCede ? `If they sign, that makes ${next} towns.` : k === TermsKind.WeCede ? 'A town given away is one more to win back.' : '' } // lane Z1
+      if (key === K.HoldLine) return 'Nothing is won from behind a line.'
+      if (key === K.FightOn || key === K.LetHimFinish || key === K.PressOn) return `Towns taken in this war count too: ${at} so far.`
       if (key === K.YieldTown) return 'A town given away is one more to win back.'
       return ''
     case AmbitionKind.Endure:
@@ -127,7 +130,7 @@ export function goalMove(h: History, d: number, option: number): string {
     case AmbitionKind.Union: return key === K.OfferMatch || key === K.Arrange || key === K.StoryWed ? 'Every wedding is a road to a second throne.' : ''
     case AmbitionKind.Monument:
       if (key === K.Commission) return masons && (D.info?.[d] ?? -1) >= 16 ? 'Unpaid, the masons go home, and the ambition with them.' : 'This is the work your reign was meant for.'
-      if (WARS.has(key) || key === K.FightOn) return 'War halts masons, and may scatter them.'
+      if (WARS.has(key) || key === K.FightOn || key === K.PressOn) return 'War halts masons, and may scatter them.'
       return ''
   }
   return ''

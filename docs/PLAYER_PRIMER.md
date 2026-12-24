@@ -1,6 +1,6 @@
 # worldseed player primer
 
-Version: 25 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
+Version: 27 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
 this file, and nothing else, to learn how to play. Each item was checked against the code named beside it. A lane that
 changes the UI controls, the cards, the orders or the seat options updates this file and bumps the version (see
 _LANE_BRIEF.md "Bots and primer"). `src/bots/coverage.test.ts` fails when a keyboard shortcut or a decision kind is missing here.
@@ -183,9 +183,16 @@ Changelog:
   **Follow <realm>** (section 3). On a phone a caption you tapped open waits for you.
 - v24 (2026-12-24, lane/sv; nothing in the simulation changes): **a throne game is kept** and **Continue** opens it, six **Thrones in trouble**
   with a goal and a number of years, and **Today's throne**, the same for everybody on a date (the last section, "Coming back").
-- v25 (2026-12-24, lane/z3, written as v23 in the lane; **link version 7** and later; an older network link keeps its own cards and rules): **the network's first years** have a shape of their own:
+- v25 (2026-12-24, lane/z1, written as v23 in the lane; **link version 7**; an older link keeps its own cards and rules): **a war of yours can be steered**: when it turns, a card says how it
+  stands and asks what to do (section 6, "Your war, in the middle of it"). It takes the place of After the battle and of the war chest's unpaid soldiers. A war you
+  could start tells the captains' count of what stands at both borders, and its risk word follows that count, not the size of the army; War is declared on us tells the yearly chance
+  that our capital falls. The war that ends your rival, and a battle for the throne itself, have a scene (all links).
+- v26 (2026-12-24, lane/z3, written as v23 in the lane; **link version 7** and later; an older network link keeps its own cards and rules): **the network's first years** have a shape of their own:
   what the house is for, someone at the door, a season at court that asks several officials at once, three ways that each suit other people, and a purse that is hard
   to hide (section 6b, "The first years").
+- v27 (2026-12-25, lane/z2, written as v24 in the lane; **link version 7**; an older link keeps its own rules): **the chest and Authority bind** (section 6, "What binds a crown"):
+  the lords cost more each time, Authority moves with what happens and decides whether orders are carried out, a loan has a day on it, and the
+  lords can swear a league and take the throne. Heirs are spoken well or ill of. All links: **the card is short**, the rest under **Details**.
 
 ## 1. Starting a world
 
@@ -213,7 +220,7 @@ Changelog:
 - **Throne link:** the curated seat world is seed 61343, `seat=polity:0:700`, with the chosen preset: you rule a realm from
   year 700 and decisions come to you as cards. With the play paths shown, **Rule a kingdom** is the way to it (the separate
   "Or take a throne" link is hidden then).
-- **URL keys for presets:** new worlds write `v=6`; a `v=2` to `v=5` link keeps the rules and the history it was shared with. A link without `v` is an old
+- **URL keys for presets:** new worlds write `v=7`; a `v=2` to `v=6` link keeps the rules and the history it was shared with. A link without `v` is an old
   link and replays with every newer system off (preset `off`), so old share and seat links keep their history. With `v=2` or later,
   no `preset=` means realistic; `preset=dramatic` or `preset=off` pick the others. Each switch can be overridden over the
   preset with `<key>=1` or `<key>=0`: `oaths`, `balance`, `arms`, `families`, `finance`, `society`, `beliefs`, `barriers`,
@@ -604,6 +611,30 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
 - **Your orders in the inspector** read "By the throne's order: Kidezi, ordered to raise walls" (a Nudge reads "Nudge: …,
   urged to …").
 
+### What binds a crown (link version 7 and later; seat/bind.ts, ui/seat/throne/bind.ts)
+
+- Two meters stand over the options. **Chest**: years of the crown's revenue. **Authority** (0 to 100): what your word is worth without silver, with what
+  moved it since the last card ("a new ruler −12, a war won +9"). Tap either for what it does now. Coin buys, Authority commands.
+- **The lords' price** (Pay the lords, Buy the towns' calm, Honour him; the sum is on the badge): from half a year's revenue; half as much again for each payment in the last 30
+  years, more for a chest above 2½ years, more at low Authority. Each further payment also quiets fewer of them and costs 4 Authority. An option you cannot pay for is shown greyed.
+- **Order them home** (on a crisis at court and on the league): free, with a chance the card says (about 8 in 10 at Authority 95, 4 in 10 at 40). Obeyed: the quarrel ends, Authority +6. Defied: −12.
+- **Authority falls** with every new ruler (−12; −5 if the lords had sworn to the heir; −22 a child, −18 disputed, −28 a usurper), a war lost (−10), a default (−15), soldiers unpaid,
+  a quarrel waited out (−7), heavy taxes (−5), arrests (−7), an heir against the law (−8), a march beaten (−6), a matter left to the court. **It rises** a little every year the soldiers are paid, with a war won (+9), a great work
+  finished (+10), relief sent (+3), the chest opened to the lords (+14).
+- **Low Authority**: under 70 a war, a march, walls or taxes you order may not be carried out (the option says the chance; the next card says "the lords did not carry it out"); under 55 the lords keep back part of the taxes;
+  a coup is up to 3.5 times as likely. From 85 a coup is a third less likely.
+- **The chest**: the court eats a tenth of what lies above two years, every year, and wars cost a third more than before. Above four years the hoard itself makes a coup likelier and your rival dearer.
+- **A full chest** (from 4½ years, at most every 55 years, at peace): **Open the chest to the lords** (Authority), **Arm and drill the levies** (army +20% for 12 years), a great work, or keep it shut.
+- **The chest is empty** (with a war on, or soldiers unpaid): **Borrow from the lenders** (2 years' revenue now, 2¾ in ten years), Raise taxes, or live on what comes in.
+- **The lenders' day**: **Pay them**, **Give them the customs** (15% of the revenue for 20 years), or send them away unpaid (Authority −15, no loan for 25 years).
+- **The lords swear a league** (only under Authority 60): while it stands the card says the chance a year that they take the throne. **That ends the seat.** **Sign their charter** (sure, but once in 60 years: lords who have a charter and swear again want the crown; 7% of the revenue for two
+  generations, Authority −12), Buy them out of it (3 in 4), Order them home, Arrest its leaders (1 in 7 or more that they strike first), or wait. It comes again every six years; above 65 they may go home by themselves.
+  A coup without a league is as before: a new house takes the throne and you go on.
+- **Heirs** from the age of 12 are spoken of: "quick, and the captains listen", or "slow", or "drinks". It is true: a poor ruler is weaker in war and likelier to be overthrown. Passing over the law's heir costs no silver but 8 Authority, and a disputed succession
+  is likelier for it, less so for a crown that is feared. The succession card also comes when the law's heir is a poor one and another is much better.
+- **A free town's charter** costs three quarters of a year, is likelier at high Authority, and counts for Lord of the whole land.
+- **Short cards** (all links): a card shows the first sentences of its situation, and each option's first Gain and Price; **Details ▾** opens the rest, and stays open for the next cards. Stories are told whole.
+
 ### Your ambition and your rival (link version 6 and later; seat/goals.ts, seat/rival.ts, ui/seat/throne/ambition.ts, rival.ts)
 
 - **What will this reign be for?** (Ambition) is decision 1 of the seat's first year, unless the link names one (`amb=`). It offers two
@@ -656,6 +687,23 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
 - **Disaster**: sending nothing leaves the town nearer to rising. A flood far from the capital that kills few is news.
 - New crops and ideas come only to a throne set on riches (ideas also to one set on a great work), and cost a quarter of a year's revenue. A match costs a dowry of the same.
 - A war of your own word brings the war chest card only when the treasury holds less than 3 years of revenue; never for a war already over.
+
+### Your war, in the middle of it (link version 7 and later; seat/steer.ts, ui/seat/throne/steer.ts)
+
+- When something turns in a war of yours, at most every 4 years (2 for a grave loss), a card comes: a town lost or won, your captain dead, taken or beaten, their captain
+  in your hands, the chest empty, an ally gone home, years of nothing, a worn realm. After 8 years one comes whatever happened. Its title is what turned.
+- **The small table** under the text is the war in a glance: what each side has taken, how many men each can field (theirs as you believe), how worn each is (at 100% a
+  realm must make peace). The text gives what your **captain** believes of the next year, and what they said the last time and how it went: a bold captain promises too
+  much, a cautious one too little. It also says which town the enemy comes for next, and the chance that it falls: that figure is the plain one.
+- **Terms** (the button says what they would sign for today: "Offer peace as things stand", "Offer peace, and silver", "Offer peace, and Tezu", "Offer peace, and bow to them", "Ask for
+  silver to end it", "Ask for Tezu to end it"; in tables Seek terms): the answer comes the same year, with the chance shown. The price follows how the war stands: the
+  next fields, the wear on both sides, the towns taken. They sign more readily when worn, late in a war, and when a captive goes home with it.
+- **Give the army to X** (Change the captain): a named person with an age, a record and a temperament. Bold: the men stand longer and die in greater numbers. Cautious:
+  picks the ground, is seldom surprised, saves the men. Cunning: surprises the enemy. Beloved: the men stand longest, and mind if he is sent away.
+- **Hold the line, and give up X** (Hold the line): X is theirs at once; behind the line your towns are more than twice as hard to take (the card gives the chance that
+  the next one falls), the war wears you half as much, you attack no more (up to 8 years), and each quiet year they may go home (3 in 10).
+- **Hire soldiers**: a year's revenue, 30% stronger for 3 years. **Buy X back** (Buy our captain back) and **Sell X back to them** (Sell their captain back): half a year's revenue.
+- **Press on**: nothing changes. Its risk word is the danger to the next town and to the capital. While a line is held it reads **Keep to the line**.
 
 ### Throne stories (link version 5 and later; sim/history/seat/stories)
 

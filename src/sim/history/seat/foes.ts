@@ -8,6 +8,7 @@
 // never told (`known` false: it is counted only when a rule decides whether a card may be offered at all).
 import { BondKind } from '../../../contract.ts'
 import type { HistoryState } from '../state.ts'
+import { expD, logD } from '../../detMath.ts'
 import type { PolityState } from '../polity/state.ts'
 import { localOf, projAt } from '../polity/state.ts'
 import { atWar } from '../polity/formation.ts'
@@ -65,19 +66,43 @@ export const spread = (ps: PolityState, p: number): number => { const w = ps.pWa
  * at a neighbour of 4 towns in 1493 for a village of 87 people; its walled capital stood next to our open one, half our army was held by a
  * war of 13 years, and the capital fell the next year. The nearer army is in sight of our walls: the greater of what we believe and what is true.
  */
-export function gateDanger(s: HistoryState, ps: PolityState, x: number, p: number): number {
+export function gateDanger(s: HistoryState, ps: PolityState, x: number, p: number, on = false): number {
   const v = ps.pCapital[p], nb = ps.gNb[v], co = ps.gCost[v]
   if (!nb) return 0
   const og = ps.og !== null && ps.og.arms ? ps.og : null
-  const local = localOf(s, ps, v)
-  const def = ((projAt(ps, p, ps.dist[v]) / spread(ps, p)) * WAR.capitalField * ps.defense[s.cell[v]] + local) * (og ? 1 + ARMS.proj * armsAgainst(ps, og, p, x) : 1) + 1e-9
-  const size = Math.max(1, believedMass(s, ps, p, x) / (ps.pMass[x] + 1e-9)) / spread(ps, x) * (og ? 1 + ARMS.proj * armsAgainst(ps, og, x, p) : 1)
+  const local = localOf(s, ps, v), sp = on ? 1 : spread(ps, p), sx = on ? 1 : spread(ps, x) // (lane Z1: `on`, the war is under way and counted already)
+  const def = ((projAt(ps, p, ps.dist[v]) / sp) * WAR.capitalField * ps.defense[s.cell[v]] + local) * (og ? 1 + ARMS.proj * armsAgainst(ps, og, p, x) : 1) + 1e-9
+  const size = Math.max(1, believedMass(s, ps, p, x) / (ps.pMass[x] + 1e-9)) / sx * (og ? 1 + ARMS.proj * armsAgainst(ps, og, x, p) : 1)
   let r = 0
   for (let k = 0; k < nb.length; k++) {
     const u = nb[k]
     if (ps.polity[u] === x && s.abandoned[u] < 0) r = Math.max(r, (projAt(ps, x, ps.dist[u] + co[k]) / (1 + 0.5 * ps.ravage[u])) * size / def)
   }
-  return r >= SEAT.gateFrom * WAR.counter ? (r * r) / (r * r + 1) : 0
+  return r >= (on ? 0.3 : SEAT.gateFrom * WAR.counter) ? (r * r) / (r * r + 1) : 0
+}
+
+/** p's best front on q over q's there, the towns as they border today (seat/watch.ts borderAdvantage's reading). */
+function front(ps: PolityState, p: number, q: number): number {
+  const r = relIdx(ps, p, q)
+  let best = 0
+  if (r >= 0) for (let e = 0, E = ps.relEdges[r]; e < E.length; e += 3) {
+    const u = ps.polity[E[e]] === p ? E[e] : E[e + 1], v = u === E[e] ? E[e + 1] : E[e]
+    if (ps.polity[u] !== p || ps.polity[v] !== q) continue
+    best = Math.max(best, projAt(ps, p, ps.dist[u] + E[e + 2]) / (projAt(ps, q, ps.dist[v]) + 1e-9))
+  }
+  return best
+}
+/**
+ * lane Z1: what a war p declares on q is worth: the chances that it costs more towns than it wins (or the realm), and that it wins more than it
+ * costs. AI play-test #6: "Strike first", "Risk: some", "weaker than we are", cost 8 towns: the size of an army says little of a war, what
+ * stands at the two borders nearly all. Fitted on the 1,419 wars that realms of 3 towns or more declared in 8 seeds and both presets
+ * (runs/z1/cal.jsonl): told 2 / 8 / 19 / 27 / 49%, came 3 / 6 / 18 / 29 / 50% (AUC 0.79; by the believed strength alone 0.68).
+ */
+export function warOdds(s: HistoryState, ps: PolityState, p: number, q: number): { cost: number; win: number } {
+  const L = (x: number, a: number, b: number) => logD(x < a ? a : x > b ? b : x)
+  const adv = L(front(ps, p, q), 0.45, 5), rev = L(front(ps, q, p), 0.2, 3), g = gateDanger(s, ps, q, p)
+  const f = (z: number) => 1 / (1 + expD(-z))
+  return { cost: f(-0.86 + 0.91 * rev - 0.88 * adv + 2.37 * g), win: f(-0.25 - 0.56 * rev + 1.01 * adv - 2.5 * g) }
 }
 
 function row(s: HistoryState, ps: PolityState, p: number, x: number, role: number, join: number, known: boolean): Foe {

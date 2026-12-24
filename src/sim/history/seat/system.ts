@@ -17,9 +17,12 @@ import { DeferenceCause, addDeference, deferBlame, deferenceTaken, reclaimPower 
 import { deferCost } from './params.ts'
 import { failedNow, storyChoice, storySeatLost } from './stories/choices.ts' // lane ts0
 import { rivalChoice, rivalSwept } from './rival.ts' // lane Y2
+import { steerChoice } from './steer.ts' // lane Z1
 import { answered, goalChoice, goalsOf } from './goals.ts' // lane Y2
 import { choiceEffects } from './choices6.ts' // lane Y3
 import { CHOICES_V } from './bargainParams.ts' // lane Y3
+import { bindChoice, bindUnpaidLenders } from './bind.ts' // lane Z2
+import { BIND } from './bindParams.ts' // lane Z2
 
 /**
  * The year's Choice records (given this year): a deferral feeds the decision polity's deference (less for a divisive matter,
@@ -43,6 +46,7 @@ export function seatChoices(s: HistoryState, st: SeatState): void {
       addDeference(s, p, deferCost(st.dDiv[d]), DeferenceCause.Player)
       if (st.dDiv[d] >= 0.5) deferBlame(s, p, st.dDiv[d], st.dKind[d])
     } else if (o === DEFER_OPTIONS.reclaim) reclaimPower(s, p)
+    else if (s.bind !== null) deferenceTaken(s, p, BIND.taken) // lane Z2
     else deferenceTaken(s, p)
     storyChoice(s, st, d, o === DEFER_OPTIONS.defer ? st.dCourt[d] : o) // lane ts0: what a story's option does beside its orders
     if (s.seatRules >= CHOICES_V) { // (link version 6: older links have no such rules, and nothing of them is asked)
@@ -50,6 +54,8 @@ export function seatChoices(s: HistoryState, st: SeatState): void {
       choiceEffects(s, st, d, answered(st, d, o), failed) // lane Y3
       goalChoice(s, st, d, answered(st, d, o)) // lane Y2
       rivalChoice(s, st, d, answered(st, d, o), failed) // lane Y2
+      steerChoice(s, st, d, answered(st, d, o)) // lane Z1
+      bindChoice(s, st, d, answered(st, d, o), failed); bindUnpaidLenders(s, st, d, answered(st, d, o)) // lane Z2
     }
   }
 }
@@ -98,6 +104,7 @@ function resolve(s: HistoryState, st: SeatState): { polity: number; passed: numb
   }
   // Polity: the one held so far (the seat's own at first).
   const cur = st.taken ? st.polity : id
+  if (s.bind !== null && s.bind.fallen === s.year) return { polity: -1, passed: -1, end: SeatEnd.Overthrown } // lane Z2: the lords' league took the throne
   if (cur >= 0 && cur < ps.pcap && ps.pEnded[cur] < 0 && ps.pFounded[cur] <= s.year) return { polity: cur, passed: -1, end: -1 }
   if (cur < 0 || cur >= ps.pcap) return { polity: -1, passed: -1, end: SeatEnd.Conquered }
   const house = st.house

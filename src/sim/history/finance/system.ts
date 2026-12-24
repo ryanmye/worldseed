@@ -40,6 +40,8 @@ import { headroomOf, rateOf } from './hooks.ts'
 import { recordGrievance } from '../polity/grievances.ts' // oaths:
 import { crownOrdered } from '../orders/hooks.ts' // seat:
 import { SEAT } from '../seat/params.ts' // seat:
+import { bindKept } from '../seat/bind.ts' // lane Z2
+import { BIND } from '../seat/bindParams.ts' // lane Z2
 import { at } from '../polity/grudgeState.ts'
 
 function logX(s: HistoryState, type: EventTypeT, settlement: number, other: number, value: number, extra: number): void {
@@ -148,7 +150,9 @@ export function fiscalYear(s: HistoryState, ps: PolityState, fin: FinanceState):
       }
     }
     // income
-    const coin = fin.coinYear[p] + fin.coinNext[p]
+    let coin = fin.coinYear[p] + fin.coinNext[p]
+    const bound = s.bind !== null && p === s.seatHeld // lane Z2 (seated runs of link version 7): what the lords and the lenders take before the crown does; a full chest eaten; dear wars
+    if (bound && divert) { const kept = bindKept(s, p) * coin; coin -= kept; if (s.abandoned[cap] < 0) s.wealth[cap] += kept }
     fin.coinYear[p] = 0; fin.coinNext[p] = 0
     fin.taxSm[p] += FIN.revSmooth * (fin.taxYear[p] - fin.taxSm[p]); fin.taxYear[p] = 0
     fin.mineSm[p] += FIN.revSmooth * (fin.mineYear[p] - fin.mineSm[p]); fin.mineYear[p] = 0
@@ -175,6 +179,7 @@ export function fiscalYear(s: HistoryState, ps: PolityState, fin: FinanceState):
       if (!att && ps.wDef[w] !== p) continue
       war += R0 * (att ? FIN.warAtt * (1 + (ps.wSiege[w] >= 0 ? FIN.siege : 0)) : FIN.warDef) * (ps.wKind[w] === WarKind.CivilWar ? FIN.civil : 1)
     }
+    if (bound) war *= BIND.war // lane Z2
     let trib = 0
     const sb = ps.pSub[p]
     if (sb >= 0 && ps.bEnd[sb] < 0) {
@@ -186,6 +191,7 @@ export function fiscalYear(s: HistoryState, ps: PolityState, fin: FinanceState):
     fin.spendYear[p] = E
     fin.diag.outCourt += court; fin.diag.outGarrison += garrison; fin.diag.outWorks += works; fin.diag.outWar += war; fin.diag.outTrib += trib
     fin.treas[p] += coin - E
+    if (bound && divert && s.abandoned[cap] < 0) { const x = BIND.eat * (fin.treas[p] - BIND.eatFrom * R0); if (x > 0) { fin.treas[p] -= x; s.wealth[cap] += x } } // lane Z2: the court eats
     // interest
     let interest = 0
     const open = p < fin.open.length ? fin.open[p] : null

@@ -64,6 +64,6 @@ export function networkCardModel(h: History, d: number, n: number, total: number
     network: netPanel(h, d)!, options, ...(who ? { face: who } : {}),
     defer: { option: DEFER_OPTIONS.defer, words: 'Do nothing — let the elders of the house decide', pickLabel, hint, note: `They would choose: ${pickLabel}. ${hint}` },
     place: D.place[d], callbacks: netCallbacks(h, prev, D.year[d]), news, warEnds: netBig(h, d, prev, D.year[d]).map((x) => ({ ...x, war: -1 })), short, hud: null, ambition: '',
-    newsItems: [], newsRest: news, ambitionShort: '', ambitionMore: '', goal: null, rival: '', rivalShort: '', // (merge v6: no ambition and no rival of a throne)
+    newsItems: [], newsRest: news, ambitionShort: '', ambitionMore: '', goal: null, rival: '', rivalShort: '', war: null, brief: null, chest: null, // (merge v6: no ambition and no rival of a throne)
   }
 }

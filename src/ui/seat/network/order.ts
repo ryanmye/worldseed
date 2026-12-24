@@ -30,7 +30,7 @@ export function orderSees(h: History, id: number, second: boolean): string {
   return ''
 }
 /** The season's opening words, and what the order can do with it. */
-export const orderSeason = (h: History, q: string): string => `The court of ${q} has come to town for the season, and some of it finds the stairs down to the lamp. Nobody here can be bought. We can promise what they pray for, or let them know what has been confessed.`
+export const orderSeason = (_h: History, q: string): string => `The court of ${q} has come to town for the season, and some of it finds the stairs down to the lamp. Nobody here can be bought. We can promise what they pray for, or let them know what has been confessed.`
 /** What is promised to one of them, by what they want; how they are leaned on, by their weakness. */
 export const ORDER_PROMISE = ['bread and coin for their kin', 'a task that is worthy of them', 'a house of the faith to go to', 'justice, and on whom', 'one duty, and then silence'] as const
 export const ORDER_PRESS = ['the debts, and who forgave them', 'what was said on the stairs', 'the sin of pride, by example', 'a prayer for the family, by name', 'the dark, and who is in it'] as const

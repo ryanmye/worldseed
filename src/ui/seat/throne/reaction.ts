@@ -120,6 +120,22 @@ const ANY: Partial<Record<number, Lines>> = {
   [K.Stay]: ['The explorers tell it all once more in the tavern, and someone buys them a drink.'],
   [K.Reclaim]: ['You walk into the council unannounced and sit down in your own chair. It has been moved a little to one side.'],
   // the rival (his cards tell the rest themselves)
+  // lane Z1: a war in the middle of it
+  // lane Z2: coin and command
+  [K.FaceDown]: ['You say it once, standing. Then you go in to dinner, and listen for horses.', 'Go home, you write, and nothing else, and sign it with the whole name.', 'The order is read out in the yard. Several lords look at the gate, and then at each other.'],
+  [K.OpenChest]: ['The tables are laid in the street, because the hall is not long enough.', 'Every lord goes home with a deed, a horse, and a headache.'],
+  [K.ArmLevies]: ['Eleven hundred spears arrive in carts, tied like asparagus.', 'The levies learn left and right. It takes until harvest.'],
+  [K.TakeLoan]: ['The lenders count it out on your own table, and then ask you to count it too.', 'You sign. The youngest of them dries the ink with his sleeve.'],
+  [K.PayLenders]: ['The paper burns with a green edge. The lenders wait until it is quite gone.'],
+  [K.GiveCustoms]: ['Two clerks in plain coats take their seats at the harbour gate, and ask for a better lamp.'],
+  [K.GrantRights]: ['It is read aloud in the great hall, all forty clauses, and nobody dares to sit down.', 'The lords sign in order of rank, after an hour about the order of rank.'],
+  [K.PressOn]: ['The next levy is read out in the square. Nobody cheers, and nobody argues.', 'The smiths are told to go on. They had not stopped.', 'A letter goes to the army with one line in it: go on.'],
+  [K.SeekTerms]: ['Three envoys ride out under a green branch, with their second-best horses.', 'The envoys ask what to say if {them} laughs. Wait until it stops, you tell them.', 'The scribes write the word peace in both spellings.'],
+  [K.ChangeCaptain]: ['The seal of the army changes hands in a tent, before breakfast.', 'The old captain gives back the maps. Two are missing.', 'The new captain asks for boots, eight hundred pairs, before anything else.'],
+  [K.HoldLine]: ['Carts come in from beyond the line all night, with beds and hens on them.', 'The line is drawn on the table in charcoal, and somebody’s village is under the thumb.', 'They dig. By the end of the week the ditch has a name.'],
+  [K.HireMen]: ['They come over the hill singing in a language nobody here knows, and ask first about the pay.', 'The paid men camp outside the walls. The bakers move their stalls that way.', 'Their captain counts the silver twice, and salutes.'],
+  [K.RansomOurs]: ['The chest goes over at noon by the ford, and he comes the other way, walking.', 'He asks for a bath, a horse and the news, in that order.', 'His mother has been told. She says it was too much.'],
+  [K.SellTheirs]: ['He thanks the cook, and rides home on a borrowed horse.', 'The silver is weighed at the ford. It is a little short, and nobody says so.', 'The guard misses him: he played well.'],
   [K.PayRival]: ['A chest goes over the border by night. In the morning everyone knows what was in it.', 'Four mules leave by the north gate, walking the way mules walk under silver.', 'The steward asks which purse it should come from. All of them, you say.', 'You sign, and the envoys count it twice in front of you, moving their lips.', 'The coin goes out in flour barrels, so that the town need not see it. The town sees it.'],
   [K.YieldTown]: ['Our garrison marches out with its drums silent. The people stand in their doorways and do not wave.'],
   [K.Reprisal]: ['Thirty riders leave after dark, with rags round the hooves.', 'The captain asks how much smoke you want. Enough to be seen from their walls, you say.', 'Horses are led out by the kitchen gate, and the cook is told he saw nothing.', 'There is no moon tonight. Somebody checked.'],

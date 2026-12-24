@@ -126,7 +126,7 @@ function breakOf(ps: PolityState, bs: BattleState, town: number, x: number, zeal
   let e = ps.pExh[x]
   if (e > 1) e = 1
   let b = BATTLE.break0 - BATTLE.asabK * (ps.asab[town] - 0.5) - (zealous ? BATTLE.zeal : 0) - (bs.cRenowned[cmd] === 1 ? BATTLE.famed : 0) + BATTLE.exhK * e
-  if (bs.terms.traits) { const t = traitOf(bs, cmd); b += t === CommanderTrait.Bold ? BATTLE.boldBreak : t === CommanderTrait.Cautious ? BATTLE.cautiousBreak : t === CommanderTrait.Beloved ? BATTLE.belovedBreak : 0 } // lane R5
+  { const t = traitOf(bs, cmd); b += t === CommanderTrait.Bold ? BATTLE.boldBreak : t === CommanderTrait.Cautious ? BATTLE.cautiousBreak : t === CommanderTrait.Beloved ? BATTLE.belovedBreak : 0 } // lane R5
   return b < BATTLE.breakMin ? BATTLE.breakMin : b > BATTLE.breakMax ? BATTLE.breakMax : b
 }
 
@@ -331,7 +331,7 @@ export function battleFought(s: HistoryState, bs: BattleState, ps: PolityState, 
   const e = neutral ? 0 : intelEdge(s, p, q)
   const ae = e < 0 ? -e : e
   // Ground and site.
-  const tA = bs.terms.traits ? traitOf(bs, cA) : 0, tD = bs.terms.traits ? traitOf(bs, cD) : 0 // lane R5: temperaments (Steady when off)
+  const tA = traitOf(bs, cA), tD = traitOf(bs, cD) // lane R5: temperaments (Steady when off)
   const gwA = tA === CommanderTrait.Cautious ? sA * BATTLE.cautiousGround : sA, gwD = tD === CommanderTrait.Cautious ? sD * BATTLE.cautiousGround : sD
   let defChooses = gDraw < gwD / (gwA + gwD)
   let feint = false
@@ -457,7 +457,7 @@ export function battleFought(s: HistoryState, bs: BattleState, ps: PolityState, 
         bs.diag.joinCand++
         const jc = warCommander(bs, ps, j, en)
         const sJ = jc >= 0 ? bs.cSkill[jc] : 1
-        const tj = bs.terms.traits && jc >= 0 ? traitOf(bs, jc) : 0
+        const tj = traitOf(bs, jc)
         const chance = BATTLE.join * (sJ / (sJ + 1)) * (tj === CommanderTrait.Bold ? 1.2 : tj === CommanderTrait.Cautious ? 0.8 : 1)
         if (c2 < chance) {
           const mj = musterOf(ps, j, BATTLE.joinShare, false)
@@ -475,7 +475,7 @@ export function battleFought(s: HistoryState, bs: BattleState, ps: PolityState, 
         const wgt = defectWeight(s, bs, ps, x0, y0, side === 0 ? u : v, own)
         if (wgt <= 0) continue
         bs.diag.defectCand++
-        const to = bs.terms.traits ? traitOf(bs, own) : 0, tf = bs.terms.traits ? traitOf(bs, foe) : 0
+        const to = traitOf(bs, own), tf = traitOf(bs, foe)
         const chance = BATTLE.defect * wgt * fogM * (to === CommanderTrait.Beloved ? 0.5 : 1) * (tf === CommanderTrait.Cunning ? 1.5 : 1)
         if ((side === 0 ? c0 : c1) < chance) {
           turn = 2; tSide = side; third = x0; delta = BATTLE.defectShare

@@ -15,6 +15,8 @@ import { isStoryKind, storyCame, storyEndings } from '../stories.ts' // lane ts0
 import { warsEnded } from './warEnd.ts' // lane W3
 import { charters } from './memory.ts' // lane Y3
 import { rivalCame, rivalEndings, rivalNews } from './rival.ts' // lane Y2
+import { steerAt, steerCame } from './steer.ts' // lane Z1
+import { reckonCame } from './bind.ts' // lane Z2
 
 export interface Callback {
   /** The earlier decision the line is about. */
@@ -119,6 +121,7 @@ function outcomeLine(h: History, d: number, k: number, year: number): { year: nu
       const key = D.chosen[d] >= 0 ? D.optKey[D.optStart[d] + D.chosen[d]] : -1
       if (key === SeatOptionKey.SendRelief) return { year: y, text: `relief reached the stricken, and the towns were calmer while it lasted (to ${y})` }
       if (key === SeatOptionKey.RewardArmy) return { year: y, text: `the army was rewarded; no general rose against the throne while it held (to ${y})` }
+      if (h.seat?.binds) return { year: y, text: `there was quiet for ${y - D.year[d] - 1} years, and now the gold is forgotten (${y})` } // lane Z2
       if (D.kind[d] === DecisionKind.Revolt) return { year: y, text: `gold went out to the towns, and they were calmer while it lasted (to ${y})` } // (lane W4: a town that rose, not "the magnates")
       return { year: y, text: `the magnates were paid; the throne was safer while it held (to ${y})` }
     }
@@ -167,7 +170,7 @@ export function callbacksAt(h: History, year: number, since: number, span = 25, 
   const byD = ordersOfDecisions(h)
   const out: Callback[] = []
   for (const [d, ks] of byD) {
-    if (D.year[d] < year - span || D.year[d] >= year || isStoryKind(D.kind[d]) || rivalCame(h, d)) continue // (lane ts0: a story tells its own, below; lane Y2: so does a rival's card)
+    if (D.year[d] < year - span || D.year[d] >= year || isStoryKind(D.kind[d]) || rivalCame(h, d) || steerAt(h, d)) continue // (lane ts0: a story tells its own, below; lane Y2: so does a rival's card)
     for (const k of ks) {
       const x = outcomeLine(h, d, k, year)
       if (!x || x.year <= since || x.year > year) continue
@@ -190,6 +193,18 @@ export function callbacksAt(h: History, year: number, since: number, span = 25, 
     if (D.kind[d] !== DecisionKind.Rival || D.year[d] < year - span || D.year[d] >= year || D.year[d] + 1 <= since || D.deferred?.[d] === 1) continue
     const came = rivalCame(h, d)
     if (came) out.push({ d, year: D.year[d] + 1, text: `Because ${choiceClause(h, d)}: ${came}.` })
+  }
+  for (let d = 0; d < D.count; d++) { // lane Z1: the war's cards
+    if (D.kind[d] !== DecisionKind.WarTurn || D.year[d] >= year || D.year[d] + 1 <= since || D.deferred?.[d] === 1) continue
+    const came = steerCame(h, d, year)
+    if (came) out.push({ d, year: D.year[d] + 1, text: `Because ${choiceClause(h, d)}: ${came}.` })
+  }
+  if (h.seat?.binds) for (let d = 0; d < D.count; d++) { // lane Z2: the crown's reckonings, and the orders to go home
+    if (D.year[d] >= year || D.year[d] + 1 <= since || D.deferred?.[d] === 1 || out.some((c) => c.d === d && D.kind[d] !== DecisionKind.Reckoning)) continue
+    const came = reckonCame(h, d, year)
+    if (!came) continue
+    for (let i = out.length - 1; i >= 0; i--) if (out[i].d === d) out.splice(i, 1)
+    out.push({ d, year: D.year[d] + 1, text: `Because ${choiceClause(h, d)}: ${came}.` })
   }
   const ends: Callback[] = [...rivalEndings(h, since, year).filter((x) => x.d >= 0), ...storyEndings(h, since, year).map((x) => ({ ...x, text: x.text + x.since }))]
   return [...ends, ...out.sort((a, b) => b.year - a.year || b.d - a.d)].slice(0, max)

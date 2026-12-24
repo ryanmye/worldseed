@@ -49,6 +49,8 @@ const GLYPH: Record<number, Glyph> = {
   [K.OfferTerms]: branch,
   [K.Commission]: tower, // lane N3c
   [K.MarchOn]: sword, // lane W1
+  [K.FaceDown]: crown, [K.OpenChest]: coins, [K.ArmLevies]: sword, [K.TakeLoan]: coins, [K.PayLenders]: coins, [K.GiveCustoms]: anchor, [K.GrantRights]: scroll, // lane Z2
+  [K.PressOn]: crossed, [K.SeekTerms]: branch, [K.ChangeCaptain]: seal, [K.HoldLine]: shield, [K.HireMen]: coins, [K.RansomOurs]: linked, [K.SellTheirs]: coins, // lane Z1
   [K.AimEndure]: crown, [K.AimUnify]: sword, [K.AimFaith]: flame, [K.AimRiches]: coins, [K.AimUnion]: rings, [K.AimMonument]: tower, [K.PayRival]: coins, [K.YieldTown]: scroll, [K.Reprisal]: flame, // lane Y2
   [K.RecallVictor]: seal, [K.LetHimFinish]: hourglass, // lane R5
   [K.StoryEntrust]: seal, [K.StoryShare]: linked, [K.StoryGuard]: shield, [K.StoryTake]: crown, [K.StoryWait]: hourglass, [K.StoryBuy]: coins, [K.StoryBreak]: dagger, // lane ts0
