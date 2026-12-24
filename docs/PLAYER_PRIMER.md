@@ -1,6 +1,6 @@
 # worldseed player primer
 
-Version: 24 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
+Version: 25 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
 this file, and nothing else, to learn how to play. Each item was checked against the code named beside it. A lane that
 changes the UI controls, the cards, the orders or the seat options updates this file and bumps the version (see
 _LANE_BRIEF.md "Bots and primer"). `src/bots/coverage.test.ts` fails when a keyboard shortcut or a decision kind is missing here.
@@ -183,6 +183,10 @@ Changelog:
   **Follow <realm>** (section 3). On a phone a caption you tapped open waits for you.
 - v24 (2026-12-24, lane/sv; nothing in the simulation changes): **a throne game is kept** and **Continue** opens it, six **Thrones in trouble**
   with a goal and a number of years, and **Today's throne**, the same for everybody on a date (the last section, "Coming back").
+- v25 (2026-12-24, lane/z1, written as v23 in the lane; **link version 7**; an older link keeps its own cards and rules): **a war of yours can be steered**: when it turns, a card says how it
+  stands and asks what to do (section 6, "Your war, in the middle of it"). It takes the place of After the battle and of the war chest's unpaid soldiers. A war you
+  could start tells the captains' count of what stands at both borders, and its risk word follows that count, not the size of the army; War is declared on us tells the yearly chance
+  that our capital falls. The war that ends your rival, and a battle for the throne itself, have a scene (all links).
 
 ## 1. Starting a world
 
@@ -653,6 +657,23 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
 - **Disaster**: sending nothing leaves the town nearer to rising. A flood far from the capital that kills few is news.
 - New crops and ideas come only to a throne set on riches (ideas also to one set on a great work), and cost a quarter of a year's revenue. A match costs a dowry of the same.
 - A war of your own word brings the war chest card only when the treasury holds less than 3 years of revenue; never for a war already over.
+
+### Your war, in the middle of it (link version 7 and later; seat/steer.ts, ui/seat/throne/steer.ts)
+
+- When something turns in a war of yours, at most every 4 years (2 for a grave loss), a card comes: a town lost or won, your captain dead, taken or beaten, their captain
+  in your hands, the chest empty, an ally gone home, years of nothing, a worn realm. After 8 years one comes whatever happened. Its title is what turned.
+- **The small table** under the text is the war in a glance: what each side has taken, how many men each can field (theirs as you believe), how worn each is (at 100% a
+  realm must make peace). The text gives what your **captain** believes of the next year, and what they said the last time and how it went: a bold captain promises too
+  much, a cautious one too little. It also says which town the enemy comes for next, and the chance that it falls: that figure is the plain one.
+- **Terms** (the button says what they would sign for today: "Offer peace as things stand", "Offer peace, and silver", "Offer peace, and Tezu", "Offer peace, and bow to them", "Ask for
+  silver to end it", "Ask for Tezu to end it"; in tables Seek terms): the answer comes the same year, with the chance shown. The price follows how the war stands: the
+  next fields, the wear on both sides, the towns taken. They sign more readily when worn, late in a war, and when a captive goes home with it.
+- **Give the army to X** (Change the captain): a named person with an age, a record and a temperament. Bold: the men stand longer and die in greater numbers. Cautious:
+  picks the ground, is seldom surprised, saves the men. Cunning: surprises the enemy. Beloved: the men stand longest, and mind if he is sent away.
+- **Hold the line, and give up X** (Hold the line): X is theirs at once; behind the line your towns are more than twice as hard to take (the card gives the chance that
+  the next one falls), the war wears you half as much, you attack no more (up to 8 years), and each quiet year they may go home (3 in 10).
+- **Hire soldiers**: a year's revenue, 30% stronger for 3 years. **Buy X back** (Buy our captain back) and **Sell X back to them** (Sell their captain back): half a year's revenue.
+- **Press on**: nothing changes. Its risk word is the danger to the next town and to the capital. While a line is held it reads **Keep to the line**.
 
 ### Throne stories (link version 5 and later; sim/history/seat/stories)
 

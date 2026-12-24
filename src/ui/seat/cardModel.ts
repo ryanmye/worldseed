@@ -18,6 +18,7 @@ import { netCardAt, type NetPanel } from './network/words.ts' // lane sn0
 import { smallTownWords } from './throne/freeTown.ts' // merge r5
 import { ambitionLine, ambitionParts, goalMove, goalNow } from './throne/ambition.ts'
 import { rivalLine, rivalShort } from './throne/rival.ts' // lane Y2
+import { steerStand, type WarStand } from './throne/steer.ts' // lane Z1
 
 /** lane sn0: a person's medallion on a network's card (throne/heraldry.ts portrait; `key` a stable id). */
 export interface CardFace { key: number; female: boolean; age: number; crowned: boolean; name: string }
@@ -86,6 +87,8 @@ export interface CardModel {
   rival: string
   /** Merge v6: the rival in a few words, on the row that opens the rest of the box ('' none). */
   rivalShort: string
+  /** lane Z1: how the war stands, on a card about one of our wars under way (null: another card). */
+  war: WarStand | null
 }
 
 /** The Authority meter of decision d (1 - deference / SEAT.deferFull, and the cost of a deferral, less for a divisive matter). */
@@ -174,6 +177,7 @@ export function decisionCardModel(h: History, d: number, n: number, total: numbe
     sub: `${D.year[d]}${total > 1 ? ` · decision ${n} of ${total}` : ''}`,
     year: D.year[d],
     situation: decisionSituation(h, d),
+    war: steerStand(h, d),
     authority: authorityOf(h, d),
     options,
     defer: { option: DEFER_OPTIONS.defer, words, pickLabel, hint, note: `They would choose: ${pickLabel}. ${hint}` },

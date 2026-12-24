@@ -13,11 +13,12 @@ import { hiddenLikely, oldCourt } from './hiddenText.ts' // lane R1
 import { isStoryKind, storyAuthority, storyOdds, storyOption } from '../stories.ts' // lane ts0
 import { STORY_RISK } from '../../../sim/history/seat/stories/params.ts' // lane ts0
 import { rivalOption } from './rival.ts' // lane Y2
+import { steerOption } from './steer.ts' // lane Z1
 import { aimOption } from './ambition.ts' // lane Y2
 import { bargain, weighed } from './bargain.ts' // lane Y3
 import { BARGAIN } from '../../../sim/history/seat/bargainParams.ts' // lane Y3
 import { FoeRole } from '../../../sim/history/seat/foes.ts'
-import { atOurGates, fightRisk, gateOf, foeRows, marchRisk, seekAllyLikely, sideOf, warGravity } from './warWords.ts' // lane W1
+import { costRisk, atOurGates, fightRisk, gateOf, foeRows, marchRisk, seekAllyLikely, sideOf, warGravity } from './warWords.ts' // lane W1
 import { spokenNameAt } from '../../../sim/names/spoken.ts'
 import { WALLS } from '../../../sim/history/polity/params.ts' // lane R4: walls only for a town with the people
 import { ORDERS } from '../../../sim/history/orders/params.ts'
@@ -109,7 +110,7 @@ export interface Stakes {
   oddsAfter: number
 }
 
-const pct = oddsPct
+const pct = (x: number): string => oddsPct(x) // (asked when called, not when this file loads: the screens’ modules import each other; ../imports.test.ts)
 /** A purge leaves the overthrow hazard near nothing for its years (not 0, so that the usual one can be told from it: odds.ts). */
 const PURGED = 0.02
 
@@ -187,6 +188,8 @@ export function stakesOf(h: History, d: number, option: number): Stakes {
   }
   const mine = rivalOption(h, d, option), aim = aimOption(h, d, option) // lane Y2: the rival's options and the ambitions say it themselves
   if (mine !== null) return { likely: mine.note, win: '', price: '', risk: mine.risk, odds: '', oddsAfter: NaN }
+  const war = steerOption(h, d, option) // lane Z1
+  if (war !== null) return { likely: `${war.win} ${war.price}`, win: war.win, price: war.price, risk: war.risk, odds: '', oddsAfter: NaN }
   if (aim !== null) return { likely: aim.note, win: '', price: '', risk: riskWord(key), odds: '', oddsAfter: NaN }
   const r0 = hudRowOf(h, d)
   const now = r0 ? oddsOfRow(r0) : NaN
@@ -195,7 +198,8 @@ export function stakesOf(h: History, d: number, option: number): Stakes {
   let risk = riskWord(key)
   // (lane W1: a war's risk is that of everyone it would be fought against, not one word for every Strike)
   if (!court && D.orderKind[D.orderStart[o]] === OrderKind.War) { const g = warGravity(foeRows(h, d)); if (g === 'grave') risk = 'grave'; else if (g === 'light') risk = 'some'
-    const c = gateOf(foeRows(h, d)); if (c >= 0.25) risk = 'grave'; else if (c > 0 && risk !== 'grave') risk = 'high' } // (lane Y3: a capital at stake is never "some")
+    const c = gateOf(foeRows(h, d)); if (c >= 0.25) risk = 'grave'; else if (c > 0 && risk !== 'grave') risk = 'high'
+    const z = costRisk(foeRows(h, d)); if (z && !(risk === 'grave' && g === 'grave')) risk = z } // lane Z1 // (lane Y3: a capital at stake is never "some")
   // (merge r5: a march's risk is the captains' own reckoning, and fighting on a war declared on us that of the enemy's strength, not one word for every such card)
   const town = key === K.MarchOn ? foeRows(h, d).find((f) => f.role === FoeRole.Town) : undefined
   if (town) risk = marchRisk(town.join)

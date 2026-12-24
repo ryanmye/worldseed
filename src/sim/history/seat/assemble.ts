@@ -6,9 +6,10 @@ import { copySeat } from './state.ts'
 import { assembleNetwork } from '../network/assemble.ts' // lane sn0
 import { copyStories } from './stories/director.ts' // lane ts0
 import { copyRivals } from './rival.ts' // lane Y2
+import { copySteers, type SteerState } from './steer.ts' // lane Z1
 
 /** History.seat at `years`; `orders` the run's orders so far (the Choice records give `chosen`). */
-export function assembleSeat(st: SeatState, orders: readonly Order[], years: number): SeatHistory {
+export function assembleSeat(st: SeatState, orders: readonly Order[], years: number, steer: SteerState | null = null): SeatHistory {
   const n = st.dYear.length
   const nY = Math.max(0, years - st.opts.from + 1)
   const chosen = new Int8Array(n).fill(-1)
@@ -37,6 +38,7 @@ export function assembleSeat(st: SeatState, orders: readonly Order[], years: num
       chosen, divisive: Float32Array.from(st.dDiv), courtPick: Int8Array.from(st.dCourt), deferred,
       info: Int32Array.from(st.dInfo), hud: Float32Array.from(st.hud), heirStart: Uint32Array.from(st.heirStart), heirBorn: Int32Array.from(st.heirBorn), heirFlags: Uint8Array.from(st.heirFlags),
       foeStart: Uint32Array.from(st.foeStart), foePolity: Int32Array.from(st.foePolity), foeRole: Uint8Array.from(st.foeRole), foeStrength: Float32Array.from(st.foeStrength), foeJoin: Float32Array.from(st.foeJoin), foeNear: Uint8Array.from(st.foeNear),
+      ...(steer !== null ? { foeCost: Float32Array.from(st.foeCost), foeWin: Float32Array.from(st.foeWin) } : {}), // lane Z1
     },
     ambitionYear: Int32Array.from(st.ambitionYear),
     lostYear: st.lostYear,
@@ -45,5 +47,6 @@ export function assembleSeat(st: SeatState, orders: readonly Order[], years: num
     ...(st.stories !== null ? { stories: copyStories(st.stories) } : {}), // lane ts0 (absent before link version 5)
     ...(st.goals !== null ? { goals: st.goals.map((g) => ({ ...g })) } : {}), // lane Y2 (absent before link version 6)
     ...(st.rival !== null ? { rivals: copyRivals(st.rival) } : {}), // lane Y2
+    ...(steer !== null ? { steers: copySteers(steer) } : {}), // lane Z1 (absent before link version 7)
   }
 }

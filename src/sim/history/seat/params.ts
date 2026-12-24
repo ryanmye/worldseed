@@ -36,6 +36,7 @@ cool[DecisionKind.ColdWar] = 30
 cool[DecisionKind.Houses] = 20
 cool[DecisionKind.Patronage] = 40 // lane N3c
 cool[DecisionKind.Recall] = 10 // lane R5
+cool[DecisionKind.WarTurn] = 0 // lane Z1 (seat/steer.ts keeps its own time)
 cool[DecisionKind.Ambition] = 0; cool[DecisionKind.Rival] = 0 // lane Y2 (seat/goals.ts, seat/rival.ts keep their own time)
 cool[DecisionKind.FreeTown] = 40 // lane W1 (20 there: 12 to 19 of these cards in 300 years; raised at the round-4 merge)
 
@@ -294,6 +295,7 @@ export const DIVISIVE: readonly number[] = (() => {
   t[DecisionKind.Patronage] = 0.2 // lane N3c
   t[DecisionKind.FreeTown] = 0.3 // lane W1
   t[DecisionKind.Ambition] = 0; t[DecisionKind.Rival] = 0.5 // lane Y2
+  t[DecisionKind.WarTurn] = 0.5 // lane Z1
   t[DecisionKind.Recall] = 0.7 // lane R5: the army against the court
   return t
 })()
@@ -322,5 +324,7 @@ export const OPTION_RISK: Record<number, number> = {
   [SeatOptionKey.MarchOn]: 0.65,
   // lane Y2: the ambitions (left to the court: to endure), and the rival's
   [SeatOptionKey.AimEndure]: 0.1, [SeatOptionKey.AimUnify]: 0.7, [SeatOptionKey.AimFaith]: 0.4, [SeatOptionKey.AimRiches]: 0.3, [SeatOptionKey.AimUnion]: 0.35, [SeatOptionKey.AimMonument]: 0.4,
+  // lane Z1: a war in the middle of it
+  [SeatOptionKey.PressOn]: 0.55, [SeatOptionKey.SeekTerms]: 0.22, [SeatOptionKey.ChangeCaptain]: 0.4, [SeatOptionKey.HoldLine]: 0.35, [SeatOptionKey.HireMen]: 0.42, [SeatOptionKey.RansomOurs]: 0.3, [SeatOptionKey.SellTheirs]: 0.3,
   [SeatOptionKey.PayRival]: 0.32, [SeatOptionKey.YieldTown]: 0.4, [SeatOptionKey.Reprisal]: 0.7,
 }

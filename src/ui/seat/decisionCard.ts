@@ -208,6 +208,14 @@ export function createDecisionCard(parent: HTMLElement): DecisionCard {
         more.addEventListener('click', () => set(rest.hidden !== false))
         since.append(more, rest)
       } else if (lead) since.append(lead)
+      // lane Z1: how the war stands, in a glance
+      if (model.war) {
+        const w = el('div', 'seat-war')
+        w.setAttribute('role', 'table'); w.setAttribute('aria-label', model.war.title)
+        const line = (cls: string, xs: string[]) => { const r = el('div', `seat-war-row${cls}`); r.setAttribute('role', 'row'); xs.forEach((x, i) => { const c = el('span', i === 0 ? 'seat-war-label' : 'seat-war-cell', x); c.setAttribute('role', 'cell'); r.append(c) }); return r }
+        w.append(line(' seat-war-head', [model.war.title, model.war.us, model.war.them]), ...model.war.rows.map((x) => line('', [x.label, x.us, x.them])))
+        sit.append(w)
+      }
       screen.append(banner, sit, ...(since.childElementCount ? [since] : []), model.network ? networkPanel(model.network) : authorityMeter(model.authority), row)
       // the court's own course, Show me
       const actions = el('div', 'seat-actions')

@@ -17,6 +17,7 @@ import { DeferenceCause, addDeference, deferBlame, deferenceTaken, reclaimPower 
 import { deferCost } from './params.ts'
 import { failedNow, storyChoice, storySeatLost } from './stories/choices.ts' // lane ts0
 import { rivalChoice, rivalSwept } from './rival.ts' // lane Y2
+import { steerChoice } from './steer.ts' // lane Z1
 import { answered, goalChoice, goalsOf } from './goals.ts' // lane Y2
 import { choiceEffects } from './choices6.ts' // lane Y3
 import { CHOICES_V } from './bargainParams.ts' // lane Y3
@@ -50,6 +51,7 @@ export function seatChoices(s: HistoryState, st: SeatState): void {
       choiceEffects(s, st, d, answered(st, d, o), failed) // lane Y3
       goalChoice(s, st, d, answered(st, d, o)) // lane Y2
       rivalChoice(s, st, d, answered(st, d, o), failed) // lane Y2
+      steerChoice(s, st, d, answered(st, d, o)) // lane Z1
     }
   }
 }

@@ -52,11 +52,12 @@ import { freeTownCard, openingCard } from './levers.ts' // lane R2, lane W1
 import { freeTown, marchChance, marchFront } from '../orders/march.ts' // lane W1
 import { OVERLORD_INFO, absorbCard, bowCard, hiddenCool, hiddenUrgent, plainOverlordInfo, risingCard, seizedCard } from './hiddenDrama.ts' // lane R1
 import { commissionAfford, commissionOf, commissionPick, commissionTown, waitingCommission, askYear } from '../orders/commission.ts' // lane N3c
-import { FoeRole, doomed, foesOf, gateDanger, spread, type Foe } from './foes.ts' // lane W1
+import { FoeRole, warOdds, doomed, foesOf, gateDanger, spread, type Foe } from './foes.ts' // lane W1
 import { callChance, callableAlly } from '../orders/allyCall.ts' // lane W1
 import { RIVAL_V, WAR_HONESTY_V } from '../presets.ts' // lane W1, lane Y2
 import { rivalCard, rivalShown } from './rival.ts' // lane Y2
 import { ambitionCard } from './goals.ts' // lane Y2
+import { steerCard, steerCourt, steerShown } from './steer.ts' // lane Z1
 import { strikeBlocked } from '../orders/strike.ts' // lane Y2
 import { recallCandidate } from '../battles/recall.ts' // lane R5
 import { answerChance, weighCards } from './choices6.ts' // lane Y3
@@ -76,7 +77,7 @@ export interface Card { kind: number; subject: number; place: number; options: O
 const RANK = new Int32Array(DECISION_KIND_COUNT).fill(99)
 PRIORITY.forEach((k, i) => { RANK[k] = i })
 /** lane R1: a card's place in the year's order: its kind's, but the absorption warning (Overlord info 7) after the rising that shrank the realm. */
-const rankOf = (c: Card): number => (c.kind === DecisionKind.Ambition ? -2 : c.kind === DecisionKind.Rival ? RANK[DecisionKind.Crisis] + 0.5 : c.story ? (c.story.card.replaces?.length ? RANK[c.story.card.replaces[0]] : RANK[DecisionKind.Overlord] + 0.5) : c.kind === DecisionKind.Overlord && c.info === 7 ? RANK[DecisionKind.Revolt] + 0.5 : RANK[c.kind])
+const rankOf = (c: Card): number => (c.kind === DecisionKind.Ambition ? -2 : c.kind === DecisionKind.Rival ? RANK[DecisionKind.Crisis] + 0.5 : c.kind === DecisionKind.WarTurn ? RANK[DecisionKind.Crisis] + 0.3 : c.story ? (c.story.card.replaces?.length ? RANK[c.story.card.replaces[0]] : RANK[DecisionKind.Overlord] + 0.5) : c.kind === DecisionKind.Overlord && c.info === 7 ? RANK[DecisionKind.Revolt] + 0.5 : RANK[c.kind])
 
 /** The options among `opts` whose orders all pass the check now (a court option, with none, always does). */
 function feasible(s: HistoryState, opts: Option[]): Option[] {
@@ -844,6 +845,12 @@ export function seatWatch(s: HistoryState, st: SeatState): void {
     if (a !== null) cards.push(a)
     const r = cards.some((c) => c.kind === DecisionKind.WarOnUs) ? null : rivalCard(s, st, s.pol, st.polity, st.people)
     if (r !== null) { for (let i = cards.length - 1; i >= 0; i--) if (rivalReplaces(cards[i], r)) cards.splice(i, 1); cards.push(r) }
+    // lane Z1 (link version 7): a war of ours that turned. It tells of the battle, the captain and the unpaid men, so their own cards do not come; a war just declared, or a ruler fallen in it, is asked about first
+    if (s.steer !== null) {
+      for (let i = cards.length - 1; i >= 0; i--) if (steerTells(cards[i])) cards.splice(i, 1)
+      const w = cards.some((c) => c.kind === DecisionKind.WarOnUs || (c.kind === DecisionKind.Crisis && c.info === 1000 + ReignEnd.Battle)) ? null : steerCard(s, s.pol, st.polity)
+      if (w !== null) cards.push(w)
+    }
   }
   if (cards.length === 0) return
   // stable by priority (then the order found in)
@@ -857,7 +864,7 @@ export function seatWatch(s: HistoryState, st: SeatState): void {
     const c = cards[i]
     if (c.kind === DecisionKind.Plague) { if (st.epidemics.has(c.subject)) continue; st.epidemics.add(c.subject) }
     if ((st.newRows >= SEAT.maxCards && !masons(c)) || seenKind.has(c.kind)) continue
-    const mine = c.kind === DecisionKind.Ambition || c.kind === DecisionKind.Rival // lane Y2: they keep their own time
+    const mine = c.kind === DecisionKind.Ambition || c.kind === DecisionKind.Rival || c.kind === DecisionKind.WarTurn // lane Y2: they keep their own time
     if (!masons(c) && s.year - st.lastKind[c.kind] < coolOf(st, c.kind, c.info)) continue
     if (!masons(c) && !c.story && !mine && repeats(st, s.year, c)) continue // (lane N3: the same matter again within SEAT.repeatYears; the masons' second ask is a new one)
     const urgent = mine || c.story !== undefined || URGENT.indexOf(c.kind) >= 0 || (c.kind === DecisionKind.WarChest && c.info === 1) || masons(c) || hiddenUrgent(c.kind, c.info ?? -1) // (lane R1) // (lane N3d: a war of our own declaring; lane N3c: the masons' ask)
@@ -871,17 +878,21 @@ export function seatWatch(s: HistoryState, st: SeatState): void {
     // merge r5: a story's card stands in for an ordinary one: a routine matter now due is left to the court, and its cooldown begins again
     if (st.stories !== null && st.stories.owed >= 1 && !urgent && yieldsToStory(c.kind, c.info ?? -1, st.opts.ambitions?.[0] ?? -1)) { st.stories.owed -= 1; st.lastKind[c.kind] = s.year; continue }
     if (st.rival !== null && st.rival.owed > 0 && (!urgent || warNoise(s, st, c)) && yieldsToRival(st, c)) { st.rival.owed -= 1; st.lastKind[c.kind] = s.year; continue } // lane Y2: nor beside the rival's
+    if (s.steer !== null && s.steer.owed > 0 && c.kind !== DecisionKind.WarTurn && !urgent && yieldsToRival(st, c)) { s.steer.owed -= 1; st.lastKind[c.kind] = s.year; continue } // lane Z1: nor beside the war's
     seenKind.add(c.kind)
     if (c.story) c.info = storyShown(s, st, c.story, st.dYear.length, opts.map((o) => o.key)) // lane ts0
     if (c.kind === DecisionKind.Rival) rivalShown(s, st, st.dYear.length) // lane Y2
     if (c.kind === DecisionKind.Ambition) st.goalAsked = s.year // lane Y2
     record(s, st, s.year, c, opts)
+    if (c.kind === DecisionKind.WarTurn) steerShown(s, st.dYear.length - 1) // lane Z1
     st.newRows++
     if (c.kind !== DecisionKind.Patronage) blocking = true
   }
   if (blocking) st.lastCard = s.year // (lane N3c: the patronage card does not hold back the next matter)
 }
 
+/** lane Z1: the ordinary cards of a war under way that its own card tells better: a battle fought, the soldiers unpaid. */
+const steerTells = (c: Card): boolean => c.kind === DecisionKind.Battle || (c.kind === DecisionKind.WarChest && c.info !== 1)
 /** lane Y2: ordinary cards of the same year the rival's own tells better: an opening, a match or spies' news of the same realm, a march on the same town. */
 const rivalReplaces = (c: Card, r: Card): boolean => c.subject === r.subject && (c.kind === DecisionKind.Opening || c.kind === DecisionKind.Match || c.kind === DecisionKind.Intelligence || c.kind === DecisionKind.FreeTown || c.kind === DecisionKind.ColdWar)
 /** lane Y2: the urgent cards of a war that ask for little: the chest of a war just declared while the treasury is full, and a battle won. The war itself, its unpaid soldiers and its lost battles always come. */
@@ -932,8 +943,13 @@ function recordFoes(s: HistoryState, st: SeatState, c: Card, opts: Option[]): vo
     if (s.seatRules >= CHOICES_V && c.kind !== DecisionKind.WarOnUs) for (const o of opts) for (const [k, , t] of o.orders) if (k === OrderKind.Ally) foes.push({ polity: t, role: FoeRole.OurAlly, strength: believedMass(s, ps, p, t) / (ps.pMass[p] + 1e-9), mass: 0, capital: 0, shadow: 0, join: answerChance(s, ps, p, t), known: true })
     // (a march: the free town, how strong its walls and people stand against what we could bring, and the captains' reckoning of the day)
     for (const o of opts) for (const [k, , t] of o.orders) if (k === OrderKind.March) { const [r] = marchFront(s, ps, p, t); foes.push({ polity: -1, role: FoeRole.Town, strength: r > 0 ? 1 / r : 99, mass: 0, capital: 0, shadow: 0, join: marchChance(r), known: true }) }
+    // lane Z1 (link version 7): what the war is worth, told before it (foes.ts warOdds); and on War is declared on us the chance a year that our capital falls (the rival's war passes it by)
+    const Z = s.steer !== null, o1 = Z && w ? warOdds(s, ps, p, warTarget(w)) : null
+    const spared = s.rival !== null && s.rival.war >= 0 && c.kind === DecisionKind.WarOnUs && ps.wAtt[s.rival.war] === c.subject && ps.wEnd[s.rival.war] < 0
+    for (const f of foes) { st.foeCost.push(o1 !== null && f.role === FoeRole.Target ? o1.cost : -1); st.foeWin.push(o1 !== null && f.role === FoeRole.Target ? o1.win : -1) }
     for (const f of foes) { st.foePolity.push(f.polity); st.foeRole.push(f.role); st.foeStrength.push(f.strength); st.foeJoin.push(f.join)
       // (lane Y3, link version 6: 1 + the chance in 100, a year, that it takes our capital in this war)
+      if (Z && c.kind === DecisionKind.WarOnUs && f.role === FoeRole.Target) { st.foeNear.push(f.capital <= 0 || spared ? 0 : 1 + Math.round(100 * gateDanger(s, ps, f.polity, p, true))); continue }
       st.foeNear.push(f.capital <= 0 ? 0 : 1 + (s.seatRules >= CHOICES_V && w && f.role !== FoeRole.OurAlly && f.role !== FoeRole.Town ? Math.round(100 * gateDanger(s, ps, f.polity, p)) : 0)) }
   }
   st.foeStart.push(st.foePolity.length)
@@ -964,6 +980,7 @@ function record(s: HistoryState, st: SeatState, year: number, c: Card, opts: Opt
   st.dDiv.push(div > 1 ? 1 : div)
   let pick = 0
   for (let i = 1; i < opts.length; i++) if (riskOf(opts[i].key) < riskOf(opts[pick].key)) pick = i
+  if (c.kind === DecisionKind.WarTurn) pick = steerCourt(s, opts) // lane Z1
   // (lane N3b: left the looming Overlord card, the court bows and pays on: the realm's end is the deferral's, not the court's daring)
   if (c.kind === DecisionKind.Overlord && c.info === 1) { const kp = opts.findIndex((o) => o.key === SeatOptionKey.KeepPaying); if (kp >= 0) pick = kp }
   // (lane R1: left the absorption warning, the court bows: Keep paying, or Endure before a neighbour)
