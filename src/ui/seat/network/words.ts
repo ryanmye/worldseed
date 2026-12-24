@@ -413,7 +413,7 @@ export function netOptionNote(h: History, d: number, option: number): string {
     case K.PutForward: return t(`${pct(o.odds)} that ours is chosen; ${yearWords(o.yearly).replace(/^It/, 'it')}.`, `${cap(OFFICE_DOES[o.at])}.`)
     case K.LetOfficeGo: return 'The crown names whom it likes.'
     case K.RemoveRuler: return t(`It comes off: ${pct(o.odds)}; traced even so, ${pct(o.trace)}. It fails: ${pct(1 - o.odds)}; traced then, ${pct(o.missed)}.`, `Unseen, exposure ${exp(o.exposure)}; traced, ${exp(o.traced)}${known(o.traced)}.`, c.attempts > 0 ? `The guard remembers ${c.attempts === 1 ? `our attempt of ${c.lastAttempt}` : `our ${num(c.attempts)} attempts, the last in ${c.lastAttempt}`}: ${10 * c.attempts} points worse for it.` : '', c.stage > 0 ? 'A new ruler may drop the hunt, or not.' : 'A new court is easier to buy.')
-    case K.LieLow: return `For ${NET.lowYears} years we draw a third of the notice there, and our houses take two fifths less.`
+    case K.LieLow: return `For ${NET.lowYears} years we draw a third of the notice there, and ${networkOf(h)?.tales ? 'our houses take two fifths less' : 'take less at the tables'}.`
     case K.Bide: switch (S.kind[d]) {
       case D.NetNudge: return 'The realm keeps its own course, and no one wonders who chose it.'
       case D.NetCrackdown: return c.stage >= NetStage.Known ? `The order is carried out next year: every house in ${q} is shut.` : `We change nothing: ${aheadWords(c)}.`
@@ -426,7 +426,7 @@ export function netOptionNote(h: History, d: number, option: number): string {
     }
     case K.BuySilence: return t(`${c.stage >= NetStage.Known ? 'The order is lost in a drawer, for a price that hurts.' : 'The right people are paid to forget.'} Exposure ${exp(c.exposure)} → ${exp(o.exposure)}; some ${n0(o.back)} of it comes back within a few years.`, c.bribes >= 0.6 ? `They remember the last time: ${n0(70 * c.bribes)}% dearer for it.` : 'The next time will cost more.')
     case K.CloseHouse: return t('Half of what it cost comes back.', `${o.yearly < -0.5 ? `We lose about ${marks(-o.yearly)} a year.` : ''}`, move)
-    case K.EmptyRooms: return t(`For ${NET.emptyYears} years it is an honest house: they find nothing, it earns less, and ${c.houses > 1 ? 'the watch crosses the street to another of ours' : 'the watch has no door of ours to stand at'}.`, move)
+    case K.EmptyRooms: return t(`For ${NET.emptyYears} years it is an honest house: they find nothing, it earns less, and ${!networkOf(h)?.tales ? 'the watch goes home' : c.houses > 1 ? 'the watch crosses the street to another of ours' : 'the watch has no door of ours to stand at'}.`, move)
     case K.GiveMaster: { const g = scapegoat(h, c.polity, y); return t(`${g ? personName(h, g) : 'One of ours'} is given up as the head of it all, and one house with them, with papers to prove it. The order is torn up; the watch on our doors stays.`, move, 'Everyone else we have will remember it.') }
     case K.Flee: return t(`Every house there closes tonight${o.gain > 0 ? `, for ${marks(o.gain)}` : ''}; everyone we have there is left behind. The purse and the name are saved${c.others.some((v) => v.houses > 0) ? '' : ', and one new door is opened abroad'}.`)
     case K.SellWord: return t('Coin at once, from a court that would like to know.', move)
