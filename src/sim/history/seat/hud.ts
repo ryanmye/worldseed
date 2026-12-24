@@ -177,8 +177,9 @@ export function hudRow(s: HistoryState, p: number, out: number[], at: number): v
   if (R !== null && p < R.pcap && R.cur[p] >= 0) {
     const r = R.cur[p]
     out[at + HUD.Overthrow] = overthrowHazard(s, ps, R, p)
-    out[at + HUD.Contest] = contestChance(s, ps, R, p)
+    // (a house without an heir is no safe succession: it read as 0, and the odds rose when the last heir died)
     out[at + HUD.ContestCalm] = contestChance(s, ps, R, p, true)
+    out[at + HUD.Contest] = out[at + HUD.Crisis] > 0 ? 0 : out[at + HUD.ContestCalm]
     out[at + HUD.DeathYear] = deathChance(s.year - R.rBorn[r])
     // the factors of the overthrow hazard (as overthrowHazard composes them)
     out[at + HUD.OvFin] = (s.fin !== null ? finOverthrow(s, p) : undefined) ?? 1
