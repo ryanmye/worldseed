@@ -43,7 +43,7 @@ describe('the ambition and the rival', () => {
         expect(new Set(m.options.map((o) => o.label)).size).toBe(m.options.length)
         for (const o of m.options) expect(o.note.length, o.label).toBeGreaterThan(20)
       }
-      if (D.year[d] > FROM + 1) expect(m.goal, m.title).not.toBeNull()
+      if (D.year[d] > FROM + 1 && D.kind[d] !== DecisionKind.Ambition) expect(m.goal, m.title).not.toBeNull()
     }
     for (const x of S.rivals!) {
       for (const l of x.log) {

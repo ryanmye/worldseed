@@ -7,9 +7,12 @@ import { RIVAL } from '../../../sim/history/seat/rival.ts'
 import { SEAT } from '../../../sim/history/seat/params.ts'
 import { otherWord, townWord } from '../seatFormat.ts'
 import { strangerName } from '../stories.ts'
+import { hash } from './heirs.ts'
 import { chanceWords, foeRows, marchRisk, warGravity, warOptionWords, marchWords } from './warWords.ts'
 import { FoeRole } from '../../../sim/history/seat/foes.ts'
 
+/** One of several wordings, the same every time for the same rival and `salt`. */
+const pick = (x: SeatRival, salt: number, xs: readonly string[]): string => xs[hash(x.start, x.town, salt) % xs.length]
 const cap = (t: string) => (t ? t[0].toUpperCase() + t.slice(1) : t)
 const ROMAN = ['', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X']
 type Card = SeatRival['cards'][number]
@@ -68,7 +71,7 @@ function whyWords(h: History, x: SeatRival, w: Who, year: number): string {
     case W.WeTook: return `${at} belonged to ${w.place} until we took it in ${y}.`
     case W.TheyBroke: return `${w.place} was ours until it broke away in ${y}, and ${w.he} ${w.plural ? 'mean' : 'means'} to see that we never come to take it back.`
     case W.WeBroke: return `We were a province of ${w.place} until ${y}, and ${w.he} still ${w.plural ? 'count' : 'counts'} us among ${w.his} own.`
-    case W.TheyTook: return `${w.place} took ${at} from us in ${y}, and it only made ${w.him} hungrier.`
+    case W.TheyTook: return `${w.place} took ${at} from us in ${y}, and has had its eye on the next town ever since.`
     case W.OldWar: return `Our last war with ${w.place} ended in ${y} and settled nothing.`
     case W.Oath: return `In ${y} we broke our word to ${w.place}. ${cap(w.he)} ${w.plural ? 'have' : 'has'} not forgiven it.`
     case W.Kin: return `${cap(w.he)} ${w.plural ? 'are' : 'is'} of our own house, and ${w.plural ? 'think' : 'thinks'} our crown would sit better on ${w.his} head.`
@@ -88,6 +91,21 @@ const OURS: ReadonlySet<number> = new Set([A.Paid, A.Refused, A.Reprisal, A.Repr
 /** The year a deed is told by: our own answers by the year of their card (they are carried out the year after). */
 export const deedYear = (l: SeatRival['log'][number]): number => (OURS.has(l.act) ? l.year - 1 : l.year)
 
+/** What came of the last quarrel with the same realm or town, when that is the better reason ('' none: the cause itself is told). */
+function before(h: History, x: SeatRival, w: Who, year: number): string {
+  const old = (h.seat?.rivals ?? []).filter((r) => r !== x && r.us === x.us && r.end >= 0 && r.end <= x.start && (x.polity >= 0 ? r.polity === x.polity : r.town === x.town)).pop()
+  if (!old) return ''
+  const o = rivalWho(h, old, old.end), n = x.start - old.end, ago = n === 1 ? 'a year' : `${n} years`
+  switch (old.outcome) {
+    case E.Beaten: return `We beat ${o.short} in ${old.end}, and ${w.place} has had ${ago} to think about it.`
+    case E.Given: { const t = old.cards[old.cards.length - 1]; return t && t.want >= 0 ? `We gave ${w.place} ${townWord(h, t.want, year)} in ${t.year} to be left in peace. It bought us ${ago}.` : '' }
+    case E.Bought: return `${cap(o.short)} was paid to be quiet and died quiet, in ${old.end}. ${cap(w.short)} was not paid anything.`
+    case E.Outlived: return `The old quarrel with ${o.short} was let drop in ${old.end}. ${cap(w.short)} has picked it up again.`
+    case E.Wed: return `The wedding that ended the last quarrel, in ${old.end}, is ${ago} old, and nobody at ${w.place} remembers the bride.`
+  }
+  return ''
+}
+
 /** One thing that happened, as the news of its year tells it ('' nothing worth a line of its own). `soft`: without the names already said on the card. */
 export function rivalDeed(h: History, x: SeatRival, l: SeatRival['log'][number], soft = false): string {
   const w = rivalWho(h, x, l.year), n = soft ? cap(w.he) : cap(w.full), at = l.town >= 0 ? townWord(h, l.town, l.year) : ''
@@ -95,9 +113,9 @@ export function rivalDeed(h: History, x: SeatRival, l: SeatRival['log'][number],
   switch (l.act) {
     case A.Demand: return at ? `${n} asked for ${at}` : `${n} asked for tribute`
     case A.PayAgain: return `${n} ${w.plural ? 'have' : 'has'} spent what we paid, and ${w.plural ? 'ask' : 'asks'} again`
-    case A.Raid: return `${his} riders burned the barns of ${at} and drove off its herds`
-    case A.RaidFailed: return `${his} riders came for ${at} by night and were beaten off`
-    case A.Stir: return `${his} men went from door to door in ${at}, asking what our crown had ever done for it`
+    case A.Raid: return `${his} riders ${pick(x, l.year, [`burned the barns of ${at} and drove off its herds`, `were through the gates of ${at} before the bell rang, and out again with the tax money`, `emptied the granaries of ${at} in a night, and burned what they could not carry`])}`
+    case A.RaidFailed: return `${his} riders ${pick(x, l.year, [`came for ${at} by night and were beaten off`, `rode for ${at}, lost their way in the dark and then lost the fight`, `rode at ${at} and found the gates shut and the townsmen awake`])}`
+    case A.Stir: return `${his} men ${pick(x, l.year, [`went from door to door in ${at}, asking what our crown had ever done for it`, `bought every drinker in ${at} a cup, and talked about our taxes until morning`, `paid a preacher in ${at} to pray for better rulers, loudly`])}`
     case A.Ally: return `${n} made a friend of ${otherWord(h, l.n, x.us)}, which likes us no better`
     case A.Muster: return x.kind === Kd.Realm ? `${n} gathered an army` : `${n} called on ${at} to rise`
     case A.War: return `${n} came over the border with an army`
@@ -184,7 +202,7 @@ export function rivalShort(h: History, year: number): string {
 /** War is declared on us by the rival: what it came for, what we last answered, and where its war ends (seat/rival.ts RIVAL.towns, rivalSpares) ('' another's war). */
 export function rivalWarWords(h: History, q: number, year: number): string {
   const x = rivalNow(h, year)
-  if (!x || x.kind !== Kd.Realm || x.polity !== q || !x.log.some((l) => l.act === A.War && l.year === year)) return ''
+  if (!x || x.kind !== Kd.Realm || x.polity !== q || !x.log.some((l) => l.act === A.War && l.year === year) || !x.log.some((l) => l.act === A.Muster && l.year < year && l.year >= year - 3)) return '' // (one that comes as another's ally comes for no town)
   const w = rivalWho(h, x, year), no = x.log.filter((l) => l.act === A.Refused && l.year < year).pop(), want = x.want >= 0 ? townWord(h, x.want, year) : ''
   return want ? `${cap(w.short)} has come for ${want}${no ? `, which you would not give ${w.him} in ${deedYear(no)}` : ''}. If ${w.he} ${w.plural ? 'take' : 'takes'} it, or any two towns of ours, ${w.he} will call it a victory and go home; our capital is not what ${w.he} came for. Hold on for ${RIVAL.hold} years, and ${w.his} own lords will call ${w.him} home beaten.` : `${cap(w.short)} has come for tribute, and will go home when we pay it.`
 }
@@ -217,10 +235,12 @@ function memory(h: History, x: SeatRival, year: number, n: number): string {
   const told = x.log.filter((l) => l.year < year && l.act !== A.Demand && l.act !== A.PayAgain && l.act !== A.Heir).slice(-n)
   // (an earlier ruler's deeds are told by that ruler's name)
   const now = leaderAt(h, x, year)
-  return told.map((l) => {
+  // (the same thing done again is one sentence: "In 704, and again in 710, ...")
+  const say = told.length === 2 && told[0].act === told[1].act && told[0].town === told[1].town && leaderAt(h, x, told[0].year).heirs === leaderAt(h, x, told[1].year).heirs ? told.slice(1) : told
+  return say.map((l) => {
     const then = leaderAt(h, x, l.year), same = then.heirs === now.heirs && then.kind === now.kind
     const t = same ? rivalDeed(h, x, l, true).replace(/^(He|She|His|Her|They|Their) /, (m) => m.toLowerCase()) : rivalDeed(h, x, l).replaceAll(rivalWho(h, x, l.year).full, rivalWho(h, x, l.year).short)
-    return `In ${deedYear(l)} ${t}.`
+    return say.length < told.length ? `In ${deedYear(told[0])}, and again in ${deedYear(l)}, ${t}.` : `In ${deedYear(l)} ${t}.`
   }).join(' ')
 }
 
@@ -231,13 +251,15 @@ export function rivalSituation(h: History, d: number): string | null {
   const age = y - c.born
   if (c.stage === St.Demand) {
     const who = c.kind === Kd.Realm ? `${cap(w.full)}${w.plural ? '' : `, ${age},`} ${w.plural ? 'rule' : 'rules'} the land next to ours, with an army ${armyWords(x.strength)}.` : c.kind === Kd.Town ? `${cap(w.full)}, ${age}, speaks for a free town on our border. Its walls and people are ${strengthOf(x.strength)}.` : `${cap(w.full)}, ${age}, holds the town for us, and would rather hold it for no one.`
-    const ask = c.kind === Kd.Realm ? (want ? `Now ${w.his} envoys have come, politely, to ask for ${want}.` : `Now ${w.his} envoys have come to ask what we will pay to be left alone.`) : c.kind === Kd.Town ? `Now ${w.he} ${w.plural ? 'ask' : 'asks'} us to let ${want} go and join its neighbours.` : `Now ${w.he} ${w.plural ? 'ask' : 'asks'} us to take our officers out of ${want}.`
-    return `${who} ${whyWords(h, x, w, y)} ${ask} Whatever you answer, you will hear from ${w.him} again.`
+    const ask = c.kind === Kd.Realm ? (want ? `${pick(x, 5, [`Now ${w.his} envoys have come, politely, to ask for ${want}.`, `Now there is a letter, with a very large seal: ${w.he} ${w.plural ? 'want' : 'wants'} ${want}.`, `${cap(w.his)} envoys brought a horse, a cheese and a map. On the map ${want} is already ${w.his}.`])}` : `Now ${w.his} envoys have come to ask what we will pay to be left alone.`) : c.kind === Kd.Town ? `Now ${w.he} ${w.plural ? 'ask' : 'asks'} us to let ${want} go and join its neighbours.` : `Now ${w.he} ${w.plural ? 'ask' : 'asks'} us to take our officers out of ${want}.`
+    const ends = [`Whatever you answer, you will hear from ${w.him} again.`, `The court has stopped talking, and is looking at you.`]
+    const last = pick(x, 3, ask.includes('envoys') ? [...ends, `They are lodged in the good rooms, and have been told nothing yet.`, `They would like an answer before the roads get bad.`] : ends)
+    return `${who} ${before(h, x, w, y) || whyWords(h, x, w, y)} ${ask} ${last}`
   }
   const past = memory(h, x, y, 2)
   if (c.stage === St.Muster) {
     const n = chanceWords(c.chance)
-    const lead = c.kind === Kd.Realm ? `The roads to our border are full of ${w.place}’s spears, and they are not there to trade. ${want ? `${cap(w.short)} still wants ${want}.` : ''}` : c.kind === Kd.Town ? `Riders from ${w.place} read ${w.short}’s letter aloud in the market of ${want}: throw out the tax men, and we will come.` : `${cap(w.short)} is counting spears in the yard, and no one in ${want} asks what for.`
+    const lead = c.kind === Kd.Realm ? `${pick(x, c.year, [`The roads to our border are full of ${w.place}’s spears, and they are not there to trade.`, `Merchants home from ${w.place} say there is not a cart, a mule or a cook to be hired there: the army has them all.`, `At night you can count the fires across the border from the walls of ${want || 'our last town'}. Last week there were six.`])} ${want ? `${cap(w.short)} still wants ${want}.` : ''}` : c.kind === Kd.Town ? `Riders from ${w.place} read ${w.short}’s letter aloud in the market of ${want}: throw out the tax men, and we will come.` : `${cap(w.short)} is counting spears in the yard, and no one in ${want} asks what for.`
     return `${lead} ${past} Our captains give it ${n} that ${c.kind === Kd.Realm ? `${w.he} ${w.plural ? 'march' : 'marches'} within the year` : `${want} rises within the year`}, if we do nothing.`.replace(/\s+/g, ' ')
   }
   if (c.stage === St.Heir) return `${cap(w.short)}${w.plural ? '' : `, ${age},`} has the ${c.kind === Kd.Realm ? 'crown' : 'keys'} of ${w.place} now, and the quarrel with us came with ${c.kind === Kd.Realm ? 'it' : 'them'}. ${past} But a new ruler has other worries, and may be glad to be rid of an old one. It will never be cheaper to end this.`.replace(/\s+/g, ' ')

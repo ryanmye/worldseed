@@ -448,7 +448,7 @@ export function rivalYear(s: HistoryState, st: SeatState): void {
     if (T.war >= 0 && ps.wEnd[T.war] < 0) {
       const w = T.war
       if (ps.wAtt[w] === q && x.want < 0 && s.year > ps.wStart[w]) { closeWar(s, ps, w, WarOutcome.AttackerGains); T.war = -1; finish(s, T, E.Won); return } // (no town at the border to take: it wants our tribute, and has it)
-      if (ps.wAtt[w] === q && ((x.want >= 0 && owner(ps, x.want) === q) || ps.wTaken[w] - ps.wRetaken[w] >= RIVAL.towns)) { closeWar(s, ps, w, WarOutcome.AttackerGains, false); T.war = -1; finish(s, T, E.Won); return }
+      if (ps.wAtt[w] === q && ((x.want >= 0 && owner(ps, x.want) === q) || ps.wTaken[w] >= RIVAL.towns)) { closeWar(s, ps, w, WarOutcome.AttackerGains, false); T.war = -1; finish(s, T, E.Won); return }
       if (ps.wAtt[w] === q && s.year - ps.wStart[w] >= RIVAL.hold && ps.wTaken[w] <= ps.wRetaken[w]) { closeWar(s, ps, w, WarOutcome.DefenderGains, false); T.war = -1; finish(s, T, E.Beaten) }
       return
     }
