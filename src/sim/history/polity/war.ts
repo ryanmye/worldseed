@@ -420,12 +420,19 @@ function capitalFalls(s: HistoryState, ps: PolityState, w: number, p: number, q:
     }
   }
   const keep: number[] = []
+  // lane Y3 (seated runs of link version 6): in a war of the seat's realm the shock carries the country round the fallen capital, and no more
+  // people than the victor has himself: a realm of 4 towns and 2,900 people took 43 towns and 12,500 in a day (seed 2718, 1494). The rest keep their crown.
+  const seated = !civil && s.seatHeld >= 0 && (p === s.seatHeld || q === s.seatHeld)
+  let room = seated ? ps.pPop[p] - s.pop[fallen] : Infinity
+  const far = new Map<number, number>()
+  if (seated) { for (const j of rest) far.set(j, base + (ps.dist[j] < FAR ? ps.dist[j] : FAR)); rest.sort((a, b) => far.get(a)! - far.get(b)! || a - b) }
   for (const j of rest) {
     let d = distTo(ps, p, j, s.abandoned)
-    const via = base + (ps.dist[j] < FAR ? ps.dist[j] : FAR)
+    const via = far.get(j) ?? base + (ps.dist[j] < FAR ? ps.dist[j] : FAR)
     if (via < d) d = via
-    if (d < FAR && inContactPeople(s, people, s.people[j]) && submits(s, ps, j, projAt(ps, p, d), people, civil ? CIVIL.alpha : WAR.shock)) {
+    if (s.pop[j] <= room && d < FAR && inContactPeople(s, people, s.people[j]) && submits(s, ps, j, projAt(ps, p, d), people, civil ? CIVIL.alpha : WAR.shock)) {
       setPolity(s, ps, j, p, d)
+      room -= s.pop[j]
       ps.conqueredAt[j] = s.year
       ps.wTaken[w]++
       logEvent(s, EventType.Conquered, j, -1, w)
@@ -444,7 +451,7 @@ function capitalFalls(s: HistoryState, ps: PolityState, w: number, p: number, q:
     successors(s, ps, keep, q, PolityOrigin.Fragment, fallen)
     return
   }
-  if (keep.length > 0 && pop >= POLITY.minState && pop >= WAR.rumpShare * pop0) {
+  if (keep.length > 0 && pop >= POLITY.minState && (seated || pop >= WAR.rumpShare * pop0)) {
     const c = chooseCapital(s, ps, keep, ps.pReach[q])
     moveCapital(s, ps, q, c)
     controlOne(s, ps, q, ps.heap)

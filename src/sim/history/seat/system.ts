@@ -18,6 +18,7 @@ import { failedNow, storyChoice, storySeatLost } from './stories/choices.ts' // 
 import { rivalChoice, rivalSwept } from './rival.ts' // lane Y2
 import { answered, goalChoice, goalsOf } from './goals.ts' // lane Y2
 import { choiceEffects } from './choices6.ts' // lane Y3
+import { CHOICES_V } from './bargainParams.ts' // lane Y3
 
 /**
  * The year's Choice records (given this year): a deferral feeds the decision polity's deference (less for a divisive matter,
@@ -124,6 +125,7 @@ export function seatYear(s: HistoryState, st: SeatState): void {
     storySeatLost(s, st) // lane ts0: no story is left open
     rivalSwept(s, st) // lane Y2
     st.polity = -1; st.people = -1; st.house = -1
+    s.seatHeld = -1 // lane Y3
     st.polityAt.push(-1); st.peopleAt.push(-1)
     return
   }
@@ -134,6 +136,7 @@ export function seatYear(s: HistoryState, st: SeatState): void {
     st.taken = true
   } else if (r.passed >= 0 && p !== old) push(s, EventType.SeatPassed, cap, capOf(old), p, r.passed)
   st.polity = p
+  s.seatHeld = s.seatRules >= CHOICES_V ? p : -1 // lane Y3 (polity/war.ts capitalFalls)
   st.people = st.opts.kind === SeatKind.People ? st.opts.id : cap >= 0 ? s.people[cap] : -1
   const h = houseOf(s, p)
   if (h >= 0 && h !== st.house && s.year > st.opts.from) st.houseSince = s.year // lane Y2 (Endure counts a house's years)
