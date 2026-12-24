@@ -79,6 +79,7 @@ import { createStoryView, type StoryView } from './story/storyView.ts'
 import { parseFollowRealm } from './story/realmFollow.ts'
 import { buildPeopleWash, type PeopleWash } from '../render/peopleWash.ts'
 import { flat } from '../render/mapProjection.ts'
+import { lowerSheet } from './sheet.ts' // lane Y4
 import { followByDefault, groupRightRail, isFirstVisit, markVisited } from './onboard.ts'
 import { polityAtYear, politiesOf } from './politiesData.ts'
 import { createWhatIfView, type CompareAsk, type CompareResult } from './whatifPanel.ts' // what-if:
@@ -98,7 +99,7 @@ export interface HistoryViewDeps {
   onFly(): void
   setUrlParam(name: string, value: string | null): void
   /** Ask for a longer run (`years` long) of the current world; answered by extendHistory or extendFailed. `full`: the run the page was opened for (full speed). */
-  requestYears(years: number, full?: boolean): void
+  requestYears(years: number, full?: boolean, pastWar?: number): void
   /** Something changed outside a frame (a swapped-in history): wake the render loop. */
   wake(): void
   /** While a known world is shown the clouds are drawn over its mist (and back under the overlays after). */
@@ -341,7 +342,7 @@ export function createHistoryView(deps: HistoryViewDeps, initial: InitialHistory
    * The first history was shorter than the one asked for (year=6000: the default length is shown
    * first): the initial state still to apply when the longer one is swapped in (see applyInitial).
    */
-  let interim: { year: number | null; play: boolean; select: number | null; shownYear: number } | null = null
+  let interim: { year: number | null; play: boolean; select: number | null; shownYear: number; target: number } | null = null
   /** lane W6: a link's year= past the first history is still being reached (and the user has not moved the timeline since):
    * the address keeps its year and play, and following waits. */
   const holdingYear = () => interim !== null && interim.year !== null && !timeline.playing && Math.abs(timeline.year - interim.shownYear) < 1e-6
@@ -611,6 +612,7 @@ export function createHistoryView(deps: HistoryViewDeps, initial: InitialHistory
     initialPlay: initial.play, // lane W6: a play=0 link opens paused, following or not
     holding: () => holdingYear(),
     partial: () => interim !== null, // lane Y4: the prologue waits for the longer run
+    lowerPanels: lowerSheet, // lane Y4: a phone's watching opens on the world, not on a table
     prologue: new URLSearchParams(window.location.search).get('prologue') !== '0' && !new URLSearchParams(window.location.search).has('year'),
     play: () => { timeline.play(); requestRender(); deps.wake() }, // n4c: wake the frame loop (it sleeps while paused)
     contextHost: deps.right, // ui-additions 2: the story's battle as the context panel
@@ -1226,12 +1228,16 @@ export function createHistoryView(deps: HistoryViewDeps, initial: InitialHistory
     else if (init && typeof init.people === 'number') peoples.select(init.people)
     if (init && typeof init.species === 'number') speciesView.select(init.species)
     if (!later) return
-    interim = { year: holdYear ? init!.year : null, play: init?.play ?? true, select: selNow ? null : sel, shownYear: timeline.year }
+    interim = { year: holdYear ? init!.year : null, play: init?.play ?? true, select: selNow ? null : sel, shownYear: timeline.year, target }
     requested = target
     timeline.setMore(More.Pending)
     timeline.setProgress(extendLabel(target), null)
-    deps.requestYears(target, true)
+    // (lane Y4: the prologue's first war first, a fraction of the run, then the rest)
+    deps.requestYears(target, true, !holdYear && story.prologueDue(h) ? PAST_WAR_YEARS : undefined)
   }
+
+  /** lane Y4: how far past the first war the prologue's part of the run goes: what plays while the rest is simulated. */
+  const PAST_WAR_YEARS = 150
 
   /** The progress strip's words while a longer run is simulated: lane W6, a link's own year when that is what it is for. */
   const extendLabel = (target: number) => (holdingYear() ? `Simulating on to the link’s year ${interim!.year}…` : `Extending to year ${target}…`)
@@ -1250,6 +1256,13 @@ export function createHistoryView(deps: HistoryViewDeps, initial: InitialHistory
   /** The longer run asked for by applyInitial is in: the year and selection that waited for it. */
   function finishInterim(h: History) {
     const it = interim!
+    if (h.years < it.target) { // (lane Y4: the part up to the first war: now the rest)
+      requested = it.target
+      timeline.setMore(More.Pending)
+      timeline.setProgress(extendLabel(it.target), null)
+      deps.requestYears(it.target, true)
+      return
+    }
     interim = null
     // (interim is cleared above, so holdingYear() no longer keeps the address: setYear writes the year reached)
     if (it.year !== null && !timeline.playing && Math.abs(timeline.year - it.shownYear) < 1e-6) {

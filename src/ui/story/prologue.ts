@@ -6,6 +6,7 @@
 
 import { AccessionHow, EventType, type History, type HistoryEvent } from '../../contract.ts'
 import { describeEvent, formatInt } from '../format.ts'
+import { townAt as townNow } from '../battlesData.ts'
 import { capitalAt, polityLives, type PolitiesData } from '../politiesData.ts'
 import { withEventNames } from '../renamingData.ts'
 import type { NotableIndex, StaticDrama } from './drama.ts'
@@ -13,6 +14,8 @@ import type { NotableIndex, StaticDrama } from './drama.ts'
 export const PROLOGUE = {
   /** Seconds of each line: the first sweeps to the first realm, the second on to the eve, the third lets the eve pass slowly. */
   seconds: [5, 5, 4.5] as readonly number[],
+  /** Of a run still being simulated (a phone): seconds a line, while more of them are told. */
+  partSeconds: 4.5,
   /** The prologue ends this many years before the first war: what its caption's lead takes at 1x. */
   eve: 12,
   /** The third line's years: it plays by from this many before the end. */
@@ -37,6 +40,10 @@ export interface Prologue {
   /** The first war's event (History.events index). */
   war: number
   lines: PrologueLine[]
+  /** The history shown is a part, its first war not in yet: the last lines wait with it. */
+  partial: boolean
+  /** Seconds of the first line instead of its own (a line already up when the rest came in). */
+  sweep?: number
 }
 
 const T = EventType
@@ -99,6 +106,26 @@ function realmLine(h: History, pd: PolitiesData, e: HistoryEvent): PrologueLine 
   const heir = h.rulers?.find((r) => r.polity === e.value && r.acceded === e.year)
   return { from: e.year, title: `${e.year}: the first realm`, body: `${text}.${heir ? ` Its first ruler is ${heir.name}.` : ''}`, place: capitalAt(pd, e.value, e.year) >= 0 ? capitalAt(pd, e.value, e.year) : e.settlement }
 }
+/** lane Y4: on a phone the first war is still being simulated while the prologue plays: more of what the early years hold, so that
+ * something is always told. Before the first realm: the first peoples to meet. */
+function earlyLines(h: History, before: number): PrologueLine[] {
+  const e = h.events.find((x) => (x.type as number) === T.FirstContact)
+  if (!e || e.year < 40 || e.year > before - 40) return []
+  return [{ from: e.year, title: `${e.year}: strangers meet`, body: `${withEventNames(e.year, () => describeEvent(h, e))}: the first two of the world’s peoples to know of each other.`, place: e.settlement }]
+}
+/** And at the end of the part that is in: its largest place, how far the peoples have spread. */
+function lateLines(h: History, y: number, y2: number): PrologueLine[] {
+  const N = h.settlements.length, s = Math.max(0, Math.min(h.snapshotCount - 1, Math.floor(y / h.snapshotInterval)))
+  let best = -1
+  for (let i = 0; i < N; i++) if (h.population[s * N + i] > 0 && (best < 0 || h.population[s * N + i] > h.population[s * N + best])) best = i
+  if (best < 0) return []
+  const year = Math.floor(s * h.snapshotInterval), w = worldAt(h, y2), town = withEventNames(year, () => townNow(h, best, year)), w0 = worldAt(h, 0)
+  return [
+    { from: y, title: `The largest place on earth: ${town}`, body: `By ${year} some ${round(h.population[s * N + best])} people live there.`, place: best },
+    { from: y2, title: `${w.places} settlements where there were ${w0.places}`, body: `${round(w0.people)} people have become ${round(w.people)}, and still there has been no war.`, place: -1 },
+  ]
+}
+
 /** Line 3: the realms on the eve of the first war, and the thrones already taken by force. */
 function eveLine(h: History, pd: PolitiesData, from: number, war: HistoryEvent): PrologueLine {
   const y = Math.floor(from)
@@ -125,19 +152,26 @@ export function buildPrologue(h: History, pd: PolitiesData | null, partial = fal
   const to = war ? war.year - PROLOGUE.eve : h.years
   const realm = h.events.find((e) => (e.type as number) === T.PolityFounded && e.year < to - PROLOGUE.lastYears) ?? null
   const lines = [firstLine(h, realm)]
+  if (partial) lines.push(...earlyLines(h, realm ? realm.year : to))
   if (realm) lines.push(realmLine(h, pd, realm))
+  if (partial && !war) { const a = realm ? realm.year : lines[lines.length - 1].from; lines.push(...lateLines(h, Math.round(a + 0.5 * (to - a)), Math.round(a + 0.8 * (to - a)))) }
   if (war) lines.push(eveLine(h, pd, to - PROLOGUE.lastYears, war))
-  return { to, war: w, lines }
+  return { to, war: w, lines, partial }
 }
 
 const ease = (x: number) => x * x * (3 - 2 * x)
 /** The year shown `t` seconds into line `k` of p (from year `a`: the line's own, or where a rebuilt prologue took over), and
- * whether the line is over. */
+ * whether the line is over. The last line of a part never is: it waits for the rest. */
 export function prologueYear(p: Prologue, k: number, t: number, a = p.lines[k].from): { year: number; over: boolean } {
-  const b = k + 1 < p.lines.length ? p.lines[k + 1].from : p.to
-  const last = p.war >= 0 && k === p.lines.length - 1
-  const len = last ? PROLOGUE.seconds[2] : PROLOGUE.seconds[Math.min(k, 1)]
-  if (p.war < 0 && k === p.lines.length - 1) return { year: b - (b - a) * Math.exp(-t / len), over: false } // (the rest is still being simulated: nearer and nearer its end, never there)
-  const x = Math.min(1, t / len)
-  return { year: a + (b - a) * (last ? x : ease(x)), over: x >= 1 }
+  const end = k === p.lines.length - 1
+  if (p.war < 0) {
+    // (a part: line by line to the realm, then nearer and nearer its end, so that the year still moves while the rest comes)
+    const next = end ? p.to : p.lines[k + 1].from, len = PROLOGUE.partSeconds
+    if (end) return { year: Math.max(a, p.to - 1 - (p.to - 1 - a) * Math.exp(-t / (2 * len))), over: false }
+    const x = Math.min(1, t / len)
+    return { year: a + (next - a) * x, over: x >= 1 }
+  }
+  const b = end ? p.to : p.lines[k + 1].from
+  const x = Math.min(1, t / (end ? PROLOGUE.seconds[2] : k === 0 && p.sweep ? p.sweep : PROLOGUE.seconds[Math.min(k, 1)]))
+  return { year: a + (b - a) * (end ? x : ease(x)), over: x >= 1 }
 }

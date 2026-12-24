@@ -34,7 +34,17 @@ describe('the prologue', () => {
     expect(buildPrologue(h, pd)).toBe(null)
     const p = buildPrologue(h, pd, true)!
     expect(p.war).toBe(-1)
-    expect(p.lines.map((l) => l.title)).toEqual(buildPrologue(run(), politiesOf(run()))!.lines.slice(0, 2).map((l) => l.title))
+    // (the lines of the whole one that fall in it, with more true ones between; in order of year, one after another)
+    const whole = buildPrologue(run(), politiesOf(run()))!.lines.slice(0, 2).map((l) => l.title)
+    expect(p.lines.map((l) => l.title)).toEqual(expect.arrayContaining(whole))
+    expect(p.lines.length).toBeGreaterThanOrEqual(4)
+    let last = -1
+    for (let k = 0; k < p.lines.length; k++) for (let s = 0; s < 20; s += 0.1) {
+      const q = prologueYear(p, k, s)
+      expect(q.year).toBeGreaterThanOrEqual(last)
+      last = q.year
+      if (q.over) break
+    }
     const at = prologueYear(p, p.lines.length - 1, 60)
     expect(at.over).toBe(false)
     expect(at.year).toBeLessThan(560)

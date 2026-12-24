@@ -666,10 +666,10 @@ function requestCradles(cradles: number[], keepYear: number) {
   historyView.setSimProgress(0, years, resimLabel)
 }
 
-function requestYears(years: number, full = false) {
+function requestYears(years: number, full = false, pastWar?: number) {
   if (seatCtl?.active) return // (seat mode: the history grows pause by pause, ui/seat)
   extending = years
-  const req: WorkerRequest = { type: 'extend', requestId, years, fail: failNextExtension || undefined, full: full || undefined }
+  const req: WorkerRequest = { type: 'extend', requestId, years, fail: failNextExtension || undefined, full: full || undefined, pastWar }
   failNextExtension = false
   worker.postMessage(req)
 }

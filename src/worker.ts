@@ -57,7 +57,7 @@
 // the two differ (whatif/diff.ts) and both fingerprints: whole, or as a skeleton (whatif/skeleton.ts) with `lite`.
 
 import type { CreateHistoryRun, History, HistoryOptions, HistoryRun, Order, SeatOptions, World, WorldOptions } from './contract.ts'
-import { decodeOrders, encodeOrders } from './contract.ts'
+import { decodeOrders, encodeOrders, EventType } from './contract.ts'
 import * as sim from './sim/index.ts'
 import { buffersOf, cacheKeys, hashValue, openHistoryCache, snapshot, type CacheKeys } from './historyCache.ts'
 import { fingerprintBuffers, fingerprintOf, type HistoryFingerprint } from './whatif/fingerprint.ts' // what-if:
@@ -103,6 +103,9 @@ export type WorkerRequest =
       fail?: boolean
       /** Run at full speed even in a hidden tab (the run the page was opened for). */
       full?: boolean
+      /** lane Y4: stop (and post what there is) this many years past the world's first war, when that comes before `years`; the
+       * UI then asks for the rest. A phone's prologue waits for that war: it is a fifth of the work of the whole run. */
+      pastWar?: number
     }
   | {
       /** Simulate the kept world again with these orders (the player's nudges), `years` long; answered with a `replace` history under the new requestId. */
@@ -155,6 +158,12 @@ const errorMessage = (err: unknown) => (err instanceof Error ? `${err.message}\n
 interface Kept { requestId: number; world: World; historyOptions?: HistoryOptions; run: HistoryRun | null; keys: CacheKeys | null; /** what-if: the fingerprint of the history last posted (null before one, or after a seat pause). */ fp?: HistoryFingerprint | null }
 let kept: Kept | null = null
 
+/** The year of the first war of a history (ui/story/prologue.ts firstWar), -1 none yet. */
+function firstWarYear(h: History): number {
+  for (const e of h.events) if (e.type === EventType.WarDeclared || e.type === EventType.CivilWar) return e.year
+  return -1
+}
+
 /** Progress is posted at least this often (simulated years) while a resumable run advances toward its target. */
 const PROGRESS_CHUNK_YEARS = 50
 /**
@@ -172,7 +181,7 @@ const chunkYears = (run: HistoryRun) => (run.simulateTo ? PROGRESS_CHUNK_YEARS :
  * assembling the History once with advanceTo(target), so the UI can show real progress for the
  * simulation (the run reaching the same target in one call or several costs the same, per its contract).
  */
-async function simulate(k: Kept, years: number | undefined, requestId: number, background: boolean): Promise<History> {
+async function simulate(k: Kept, years: number | undefined, requestId: number, background: boolean, pastWar?: number): Promise<History> {
   if (createHistoryRun && !k.run) k.run = createHistoryRun(k.world, k.historyOptions)
   const target = years ?? k.historyOptions?.years ?? 2000
   if (!k.run) return simulateHistory(k.world, years === undefined ? k.historyOptions : { ...k.historyOptions, years })
@@ -185,6 +194,10 @@ async function simulate(k: Kept, years: number | undefined, requestId: number, b
       else run.advanceTo(upTo)
       lastChunkMs = performance.now() - t0
       post({ type: 'progress', requestId, years: run.year, target })
+      if (pastWar !== undefined && run.year % (2 * PROGRESS_CHUNK_YEARS) === 0) { // (assembling a History this young: some 50 ms)
+        const h = run.advanceTo(run.year), w = firstWarYear(h)
+        if (w >= 0 && run.year >= w + pastWar) return h
+      }
       if (background) await breathe()
       upTo = Math.min(target, run.year + chunkYears(run))
     }
@@ -245,11 +258,12 @@ function transferList(history: History): Transferable[] {
   return [...transfer]
 }
 
-async function simulateAndPost(requestId: number, k: Kept, years: number | undefined, extend: boolean, background = false, replace = false) {
+async function simulateAndPost(requestId: number, k: Kept, years: number | undefined, extend: boolean, background = false, replace = false, pastWar?: number) {
   const t0 = performance.now()
-  const history = await simulate(k, years, requestId, background)
+  const history = await simulate(k, years, requestId, background, pastWar)
   const ms = performance.now() - t0
-  const stored = k.keys ? snapshot(history) : null // (before its arrays are transferred away)
+  const part = pastWar !== undefined && years !== undefined && history.years < years // (the rest follows at once: not worth keeping)
+  const stored = k.keys && !part ? snapshot(history) : null // (before its arrays are transferred away)
   k.fp = fingerprintOf(history) // what-if: (likewise)
   const transfer = transferList(history)
   post({ type: 'history', requestId, history, ms, extend, replace: replace || undefined }, transfer)
@@ -387,7 +401,7 @@ async function extend(req: Extract<WorkerRequest, { type: 'extend' }>) {
   if (!kept || kept.requestId !== requestId) return // superseded by a newer world
   try {
     if (req.fail) throw new Error('simulated extension failure (debug)')
-    await simulateAndPost(requestId, kept, years, true, !req.full)
+    await simulateAndPost(requestId, kept, years, true, !req.full, false, req.pastWar)
   } catch (err) {
     post({ type: 'error', requestId, stage: 'extend', message: errorMessage(err) })
   }

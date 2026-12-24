@@ -45,7 +45,7 @@ import { withEventNames } from '../renamingData.ts'
 import { promUnitOf } from './plan.ts'
 import { isTrivia, WORLD_GAPS } from './watchPace.ts' // lane W6
 import { capitalAt, politiesOf } from '../politiesData.ts'
-import { buildPrologue, firstWarBeats, prologueYear, type Prologue } from './prologue.ts' // lane Y4
+import { buildPrologue, firstWar, firstWarBeats, PROLOGUE, prologueYear, type Prologue } from './prologue.ts' // lane Y4
 
 export interface StoryViewDeps {
   /** The overlay root (the card and notices go in it). */
@@ -91,6 +91,8 @@ export interface StoryViewDeps {
   partial?(): boolean
   /** lane Y4: whether the world's story may open with its prologue (prologue=0 in the address: every year from 0). */
   prologue?: boolean
+  /** lane Y4: lowers a phone's sheet to its grip. */
+  lowerPanels?(): void
 }
 
 export interface StoryView {
@@ -106,6 +108,8 @@ export interface StoryView {
   readonly director: Director
   /** onboarding: whether Follow turns on when the history shows (the start page's play path sets it before Start). */
   setFollowOnShow(on: boolean): void
+  /** lane Y4: whether h, the part of a run shown first, is about to open with a prologue that has no war to end on yet. */
+  prologueDue(h: History): boolean
   /** The current plan and static scores (tests, perf=1 tools). */
   debug(): { plan: StoryPlan | null; drama: StaticDrama | null }
   /**
@@ -946,15 +950,20 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
     deps.timeline.setSlow(Math.max(0.01, Math.min(20, step / Math.max(1e-3, wall) / (deps.timeline.speed * DIRECTOR.yps1x))), 0)
     if (Math.abs(year - at.year) > 0.2) deps.timeline.setYear(Math.min(at.year, deps.timeline.years))
   }
-  /** The history grew while the prologue ran: the same lines, now to the first war. */
+  /** The history grew while the prologue ran: on to the first war, now that it is in, from the line and the year shown. */
   function regrowPrologue() {
     if (!pro || !history) return
     const p = buildPrologue(history, politiesOf(history))
-    if (!p || p.lines.length <= pro.k) { endPrologue(); return }
-    const was = pro.p.lines.length
-    pro.p = p
+    if (!p) { endPrologue(); return }
+    const year = deps.timeline.year, at = pro.p.lines[pro.k]
+    // (what was told stays told: the line shown, then those of the whole prologue that come after the year reached)
+    const seen = pro.p.lines.slice(0, pro.k).some((l) => l.from === p.lines[1]?.from) || at.from >= (p.lines[1]?.from ?? 0)
+    const rest = p.lines.filter((l, i) => i > 0 && (l.from > year || (i === 1 && !seen)))
+    pro.p = { ...p, lines: [at, ...rest], sweep: Math.max(2.5, PROLOGUE.seconds[0] - pro.t) }
+    pro.k = 0
     pro.partial = false
-    if (pro.k === was - 1) { pro.a = deps.timeline.year; pro.year = pro.a; pro.t = 0 }
+    pro.a = pro.year = year
+    pro.t = 0
   }
 
   // ---------- plan ----------
@@ -1136,6 +1145,7 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
         setFollow(true, !openPaused)
         openPaused = false
         startPrologue() // lane Y4
+        if (seatRealm(deps.timeline.year) < 0) window.setTimeout(() => deps.lowerPanels?.(), 0) // (after the panels a followed realm opens)
       }
       stepTurn(dt)
       strip.setRange(deps.timeline.years)
@@ -1178,6 +1188,7 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
       if (director.on || notesOn) notices(dt, year)
       if (card.button.disabled !== !plan) syncButton()
     },
+    prologueDue: (h) => pendingOn && proMay && !openPaused && realmWanted === -1 && !!buildPrologue(h, politiesOf(h), true) && firstWar(h) < 0,
     debug: () => ({ plan, drama }),
     followRealm(p) {
       setRealm(p ?? -1, true)
