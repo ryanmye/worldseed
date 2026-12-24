@@ -104,11 +104,11 @@ describe('reserved order and decision rows (R40)', () => {
     expect(decodeOrders('10::1:2')).toEqual([])
   })
 
-  it('DecisionKind table is contiguous 0..125: 0–17 seat-mode (live), 18–101 reserved, 102–112 surfacing, 113 patronage and 114 recall (live), 115–124 reserved, 125 free town (live)', () => {
+  it('DecisionKind table is contiguous 0..125: 0–17 seat-mode (live), 18–79 and 86–101 reserved, 80–85 throne stories (live), 102–112 surfacing, 113 patronage and 114 recall (live), 115–124 reserved, 125 free town (live)', () => {
     const D = describeDecisionKinds()
     expect(D.length).toBe(DECISION_KIND_COUNT)
     expect(DECISION_KIND_COUNT).toBe(126)
-    D.forEach((d, i) => { expect(d.kind).toBe(i); if (i < 18 || (i >= 102 && i < 115) || i === 125) { expect(d.reserved).toBeUndefined(); expect(d.key.length).toBeGreaterThan(0) } else { expect(d.reserved).toBe(true); expect(d.reservedFor?.length).toBeGreaterThan(0) } })
+    D.forEach((d, i) => { expect(d.kind).toBe(i); if (i < 18 || (i >= 80 && i < 86) || (i >= 102 && i < 115) || i === 125) { expect(d.reserved).toBeUndefined(); expect(d.key.length).toBeGreaterThan(0) } else { expect(d.reserved).toBe(true); expect(d.reservedFor?.length).toBeGreaterThan(0) } })
     expect(D[0].key).toBe('warOnUs')
     expect(D[17].key).toBe('idea')
     expect(D[18].reservedFor).toBe('court-politics: Estates')
@@ -119,6 +119,8 @@ describe('reserved order and decision rows (R40)', () => {
     expect(D[53].reservedFor).toBe('infrastructure: Infrastructure')
     expect(D[54].reservedFor).toBe('religious-evolution: Doctrine')
     expect(D[55].reservedFor).toBe('barriers: Brink')
+    expect(D[80].key).toBe('storyCourt') // (lane ts0)
+    expect(D[85].key).toBe('storyRealm')
     expect(D[86].reservedFor).toBe('shadow-network: NetConfide')
     expect(D[94].reservedFor).toBe('battles-fiction: Relief')
     expect(D[102].key).toBe('default')

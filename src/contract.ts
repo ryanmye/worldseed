@@ -3642,7 +3642,7 @@ export interface SeatHistory {
   ambitionYear: Int32Array
   /** The year the seat was lost, -1 while held. */
   lostYear: number
-  /** lane ts0: the throne's stories so far, in the order they began (link version 4 and later; absent in older links). */
+  /** lane ts0: the throne's stories so far, in the order they began (link version 5 and later; absent in older links). */
   stories?: SeatStory[]
 }
 

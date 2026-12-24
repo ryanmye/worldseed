@@ -4,4 +4,5 @@ Base: lane/w3 43e8938, then fast-forwarded to integration/r4 64d1a93 (all seven 
 - [x] registry and director: src/sim/history/seat/stories/ (types, director, choices, params, index, t02..t24; t04 built, the rest `unbuilt`)
 - [x] UI: src/ui/seat/stories.ts, hooks in seatFormat, stakes, callbacks, summary, scenes, glyphs
 - [ ] bots (personas v13, primer v18, metrics), tests, play check with the harness, REGISTRY, gates, /home/claude/plans/THRONE_STORIES_SPLIT.md
-Run stories before the version bump with `--opts '{"presetVersion":4}'`. Not touched on purpose: presets.ts, hashBase.ts, scripts/g0.ts, seat/params.ts (the merge agent's).
+The stories are link version 5 (presets.ts STORIES_V; coordinator: round 4 ships as v=4 without them). LINK_VERSION stays 4 here: run them with `--opts '{"presetVersion":5}'` or `v=5` in the address. The merge raises LINK_VERSION to 5 and re-points the tests that name it.
+Shared links: `scripts/seat-replays.ts` on this tree and on integration/r4 must print the same lines (v=3 and v=4).

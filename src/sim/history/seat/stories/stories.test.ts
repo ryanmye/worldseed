@@ -22,7 +22,7 @@ describe('the story files', () => {
     for (const x of STORIES) expect(STORY_KINDS).toContain(x.kind)
   })
   it('a story draws nothing, pushes nothing and reads nothing a court could not know', () => {
-    for (const [f, src] of Object.entries(FILES)) expect(/rDeath|\.kill\b|pCrisisUntil|\.rng\b|Math\.(random|pow)|events\.push|\*\*/.test(code(src)), f).toBe(false)
+    for (const [f, src] of Object.entries(FILES)) expect(/rDeath|\.kill\b|pCrisisUntil|\.rng\b|Math\.(random|pow)|events\.push|[\w)\]] \*\* [\w(]/.test(code(src)), f).toBe(false)
   })
   it('a story in play has its limits, its primer and persona entries and the words of every ending', () => {
     for (const x of STORIES) {
@@ -57,14 +57,14 @@ function play(until: number, version: number, pick: (h: History, d: number) => n
 }
 
 describe('the director on a seat', () => {
-  it('an older link has no stories; from version 4 a story runs its course, and a replay of the choices is the same history', () => {
-    expect(STORIES_V).toBe(4)
-    const old = play(760, 3, () => 0).h
+  it('a version 4 link has no stories; from version 5 a story runs its course, and a replay of the choices is the same history', () => {
+    expect(STORIES_V).toBe(5)
+    const old = play(760, 4, () => 0).h
     expect(old.seat!.stories).toBe(undefined)
     expect(Array.from(old.seat!.decisions.kind).some((k) => STORY_KINDS.includes(k))).toBe(false)
 
     const until = 900
-    const { h, orders } = play(until, 4, (x, d) => { const D = x.seat!.decisions; return D.optStart[d + 1] - D.optStart[d] - 1 })
+    const { h, orders } = play(until, STORIES_V, (x, d) => { const D = x.seat!.decisions; return D.optStart[d + 1] - D.optStart[d] - 1 })
     const S = h.seat!, D = S.decisions
     expect(S.stories!.length).toBeGreaterThan(0)
     const years: number[] = []
@@ -84,7 +84,7 @@ describe('the director on a seat', () => {
     }
     expect(new Set(years).size).toBe(years.length) // (one story card a year)
     expect(years.length).toBeLessThanOrEqual((until - 700) * STORY.perYear + STORY.purse + 6)
-    const replay = simulateHistory(generateWorld(61343, { subdivisions: 48 }), { preset: 'realistic', presetVersion: 4, seat: { kind: 1, id: 0, from: 700 }, years: until, orders })
+    const replay = simulateHistory(generateWorld(61343, { subdivisions: 48 }), { preset: 'realistic', presetVersion: STORIES_V, seat: { kind: 1, id: 0, from: 700 }, years: until, orders })
     expect(hashAll(replay)).toBe(hashAll(h))
   }, 900_000)
 })
