@@ -12,7 +12,7 @@ import { NET_RISK } from '../sim/history/network/params.ts' // lane sn0
 import { WAR_KEYS } from './strikes.ts'
 import type { CardModel } from '../ui/seat/cardModel.ts'
 
-export const PERSONA_VERSION = 14
+export const PERSONA_VERSION = 15
 
 const K = SeatOptionKey
 export type PersonaId = 'cautious' | 'aggressive' | 'always-defer' | 'random' | 'greedy'
@@ -238,7 +238,9 @@ export const PERSONAS: Record<PersonaId, (ambition?: number) => Persona> = {
     (card, mem) => {
       const st = AMBITION_STANCE[ambition] ?? AMBITION_STANCE[AmbitionKind.Unify]
       // (v12, lane W1: a war the card calls the realm's possible end is no lever for an ambition: the option's risk word, grave)
-      const want = (o: CardModel['options'][number]) => (st[o.key] > 0 && WAR_KEYS.has(o.key) && o.stakes.risk === 'grave' ? -1 : st[o.key])
+      // (v15: a network's officials are paid every year: none is bought while the purse gains under 5 marks a year; the houses come first)
+      const poor = card.network !== undefined && card.network.net < 5
+      const want = (o: CardModel['options'][number]) => (poor && (o.key === K.BuyOfficial || o.key === K.UseWord) ? 0.5 : st[o.key] > 0 && WAR_KEYS.has(o.key) && o.stakes.risk === 'grave' ? -1 : st[o.key])
       const b = best(card, (o) => want(o) * 10 - risk(o.key) - (isWait(o) ? 0.5 : 0))
       const pick = card.options.find((o) => o.option === b.i)!
       const lever = card.options.some((o) => want(o) > 0)

@@ -1,6 +1,6 @@
 # Fun-harness personas
 
-Version: 14 (src/bots/personas.ts PERSONA_VERSION). The scripted bots (headless and UI) run the policies in personas.ts.
+Version: 15 (src/bots/personas.ts PERSONA_VERSION). The scripted bots (headless and UI) run the policies in personas.ts.
 The LLM play-tester gets the prompt text below. Both read only what the seat UI shows (docs/PLAYER_PRIMER.md): the
 decision screen, the Authority meter, the chronicle and the map, plus their own memory of earlier cards.
 
@@ -85,6 +85,8 @@ Changelog:
   `greedy:3` (Riches) opens houses, sells word and raises levies; the other ambitions have little to say. Cautious takes the safest step
   forward while exposure is under 30 and the purse fills, else the least risk (else it would only bide). Bots play it with
   `--seat network --opts '{"presetVersion":6}'`.
+- v15 (2026-12-24, lane/sn0): greedy buys no official while its network's purse gains under 5 marks a year (on seed 42 v14 bought
+  two at once from one house, went unpaid within 3 years and never got out of debt).
 
 <!-- stories:begin -->
 - **T4 (regent).** Cautious shares the seal and buys it back. Aggressive keeps the guard, or takes the seal and
