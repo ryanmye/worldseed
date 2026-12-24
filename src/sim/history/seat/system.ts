@@ -17,6 +17,7 @@ import { deferCost } from './params.ts'
 import { failedNow, storyChoice, storySeatLost } from './stories/choices.ts' // lane ts0
 import { rivalChoice, rivalSwept } from './rival.ts' // lane Y2
 import { answered, goalChoice, goalsOf } from './goals.ts' // lane Y2
+import { choiceEffects } from './choices6.ts' // lane Y3
 
 /**
  * The year's Choice records (given this year): a deferral feeds the decision polity's deference (less for a divisive matter,
@@ -42,6 +43,7 @@ export function seatChoices(s: HistoryState, st: SeatState): void {
     } else if (o === DEFER_OPTIONS.reclaim) reclaimPower(s, p)
     else deferenceTaken(s, p)
     storyChoice(s, st, d, o === DEFER_OPTIONS.defer ? st.dCourt[d] : o) // lane ts0: what a story's option does beside its orders
+    choiceEffects(s, st, d, answered(st, d, o), failedNow(s, d)) // lane Y3
     goalChoice(s, st, d, answered(st, d, o)) // lane Y2
     rivalChoice(s, st, d, answered(st, d, o), failedNow(s, d)) // lane Y2
   }

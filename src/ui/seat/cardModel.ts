@@ -119,7 +119,8 @@ export function decisionCardModel(h: History, d: number, n: number, total: numbe
     const label = optionLabel(h, d, i)
     const stakes = stakesOf(h, d, i)
     // (lane N3: an option without orders says what happens, not "the court keeps its own counsel"; one with orders adds the likely outcome)
-    const note = m.court ? stakes.likely : [optionExpects(h, d, i), stakes.likely].filter(Boolean).join(' ')
+    const note = stakes.win ? stakes.likely : m.court ? // (lane Y3: what it can win and what it costs, throne/bargain.ts)
+      stakes.likely : [optionExpects(h, d, i), stakes.likely].filter(Boolean).join(' ')
     options.push({ option: i, key: m.key, label, tag: m.tag, tint: m.tint, badge: m.badge, note, court: m.court, stakes, goal: goalMove(h, d, i), aria: `${options.length + 1}. ${label}. ${m.tag}. ${note} Risk: ${stakes.risk}.${stakes.odds ? ` ${stakes.odds}.` : ''}${goalMove(h, d, i) ? ` Your ambition: ${goalMove(h, d, i)}` : ''}${m.badge ? ` (${m.badge})` : ''}` })
   }
   const words = deciderButton(h, h.seat!.seat, D.year[d])

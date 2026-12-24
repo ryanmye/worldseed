@@ -27,6 +27,7 @@ import { K as SLOTS } from '../religion/state.ts'
 import { finRevOrd, finSpend } from '../finance/hooks.ts'
 import { SEAT } from '../seat/params.ts'
 import type { OrdersState } from './state.ts'
+import { BARGAIN, CHOICES_V } from '../seat/choices6.ts' // lane Y3
 
 const KD = LandmarkKind
 const I_WRITING = IDEA_INDEX.get('writing') ?? -1
@@ -130,7 +131,8 @@ export function commissionOf(s: HistoryState, p: number): number {
 export function overrunCost(s: HistoryState, ps: PolityState, p: number): number {
   const fin = s.fin
   if (fin === null) return commissionDown(s, ps, p)
-  const base = SEAT.overrunCost * finRevOrd(s, p), share = p < fin.pcap && fin.treas[p] > 0 ? SEAT.overrunShare * fin.treas[p] : 0
+  const one = s.seatRules >= CHOICES_V // (lane Y3: one ask, and a larger one)
+  const base = (one ? BARGAIN.askCost : SEAT.overrunCost) * finRevOrd(s, p), share = p < fin.pcap && fin.treas[p] > 0 ? (one ? BARGAIN.askShare : SEAT.overrunShare) * fin.treas[p] : 0
   return share > base ? share : base
 }
 
@@ -216,7 +218,8 @@ export function commissionEnd(s: HistoryState, ox: OrdersState, k: number): [num
   // war), then this year's instalment
   const done = ox.reach[k] - (lm.lDue[id] - s.year) // (years of work done: a halt does not count)
   const asks = ox.stage[k] < 0 ? -ox.stage[k] : 0
-  if (ox.stage[k] <= 0 && asks < SEAT.overrunAsks && done >= Math.ceil(ox.reach[k] * (asks + 1) / (SEAT.overrunAsks + 1))) { ox.stage[k] = s.year * 4 + asks + 1; return null }
+  const most = s.seatRules >= CHOICES_V ? BARGAIN.asks : SEAT.overrunAsks // lane Y3
+  if (ox.stage[k] <= 0 && asks < most && done >= Math.ceil(ox.reach[k] * (asks + 1) / (most + 1))) { ox.stage[k] = s.year * 4 + asks + 1; return null }
   if (ox.stage[k] > 0) { if (s.year - askYear(ox, k) > SEAT.overrunWait) ox.refused[k] = 1; return null }
   if (ps.pWars[a] > 0 && ox.rng.next() < SEAT.commissionWarStop) { ox.refused[k] = 2; return null }
   if (s.fin !== null) {

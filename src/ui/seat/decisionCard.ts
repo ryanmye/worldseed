@@ -30,6 +30,17 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text?: s
   if (text !== undefined) e.textContent = text
   return e
 }
+/** An option's line of consequence; lane Y3: what it can win and what it costs, one under the other (throne/bargain.ts). */
+function bargainNote(m: CardModel['options'][number]): HTMLElement {
+  if (!m.stakes.win) return el('span', 'seat-opt-note', m.note)
+  const box = el('span', 'seat-opt-note')
+  for (const [side, head, text] of [['win', 'Gain', m.stakes.win], ['price', 'Price', m.stakes.price]] as const) {
+    const e = el('span', `seat-opt-${side}`)
+    e.append(el('strong', '', `${head}. `), document.createTextNode(text))
+    box.append(e)
+  }
+  return box
+}
 /** An element holding trusted, generated SVG markup (our own art strings, no user text). */
 function svgHost(cls: string, svg: string): HTMLElement {
   const e = el('span', cls)
@@ -137,7 +148,7 @@ export function createDecisionCard(parent: HTMLElement): DecisionCard {
         const head = el('span', 'seat-opt-head')
         head.append(el('span', 'seat-opt-num', String(order.length)), el('span', 'seat-opt-label', m.label))
         const risk = el('span', `seat-opt-risk risk-${m.stakes.risk}`, `Risk: ${m.stakes.risk}`)
-        b.append(badge, head, svgHost('seat-opt-frame', optionArt(glyphInner(m.key), d * 8 + i)), el('span', 'seat-opt-tag', m.tag), el('span', 'seat-opt-note', m.note), ...(m.goal ? [el('span', 'seat-opt-goal', m.goal)] : []), risk, ...(m.stakes.odds ? [el('span', 'seat-opt-odds', m.stakes.odds)] : []))
+        b.append(badge, head, svgHost('seat-opt-frame', optionArt(glyphInner(m.key), d * 8 + i)), el('span', 'seat-opt-tag', m.tag), bargainNote(m), ...(m.goal ? [el('span', 'seat-opt-goal', m.goal)] : []), risk, ...(m.stakes.odds ? [el('span', 'seat-opt-odds', m.stakes.odds)] : []))
         b.addEventListener('click', () => choose(i, true))
         row.append(b)
       }

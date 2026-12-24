@@ -45,6 +45,8 @@ import type { OrdersState } from './state.ts'
 import { freeTown, marchFront, seatMarch } from './march.ts' // lane W1
 import { WAR_HONESTY_V } from '../presets.ts' // lane W1
 import { seatAllyCall } from './allyCall.ts' // lane W1
+import { CHOICES_V, answerNow } from '../seat/choices6.ts' // lane Y3
+import { cardOrder } from './strike.ts' // lane Y3
 import { commissionCheck, commissionGive } from './commission.ts'
 import { recallCandidate, recallGeneral } from '../battles/recall.ts' // lane R5
 import { isRivalOrder, rivalOrderCheck, rivalOrderGive } from '../seat/rival.ts' // lane Y2
@@ -228,7 +230,8 @@ export function seatGive(s: HistoryState, ox: OrdersState, ps: PolityState, k: n
       return OrderStatus.Failed
     }
     case OrderKind.Ally: { // lane W1: an ally called to a war under way answers at once (allyCall.ts)
-      const c = seatAllyCall(s, ox, ps, k)
+      let c = seatAllyCall(s, ox, ps, k)
+      if (c < 0 && s.seatRules >= CHOICES_V && ps.pWars[a] === 0 && !allied(ps, a, t) && cardOrder(ox, k)) c = answerNow(s, ps, a, t, ox.rng.next()) ? 1 : 0 // (lane Y3: at peace too, an answer now, not in 20 years)
       if (c < 0) return OrderStatus.Active
       ox.acted[k] = s.year
       if (c === 0) { ox.reason[k] = OrderReason.Refused; return OrderStatus.Failed }

@@ -20,6 +20,8 @@ import { rivalDeed, rivalOption, rivalSituation, rivalTitle, rivalWarWords, riva
 import { aimOption } from './throne/ambition.ts' // lane Y2
 import { isStoryKind, storyAt, storyDeed, storyOption, storySituation, storyTitle } from './stories.ts' // lane ts0
 import { friendsWords, weakWords, matchedClaimWords, openingTitle, openingWords, seekAllyLabel, warOnUsWords, warOptionWords, marchWords } from './throne/warWords.ts' // lane W1
+import { asked, revenueWords, weighed } from './throne/bargain.ts' // lane Y3
+import { captainMemory, famousCaptain, memoryWords } from './throne/memory.ts' // lane Y3
 import { FIN } from '../../sim/history/finance/params.ts' // lane R4: the Credit card's reasons
 
 // The story director's rules for the seat events (ui/story/drama.ts; base weights a design default [A]). The court kinds'
@@ -262,7 +264,7 @@ function treasuryWords(h: History, d: number): string {
 export function masonsAskYears(h: History, d: number): number {
   const D = h.seat!.decisions
   const T = D.hud && D.hud.length >= (d + 1) * HUD_N ? D.hud[d * HUD_N + HUD.Treasury] : NaN
-  return Number.isFinite(T) ? Math.max(SEAT.overrunCost, SEAT.overrunShare * T) : SEAT.overrunCost
+  return asked(h, T, weighed(h)) // (lane Y3: one larger ask from link version 6)
 }
 /** "1.5 years", "1 year", "0.75 of a year" → the badge's "−1.5 yrs revenue", "−0.75 yr revenue". */
 const askBadge = (x: number) => { const t = x > SEAT.overrunCost + 1e-9 ? x.toFixed(1).replace(/\.0$/, '') : String(x); return `−${t} ${Number(t) > 1 ? 'yrs' : 'yr'} revenue` }
@@ -273,6 +275,7 @@ const askBadge = (x: number) => { const t = x > SEAT.overrunCost + 1e-9 ? x.toFi
  */
 function masonsWords(h: History, d: number, work: string, at: string): string {
   const ask = masonsAskYears(h, d)
+  if (weighed(h)) return `${capFirst(work)} at ${at} is half built, and the master mason stands in the hall with his cap in his hands. The ground was softer than it looked, he says, and the quarry dearer. He asks for ${revenueWords(ask)}, once, and swears by his own roof not to come again; or he takes his men home and leaves it to the rain.` // lane Y3: one matter, not three
   const n = masonsAskNo(h, d)
   const which = n >= SEAT.overrunAsks ? 'This is their last ask, they swear' : n === 1 ? 'It is their first ask; they warn there may be more' : 'It is not their first ask, and may not be their last'
   const coin = ask > SEAT.overrunCost + 1e-9 ? `${ask.toFixed(1).replace(/\.0$/, '')} ${ask.toFixed(1) === '1.0' ? 'year' : 'years'} of the crown’s revenue, about a third of what the treasury holds,` : `${Math.round(ask * 100)}% of a year of the crown’s revenue`
@@ -303,8 +306,13 @@ export function creditWhy(h: History, d: number): string {
   return why.length === 1 ? why[0] : `${why.slice(0, -1).join(', ')}, and ${why[why.length - 1]}`
 }
 
-/** Two short lines of situation, from what the seat's people knows. */
+/** The card's situation: what is known, and what the court remembers of the place, the realm or the captain (lane Y3: throne/memory.ts). */
 export function decisionSituation(h: History, d: number): string {
+  return [situationNow(h, d), memoryWords(h, d)].filter(Boolean).join(' ')
+}
+
+/** Two short lines of situation, from what the seat's people knows. */
+function situationNow(h: History, d: number): string {
   const D = h.seat!.decisions
   const y = D.year[d], k = D.kind[d], subj = D.subject[d], at = townWord(h, D.place[d], y)
   const us = D.polity[d] >= 0 ? polityWord(h, D.polity[d]) : 'our people'
@@ -351,7 +359,8 @@ export function decisionSituation(h: History, d: number): string {
       if (last !== undefined && D.year[last] < y) return `The throne of ${us} is contested again, ${y - D.year[last] === 1 ? 'a year' : `${y - D.year[last]} years`} after the dispute of ${D.year[last]}${now ? `: not every lord will kneel to ${rulerTitleOf(now)}` : ''}. Magnates take sides and the provinces wait to see who wins.`
       return `The succession of ${us} is disputed: magnates take sides and the provinces wait to see who wins.`
     }
-    case DecisionKind.General: return `The army is restless after the wars, and its general is spoken of as a better ruler than ${name}.`
+    case DecisionKind.General: { const c = famousCaptain(h, d); if (c >= 0 && captainMemory(h, d, c)) return `The soldiers have a new song, and it is about ${h.commanders!.name[c] || 'their general'}. It says he would make a better ruler than ${name}, and it has a good tune.` // lane Y3: the man by name
+      return `The army is restless after the wars, and its general is spoken of as a better ruler than ${name}.` }
     case DecisionKind.Match: return matchWords(cardsBefore(h, d).length, name, us) // (lane W4: varied)
     case DecisionKind.AllianceMade: return `${capFirst(name)} and ${us} are now allies against a common rival. The treaty binds us both.`
     case DecisionKind.AllianceSought: return `A rival at least our size threatens ${us}, and ${name} too. They might stand with us.`
@@ -504,8 +513,26 @@ export function optionLabel(h: History, d: number, option: number): string {
     if ((D.info?.[d] ?? -1) >= 16) return 'Pay the masons'
     return `Commission ${workWord(D.info?.[d] ?? -1).replace(/^an? /, 'a ')} at ${townWord(h, t, D.year[d])}`
   }
-  if (D.kind[d] === DecisionKind.Crisis && D.optKey[o] === SeatOptionKey.Purge) return 'Purge the old court' // (lane N3d: a usurper's throne)
+  const info = D.info?.[d] ?? -1
+  if (D.kind[d] === DecisionKind.Crisis && D.optKey[o] === SeatOptionKey.Purge) return info < 1000 ? 'Arrest the loudest lords' : 'Purge the old court' // (lane N3d: a usurper's throne; lane Y3: a disputed one)
+  const plain = plainLabel(h, d, D.kind[d], D.optKey[o], info) // lane Y3
+  if (plain !== null) return plain
   return OPTION_LABEL[D.optKey[o]] ?? 'Choose'
+}
+
+/** lane Y3: an option's button said for its own card, where the key's one word ("Endure", "Placate them") says nothing (null: that word). */
+function plainLabel(h: History, d: number, kind: number, key: number, info: number): string | null {
+  const D = h.seat!.decisions, at = townWord(h, D.subject[d], D.year[d])
+  switch (kind) {
+    case DecisionKind.Revolt: return key === K.Placate ? (info === 2 || info === 3 ? 'Keep the others with gold' : 'Buy the towns’ calm') : key === K.Ignore ? (info === 2 || info === 3 ? `Let ${at} go` : 'Leave it to the governor') : key === K.Crush ? `Garrison ${at}` : null
+    case DecisionKind.Crisis: return key === K.Placate ? 'Pay the lords' : key === K.Endure ? 'Stand firm and wait' : null
+    case DecisionKind.FreeTown: return key === K.Grant ? `Offer ${at} a charter` : key === K.MarchOn ? `March on ${at}` : key === K.StayOut ? `Leave ${at} alone` : null
+    case DecisionKind.Patronage: return key === K.Levy ? 'Pay them, and tax the towns for it' : key === K.Placate ? 'Give it to the great families' : key === K.Retrench ? (info >= 16 ? 'Send the masons home' : 'Keep the silver') : null
+    case DecisionKind.Disaster: return key === K.Endure ? 'Send nothing' : key === K.Levy ? 'Tax the realm for relief' : null
+    case DecisionKind.Faith: return key === K.Embrace ? 'Kneel to the new faith' : null
+    case DecisionKind.General: return key === K.Ignore ? 'Let them sing' : key === K.Purge ? 'Arrest him' : null
+  }
+  return null
 }
 
 /** A ruler (History.rulers) by name: "Queen Asha", or "the ruler". */
@@ -755,10 +782,13 @@ export const CHOICE_PHRASES: Record<number, Record<number, readonly [string, str
   },
   // lane W1
   [DecisionKind.FreeTown]: {
+    [K.Grant]: ['{year}: {us} is said to have offered the free town of {them} a charter, with walls and silver.', '{us} sent {them} a charter and a chest of silver instead of an army.'], // lane Y3
     [K.MarchOn]: ['{year}: the levies of {us} are recorded marching on the free town of {them}.', '{them} paid no crown, and {us} sent its levies to change that.'],
     [K.StayOut]: ['{year}: {us} seems to have left the free town of {them} in peace.', '{us} looked at the walls of {them}, and went home.'],
   },
   [DecisionKind.Patronage]: {
+    [K.Levy]: ['{year}: the crown of {us} is said to have paid the masons of {them} and raised its taxes to do it.', 'The masons of {them} were paid, and the towns of {us} paid for them.'], // lane Y3
+    [K.Placate]: ['{year}: its treasury full, the court of {us} is said to have been generous to its great families.', '{us} had silver to spare, and its great families helped it spare it.'],
     [K.Commission]: ['{year}: the crown of {us} is said to have paid masons for a great work at {them}.', 'The crown of {us} sent its coin and its masons to {them}, to build something that would outlast it.'],
     [K.Retrench]: ['{year}: the court of {us} seems to have kept its coin.', '{us} kept its gold in the vaults.'],
   },
@@ -918,7 +948,7 @@ const OPTION_KIND: Record<number, readonly [string, OptionTint, string]> = {
   [OrderKind.Defy]: ['Diplomacy', 'war', 'War risk'],
   [OrderKind.Betray]: ['Diplomacy', 'war', 'Grudge'],
   [OrderKind.Designate]: ['Court', 'court', 'Heir'],
-  [OrderKind.Placate]: ['Court', 'coin', '−15% gold'],
+  [OrderKind.Placate]: ['Court', 'coin', '−½ yr revenue'], // (lane Y3: what the order takes with a treasury, SEAT.placateR; it said −15% gold)
   [OrderKind.Purge]: ['Court', 'war', 'Risk'],
   [OrderKind.Borrow]: ['Coin', 'coin', 'Debt'],
   [OrderKind.Levy]: ['Coin', 'coin', 'Unrest'],

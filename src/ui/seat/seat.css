@@ -273,3 +273,9 @@ html.compact .seat-chip { top: calc(var(--compact-top, 72px) + 6px); min-height:
 .seat-dash-rival { margin: 6px 0; padding: 6px 8px; border-left: 3px solid #c9705c; background: rgba(60, 24, 18, 0.35); border-radius: 4px; font-size: 13px; line-height: 1.35; }
 .seat-dash-rival-deed { margin: 3px 0 0; color: #e9dcc4; font-size: 12px; }
 .seat-dash-goal { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; color: #b9d3ff; }
+
+/* lane Y3: what an option can win and what it costs, one under the other */
+.seat-opt-win, .seat-opt-price { display: block; }
+.seat-opt-price { margin-top: 5px; }
+.seat-opt-win strong { color: #9fdcae; }
+.seat-opt-price strong { color: #f0b48c; }

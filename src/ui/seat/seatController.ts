@@ -9,6 +9,7 @@ import type { DecisionCard } from './decisionCard.ts'
 import { seatEndWords, seatWords } from './seatFormat.ts'
 import { storyEndings } from './stories.ts' // merge r5
 import { lastWar } from './throne/warEnd.ts' // lane W3
+import { reactionLine } from './throne/reaction.ts' // lane Y3
 import { reignSummary } from './throne/summary.ts' // lane N3: the reign's end told
 import { SeatKind } from '../../contract.ts'
 
@@ -93,16 +94,16 @@ export function createSeatController(deps: SeatControllerDeps): SeatController {
   const clearWait = () => { if (wait !== null) clearInterval(wait); wait = null }
 
   /** Show cards[i...] of h; then send the orders chosen. */
-  function ask(h: History, cards: number[], i: number, chosen: Order[], past: (() => void) | null = null) {
+  function ask(h: History, cards: number[], i: number, chosen: Order[], past: (() => void) | null = null, said: string[] = []) {
     if (i >= cards.length) {
-      card.message('The court acts', 'Envoys ride and orders go out. The years go on…', null)
+      card.message(said.length ? `${h.years}` : 'The court acts', said.length ? said.join(' ') : 'Envoys ride and orders go out. The years go on…', null) // (lane Y3: what is seen and said the day of the choice)
       deps.setOrders([...deps.getOrders(), ...chosen])
       deps.post({ type: 'seatChoose', orders: chosen })
       return
     }
     const d = cards[i]
     const place = h.seat!.decisions.place[d]
-    card.show(h, d, i + 1, cards.length, (option) => ask(h, cards, i + 1, [...chosen, ...decisionOrders(h, d, option)], past), place >= 0 ? () => deps.flyTo(place) : null, past)
+    card.show(h, d, i + 1, cards.length, (option) => ask(h, cards, i + 1, [...chosen, ...decisionOrders(h, d, option)], past, [...said, reactionLine(h, d, option)]), place >= 0 ? () => deps.flyTo(place) : null, past)
   }
 
   const api: SeatController = {

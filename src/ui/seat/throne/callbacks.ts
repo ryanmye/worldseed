@@ -13,6 +13,7 @@ import { deciderName } from '../decider.ts'
 import { allyStatus, bondNews, oldCourt } from './hiddenText.ts' // lane R1
 import { isStoryKind, storyCame, storyEndings } from '../stories.ts' // lane ts0
 import { warsEnded } from './warEnd.ts' // lane W3
+import { charters } from './memory.ts' // lane Y3
 import { rivalCame, rivalEndings, rivalNews } from './rival.ts' // lane Y2
 
 export interface Callback {
@@ -60,6 +61,9 @@ function heirFate(h: History, d: number, born: number, y: number, dated = true):
   return `${name} died before the crown passed${at}`
 }
 
+/** lane Y3: the ruler of realm p at `year` with the title (memory.ts), '' none. */
+export const reignAtTitle = (h: History, p: number, year: number): string => { const r = reignAt(h, p, year); return r ? rulerTitle(r) : '' }
+
 /** "you offered a match to Launiluna in 744" (the choice, as the player made it). */
 export function choiceClause(h: History, d: number): string {
   const D = h.seat!.decisions
@@ -79,8 +83,12 @@ function outcomeLine(h: History, d: number, k: number, year: number): { year: nu
   const st = statusAt(o, r, year)
   // (lane Y2: a card's war that was not declared stays "in force" in links before version 6, and nothing told the player: the Strike at Rowotoda, 1455)
   if (r && o.kind === OrderKind.War && st === OrderStatus.Active && year > o.year) return { year: o.year, text: `no war was declared on ${polityWord(h, o.target ?? -1)}: a truce, a bond or a border we could not cross held the levies back (${o.year})` }
-  if (!r || r.year < 0 || st === OrderStatus.Active || st === OrderStatus.Pending) return null
   const D = h.seat!.decisions
+  if (r && o.kind === OrderKind.Fortify && D.kind[d] === DecisionKind.FreeTown && year > D.year[d]) { // lane Y3: a charter offered to a free town: what its council said, not when its walls went up
+    const c = charters(h).find((x) => x.d === d), at = townWord(h, o.actor, o.year)
+    if (c) return { year: c.year, text: c.yes ? `the council of ${at} signed, and the town is ours without a blow (${c.year})` : `the council of ${at} said no, and kept half the silver (${c.year})` }
+  }
+  if (!r || r.year < 0 || st === OrderStatus.Active || st === OrderStatus.Pending) return null
   const y = r.year
   const them = o.target !== undefined && o.target >= 0 && o.kind >= OrderKind.War && o.kind !== OrderKind.Designate && o.kind !== OrderKind.ExileRises && o.kind !== OrderKind.ExileHome && o.kind !== OrderKind.Seat && o.kind !== OrderKind.Faith ? polityWord(h, o.target) : subjectWord(h, D.kind[d], D.subject[d], D.year[d], D.polity[d])
   const ok = st === OrderStatus.Fulfilled
