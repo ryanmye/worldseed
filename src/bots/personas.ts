@@ -54,7 +54,7 @@ function stance(partial: Stance): Stance {
 /** Aggressive: wars, expansion, a strong hand at home. */
 export const AGGRESSIVE: Stance = stance({
   [K.FightOn]: 3, [K.Strike]: 4, [K.Defy]: 3, [K.Crush]: 3,  [K.CrushPretender]: 3, [K.Purge]: 2, [K.Renounce]: 1, [K.RepudiateDebts]: 2,
-  [K.Settle]: 2, [K.ExploreOn]: 1, [K.Levy]: 1, [K.Borrow]: 1, [K.Fortify]: 1, [K.SeekAlly]: 1, [K.Reclaim]: 2, [K.NameHeir]: 1,
+  [K.Settle]: 2, [K.ExploreOn]: 1, [K.Levy]: 1, [K.Grant]: 1, [K.Borrow]: 1, [K.Fortify]: 1, [K.SeekAlly]: 1, [K.Reclaim]: 2, [K.NameHeir]: 1,
   [K.SuePeace]: -2, [K.OfferTribute]: -3, [K.StayOut]: -2, [K.Pay]: -2, [K.Placate]: -1, [K.SeparatePeace]: -1, [K.Stay]: -1,
   [K.Decline]: -1, [K.Endure]: -1, [K.Retrench]: -1, [K.Ignore]: -1, [K.LawDecides]: -1,
   // v2: the merged systems' cards
