@@ -17,7 +17,7 @@
 // While the timeline's intro runs (its first playback, at its own rate) nothing happens; the view ends the intro when
 // Follow is turned on.
 
-import { beatKept, nextBeat, type StoryPlan } from './plan.ts'
+import { beatHeld, beatKept, nextBeat, type StoryPlan } from './plan.ts'
 import { DramaScale } from './drama.ts'
 
 export const DIRECTOR = {
@@ -198,8 +198,7 @@ export function createDirector(deps: DirectorDeps): Director {
   }
   /** lane W6: the next must beat after beat `b` (-1 none). */
   const nextMust = (b: number) => {
-    const M = plan?.beatMust
-    if (M) for (let i = b + 1; i < M.length; i++) if (M[i]) return i
+    if (plan && (plan.beatMust || plan.beatHold)) for (let i = b + 1; i < plan.beatYear.length; i++) if (beatHeld(plan, i, T.speed)) return i
     return -1
   }
   /** lane W6: the beat to go straight on to when a caption ends: a must beat gone by meanwhile, or a beat so near that
@@ -210,14 +209,13 @@ export function createDirector(deps: DirectorDeps): Director {
     const near = year + T.speed * DIRECTOR.yps1x * (DIRECTOR.slowOut / 2 + 2 * DIRECTOR.arriveTau)
     for (let i = beat + 1; i < Y.length && Y[i] <= near; i++) {
       if (!beatKept(plan, i, T.speed)) continue
-      if (Y[i] >= year || (plan.beatMust?.[i] && year - Y[i] <= DIRECTOR.overdueYears)) return i
+      if (Y[i] >= year || (beatHeld(plan, i, T.speed) && year - Y[i] <= DIRECTOR.overdueYears)) return i
     }
     return -1
   }
   /** lane W6: a must beat not told yet (from the cursor on) whose year has just gone by (-1 none). */
   const overdue = (year: number) => {
-    const M = plan?.beatMust
-    if (M) for (let i = done; i < M.length && plan!.beatYear[i] < year; i++) if (M[i] && year - plan!.beatYear[i] <= DIRECTOR.overdueYears) return i
+    if (plan && (plan.beatMust || plan.beatHold)) for (let i = done; i < plan.beatYear.length && plan.beatYear[i] < year; i++) if (year - plan.beatYear[i] <= DIRECTOR.overdueYears && beatHeld(plan, i, T.speed)) return i
     return -1
   }
   /** The plan's first beat at or after `year` (the cursor after a jump). */
@@ -396,7 +394,7 @@ export function createDirector(deps: DirectorDeps): Director {
           if (timer < DIRECTOR.slowOut) return
           done = Math.max(done, beat + 1)
           // beats that went by while the caption showed are passed, not shown late
-          while (done < plan.beatYear.length && plan.beatYear[done] < T.year && !(plan.beatMust?.[done] && T.year - plan.beatYear[done] <= DIRECTOR.overdueYears)) done++
+          while (done < plan.beatYear.length && plan.beatYear[done] < T.year && !(beatHeld(plan, done, T.speed) && T.year - plan.beatYear[done] <= DIRECTOR.overdueYears)) done++
           beat = -1
           timer = 0
           set(DirectorState.Idle)
