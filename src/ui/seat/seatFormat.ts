@@ -457,7 +457,7 @@ function atWarAt(h: History, d: number): boolean {
 export function optionExpects(h: History, d: number, option: number): string {
   const D = h.seat!.decisions
   const o = D.optStart[d] + option
-  if (isStoryKind(D.kind[d]) || D.kind[d] === DecisionKind.Rival) return '' // (lane ts0: the story says what is likely itself; lane Y2: so does the rival's card)
+  if (isStoryKind(D.kind[d]) || D.kind[d] === DecisionKind.Rival || D.kind[d] === DecisionKind.Ambition) return '' // (lane ts0: the story says what is likely itself; lane Y2: so does the rival's card)
   if (D.orderStart[o] === D.orderStart[o + 1]) return COURT_EXPECTS
   const kind = D.orderKind[D.orderStart[o]]
   const n = D.orderStart[o + 1] - D.orderStart[o]
@@ -763,6 +763,12 @@ export const CHOICE_PHRASES: Record<number, Record<number, readonly [string, str
     [K.Retrench]: ['{year}: the court of {us} seems to have kept its coin.', '{us} kept its gold in the vaults.'],
   },
 }
+
+// lane Y2: the ambition's and the rival's options as the tables know them (the lines told are throne/ambition.ts's and throne/rival.ts's own: choiceWords)
+Object.assign(CHOICE_PHRASES, {
+  [DecisionKind.Ambition]: Object.fromEntries([K.AimEndure, K.AimUnify, K.AimFaith, K.AimRiches, K.AimUnion, K.AimMonument].map((k) => [k, ['{year}: the court of {us} is said to have set itself one great aim.', '{us} chose what it would be remembered for.']])),
+  [DecisionKind.Rival]: Object.fromEntries([K.YieldTown, K.PayRival, K.OfferMatch, K.Refuse, K.Reprisal, K.Fortify, K.Crush, K.SeekAlly, K.Strike, K.MarchOn, K.Placate, K.Endure].map((k) => [k, ['{year}: the court of {us} is recorded giving its rival an answer.', '{us} answered its rival.']])),
+})
 
 /** lane R2: the Opening of a weak neighbour or a claim to press (no turmoil: "while its court was divided" was the crisis's words). */
 const OPENING_STATE_PHRASES: Record<number, readonly [string, string]> = {

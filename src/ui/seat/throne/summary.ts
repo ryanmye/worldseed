@@ -6,6 +6,7 @@ import { Ctx } from '../../sagas/facts.ts'
 import { reignFacts, rulerEpithet } from '../../sagas/epithets.ts'
 import { optionLabel, decisionTitle } from '../seatFormat.ts'
 import { rivalEpitaphs } from './rival.ts' // lane Y2
+import { goalNow } from './ambition.ts' // lane Y2
 import { callbacksAt, choiceClause, nYears, ordersOfDecisions, rulerTitle } from './callbacks.ts'
 import { crownedAs } from './heirs.ts'
 import { warsEnded } from './warEnd.ts' // lane W3
@@ -117,6 +118,11 @@ export function reignSummary(h: History, r: Ruler, year: number): ReignSummary {
     if (came.some((c) => c.d === d)) continue
     const o = D.optStart[d] + D.chosen[d]
     const none = D.orderStart[o] === D.orderStart[o + 1]
+    if (D.kind[d] === DecisionKind.Ambition) { // lane Y2: what the reign was for, and how far it came
+      const g = goalNow(h, end)
+      came.push({ d, year: D.year[d], text: `Because you set your house on one thing in ${D.year[d]}, ${optionLabel(h, d, D.chosen[d]).toLowerCase()}: ${g ? (g.met >= 0 ? `it was done in ${g.met}` : `${g.count} when the reign ended`) : 'it stood open when the reign ended'}.` })
+      continue
+    }
     let what: string
     if (none && D.kind[d] === DecisionKind.Patronage && (D.info?.[d] ?? -1) >= 16) what = 'the masons went unpaid, and they go home'
     else if (none) what = NO_ORDER[`${D.kind[d]}:${D.optKey[o]}`] ?? NO_ORDER[`*:${D.optKey[o]}`] ?? 'nothing was ordered, and events took their course'
@@ -140,7 +146,7 @@ export function reignSummary(h: History, r: Ruler, year: number): ReignSummary {
   const wars = warsEnded(h, r.polity, r.acceded - 1, end)
   if (wars.length) lines.push(`${wars.length > 1 ? 'Its wars' : 'Its war'}: ${wars.slice(0, 4).map((w) => w.brief).join('. ').replace(/\. the/g, '. The')}${wars.length > 4 ? `. And ${wars.length - 4} more` : ''}.`)
   lines.push(...storyEpitaphs(h, r.id, end)) // lane ts0
-  lines.push(...rivalEpitaphs(h, r.polity, r.acceded, end)) // lane Y2
+  lines.push(...rivalEpitaphs(h, r.polity, r.acceded, end, lines.join(' '))) // lane Y2
   return { ruler: r.id, title: `${rulerTitle(r)}${epithet ? ` ${epithet}` : ''}`, epithet, lines, callbacks: came.map((c) => c.d), year: end }
 }
 

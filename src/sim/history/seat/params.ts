@@ -320,5 +320,5 @@ export const OPTION_RISK: Record<number, number> = {
   [SeatOptionKey.MarchOn]: 0.65,
   // lane Y2: the ambitions (left to the court: to endure), and the rival's
   [SeatOptionKey.AimEndure]: 0.1, [SeatOptionKey.AimUnify]: 0.7, [SeatOptionKey.AimFaith]: 0.4, [SeatOptionKey.AimRiches]: 0.3, [SeatOptionKey.AimUnion]: 0.35, [SeatOptionKey.AimMonument]: 0.4,
-  [SeatOptionKey.PayRival]: 0.3, [SeatOptionKey.YieldTown]: 0.4, [SeatOptionKey.Reprisal]: 0.7,
+  [SeatOptionKey.PayRival]: 0.32, [SeatOptionKey.YieldTown]: 0.4, [SeatOptionKey.Reprisal]: 0.7,
 }

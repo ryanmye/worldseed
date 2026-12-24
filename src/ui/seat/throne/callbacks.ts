@@ -77,6 +77,8 @@ export function choiceClause(h: History, d: number): string {
 function outcomeLine(h: History, d: number, k: number, year: number): { year: number; text: string } | null {
   const o = h.orders![k], r = h.orderOutcomes?.[k]
   const st = statusAt(o, r, year)
+  // (lane Y2: a card's war that was not declared stays "in force" in links before version 6, and nothing told the player: the Strike at Rowotoda, 1455)
+  if (r && o.kind === OrderKind.War && st === OrderStatus.Active && year > o.year) return { year: o.year, text: `no war was declared on ${polityWord(h, o.target ?? -1)}: a truce, a bond or a border we could not cross held the levies back (${o.year})` }
   if (!r || r.year < 0 || st === OrderStatus.Active || st === OrderStatus.Pending) return null
   const D = h.seat!.decisions
   const y = r.year

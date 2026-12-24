@@ -72,6 +72,17 @@ press is an Opening, DecisionKind 1, with `info` 100–199 = 100 + the border ad
 Round 4 (2026-12-23): **W1 DecisionKind 125–129, SeatOptionKey 190–199, OrderKind 155–159** (used: 125 FreeTown, 190 MarchOn,
 155 March; new decision columns `foeStart`, `foePolity`, `foeRole`, `foeStrength`, `foeJoin`: seat/foes.ts).
 
+## The ambition and the rival (lane/y2, 2026-12-24)
+Live from link version 6 (`RIVAL_V`, presets.ts; until LINK_VERSION is 6 a run asks for it with `presetVersion: 6`, a link with `v=6`). sim/history/seat/goals.ts, seat/rival.ts.
+| ids | in code | free |
+|---|---|---|
+| DecisionKind 126–129 | 126 Ambition, 127 Rival (`info` = the row of `History.seat.rivals` x 8 + RivalStage). `DECISION_KIND_COUNT` 128 | 128–129 |
+| SeatOptionKey 191–199 | 191–196 the six ambitions, 197 PayRival, 198 YieldTown, 199 Reprisal | — |
+| OrderKind 156–159 | 156 BuyPeace, 157 CedeTown, 158 Dowry, 159 Reprisal. `ORDER_KIND_COUNT` 160 | — |
+| EventType 473–478 | 473 RivalRose, 474 RivalActed, 475 RivalEnded | 476–478 |
+| new enums | RivalKind, RivalWhy, RivalAct, RivalEnd, RivalStage (contract.ts) | — |
+| RNG stream | `'history-rival'` (seated runs of link version 6 only) | — |
+
 ## Throne stories (lane/ts0, 2026-12-24)
 Live from link version 5 (`STORIES_V`, presets.ts: version 4 plus the stories). The tables' numbers for these ids are in sim/history/seat/stories/params.ts, not in seat/params.ts.
 | ids | in code | free, by story lane |

@@ -49,19 +49,19 @@ import { allyAgainst, borderAdvantage, contacted, type Card, type Option } from 
 
 export const RIVAL = {
   /** Years between two rivals; between a rival's moves (one way or another, sooner under a warlike ruler); a card not shown within `wait` years is let go. */
-  rest: [8, 16], move: [4, 9], wait: 3,
+  rest: [12, 22], move: [4, 9], wait: 3,
   /** It gathers an army from this much anger on (`weak`: when we are at war, in crisis or worn), at this advantage at the border (advWeak then). */
-  heat: 3, heatWeak: 2, adv: 0.65, advWeak: 0.45, worn: 0.5,
+  heat: 3, heatWeak: 2, adv: 0.5, advWeak: 0.35, worn: 0.5,
   /** The chance it marches once gathered; times these when the town has walls or our garrison, when we have found an ally, and below parity at the border. */
   march: 0.8, walls: 0.5, ally: 0.5, under: 0.75,
   /** A free town's call to the town it wants, or a lord's rising: the chance it breaks away; below UNREST's line; with a garrison. */
-  call: 0.7, calm: 0.55, garrison: 0.4,
+  call: 0.6, calm: 0.55, garrison: 0.4,
   /** Its war ends when it holds the town it came for, or this many of ours. */
   towns: 2,
   /** What it asks for peace: years of the crown's revenue, more each time; without finance this share of the capital's wealth a year of it. A dowry's and a crowning gift's share. */
-  price: 1, again: 0.5, share: 0.12, dowry: 0.5, gift: 0.5,
+  price: 1.25, again: 0.75, share: 0.12, dowry: 0.5, gift: 0.5,
   /** Years a payment keeps it quiet; years between two cards of its asking. */
-  quiet: 18, ask: 12,
+  quiet: 13, ask: 12,
   /** A free town (people) that can lead a quarrel, a lord's town. */
   town: 150, lord: 300,
   /** Unrest its men stir up; the authority a town given up costs. */
@@ -186,6 +186,7 @@ function pickRival(s: HistoryState, st: SeatState, ps: PolityState, p: number): 
   const T = st.rival!, k = st.people
   const last = T.runs.length > 0 ? T.runs[T.runs.length - 1] : null
   const out: Pick[] = []
+  let felt = false // (a neighbouring realm that could be felt: a free town that never did us harm then gives way to it)
   for (let r = 0; r < ps.relA.length; r++) {
     const a = ps.relA[r], b = ps.relB[r]
     if (a !== p && b !== p) continue
@@ -193,6 +194,7 @@ function pickRival(s: HistoryState, st: SeatState, ps: PolityState, p: number): 
     if (ps.pEnded[q] >= 0 || ps.relEdges[r].length === 0 || bound(ps, p, q) || allied(ps, p, q) || atWar(ps, p, q) || !contacted(s, ps, k, q) || (s.rul !== null && tied(s.rul, p, q))) continue
     const m = ps.pMass[q] / (ps.pMass[p] + 1e-9)
     const [why, whyYear, whyAt, w] = cause(s, ps, T, p, q)
+    if (m >= 0.12) felt = true
     // (one who could be felt: not a village of a realm, nor one that would only swallow us)
     const f = m < 0.12 ? 0.25 : m < 0.35 ? 0.8 : m <= 2 ? 1.5 : m <= 4 ? 0.9 : 0.5
     const want = why === W.WeTook ? whyAt : borderTown(s, ps, p, q)
@@ -206,7 +208,7 @@ function pickRival(s: HistoryState, st: SeatState, ps: PolityState, p: number): 
       seen.add(v)
       if (owner(ps, v) >= 0 || s.abandoned[v] >= 0 || s.outpost[v] || s.pop[v] < RIVAL.town || s.know.known[k * s.terrain.cellCount + s.cell[v]] < 0) continue
       const r = marchFront(s, ps, p, v)[0]
-      let why: number = W.Free, whyYear = -1, w = 1.4
+      let why: number = W.Free, whyYear = -1, w = felt ? 0.7 : 1.4
       for (let e = s.events.length - 1; e >= 0 && s.events[e].year > s.year - 60; e--) { const x = s.events[e]; if (x.type === EventType.Revolt && x.settlement === v && x.other === ps.pCapital[p]) { why = W.RoseFree; whyYear = x.year; w = 3.5; break } }
       if (ox !== null) for (let i = 0; i < ox.n; i++) if (ox.kind[i] === OrderKind.March && ox.actor[i] === p && ox.target[i] === v && ox.status[i] === OrderStatus.Failed && ox.acted[i] > s.year - 60) { why = W.Marched; whyYear = ox.acted[i]; w = 4 }
       const want = townBeside(s, ps, p, v)
@@ -248,15 +250,18 @@ function rise(s: HistoryState, st: SeatState, ps: PolityState, p: number): void 
 
 // --- What it does ------------------------------------------------------------------------------------------------------------
 
-/** Riders from u at v's gates (as polity/war.ts raids: a fifth of its wealth, one in a hundred of its people), true when they got in. `rng`: whose draw. */
-function raid(s: HistoryState, ps: PolityState, rng: Rng, u: number, v: number): boolean {
+/** The chance riders from u get into v. */
+function raidChance(s: HistoryState, ps: PolityState, u: number, v: number): number {
   const L = ps.asab[u] * ps.str[u]
   // (a raid is over before the realm's army comes: the town's own defenders, and a third of what the realm could bring)
   const q = owner(ps, v)
   const D = localOf(s, ps, v) + (q >= 0 && ps.dist[v] < FAR ? 0.33 * projAt(ps, q, ps.dist[v]) : 0)
   const P = owner(ps, u), M = P >= 0 && ps.dist[u] < FAR ? 0.33 * projAt(ps, P, ps.dist[u]) : 0
-  const won = rng.next() < ((L + M) * (L + M)) / ((L + M) * (L + M) + D * D + 1e-12)
-  if (!won) { s.pop[u] -= WAR.raidFail * s.pop[u]; return false }
+  return ((L + M) * (L + M)) / ((L + M) * (L + M) + D * D + 1e-12)
+}
+/** Riders from u at v's gates (as polity/war.ts raids: a fifth of its wealth, one in a hundred of its people), true when they got in. `rng`: whose draw. */
+function raid(s: HistoryState, ps: PolityState, rng: Rng, u: number, v: number): boolean {
+  if (rng.next() >= raidChance(s, ps, u, v)) { s.pop[u] -= WAR.raidFail * s.pop[u]; return false }
   const take = WAR.raidWealth * s.wealth[v]
   s.wealth[v] -= take
   s.wealth[u] += take
@@ -363,7 +368,7 @@ function decide(s: HistoryState, ps: PolityState, T: RivalState, x: SeatRival): 
   if (!goes) { note(s, T, x.kind === Kd.Realm ? A.BackDown : A.RoseFailed, x.want); return }
   const v = x.want
   breakAway(s, ps, v)
-  if (x.kind === Kd.Town) { finish(s, T, E.Won); return }
+  if (x.kind === Kd.Town) { note(s, T, A.Broke, v); finish(s, T, E.Won); return }
   // (the lord's town is a free town now: the quarrel goes on from outside)
   note(s, T, A.Broke, v)
   x.kind = Kd.Town
@@ -521,11 +526,17 @@ export function rivalOrderGive(s: HistoryState, ox: OrdersState, ps: PolityState
     addDeference(s, a, RIVAL.yieldDefer, DeferenceCause.Player)
     ok = true
   } else if (kd === OrderKind.Reprisal) {
-    const u = (ps.gNb[t] ?? []).filter((v) => owner(ps, v) === a && s.abandoned[v] < 0).sort((v, w) => s.pop[w] - s.pop[v] || v - w)[0]
-    ok = u !== undefined && raid(s, ps, ox.rng, u, t)
+    const u = burnFrom(s, ps, a, t)
+    ok = u >= 0 && raid(s, ps, ox.rng, u, t)
   }
   if (!ok) ox.reason[k] = OrderReason.Refused
   return ok ? OrderStatus.Fulfilled : OrderStatus.Failed
+}
+/** The largest town of a's next to t: where its riders set out from (-1 none). */
+function burnFrom(s: HistoryState, ps: PolityState, a: number, t: number): number {
+  let best = -1
+  for (const v of ps.gNb[t] ?? []) if (owner(ps, v) === a && s.abandoned[v] < 0 && (best < 0 || s.pop[v] > s.pop[best])) best = v
+  return best
 }
 /** q's graph distance to a town at its border. */
 function distNear(ps: PolityState, q: number, t: number): number {
@@ -587,17 +598,23 @@ export function rivalCard(s: HistoryState, st: SeatState, ps: PolityState, p: nu
   let opts: (Option | false)[]
   if (stage === St.Muster) opts = [payIt, canGuard && guard, af >= 0 && friend, strikes && strike, marches && marchOn, x.kind === Kd.Lord && { key: K.Placate, orders: [[OrderKind.Placate, p, -1]] }, want >= 0 && yieldIt]
   else if (stage === St.Heir) opts = [realm && match, payIt, strikes && strike, marches && marchOn]
-  else opts = [want >= 0 && yieldIt, payIt, realm && match, marches && marchOn, x.kind !== Kd.Lord && burn, x.kind === Kd.Lord && canGuard && guard]
+  else opts = [want >= 0 && yieldIt, payIt, realm && match, stage === St.Again && marches && marchOn, stage === St.Again && strikes && strike, x.kind !== Kd.Lord && burn, x.kind === Kd.Lord && canGuard && guard]
   const own: Option = { key: stage === St.Muster || stage === St.Heir ? K.Endure : K.Refuse, orders: [] }
   const good = opts.filter((o): o is Option => o !== false && ok(o)).slice(0, 3)
   return { kind: DecisionKind.Rival, subject: realm ? q : x.town, place: stage === St.Muster && want >= 0 ? want : x.town, info: T.runs.indexOf(x) * 8 + stage, options: [...good, own] }
+}
+
+/** The chance our riders would get into the town the Reprisal names. */
+function burnChance(s: HistoryState, ps: PolityState, x: SeatRival): number {
+  const t = x.kind === Kd.Realm ? frontOf(s, ps, x)[0] : x.kind === Kd.Town ? x.town : -1, u = t >= 0 ? burnFrom(s, ps, x.us, t) : -1
+  return u >= 0 ? raidChance(s, ps, u, t) : 0
 }
 
 /** The card was put to the player as decision d. */
 export function rivalShown(s: HistoryState, st: SeatState, d: number): void {
   const T = st.rival!, x = T.cur!
   const f = T.ask === St.Heir ? RIVAL.gift : 1
-  x.cards.push({ d, stage: T.ask, key: -1, year: s.year, price: priceOf(T) * f, chance: T.ask === St.Muster ? chanceNow(s.pol!, x) : 0, ruler: x.ruler, born: x.born, female: x.female, heirs: x.heirs, kind: x.kind, want: x.want, town: x.town })
+  x.cards.push({ d, stage: T.ask, key: -1, year: s.year, price: priceOf(T) * f, chance: T.ask === St.Muster ? chanceNow(s.pol!, x) : burnChance(s, s.pol!, x), ruler: x.ruler, born: x.born, female: x.female, heirs: x.heirs, kind: x.kind, want: x.want, town: x.town })
   T.ask = -1
   T.lastCard = s.year
   T.owed = Math.min(3, T.owed + 1)

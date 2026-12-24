@@ -882,6 +882,7 @@ function yieldsToRival(st: SeatState, c: Card): boolean {
   const a = st.opts.ambitions?.[0]
   if (c.kind === DecisionKind.FreeTown) return a !== AmbitionKind.Unify
   if (c.kind === DecisionKind.Match) return a !== AmbitionKind.Union
+  if (c.kind === DecisionKind.Patronage) return a !== AmbitionKind.Monument && !masons(c)
   return (c.kind === DecisionKind.Crop || c.kind === DecisionKind.Idea) && a !== AmbitionKind.Riches && a !== AmbitionKind.Monument
 }
 
