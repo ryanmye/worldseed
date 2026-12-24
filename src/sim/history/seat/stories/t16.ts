@@ -1,21 +1,22 @@
 // T16, the uncle (or aunt, brother, cousin) on the child's throne.
 //
 // Trigger   someone of the house takes the throne while the dead ruler's own lawful child is under CHILD_MAX and alive: by the
-// quarrel (how Usurped) or by the law of the eldest (data 6).
+// quarrel (how Usurped), the law of the eldest, or the lords' choice (data 6).
 // The other person is the child: warm or watchful (data 5), as one line of the opening card shows. It decides what they do grown.
 // 0 The smaller chair        swear the crown will go back / a school far away / a guard on the door / say nothing
 // 1 Sixteen                  the child is grown and asks for one thing: name them / give them work / send them over the border / not yet
 // Payoff    who sits there next. Or both grow old.
 //
 // data: 0 the child's birth year, 1 a girl, 2 the child's kinship to the ruler (Kin, read from the ruler), 3 course (FATE), 4 cards read,
-// 5 the child is watchful, 6 taken in the quarrel, 7 the answer at sixteen (GROWN), 8 the next ruler's birth year, 9 a woman, 10 year of the accession,
-// 11 contested at the next succession
-import { AccessionHow, DecisionKind, SeatOptionKey as K } from '../../../../contract.ts'
-import { ADULT, H, Kin, cap1, contestedNow, designate, fresh, kinWord, lastCard, lawful, levy, living, members, num, placate, purge, years } from './blood.ts'
+// 5 the child is watchful, 6 how it was taken (WHY), 7 the answer at sixteen (GROWN), 8 the next ruler's birth year, 9 a woman, 10 year of the accession,
+// 11 contested at the next succession, 12 the child's own span (deadNow)
+import { AccessionHow, DecisionKind, SeatOptionKey as K, SuccessionLaw } from '../../../../contract.ts'
+import { ADULT, H, Kin, cap1, contestedNow, designate, fresh, kinWord, lastCard, lawful, deadNow, levy, lifeOf, members, num, own, placate, purge, years } from './blood.ts'
 import { End, type CardWords, type StoryDef, type StoryRun, type StoryWords } from './types.ts'
 
 const CHILD_MAX = 13, FRESH = 2, LONG = 15
 const FATE = { Silent: 0, Promised: 1, Away: 2, Watched: 3 } as const
+const WHY = { Eldest: 0, Quarrel: 1, Elected: 2, Named: 3 } as const
 const GROWN = { None: 0, Named: 1, Work: 2, Border: 3, NotYet: 4 } as const
 const OUT = { Returned: 1, Other: 2, ChildDied: 3, OldTogether: 4, TooSoon: 5, Seized: 6 } as const
 
@@ -40,14 +41,15 @@ export const story: StoryDef = {
     const R = v.R, r = v.r, pred = R.rPred[r], acc = R.rAcc[r]
     if (v.house < 0 || pred < 0 || R.rDyn[pred] !== v.house || v.year - acc > FRESH || acc - R.rBorn[r] < ADULT) return null
     const how = R.rHow[r]
-    if (how !== AccessionHow.Usurped && how !== AccessionHow.Inherited) return null
+    if (R.rParent[r] === pred || (how !== AccessionHow.Usurped && how !== AccessionHow.Inherited && how !== AccessionHow.Elected)) return null // (an elder brother inherits before a younger: no story)
+    const why = how === AccessionHow.Usurped ? WHY.Quarrel : how === AccessionHow.Elected ? WHY.Elected : R.rLaw[r] === SuccessionLaw.Seniority ? WHY.Eldest : WHY.Named
     // the dead ruler's own lawful child, not the new ruler's: the eldest who is still a child, when no grown one was passed over too
     const kids = members(v).filter((m) => R.hParent[v.p * H + m.slot] === pred)
     if (kids.length === 0 || kids.some((m) => acc - m.born >= ADULT)) return null
     const c = kids.find((m) => lawful(v, m.slot) && acc - m.born <= CHILD_MAX)
     if (!c || c.kin === Kin.Child) return null
     return {
-      data: [c.born, c.female, c.kin, FATE.Silent, 0, (c.born * 5 + r) % 2, how === AccessionHow.Usurped ? 1 : 0, GROWN.None, 0, 0, acc, 0],
+      data: [c.born, c.female, c.kin, FATE.Silent, 0, (c.born * 5 + r) % 2, why, GROWN.None, 0, 0, acc, 0, lifeOf(v, c.slot)],
       card: { stage: 0, replaces: [DecisionKind.Crisis], options: [
         { key: K.StoryNameHeir, orders: designate(v, c.born) },
         { key: K.StoryExile, orders: placate(v) },
@@ -63,10 +65,9 @@ export const story: StoryDef = {
     if (v.r !== run.reign) {
       a[8] = R.rBorn[v.r]; a[9] = R.rFemale[v.r]; a[11] = contestedNow(v) ? 1 : 0
       const back = a[8] === a[0] && a[9] === a[1]
-      return { end: back ? (v.year - a[0] < ADULT ? OUT.TooSoon : R.rHow[v.r] === AccessionHow.Usurped ? OUT.Seized : OUT.Returned) : living(v, a[0], a[1]) >= 0 ? OUT.Other : OUT.ChildDied }
+      return { end: back ? (v.year - a[0] < ADULT ? OUT.TooSoon : R.rHow[v.r] === AccessionHow.Usurped ? OUT.Seized : OUT.Returned) : deadNow(v, a[0], a[1], a[12]) ? OUT.ChildDied : OUT.Other }
     }
-    const slot = living(v, a[0], a[1])
-    if (slot < 0) return { end: OUT.ChildDied }
+    if (deadNow(v, a[0], a[1], a[12])) return { end: OUT.ChildDied }
     if (lastCard(run).stage > 0) return v.year >= lastCard(run).year + LONG ? { end: OUT.OldTogether } : null
     if (v.year - a[0] < ADULT) return null
     return { card: { stage: 1, options: [
@@ -80,7 +81,9 @@ export const story: StoryDef = {
   card(w, stage, a): CardWords {
     const { C, c, age, tie, up, who, girl } = cast(w, a), watch = a[5] === 1, dead = w.before || 'the last ruler'
     if (stage === 0) {
-      const how = a[6]
+      const how = a[6] === WHY.Elected ? `The great lords of ${w.us} choose their rulers, and they had looked at the child kindly and chosen somebody else.`
+        : a[6] === WHY.Named ? `${dead} had settled it while there was time, in front of witnesses: not the child, but somebody grown.`
+        : a[6] === WHY.Quarrel
         ? `The council said that ${w.us} needed a grown ${w.female ? 'woman' : 'man'}, and said it with the doors shut and the guard outside.`
         : `By custom the crown of ${w.us} goes to the eldest of the house, not to the child of the last to wear it. Nobody broke the law. Somebody had to explain it to ${C}.`
       const sign = watch
@@ -132,7 +135,7 @@ export const story: StoryDef = {
         ? `${who} kept ${w.his} word, though ${w.he} had to die to do it. ${C} was crowned with the great crown, and had the small one put in ${who}’s grave. ${watch ? `The list of the nineteen who had heard the oath was found later among ${c.his} papers, each name ticked.` : `People said it was a strange thing to weep so long for an ${up === 'aunt' || up === 'uncle' ? up : 'old thief'}.`}`
         : a[7] === GROWN.Border
           ? `They had put ${C} over the river, and when ${who} died they had to send someone after ${c.him}. ${cap1(c.he)} came back on the same horse. ${cap1(c.he)} had never sold it, ${c.he} said, because ${c.he} had always meant to return it.`
-          : `Nobody had ever promised ${C} anything. ${who} died, and the lords looked round the table, and there ${c.he} was, two places from the chair. ${cap1(c.he)} had been ${num(Math.max(1, a[10] - a[0]))} when it was taken, ${a[7] === GROWN.NotYet ? `had asked for it once, and been told not yet.` : `and had never once said that it was ${c.his}.`}`
+          : `Nobody had ever promised ${C} anything. ${who} died, and the lords looked round the table, and there ${c.he} was, two places from the chair. ${cap1(c.he)} had been ${num(Math.max(1, a[10] - a[0]))} when it was taken, ${a[7] === GROWN.NotYet ? `had asked for it once, and been told not yet.` : `and had never once said that it was ${own(c)}.`}`
       case OUT.Seized: return `${who} was hardly buried when ${C} sat down in the chair, before anyone had been asked. ${a[7] === GROWN.NotYet ? `“You said not yet,” ${c.he} told the portrait. “I waited until you had quite finished.”` : `There was another who might have had it. ${C} had once been told all about that, at the age of ${num(Math.max(1, a[10] - a[0]))}.`}`
       case OUT.TooSoon: return `${who} did not live to see ${C} grown. The small crown was fetched out of the chest after all. It still fitted, nearly, and a council of the same lords who had once found ${c.him} too young knelt down and swore that ${c.he} was not.`
       case OUT.Other: return said
@@ -140,7 +143,7 @@ export const story: StoryDef = {
         : `${who} died, and ${N} was crowned. ${C}, the ${tie} from whom it had first been taken, stood with the family, ${a[3] === FATE.Watched ? 'without a guard for the first time' : a[7] === GROWN.Work ? 'with ink on both hands' : 'a little to one side'}. ${watch ? `${cap1(c.he)} was counting who knelt last.` : `${cap1(c.he)} wept, and was the only one there who did.`}`
       case OUT.ChildDied: return w.year - a[0] < ADULT
         ? `${C} died at ${num(Math.max(1, w.year - a[0]))}, of a fever, the doctors wrote, and four of them signed it. ${who} had them all read it out in public. ${cap1(w.he)} had done nothing, and knew that ${w.he} would never be able to prove it.`
-        : `${C} died before ${who} did, and never sat in the chair. ${a[7] === GROWN.Border ? 'The horse was sent home.' : `${who} had the small crown buried with ${c.him}. It was the only thing in the matter that had ever clearly been ${c.his}.`}`
+        : `${C} died before ${who} did, and never sat in the chair. ${a[7] === GROWN.Border ? 'The horse was sent home.' : `${who} had the small crown buried with ${c.him}. It was the only thing in the matter that had ever clearly been ${own(c)}.`}`
       case OUT.OldTogether: return a[7] === GROWN.Border
         ? `${C} is past thirty, and keeps bees on the wrong side of the river. ${who} still rules. Every spring a jar comes to ${w.capital} with no letter. For the first few years ${w.he} had it tasted.`
         : `${C} is past thirty now, and ${who} is still in the chair. They dine together on feast days. ${said ? `The oath is as good as it ever was; it is only that nobody had expected it to take so long.` : `${C} no longer asks. ${who} has begun to wish that ${c.he} would.`}`

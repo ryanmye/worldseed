@@ -57,7 +57,7 @@ export function viewOf(f: Fake): StoryView {
     rPolity: col(() => 0), rDyn: col((x) => x.house ?? 0), rBorn: col((x) => x.born), rAcc: col((x) => x.acc), rEnd: col((x) => x.end ?? -1), rHow: col((x) => x.how ?? 1), rCause: col((x) => x.cause ?? 0),
     rParent: col((x) => x.parent ?? -1), rPred: col((x, i) => x.pred ?? i - 1), rPerson: col((_x, i) => i), rAbility: col((x) => x.ability ?? 1), rFemale: col((x) => x.female ?? 0),
     hN: [hs.length], hBorn: hs.map((x) => x.born), hDeath: hs.map((x) => x.death ?? 9999), hFemale: hs.map((x) => x.female ?? 0), hLegit: hs.map(() => 1), hParent: hs.map((x) => x.parent ?? -1), hChild: hs.map(() => 0),
-    cognatic: [1], dFounder: [0, 0, 0],
+    cognatic: [1], rLaw: col(() => 3), dFounder: [0, 0, 0],
     claims: { rng: null, won: new Map(), rows: (f.exiles ?? []).map((x) => ({ polity: 0, house: 0, reign: 0, year: 0, born: 0, female: 0, parent: -1, death: 9999, spent: 0, ...x })) },
   }
   const ps = {

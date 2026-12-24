@@ -64,6 +64,7 @@ export const story: StoryDef = {
       return v.year >= a[9] + HOLD || v.R.claims.rows[a[0]].death <= v.year ? { end: OUT.Home } : null
     }
     if (a[6] !== FATE.None) return v.year >= a[9] + (a[6] === FATE.Beaten ? 1 : 4) ? { end: a[6] === FATE.Beaten ? OUT.Beaten : a[6] === FATE.Paid ? OUT.Paid : OUT.Left } : null
+    if (lastCard(run).failed && lastCard(run).key === K.StoryWed) return { end: End.Faded }
     if (lastCard(run).stage > 0 || v.year < run.start + NEXT) return null
     if (a[4] >= 0 && v.ps.pEnded[a[4]] >= 0) a[4] = shelter(v)
     const o: StoryOption[] = [{ key: K.StoryWed, orders: [[OrderKind.ExileHome, v.p, a[0]]] }]

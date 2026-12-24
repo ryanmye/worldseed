@@ -48,6 +48,17 @@ export function living(v: StoryView, born: number, female: number): number {
   return -1
 }
 
+/** The scheduled year of a member's death, kept by a story that outlives the pool (a full pool drops the ruler's nephews for his children): only ever compared with the year at hand. */
+export const lifeOf = (v: StoryView, slot: number): number => v.R.hDeath[v.p * H + slot]
+/** The member is known to be dead: by the pool, or, no longer in it, by the year kept when the story began. */
+export function deadNow(v: StoryView, born: number, female: number, life: number): boolean {
+  const R = v.R
+  for (let j = 0; j < R.hN[v.p]; j++) { const i = v.p * H + j; if (R.hBorn[i] === born && R.hFemale[i] === female) return R.hDeath[i] <= v.year }
+  return life <= v.year
+}
+/** "his" / "hers", standing alone. */
+export const own = (x: { he: string }): string => (x.he === 'she' ? 'hers' : 'his')
+
 /** The law would take this slot for an heir (women only where the people let them). */
 export function lawful(v: StoryView, slot: number): boolean {
   const out: number[] = []

@@ -3399,8 +3399,8 @@ const ORDER_KINDS: readonly OrderKindInfo[] = [
     kind: kind as OrderKind, key: '', label: '', actor: OrderRole.None, target: OrderRole.None, years: 0, effect: '', reserved: true, reservedFor,
   })),
   // lane tsB: the exile (throne stories T5, T11)
-  { kind: OrderKind.ExileRises, key: 'exilerises', label: 'Meet the exile in arms', actor: OrderRole.Polity, target: OrderRole.None, years: 1, effect: 'The heir of the house that was driven out comes with an army: beaten, the claim is over; if not, the old house has the throne again within the year.', seatOnly: true },
-  { kind: OrderKind.ExileHome, key: 'exilehome', label: 'Bring the exile home', actor: OrderRole.Polity, target: OrderRole.None, years: 1, effect: 'The heir of the house that was driven out joins the ruling house, and may one day inherit.', seatOnly: true },
+  { kind: OrderKind.ExileRises, key: 'exilerises', label: 'Meet the exile in arms', actor: OrderRole.Polity, target: OrderRole.Heir, years: 1, effect: 'The heir of the house that was driven out comes with an army: beaten, the claim is over; if not, the old house has the throne again within the year.', seatOnly: true },
+  { kind: OrderKind.ExileHome, key: 'exilehome', label: 'Bring the exile home', actor: OrderRole.Polity, target: OrderRole.Heir, years: 1, effect: 'The heir of the house that was driven out joins the ruling house, and may one day inherit.', seatOnly: true },
   ...reservedRows(122, RESERVED_ORDER_KINDS_2B, (kind, reservedFor): OrderKindInfo => ({
     kind: kind as OrderKind, key: '', label: '', actor: OrderRole.None, target: OrderRole.None, years: 0, effect: '', reserved: true, reservedFor,
   })),

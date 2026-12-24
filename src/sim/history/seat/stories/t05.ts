@@ -12,7 +12,7 @@
 // 7 cards read, 8 the year the house was driven out, 9 what became of them (FATE), 10 the year of it, 11-12 the ruler now (noteRuler), 13 the neighbour's gold taken
 import { DecisionKind, OrderKind, SeatOptionKey as K } from '../../../../contract.ts'
 import { claimOpen } from '../../rulers/claimants.ts'
-import { ADULT, Kin, cap1, fresh, kinOf, kinWord, lastCard, levy, noteRuler, num, placate, purge, rulerNow, shelter, years } from './blood.ts'
+import { ADULT, Kin, cap1, fresh, kinOf, kinWord, lastCard, levy, noteRuler, num, own, placate, purge, rulerNow, shelter, years } from './blood.ts'
 import { End, type CardWords, type StoryDef, type StoryOption, type StoryRun, type StoryView, type StoryWords } from './types.ts'
 
 const FROM = 1, TO = 4, GROWN = ADULT + 1, LATER = 5, NEXT = 4, HOLD = 10
@@ -74,6 +74,7 @@ export const story: StoryDef = {
       return x.death <= v.year || v.year >= a[10] + HOLD ? { end: OUT.Home } : null
     }
     if (a[9] !== FATE.None) return v.year >= a[10] + (a[9] === FATE.Beaten || a[9] === FATE.Taken ? 1 : 3) ? { end: a[9] === FATE.Beaten ? OUT.Beaten : a[9] === FATE.Paid ? OUT.Paid : a[9] === FATE.Winter ? OUT.Winter : a[9] === FATE.Shut ? OUT.Shut : OUT.Taken } : null
+    if (lastCard(run).failed && lastCard(run).key === K.StoryWed) return { end: End.Faded } // (the way home was closed in the meantime)
     if (x.death <= v.year) return { end: OUT.DiedAway }
     if (v.ps.pEnded[a[4]] >= 0) { const q = shelter(v); if (q < 0) return { end: OUT.Forgotten }; a[4] = q }
     const last = lastCard(run)
@@ -112,7 +113,7 @@ export const story: StoryDef = {
     if (stage === 1) return {
       title: `A letter from ${E}`,
       situation: w.pick(2, [
-        `${E} is ${num(age)} now. The letter came to ${me} by a pedlar who did not know what he carried. ${said} ${crown ? `The rest was three lines. ${cap1(e.he)} had been keeping an account of what is ${e.his}, ${e.he} wrote, and it was nearly complete.` : `The rest was mostly about pears. ${cap1(e.he)} wanted to know if the tree against the south wall still bore.`}`,
+        `${E} is ${num(age)} now. The letter came to ${me} by a pedlar who did not know what he carried. ${said} ${crown ? `The rest was three lines. ${cap1(e.he)} had been keeping an account of what is ${own(e)}, ${e.he} wrote, and it was nearly complete.` : `The rest was mostly about pears. ${cap1(e.he)} wanted to know if the tree against the south wall still bore.`}`,
         `${me} found it on the desk, among the others, with nobody able to say how it got there. ${E}, ${num(age)} years old, sends greetings from ${Q}. ${said} ${crown ? `“I dream of the great stair,” it ended. “I am always going up.”` : `“I dream of the back stair,” it ended, “the one by the kitchen that creaks. Has it been mended?”`}`,
       ]),
       options: {
