@@ -26,6 +26,7 @@ import { findTurns, turnWeight, whyPasses, withTurns, type SuccessorWhy } from '
 import { createDramaCtx, DramaCat, dramaRule, DramaScale, eventScore, reachOf, storyKind, type DramaCtx, type NotableIndex, type StaticDrama } from './drama.ts'
 import { buildStoryPlan, STORY, type StoryPlan, type StoryTune } from './plan.ts'
 import type { PacingTune } from './director.ts'
+import { givesWay, runKind } from './running.ts' // lane Y4: repeats of one kind are one story
 import { greatKind, greatTold, isTrivia, REALM_GAPS } from './watchPace.ts' // lane W6: when beats show
 
 /** The realm plan's constants (plan.ts STORY overridden): beats every gMin..gMin+window years, kept at speed k when
@@ -351,19 +352,21 @@ export function buildRealmStory(ix: NotableIndex, p: number, world: { drama: Sta
   }
   // lane W6: the great events of the realm are told at every speed, small news only fills a stretch, and no stretch is long
   const minor = new Uint8Array(E)
+  // lane Y4: of a running story's events (defaults, defenders who hold against the odds) most give way to other news
+  const way = givesWay(Array.from(sd.rep, (i, n) => ({ year: years[n], kind: i >= 0 && kind[n] !== EntryKindR.Meanwhile ? runKind(h, p, h.events[i]) : 0, score: sd.score[n] })))
   const great: { year: number; type: number; kind: ReturnType<typeof greatKind>; n: number }[] = []
   for (let n = 0; n < E; n++) {
     if (kind[n] === EntryKindR.Meanwhile) continue
     const e = h.events[sd.rep[n]]
-    if (isTrivia(h, e)) minor[n] = 1
-    const k = greatKind(h, pd, p, e)
+    if (isTrivia(h, e) || way[n]) minor[n] = 1
+    const k = way[n] ? 0 : greatKind(h, pd, p, e)
     if (k) great.push({ year: e.year, type: e.type as number, kind: k, n })
   }
   const told = greatTold(great)
   const must = new Uint8Array(E)
   great.forEach((g, i) => { if (told[i]) must[g.n] = 1; else minor[g.n] = 1 }) // (one of the same story told already: small news)
   // lane W3: the realm's turning points are always beats (realmTurns.ts), never small news; of the great events in a turning point's year only it must be told
-  const turnKind = findTurns(h, pd, p, Array.from(sd.rep, (i, n) => (i >= 0 && kind[n] !== EntryKindR.Meanwhile ? h.events[i] : null)))
+  const turnKind = findTurns(h, pd, p, Array.from(sd.rep, (i, n) => (i >= 0 && kind[n] !== EntryKindR.Meanwhile && !way[n] ? h.events[i] : null)))
   const turnYears = new Set<number>()
   for (let n = 0; n < E; n++) if (turnKind[n]) turnYears.add(years[n])
   for (let n = 0; n < E; n++) {
