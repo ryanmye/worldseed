@@ -68,6 +68,8 @@ export interface CardModel {
   hud: HudModel | null
   /** lane sn0: a Network seat's panel (purse, exposure, offices, houses), shown in place of the Authority meter. */
   network?: NetPanel
+  /** lane sn0: what cannot be done now, shown greyed after the options with why (too dear, a door that is shut). */
+  short?: { key: number; label: string; tag: string; tint: OptionTint; badge: string; why: string; note: string }[]
   /** lane N3: the declared ambition and how it stands ('' none). */
   ambition: string
 }

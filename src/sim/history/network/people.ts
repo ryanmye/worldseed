@@ -37,7 +37,7 @@ function make(s: HistoryState, nx: NetworkState, q: number, role: number): numbe
     // (the heir of a house driven from this throne, living on at its edge)
     for (const x of s.rul?.claims.rows ?? []) if (x.polity === q && x.spent === 0 && x.death > s.year && s.year - x.born >= 16 && !used(3, x.house, x.born)) { source = 3; ref = x.house; born = x.born; female = x.female === 1; want = Want.Grudge; break }
   }
-  nx.people.push({ id, polity: q, role, born, female, source, ref, want, weak, loyal: NET.loyalty[want], from: -1, to: -1, end: -1, mood: NetMood.Calm, moodAt: s.year, saved: -1, known: s.year })
+  nx.people.push({ id, polity: q, role, born, female, source, ref, want, weak, loyal: NET.loyalty[want], from: -1, to: -1, end: -1, mood: NetMood.Calm, moodAt: s.year, saved: -1, known: s.year, refused: -1 })
   nx.until.push(s.year + 8 + Math.floor(u(6) * 16))
   return id
 }
@@ -75,10 +75,11 @@ export const ours = (nx: NetworkState, q = -2): NetPerson[] => nx.people.filter(
 /** They serve us now (not taken, not away). */
 export const serves = (x: NetPerson): boolean => x.mood !== NetMood.Taken && x.mood !== NetMood.Away
 
+/** They refused us not long ago: the door is shut. */
+export const doorShut = (x: NetPerson, year: number): boolean => x.refused >= 0 && year - x.refused < NET.doorYears
 /** What a person's nature does to their price, their yearly pay and their consent. */
-export function priceMul(s: HistoryState, nx: NetworkState, x: NetPerson, gaming: boolean): number {
-  void s; void nx
-  return (x.weak === Weak.Debts ? (gaming ? 0.55 : 0.85) : 1) * (x.want === Want.Coin ? 1.2 : x.want === Want.Grudge ? 0.8 : 1)
+export function priceMul(x: NetPerson): number {
+  return (x.weak === Weak.Debts ? 0.85 : 1) * (x.want === Want.Coin ? 1.2 : x.want === Want.Grudge ? 0.8 : 1)
 }
 export const payMul = (x: NetPerson): number => (x.want === Want.Coin ? 1.3 : x.want === Want.Grudge || x.want === Want.Quiet ? 0.85 : 1)
 export function consentAdd(x: NetPerson, offices: number, stage: number): number {

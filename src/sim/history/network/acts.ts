@@ -2,12 +2,12 @@
 // given, and what it does at give. Each is done at once, against the quote the card showed (reads.ts quote), and draws only from the network's
 // own stream. Removing a ruler is an abstract hazard: a price, odds, a chance of being traced; its one effect on the world is the end of
 // the reign (rulers' R.kill, as an epidemic or a sack does), and the succession follows the rulers' own rules.
-import { DecisionKind, NetAfterMode, NetAnswer, NetDeed, NetLog, NetMood, NetPull, NetStage, NetWantKind, NetWeakKind, OrderKind, OrderReason, OrderStatus, ReignEnd, TieEnd, VenueEnd } from '../../../contract.ts'
+import { DecisionKind, NetAfterMode, NetAnswer, NetDeed, NetLog, NetMood, NetPull, NetStage, NetWantKind, NetWay, NetWeakKind, OrderKind, OrderReason, OrderStatus, ReignEnd, TieEnd, VenueEnd } from '../../../contract.ts'
 import type { HistoryState } from '../state.ts'
 import type { OrdersState } from '../orders/state.ts'
 import type { NetworkState } from './state.ts'
 import { NET } from './params.ts'
-import { EAR, fillOffices, holderOf, makeInformer, ours, placeOwn } from './people.ts'
+import { EAR, doorShut, fillOffices, holderOf, makeInformer, ours, placeOwn } from './people.ts'
 import { bestHouse, controls, fits, housesIn, lastHouse, livePolity, liveTown, officesIn, quote, realmOf, removable } from './reads.ts'
 
 const K = OrderKind
@@ -19,6 +19,9 @@ export function matter(s: HistoryState, nx: NetworkState, kind: number, polity: 
   if (nx.matters.some((m) => m.kind === kind && m.polity === polity && m.info === info)) return
   nx.matters.push({ kind, polity, info, until: s.year + years })
 }
+
+/** Someone in realm q is being got to know (one approach at a time). */
+export const courting = (nx: NetworkState, q: number): boolean => nx.matters.some((m) => m.kind === DecisionKind.NetApproach && m.polity === q)
 
 /** Why a network order could not act now (None when it may). */
 export function netCheck(s: HistoryState, kd: number, t: number): number {
@@ -39,13 +42,21 @@ export function netCheck(s: HistoryState, kd: number, t: number): number {
     if ((kd !== K.NetWant) !== (x.mood === NetMood.Taken)) return R.AlreadyDone
     return paid()
   }
+  if (kd === K.NetTie) {
+    const x = nx.people[t >> 3]
+    if (x === undefined || x.role === EAR || lo > NetWay.Lean || !livePolity(s.pol, x.polity) || holderOf(nx, x.polity, x.role) !== x.id) return R.NoTarget
+    if (officesIn(nx, x.polity) & (1 << x.role)) return R.AlreadyDone
+    if (doorShut(x, s.year)) return R.Refused
+    if (lo === NetWay.Begin) return courting(nx, x.polity) ? R.AlreadyDone : R.None
+    if (lo !== NetWay.Purse && nx.ear[x.polity] < 0) return R.Unknown // (it takes someone inside to know what they want, and where they are weak)
+    return lo === NetWay.Lean && x.weak === NetWeakKind.None ? R.NoTarget : paid()
+  }
   const plain = kd === K.NetAssassinate || kd === K.NetBribe || kd === K.NetSellIntel || kd === K.NetCutouts || kd === K.NetSacrifice
   const q = plain ? t : t >> 3
   if (!livePolity(s.pol, q) || q >= nx.exp.length) return R.NoTarget
   const ear = nx.ear[q] >= 0, off = officesIn(nx, q)
   switch (kd) {
     case K.NetInformer: if (ear) return R.AlreadyDone; break
-    case K.NetTie: if (lo > 4 || holderOf(nx, q, lo) < 0) return R.NoTarget; if (off & (1 << lo)) return R.AlreadyDone; break
     case K.NetRecommend: if (lo > 4) return R.NoTarget; if (off & (1 << lo)) return R.AlreadyDone; break
     case K.NetRetrench: if (!(off & (1 << lo))) return R.NoTarget; break
     case K.NetAssassinate: if (!ear) return R.Unknown; if (removable(s, q) < 0) return R.NoTarget; break // (it takes someone inside)
@@ -147,7 +158,7 @@ export function netGive(s: HistoryState, ox: OrdersState, k: number): number {
       const q = t >> 3
       nx.focus = q
       if (lo === 1) { fillOffices(s, nx, q); matter(s, nx, DecisionKind.NetPick, q, -1, 1) }
-      else if (lo === 2) { nx.exile[q] = -1; nx.road[q] = -1; nx.exp[q] = Math.min(nx.exp[q], 10); setStage(s, nx, q, NetStage.Quiet); netLog(s, nx, NetLog.Returned, q, -1, -1, d) }
+      else if (lo === 2) { nx.exile[q] = -1; nx.road[q] = -1; nx.exp[q] = Math.min(nx.exp[q], 10); nx.hunter[q] = -1; setStage(s, nx, q, NetStage.Quiet); netLog(s, nx, NetLog.Returned, q, -1, -1, d) }
       else netLog(s, nx, NetLog.Turned, q, -1, -1, d)
       return DONE
     }
@@ -158,13 +169,35 @@ export function netGive(s: HistoryState, ox: OrdersState, k: number): number {
       netLog(s, nx, NetLog.Informer, q, nx.earWho[q], 1, d)
       return DONE
     }
-    case K.NetTie: case K.NetRecommend: {
-      const q = t >> 3
-      if (kd === K.NetTie) matter(s, nx, DecisionKind.NetPick, q, -1, 1) // (the list stays on the table: the next can be asked at once)
-      if (draw.next() < u.odds) { addTie(s, nx, q, lo, kd === K.NetTie ? u.who : placeOwn(s, nx, q, lo), kd === K.NetTie ? 0 : 1, d); nx.exp[q] = u.exposure; return DONE }
+    case K.NetTie: {
+      const x = nx.people[t >> 3], q = x.polity
+      if (lo === NetWay.Begin) {
+        nx.matters.push({ kind: DecisionKind.NetApproach, polity: q, info: x.id, from: s.year + NET.approachYears - 1, until: s.year + NET.approachYears + 4 })
+        if (nx.cheap[q] >= s.year) nx.cheap[q] = Math.max(nx.cheap[q], s.year + NET.approachYears + 1) // (the price they were thinking of)
+        nx.until[x.id] = Math.max(nx.until[x.id], s.year + NET.approachYears + 1)
+        netLog(s, nx, NetLog.Approach, q, x.id, 1, d)
+        return DONE
+      }
+      if (draw.next() < u.odds) {
+        x.loyal = Math.min(1, Math.max(0.1, x.loyal + (lo === NetWay.Want ? NET.wantLoyal : lo === NetWay.Lean ? NET.leanLoyal : 0)))
+        addTie(s, nx, q, x.role, x.id, 0, d)
+        // (one who said yes speaks for us to the others: the next name is asked for before long)
+        if (officesIn(nx, q) !== 0x1f && !nx.matters.some((y) => y.kind === DecisionKind.NetPick && y.polity === q)) nx.matters.push({ kind: DecisionKind.NetPick, polity: q, info: -1, from: s.year + NET.nextYears, until: s.year + NET.nextYears + 3 })
+        nx.exp[q] = u.exposure
+        return DONE
+      }
       nx.coin += u.cost / 2 // (half the purse comes back)
       nx.exp[q] = u.traced
-      netLog(s, nx, NetLog.Refused, q, lo, kd === K.NetTie ? 0 : 1, d)
+      x.refused = s.year
+      netLog(s, nx, NetLog.Refused, q, x.id, 0, d)
+      return refused()
+    }
+    case K.NetRecommend: {
+      const q = t >> 3
+      if (draw.next() < u.odds) { addTie(s, nx, q, lo, placeOwn(s, nx, q, lo), 1, d); nx.exp[q] = u.exposure; return DONE }
+      nx.coin += u.cost / 2
+      nx.exp[q] = u.traced
+      netLog(s, nx, NetLog.Refused, q, lo, 1, d)
       return refused()
     }
     case K.NetRetrench: {
@@ -254,7 +287,7 @@ export function netGive(s: HistoryState, ox: OrdersState, k: number): number {
       losePerson(s, nx, x.id, TieEnd.Given)
       if (v >= 0) closeHouse(s, nx, v, VenueEnd.Raided)
       remember(nx, -0.25, x.id)
-      setStage(s, nx, t, NetStage.Questions)
+      setStage(s, nx, t, NetStage.Watched)
       return DONE
     }
     case K.NetRacket: {

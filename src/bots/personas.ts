@@ -12,7 +12,7 @@ import { NET_RISK } from '../sim/history/network/params.ts' // lane sn0
 import { WAR_KEYS } from './strikes.ts'
 import type { CardModel } from '../ui/seat/cardModel.ts'
 
-export const PERSONA_VERSION = 17
+export const PERSONA_VERSION = 18
 
 const K = SeatOptionKey
 export type PersonaId = 'cautious' | 'aggressive' | 'always-defer' | 'random' | 'greedy'
@@ -73,7 +73,7 @@ export const AGGRESSIVE: Stance = stance({
   // v14 (lane sn0): a shadow network: the covert arm first, then what feeds it
   [K.RemoveRuler]: 5, [K.PullWar]: 4, [K.PlaceInformer]: 3, [K.OpenHouse]: 2, [K.OpenAbroad]: 2, [K.BuyOfficial]: 2, [K.UseWord]: 2, [K.PutForward]: 2, [K.PullLevy]: 1, [K.PayInformer]: 1, [K.SellWord]: 1, [K.LieLow]: -2, [K.Bide]: -1, [K.KeepWord]: -1, [K.LetOfficeGo]: -2, [K.CloseHouse]: -2, [K.DropInformer]: -1, [K.DropOfficial]: -2, [K.PullPeace]: -2,
   // (the network's second round: people, the hunt, aftermath)
-  [K.LookOver]: 3, [K.FillCourt]: 3, [K.HoldThem]: 2, [K.TakeSpoils]: 3, [K.CoverTraces]: 1, [K.CutLoose]: 1, [K.GiveMaster]: 1, [K.SaveThem]: 1, [K.PullHeir]: 1, [K.RefuseThem]: 1, [K.GoHome]: 2, [K.SendForThem]: 1, [K.EmptyRooms]: 1, [K.Flee]: -3, [K.KeepAway]: -2, [K.SendAway]: -1, [K.MindFamily]: 0, [K.PromiseThem]: 1, [K.NoOne]: -3, [K.MakeLife]: 0, [K.LeaveSpoils]: -2, [K.StandBehind]: -1, [K.TurnTo]: 0,
+  [K.Approach]: 3, [K.OfferWant]: 1, [K.LeanOn]: 3, [K.LookOver]: 3, [K.FillCourt]: 3, [K.HoldThem]: 2, [K.TakeSpoils]: 3, [K.CoverTraces]: 1, [K.CutLoose]: 1, [K.GiveMaster]: 1, [K.SaveThem]: 1, [K.PullHeir]: 1, [K.RefuseThem]: 1, [K.GoHome]: 2, [K.SendForThem]: 1, [K.EmptyRooms]: 1, [K.Flee]: -3, [K.KeepAway]: -2, [K.SendAway]: -1, [K.MindFamily]: 0, [K.PromiseThem]: 1, [K.NoOne]: -3, [K.MakeLife]: 0, [K.LeaveSpoils]: -2, [K.StandBehind]: -1, [K.TurnTo]: 0,
 })
 
 /** Greedy's stance per ambition (AmbitionKind). */
@@ -105,7 +105,7 @@ export const AMBITION_STANCE: Record<number, Stance> = {
     [K.RecallVictor]: -3, [K.LetHimFinish]: 3, // (v11: the enemy's capital is within reach)
     [K.StoryTake]: 2, [K.StoryMarch]: 4, [K.StoryRaise]: 1, [K.StoryGuard]: 1, [K.StoryEntrust]: -1, [K.StoryWait]: -1, // (v13: the throne stories)
     [K.PutForward]: 5, [K.BuyOfficial]: 4, [K.UseWord]: 4, [K.BuySilence]: 3, [K.PlaceInformer]: 3, [K.OpenHouse]: 2, [K.PayInformer]: 2, [K.LieLow]: 2, [K.OpenAbroad]: 1, [K.PullCalm]: 1, [K.PullWar]: 1, [K.SellWord]: 1, [K.LetOfficeGo]: -3, [K.DropOfficial]: -3, [K.RemoveRuler]: -1, // (v14: a shadow network)
-    [K.LookOver]: 4, [K.EmptyRooms]: 4, [K.SaveThem]: 3, [K.MindFamily]: 3, [K.CoverTraces]: 3, [K.StandBehind]: 4, [K.FillCourt]: 3, [K.PullHeir]: 3, [K.LeaveSpoils]: 2, [K.GoHome]: 3, [K.GiveMaster]: 1, [K.Flee]: -1, [K.SendAway]: 1, [K.KeepAway]: 1, [K.CutLoose]: -2, [K.HoldThem]: -2, [K.RefuseThem]: -3, [K.PromiseThem]: -1, [K.NoOne]: -2, [K.TurnTo]: 0, // (the network's second round)
+    [K.Approach]: 4, [K.OfferWant]: 4, [K.LeanOn]: 3, [K.LookOver]: 4, [K.EmptyRooms]: 4, [K.SaveThem]: 3, [K.MindFamily]: 3, [K.CoverTraces]: 3, [K.StandBehind]: 4, [K.FillCourt]: 3, [K.PullHeir]: 3, [K.LeaveSpoils]: 2, [K.GoHome]: 3, [K.GiveMaster]: 1, [K.Flee]: -1, [K.SendAway]: 1, [K.KeepAway]: 1, [K.CutLoose]: -2, [K.HoldThem]: -2, [K.RefuseThem]: -3, [K.PromiseThem]: -1, [K.NoOne]: -2, [K.TurnTo]: 0, // (the network's second round)
   }),
   [AmbitionKind.Faith]: stance({
     [K.Embrace]: 4, [K.Seek]: 1, [K.Fortify]: 1, [K.Placate]: 1, [K.LawDecides]: 1, [K.Quarantine]: 1,
@@ -169,7 +169,7 @@ export const HANDLED_DECISION_KINDS: ReadonlySet<number> = new Set([
   DecisionKind.FreeTown,
   // v13: lane ts0's throne stories (judged by their option keys; each story's file says how a persona should play it)
   // v14: lane sn0's shadow network
-  DecisionKind.NetVenue, DecisionKind.NetPick, DecisionKind.NetTaken, DecisionKind.NetAftermath, DecisionKind.NetExile, DecisionKind.NetSuccession, DecisionKind.NetTarget, DecisionKind.NetCrackdown, DecisionKind.NetInformer, DecisionKind.NetExposed, DecisionKind.NetLedger, DecisionKind.NetOffice, DecisionKind.NetNudge,
+  DecisionKind.NetVenue, DecisionKind.NetPick, DecisionKind.NetApproach, DecisionKind.NetTaken, DecisionKind.NetAftermath, DecisionKind.NetExile, DecisionKind.NetSuccession, DecisionKind.NetTarget, DecisionKind.NetCrackdown, DecisionKind.NetInformer, DecisionKind.NetExposed, DecisionKind.NetLedger, DecisionKind.NetOffice, DecisionKind.NetNudge,
   DecisionKind.StoryCourt, DecisionKind.StoryCaptain, DecisionKind.StoryKin, DecisionKind.StoryClaim, DecisionKind.StoryCrown, DecisionKind.StoryRealm,
 ])
 
@@ -220,7 +220,7 @@ export const PERSONAS: Record<PersonaId, (ambition?: number) => Persona> = {
     (card) => {
       // (v14: a network that only waits is no network: unseen (exposure under 30) and in funds, the safest step forward; else the least risk)
       const forward = card.network !== undefined && card.network.stage === 0 && card.network.exposure < 30 && !card.network.losing
-      const b = best(card, (o) => -risk(o.key) - (isWait(o) ? (forward ? 0.4 : 0.05) : 0))
+      const b = best(card, (o) => -Math.max(risk(o.key), card.network === undefined ? 0 : o.stakes.risk === 'grave' ? 0.95 : o.stakes.risk === 'high' ? 0.7 : 0) - (isWait(o) ? (forward ? 0.4 : 0.05) : 0))
       const pick = card.options.find((o) => o.option === b.i)!
       if (routine(card) && card.defer.pickLabel === pick.label && authorityLeft(card) >= 0.8) return { option: DEFER_OPTIONS.defer, why: `routine; the court would also ${pick.label}`, blind: noInfo(card), lever: true }
       return { option: b.i, why: `least risky: ${pick.label}`, blind: noInfo(card), lever: true }
@@ -257,9 +257,9 @@ export const PERSONAS: Record<PersonaId, (ambition?: number) => Persona> = {
       // (v12, lane W1: a war the card calls the realm's possible end is no lever for an ambition: the option's risk word, grave)
       // (v15: a network's officials are paid every year: none is bought while the purse gains under 5 marks a year; the houses come first)
       const poor = card.network !== undefined && card.network.net < 5
-      const want = (o: CardModel['options'][number]) => (poor && (o.key === K.BuyOfficial || o.key === K.UseWord || o.key === K.LookOver) ? -1 : st[o.key] > 0 && WAR_KEYS.has(o.key) && o.stakes.risk === 'grave' ? -1 : st[o.key])
+      const want = (o: CardModel['options'][number]) => (poor && (o.key === K.Approach || o.key === K.UseWord || o.key === K.LookOver) ? -1 : st[o.key] > 0 && WAR_KEYS.has(o.key) && o.stakes.risk === 'grave' ? -1 : st[o.key])
       // (among a court's officials, the one likeliest to say yes)
-      const b = best(card, (o) => want(o) * 10 - risk(o.key) - (isWait(o) ? 0.5 : 0) - authorityCost(o) + (card.network !== undefined && o.key === K.BuyOfficial ? takes(o) : 0))
+      const b = best(card, (o) => want(o) * 10 - risk(o.key) - (isWait(o) ? 0.5 : 0) - authorityCost(o) + (card.network !== undefined && (o.key === K.Approach || o.key === K.BuyOfficial || o.key === K.OfferWant || o.key === K.LeanOn) ? takes(o) : 0))
       const pick = card.options.find((o) => o.option === b.i)!
       const lever = card.options.some((o) => want(o) > 0)
       // (v7, n3d, LLM play-test #2: greedy Unify reports a drought of levers as aggressive does: the cards since the last that moved it)

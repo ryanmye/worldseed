@@ -2,7 +2,7 @@
 // throne's watcher for a Network seat. Pure reads of the world: it draws nothing and pushes no event; it records the decision row and the
 // figures the card shows (NetCard). Every option's order has passed the orders' own check, so it can be paid for and done. Fog: a realm
 // is only named when the network has a house, an official or an informer there, or its people have met it.
-import { DecisionKind as D, NetDeed, NetLog, NetMood, NetStage, NetWordKind, OrderKind as O, OrderReason, SeatOptionKey as K, type NetCard } from '../../../contract.ts'
+import { DecisionKind as D, NetDeed, NetLog, NetMood, NetStage, NetWay, NetWordKind, OrderKind as O, OrderReason, SeatOptionKey as K, type NetCard } from '../../../contract.ts'
 import type { HistoryState } from '../state.ts'
 import type { SeatState } from '../seat/state.ts'
 import { HUD_N, hudRow } from '../seat/hud.ts'
@@ -16,14 +16,17 @@ import { projAt, type PolityState } from '../polity/state.ts'
 import { WAR } from '../polity/params.ts'
 import { heirEligible, pickHeir } from '../rulers/hazards.ts'
 import { NET, NET_PRIORITY, NET_RISK } from './params.ts'
-import { ours } from './people.ts'
+import { doorShut, holderOf, ours } from './people.ts'
+import { courting, isNetOrder } from './acts.ts'
+import { broke } from './system.ts'
 import type { NetworkState } from './state.ts'
 import { attempts, bestHouse, books, controls, countBits, exposureNext, housesIn, livePolity, officesIn, quote, raidChance, realmOf, removable, takings, temperOf, worldWealth } from './reads.ts'
 
 type Ord = [number, number, number]
 /** An option: its key, its orders (kind, actor, target), the figures of which order the card quotes (-1 the first), its object and detail. */
 interface Opt { key: number; orders: Ord[]; quote?: number; at?: number; detail?: number; who?: number }
-interface Ask { kind: number; polity: number; info: number; options: Opt[] }
+interface Ask { kind: number; polity: number; info: number; options: Opt[]; /** What is shown greyed: too dear now, or a door that is shut (found among the options when not given). */ short?: Short[] }
+interface Short extends Opt { why: number }
 
 /** The realm the network turns to: the player's choice while we have anything there, else the most officials, informer, houses. */
 function focus(s: HistoryState, nx: NetworkState): number {
@@ -46,8 +49,11 @@ const silence = (q: number): Opt => ({ key: K.BuySilence, orders: [net(O.NetBrib
 const lieLow = (q: number): Opt => ({ key: K.LieLow, orders: [net(O.NetCutouts, q)] })
 const flee = (q: number): Opt => ({ key: K.Flee, orders: [net(O.NetRelocate, q * 8 + 1)], at: q })
 const after = (key: number, q: number, mode: number): Opt => ({ key, orders: [net(O.NetAfter, q * 8 + mode)], at: q })
+/** Those in office in q who are not ours. */
+const open = (nx: NetworkState, q: number): number[] => [0, 1, 2, 3, 4].filter((o) => !(officesIn(nx, q) & (1 << o)) && holderOf(nx, q, o) >= 0).map((o) => holderOf(nx, q, o))
+const approach = (nx: NetworkState, id: number): Opt => ({ key: K.Approach, orders: [net(O.NetTie, id * 8 + NetWay.Begin)], at: nx.people[id].role, who: id })
 /** Look over the officials of q: the next card names each who is not ours. */
-const lookOver = (nx: NetworkState, q: number): Opt[] => (countBits(officesIn(nx, q)) < 5 ? [{ key: K.LookOver, orders: [net(O.NetFocus, q * 8 + 1)], at: q }] : [])
+const lookOver = (s: HistoryState, nx: NetworkState, q: number): Opt[] => (!courting(nx, q) && open(nx, q).some((x) => !doorShut(nx.people[x], s.year)) ? [{ key: K.LookOver, orders: [net(O.NetFocus, q * 8 + 1)], at: q }] : [])
 
 /** The house that closes (NetVenue + 7 closes the last opened of its town): the watched one's town, or the poorest. */
 function closing(s: HistoryState, nx: NetworkState, q: number, poorest: boolean): Opt[] {
@@ -117,8 +123,9 @@ function asks(s: HistoryState, st: SeatState, nx: NetworkState): Ask[] {
       case D.NetAftermath: {
         const cover = after(K.CoverTraces, q, 0), away = after(K.KeepAway, q, 3)
         if (m.info >= NetDeed.War) out.push({ ...m, options: nx.log.some((l) => l.kind === NetLog.WarEnded && l.a === m.info - NetDeed.War && l.b === 1) ? [after(K.TakeSpoils, q, 4), after(K.LeaveSpoils, q, 5), bide] : [cover, away, bide] })
-        else if (m.info === NetDeed.HoldLost) out.push({ ...m, options: [...lookOver(nx, q), ...turns(s, nx, q), away, bide] })
-        else if (m.info & 1) out.push({ ...m, options: [...(m.info & 2 ? [cover] : []), after(K.StandBehind, q, 2), ...(here && countBits(officesIn(nx, q)) < 5 ? [after(K.FillCourt, q, 1)] : []), away, bide] })
+        else if (m.info === NetDeed.HoldLost) out.push({ ...m, options: [...lookOver(s, nx, q), ...turns(s, nx, q), away, bide] })
+        else if (m.info === NetDeed.HoldWon) { if (controls(nx, q)) out.push({ ...m, options: [...pulls(s, nx, ps, q, st.people).slice(0, 3), away, bide] }) }
+        else if (m.info & 1) out.push({ ...m, options: [...(m.info & 2 ? [cover] : []), after(K.StandBehind, q, 2), ...(here && lookOver(s, nx, q).length > 0 ? [after(K.FillCourt, q, 1)] : []), away, bide] })
         else out.push({ ...m, options: [cover, strike(q), away, bide] })
         break
       }
@@ -130,17 +137,19 @@ function asks(s: HistoryState, st: SeatState, nx: NetworkState): Ask[] {
       case D.NetExposed: out.push({ ...m, options: [lieLow(q), silence(q), ...(housesIn(s, nx, q).length > 0 ? [flee(q)] : []), strike(q), bide] }); break
       case D.NetTarget: if (s.rul !== null && s.rul.cur[q] === m.info && nx.hunter[q] === m.info) out.push({ ...m, options: [strike(q), silence(q), lieLow(q), ...(nx.stage[q] > 0 ? [flee(q)] : []), bide] }); break
       case D.NetPick: {
-        const off = officesIn(nx, q)
-        if (countBits(off) === 5) break
-        out.push({ ...m, options: [0, 1, 2, 3, 4].filter((o) => !(off & (1 << o))).map((o): Opt => ({ key: K.BuyOfficial, orders: [net(O.NetTie, q * 8 + o)], at: o })).concat([{ key: K.NoOne, orders: [] }]) })
+        if (s.year < (m.from ?? 0) || courting(nx, q)) break
+        const all = open(nx, q), shut = all.filter((i) => doorShut(nx.people[i], s.year))
+        out.push({ ...m, options: [...all.filter((i) => !shut.includes(i)).map((i) => approach(nx, i)), { key: K.NoOne, orders: [] }],
+          short: shut.map((i) => ({ ...approach(nx, i), why: 1, detail: nx.people[i].refused + NET.doorYears })) })
         break
       }
-      case D.NetOffice: if (!(officesIn(nx, q) & (1 << m.info))) out.push({ ...m, options: [{ key: K.PutForward, orders: [net(O.NetRecommend, q * 8 + m.info)], at: m.info }, ...(officesIn(nx, q) !== 0x1f ? lookOver(nx, q) : []), { key: K.LetOfficeGo, orders: [], at: m.info }] }); break
+      case D.NetApproach: if (s.year >= (m.from ?? 0)) out.push({ ...m, options: [[K.BuyOfficial, NetWay.Purse], [K.OfferWant, NetWay.Want], [K.LeanOn, NetWay.Lean]].map(([key, way]): Opt => ({ key, orders: [net(O.NetTie, x.id * 8 + way)], at: x.role, who: x.id })).concat([{ key: K.NoOne, orders: [] }]) }); break
+      case D.NetOffice: if (!(officesIn(nx, q) & (1 << m.info))) out.push({ ...m, options: [{ key: K.PutForward, orders: [net(O.NetRecommend, q * 8 + m.info)], at: m.info }, ...lookOver(s, nx, q), { key: K.LetOfficeGo, orders: [], at: m.info }] }); break
       case D.NetInformer:
         if (x.mood === NetMood.Wants) out.push({ ...m, options: [say(K.PayInformer, x.id, 0), say(K.PromiseThem, x.id, 1), say(K.RefuseThem, x.id, 2), say(K.DropInformer, x.id, 6), { key: K.Bide, orders: [], who: x.id }] })
         else if (x.mood === NetMood.Afraid) out.push({ ...m, options: [say(K.PayInformer, x.id, 3), say(K.SendAway, x.id, 4), say(K.HoldThem, x.id, 5), say(K.DropInformer, x.id, 6), { key: K.Bide, orders: [], who: x.id }] })
         break
-      case D.NetSuccession: if (nx.ear[q] >= 0) out.push({ ...m, options: [{ key: K.SellWord, orders: [net(O.NetSellIntel, q)], at: q }, ...(m.info === NetWordKind.NewReign ? [after(K.StandBehind, q, 2)] : []), ...(here && countBits(officesIn(nx, q)) < 5 ? [{ key: K.UseWord, orders: [net(O.NetFocus, q * 8 + 1)], at: q }] : []), { key: K.KeepWord, orders: [] }] }); break
+      case D.NetSuccession: if (nx.ear[q] >= 0 && still(s, ps, q, m.info)) out.push({ ...m, options: [{ key: K.SellWord, orders: [net(O.NetSellIntel, q)], at: q }, ...(m.info === NetWordKind.NewReign ? [after(K.StandBehind, q, 2)] : []), ...(here && lookOver(s, nx, q).length > 0 ? [{ key: K.UseWord, orders: [net(O.NetFocus, q * 8 + 1)], at: q }] : []), { key: K.KeepWord, orders: [] }] }); break
     }
   }
   // the hunt goes on: asked again every few years while it is close
@@ -152,7 +161,7 @@ function asks(s: HistoryState, st: SeatState, nx: NetworkState): Ask[] {
   const b = books(s, nx)
   if (b.income < b.upkeep && nx.coin < NET.runway * (b.upkeep - b.income) && since(D.NetLedger) >= NET.ledgerEvery) {
     const f = focus(s, nx)
-    const last = ours(nx).filter((x) => x.role < 5).sort((x, y) => x.loyal - y.loyal || y.id - x.id)[0]
+    const last = ours(nx).filter((x) => x.role < 5 && quote(s, nx, O.NetRetrench, x.polity * 8 + x.role).yearly > 0.5).sort((x, y) => x.loyal - y.loyal || y.id - x.id)[0]
     const ear = nx.ear.findIndex((y, q) => y >= 0 && livePolity(ps, q))
     out.push({ kind: D.NetLedger, polity: f, info: Math.max(0, Math.floor(nx.coin / (b.upkeep - b.income))), options: [...closing(s, nx, f, true),
       ...(last ? [{ key: K.DropOfficial, orders: [net(O.NetRetrench, last.polity * 8 + last.role)], at: last.role, who: last.id }] : []), ...(ear >= 0 ? [{ key: K.SellWord, orders: [net(O.NetSellIntel, ear)], at: ear }] : []), bide] })
@@ -170,12 +179,12 @@ function asks(s: HistoryState, st: SeatState, nx: NetworkState): Ask[] {
     house(false)
     if (q >= 0) {
       if (nx.ear[q] < 0) list.push({ key: K.PlaceInformer, orders: [net(O.NetInformer, q * 8)] })
-      if (housesIn(s, nx, q).length > 0) list.push(...lookOver(nx, q))
+      if (housesIn(s, nx, q).length > 0) list.push(...lookOver(s, nx, q))
       list.push(strike(q))
     }
     house(true)
     const t = feasible(s, turns(s, nx, q)).slice(0, 1)
-    out.push({ kind: D.NetVenue, polity: q, info: -1, options: [...feasible(s, list).slice(0, 5 - t.length), ...t, bide] })
+    out.push({ kind: D.NetVenue, polity: q, info: -1, options: [...feasible(s, list).slice(0, 5 - t.length), ...t, bide], short: dear(s, list).filter((o) => o.key !== K.RemoveRuler).slice(0, 2) }) // (the text names the price of removing the ruler)
   }
   return out
 }
@@ -192,6 +201,17 @@ function turns(s: HistoryState, nx: NetworkState, but: number): Opt[] {
 
 const feasible = (s: HistoryState, opts: Opt[]): Opt[] => opts.filter((o) => o.orders.every(([k, a, t]) => orderCheck(s, k, a, t) === OrderReason.None))
 
+/** The options that only the purse stands in the way of. */
+const dear = (s: HistoryState, opts: Opt[]): Short[] => opts.filter((o) => {
+  const why = o.orders.map(([k, a, t]) => (isNetOrder(k) ? orderCheck(s, k, a, t) : orderCheck(s, k, a, t) === OrderReason.None ? OrderReason.None : -1))
+  return why.includes(OrderReason.TooWeak) && why.every((r) => r === OrderReason.TooWeak || r === OrderReason.None)
+}).map((o) => ({ ...o, why: 0 }))
+/** What an informer heard is still so. */
+function still(s: HistoryState, ps: PolityState, q: number, info: number): boolean {
+  const R = s.rul, r = R !== null && q < R.pcap ? R.cur[q] : -1
+  return info === NetWordKind.War ? ps.pWars[q] > 0 : info === NetWordKind.Treasury ? broke(s, ps, q) : info === NetWordKind.OldRuler ? r >= 0 && s.year - R!.rBorn[r] >= NET.oldAge : info === NetWordKind.NewReign ? r >= 0 && s.year - R!.rAcc[r] <= 3 : true
+}
+
 /** The network's decision of the year, if any (seatWatch's place for a Network seat). st.newRows is what the run pauses on. */
 export function networkWatch(s: HistoryState, st: SeatState, nx: NetworkState): void {
   st.newRows = 0
@@ -205,12 +225,12 @@ export function networkWatch(s: HistoryState, st: SeatState, nx: NetworkState): 
     const opts = feasible(s, a.options)
     if (opts.length < 2 || opts.every((o) => o.orders.length > 0)) continue
     nx.matters = nx.matters.filter((m) => !(m.kind === a.kind && m.polity === a.polity && m.info === a.info))
-    record(s, st, nx, a, opts)
+    record(s, st, nx, a, opts, a.short ?? dear(s, a.options))
     return
   }
 }
 
-function record(s: HistoryState, st: SeatState, nx: NetworkState, a: Ask, opts: Opt[]): void {
+function record(s: HistoryState, st: SeatState, nx: NetworkState, a: Ask, opts: Opt[], short: Short[]): void {
   const ps = s.pol!, R = s.rul, q = a.polity, year = s.year
   const d = st.dYear.length
   const place = q >= 0 && ps.pCapital[q] >= 0 ? ps.pCapital[q] : nx.town
@@ -239,6 +259,7 @@ function record(s: HistoryState, st: SeatState, nx: NetworkState, a: Ask, opts: 
   st.dCourt.push(pick)
   st.lastKind[a.kind] = year
   if (a.kind === D.NetSuccession) nx.wordAt[q] = year
+  if (a.kind === D.NetAftermath && a.info === NetDeed.HoldWon) st.lastKind[D.NetNudge] = year
   for (const o of opts) {
     st.optKey.push(o.key)
     for (const [k, x, t] of o.orders) { st.orderKind.push(k); st.orderActor.push(x); st.orderTarget.push(t) }
@@ -267,12 +288,16 @@ function record(s: HistoryState, st: SeatState, nx: NetworkState, a: Ask, opts: 
     attempts: attempts(s, nx, q), lastAttempt: q >= 0 && nx.strikes[q].length > 0 ? nx.strikes[q][nx.strikes[q].length - 1].year : -1, free: housesIn(s, nx, -1).length,
     others, houses: q >= 0 ? housesIn(s, nx, q).length : housesIn(s, nx).length,
     strike: ear && removable(s, q) >= 0 ? quote(s, nx, O.NetAssassinate, q).cost : -1,
-    options: opts.map((o) => {
-      const at0 = o.at ?? -1, detail = o.detail ?? -1
-      if (o.orders.length === 0) return { cost: 0, gain: 0, yearly: 0, odds: -1, trace: -1, missed: -1, exposure: x0, traced: -1, back: 0, at: at0, detail, who: o.who ?? -1 }
-      const [k, , t] = o.orders[o.quote ?? 0]
-      const u = quote(s, nx, k, t)
-      return { ...u, at: at0, detail, who: o.who ?? u.who }
-    }),
+    short: short.map((o) => ({ ...figures(o), key: o.key, why: o.why })),
+    options: opts.map((o) => figures(o)),
   })
+  function figures(o: Opt): NetCard['options'][number] {
+    const at0 = o.at ?? -1, detail = o.detail ?? -1
+    if (o.orders.length === 0) return { cost: 0, gain: 0, yearly: 0, odds: -1, trace: -1, missed: -1, exposure: x0, traced: -1, back: 0, at: at0, detail, who: o.who ?? -1 }
+    const [k, , t] = o.orders[o.quote ?? 0]
+    const u = quote(s, nx, k, t)
+    // (choosing whom to get to know costs nothing yet: what a purse would cost is the detail)
+    if (o.key === K.Approach) { const p = quote(s, nx, k, t + NetWay.Purse); return { ...p, cost: 0, exposure: x0, traced: -1, at: at0, detail: detail >= 0 ? detail : Math.round(p.cost), who: p.who } }
+    return { ...u, at: at0, detail, who: o.who ?? u.who }
+  }
 }

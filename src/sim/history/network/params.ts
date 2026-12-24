@@ -43,11 +43,14 @@ export const NET = {
   raidCoin: 0.15, raidKeep: 0.9, crackCoin: 0.4, crackLeft: 30, asked: 38, known: 100,
   // someone of ours is taken at stage Missing, at most every takenEvery years; saving them, their family, what they say when nobody answers
   takenEvery: 6, saveCost: 50, saveOdds: 0.65, saveJudge: 0.2, xSaveFail: 12, familyCost: 18, xTalk: 26, xCut: -8,
-  // giving the crown a master: exposure falls to masterLeft, the hunt to Questions; leaving the realm: exposure falls to fledLeft
-  masterLeft: 42, fledLeft: 30,
+  // giving the crown a master: masterCost for the papers that prove it, exposure falls to masterLeft, the hunt to Watched; leaving the realm: exposure falls to fledLeft
+  masterLeft: 58, masterCost: 30, fledLeft: 30,
   // officials consent with tieOdds (tieBlind without an informer) and by who they are (people.ts); our own for an empty chair: placeOdds, at placeMul of the price;
   // an official is lost with tieGone a year and tieSweep at a new reign (hunterSweep when the new ruler hunts us), less when they are more ours
-  tieOdds: 0.74, tieBlind: 0.46, tieHunter: 0.18, tieGone: 0.008, tieSweep: 0.09, hunterSweep: 0.2, placeOdds: 0.72, placeMul: 0.6, cutMemory: 20, cutOdds: 0.07,
+  tieOdds: 0.74, tieBlind: 0.46, tieHunter: 0.18, tieGone: 0.008, tieSweep: 0.09, hunterSweep: 0.2, placeOdds: 0.82, placeMul: 0.6, cutMemory: 20, cutOdds: 0.07,
+  // an approach: approachYears pass between choosing someone and asking them; asked, they are offered a purse, or what they want (dearer, likelier, and they are
+  // more ours for it), or their weakness is leaned on (cheap, but they are colder, and a refusal is louder); one who refused is shut to us for doorYears, one who agreed brings the next name after nextYears
+  approachYears: 2, nextYears: 2, doorYears: 15, wantMul: 1.5, wantOdds: 0.12, wantLoyal: 0.15, leanMul: 0.6, leanDebts: 0.45, leanLoyal: -0.2, xLean: 6,
   // a court in turmoil, or a word used: officials cost cheapMul for cheapYears
   cheapMul: 0.6, cheapYears: 3,
   // a ruler hunts us: able (hunterAble) where we are noticed (hunterSeen), or a hunt was on at the accession, or we struck at the throne and it is known
@@ -77,7 +80,7 @@ export const NET = {
 
 /** The network's cards, the most pressing first (one a year). */
 export const NET_PRIORITY: readonly number[] = [
-  DecisionKind.NetAftermath, DecisionKind.NetCrackdown, DecisionKind.NetTaken, DecisionKind.NetExile, DecisionKind.NetExposed, DecisionKind.NetPick, DecisionKind.NetLedger,
+  DecisionKind.NetAftermath, DecisionKind.NetCrackdown, DecisionKind.NetTaken, DecisionKind.NetExile, DecisionKind.NetExposed, DecisionKind.NetApproach, DecisionKind.NetPick, DecisionKind.NetLedger,
   DecisionKind.NetTarget, DecisionKind.NetOffice, DecisionKind.NetInformer, DecisionKind.NetNudge, DecisionKind.NetSuccession, DecisionKind.NetVenue,
 ]
 export const isNetKind = (kind: number): boolean => NET_PRIORITY.indexOf(kind) >= 0
@@ -91,4 +94,5 @@ export const NET_RISK: Record<number, number> = {
   [K.LookOver]: 0.28, [K.TurnTo]: 0.15, [K.EmptyRooms]: 0.13, [K.SaveThem]: 0.4, [K.CutLoose]: 0.3, [K.MindFamily]: 0.2, [K.PromiseThem]: 0.35, [K.RefuseThem]: 0.4,
   [K.SendAway]: 0.14, [K.HoldThem]: 0.6, [K.GiveMaster]: 0.2, [K.Flee]: 0.25, [K.PullHeir]: 0.4, [K.CoverTraces]: 0.15, [K.FillCourt]: 0.35, [K.StandBehind]: 0.25,
   [K.KeepAway]: 0.1, [K.TakeSpoils]: 0.4, [K.LeaveSpoils]: 0.1, [K.SendForThem]: 0.3, [K.GoHome]: 0.4, [K.MakeLife]: 0.1, [K.NoOne]: 0.1,
+  [K.Approach]: 0.2, [K.OfferWant]: 0.4, [K.LeanOn]: 0.55,
 }

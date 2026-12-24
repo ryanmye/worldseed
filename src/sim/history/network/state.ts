@@ -4,7 +4,7 @@ import type { NetCard, NetPerson } from '../../../contract.ts'
 import type { Rng } from '../../rng.ts'
 
 /** Something to be put to the player as soon as the year's one card is free: an empty chair, a word from court... */
-export interface Matter { kind: number; polity: number; info: number; until: number }
+export interface Matter { kind: number; polity: number; info: number; until: number; /** Not before this year. */ from?: number }
 
 export interface NetworkState {
   rng: Rng

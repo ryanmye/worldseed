@@ -286,3 +286,5 @@ html:not(.compact) .side-column > .seat-dash { width: 320px; box-sizing: border-
 .seat-compact.seat-net .seat-opt { padding: 8px 10px; row-gap: 3px; }
 .seat-compact.seat-net .seat-opt-tag { display: none; }
 .seat-compact.seat-net .seat-opt-note { font-size: 13px; line-height: 1.3; }
+/* lane sn0: an option the purse cannot pay for, or a door that is shut: greyed, no button */
+.seat-opt.seat-opt-short, .seat-opt.seat-opt-short:hover { opacity: 0.55; filter: grayscale(0.8); cursor: default; transform: none; background: var(--seat-card); border-style: dashed; }

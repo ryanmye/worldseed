@@ -11,6 +11,7 @@ import { finNeed } from '../finance/hooks.ts'
 import { NET } from './params.ts'
 import { ensureNet, type NetworkState } from './state.ts'
 import { books, controls, exposureNext, fits, housesIn, hunts, livePolity, liveTown, officesIn, raidChance, realmOf, takings, temperOf, worldWealth } from './reads.ts'
+import { RULERS } from '../rulers/params.ts'
 import { closeHouse, exiled, losePerson, matter, netLog, openHouse, setStage } from './acts.ts'
 import { EAR, fillOffices, goneFromRecord, holderOf, ours, serves, talks } from './people.ts'
 
@@ -66,9 +67,14 @@ function yearOf(s: HistoryState, nx: NetworkState): void {
   if (R !== null) for (let q = 0; q < nx.reign.length && q < R.pcap; q++) {
     const r = R.cur[q]
     if (r === nx.reign[q] || r < 0 || !livePolity(ps, q)) continue
+    const was = nx.reign[q]
     nx.reign[q] = r
+    // (the end of a ruler is news where we live, or lived; one we removed has a card of its own)
+    if (was >= 0 && (housesIn(s, nx, q).length > 0 || nx.ear[q] >= 0 || ours(nx, q).length > 0 || nx.exile[q] >= 0) && !nx.log.some((l) => l.kind === NetLog.Struck && l.a === was && l.b & 1))
+      netLog(s, nx, NetLog.RulerDied, q, was, (nx.friend[q] === was ? 1 : 0) + (nx.hunter[q] === was ? 2 : 0) + (nx.log.some((l) => l.kind === NetLog.Struck && l.a === was) ? 4 : 0) + (nx.exile[q] >= 0 && nx.road[q] === was ? 8 : 0))
     const kin = ours(nx, q).find((x) => x.source === 2 && x.born === R.rBorn[r] && x.ref === R.rDyn[r])
     const friend = kin !== undefined || (nx.heir[q] >= 0 && R.rBorn[r] === nx.heir[q])
+    if (nx.heir[q] >= 0 && R.rBorn[r] !== nx.heir[q]) netLog(s, nx, NetLog.HeirPassed, q, nx.heir[q], 0)
     nx.heir[q] = -1
     nx.friend[q] = friend ? r : -1
     if (friend) netLog(s, nx, NetLog.Friend, q, r, kin !== undefined ? 2 : 1)
@@ -80,6 +86,12 @@ function yearOf(s: HistoryState, nx: NetworkState): void {
     if (hunted) { netLog(s, nx, NetLog.Hunter, q, r); matter(s, nx, DecisionKind.NetTarget, q, r) }
     if (nx.ear[q] >= 0) { nx.cheap[q] = year + NET.cheapYears; if (!hunted) word(s, nx, q, NetWordKind.NewReign) }
     for (let o = 0; o < 5; o++) { const h = holderOf(nx, q, o); if (h >= 0 && nx.people[h].from < 0 && nx.rng.next() < 0.3) nx.holder[q * 5 + o] = -1 }
+  }
+  // an heir we named who died before the throne came
+  if (R !== null) for (let q = 0; q < nx.heir.length && q < R.pcap; q++) if (nx.heir[q] >= 0 && R.cur[q] >= 0 && livePolity(ps, q)) {
+    let alive = false
+    for (let k = 0; k < R.hN[q]; k++) { const i = q * RULERS.heirs + k; if (R.hBorn[i] === nx.heir[q] && R.hDeath[i] > year) alive = true }
+    if (!alive) { netLog(s, nx, NetLog.HeirPassed, q, nx.heir[q], 1); nx.heir[q] = -1 }
   }
   // people lost: to the world, to age, or to a new court (the more they are ours, the better they keep their place)
   for (const x of ours(nx)) {
@@ -105,7 +117,7 @@ function yearOf(s: HistoryState, nx: NetworkState): void {
     }
     if (x.mood !== NetMood.Calm) {
       if (year - x.moodAt < NET.answerYears) continue
-      if (u < NET.runs * (1.4 - x.loyal)) { nx.exp[q] += NET.xBetray; netLog(s, nx, NetLog.Informer, q, x.id, 2); losePerson(s, nx, x.id, TieEnd.Betrayed) } else { x.mood = NetMood.Calm; x.moodAt = year; x.loyal = Math.max(0, x.loyal - 0.1) }
+      if (u < NET.runs * (1.4 - x.loyal)) { nx.exp[q] += NET.xBetray; netLog(s, nx, NetLog.Informer, q, x.id, 2); losePerson(s, nx, x.id, TieEnd.Betrayed) } else { x.mood = NetMood.Calm; x.moodAt = year; x.loyal = Math.max(0, x.loyal - 0.1); netLog(s, nx, NetLog.Mood, q, x.id, NetMood.Calm) }
       continue
     }
     if (year - x.from < 4 || year - x.moodAt < NET.restYears) continue
@@ -121,11 +133,12 @@ function yearOf(s: HistoryState, nx: NetworkState): void {
   // the realms held from behind the throne
   for (let q = 0; q < nx.exp.length; q++) {
     const h = nx.held.find((x) => x.polity === q && x.to < 0), c = livePolity(ps, q) && controls(nx, q)
-    if (c && !h) { nx.held.push({ polity: q, from: year, to: -1, ruled: -1 }); netLog(s, nx, NetLog.Control, q) }
+    if (c && !h) { nx.held.push({ polity: q, from: year, to: -1, ruled: -1 }); netLog(s, nx, NetLog.Control, q); matter(s, nx, DecisionKind.NetAftermath, q, NetDeed.HoldWon, 2) }
     else if (!c && h) {
       if (nx.slip[q] < 0) nx.slip[q] = year // (an empty chair: the others hold the realm while it is filled)
       if (!livePolity(ps, q) || year - nx.slip[q] >= NET.slipYears) {
-        h.to = year; nx.slip[q] = -1; netLog(s, nx, NetLog.ControlLost, q)
+        // (the hold ended when the chair fell empty: the years it stood empty were not ruled)
+        h.to = nx.slip[q]; nx.slip[q] = -1; netLog(s, nx, NetLog.ControlLost, q)
         if (livePolity(ps, q) && nx.exile[q] < 0) matter(s, nx, DecisionKind.NetAftermath, q, NetDeed.HoldLost)
       }
       continue
@@ -140,6 +153,15 @@ function yearOf(s: HistoryState, nx: NetworkState): void {
   words(s, nx)
   // (the realms we are in, and their officials, are known by name)
   for (let q = 0; q < nx.exp.length; q++) if (livePolity(ps, q) && (housesIn(s, nx, q).length > 0 || nx.ear[q] >= 0)) fillOffices(s, nx, q)
+  // (someone we were getting to know has left the office)
+  nx.matters = nx.matters.filter((m) => {
+    if (m.kind !== DecisionKind.NetApproach || !livePolity(ps, m.polity)) return true
+    const x = nx.people[m.info]
+    if (nx.exile[m.polity] >= 0) return false
+    if (holderOf(nx, m.polity, x.role) === x.id && (x.from < 0 || x.to >= 0)) return true
+    netLog(s, nx, NetLog.Approach, m.polity, x.id, 0)
+    return false
+  })
   nx.matters = nx.matters.filter((m) => m.until >= year && livePolity(ps, m.polity))
 }
 
@@ -180,7 +202,7 @@ function hunt(s: HistoryState, nx: NetworkState, q: number): void {
     nx.watched[q] = v
   } else if (nx.watched[q] >= 0) {
     if (realmOf(s, nx.vTown[nx.watched[q]]) !== q) nx.watched[q] = -1
-    else if (nx.rng.next() < raidChance(s, nx, q)) { shut(s, nx, q, [nx.watched[q]], NET.raidCoin, NetLog.Raid); nx.exp[q] *= NET.raidKeep; nx.raidAt[q] = year; matter(s, nx, DecisionKind.NetExposed, q, 1) }
+    else if (nx.rng.next() < raidChance(s, nx, q)) { shut(s, nx, q, [nx.watched[q]], NET.raidCoin, NetLog.Raid); nx.exp[q] *= NET.raidKeep; nx.raidAt[q] = year; matter(s, nx, DecisionKind.NetExposed, q, 1, 1) }
   }
   // someone is missing
   if (st >= NetStage.Missing && people.length > 0 && year - nx.takenAt[q] >= NET.takenEvery) {
@@ -212,6 +234,9 @@ function wars(s: HistoryState, nx: NetworkState, ps: PolityState): void {
   }
 }
 
+/** The crown of q is in want, and its strongroom shows it. */
+export const broke = (s: HistoryState, ps: PolityState, q: number): boolean => s.fin !== null && finNeed(s, ps, q) >= NET.need && !(s.fin.treas[q] >= 0.5 * s.fin.revOrd[q])
+
 function word(s: HistoryState, nx: NetworkState, q: number, info: number): void {
   if (nx.ear[q] >= 0 && s.year - nx.wordAt[q] >= NET.wordEvery) matter(s, nx, DecisionKind.NetSuccession, q, info)
 }
@@ -231,7 +256,7 @@ function words(s: HistoryState, nx: NetworkState): void {
   }
   for (let q = 0; q < nx.ear.length; q++) {
     if (nx.ear[q] < 0 || !livePolity(ps, q)) continue
-    if (s.fin !== null && finNeed(s, ps, q) >= NET.need) word(s, nx, q, NetWordKind.Treasury)
+    if (broke(s, ps, q)) word(s, nx, q, NetWordKind.Treasury)
     else if (R !== null && q < R.pcap && R.cur[q] >= 0 && R.rDyn[R.cur[q]] >= 0 && s.year - R.rBorn[R.cur[q]] >= NET.oldAge) word(s, nx, q, NetWordKind.OldRuler)
   }
 }
@@ -243,6 +268,7 @@ export function networkYear(s: HistoryState, st: SeatState): void {
   const at = (p: number): void => { st.polityAt.push(-1); st.peopleAt.push(p) }
   if (st.lostYear >= 0) { at(-1); return }
   const lose = (): void => {
+    if (nx !== null) for (const h of nx.held) if (h.to < 0) h.to = nx.slip[h.polity] >= 0 ? nx.slip[h.polity] : s.year
     const last = nx !== null && nx.vTown.length > 0 ? nx.vTown[nx.vTown.length - 1] : st.opts.id
     if (!st.taken) push(s, EventType.SeatTaken, last, -1, st.opts.id, SeatKind.Network)
     const q = realmOf(s, last)

@@ -8,14 +8,14 @@ import { personName, personOf } from './people.ts'
 import type { CardFace, CardModel, CardOptionModel } from '../cardModel.ts'
 import type { OptionTint } from '../seatFormat.ts'
 import { SeatOptionKey as K } from '../../../contract.ts'
-import { netBadge, netCallbacks, netCardAt, netNews, netOptionLabel, netOptionNote, netPanel, netRiskWord, netSituation, netTitle } from './words.ts'
+import { SHORT, netBadge, netBig, shortWords, netCallbacks, netCardAt, netNews, netOptionLabel, netOptionNote, netPanel, netRiskWord, netSituation, netTitle } from './words.ts'
 
 const TAG: Record<number, readonly [string, OptionTint]> = {
   [K.OpenHouse]: ['House', 'works'], [K.OpenAbroad]: ['House', 'discovery'], [K.CloseHouse]: ['House', 'court'], [K.PlaceInformer]: ['Whispers', 'discovery'], [K.PayInformer]: ['Our people', 'coin'],
   [K.DropInformer]: ['Our people', 'court'], [K.LookOver]: ['Officials', 'diplomacy'], [K.TurnTo]: ['The house', 'discovery'], [K.EmptyRooms]: ['Secrecy', 'works'], [K.SaveThem]: ['Our people', 'faith'], [K.CutLoose]: ['Our people', 'war'],
   [K.MindFamily]: ['Our people', 'coin'], [K.PromiseThem]: ['Our people', 'diplomacy'], [K.RefuseThem]: ['Our people', 'court'], [K.SendAway]: ['Our people', 'discovery'], [K.HoldThem]: ['Our people', 'war'], [K.GiveMaster]: ['Secrecy', 'war'],
   [K.Flee]: ['Secrecy', 'discovery'], [K.PullHeir]: ['The realm', 'court'], [K.CoverTraces]: ['Secrecy', 'coin'], [K.FillCourt]: ['Officials', 'diplomacy'], [K.StandBehind]: ['The realm', 'coin'], [K.KeepAway]: ['Secrecy', 'court'],
-  [K.TakeSpoils]: ['The realm', 'coin'], [K.LeaveSpoils]: ['Our people', 'court'], [K.SendForThem]: ['Our people', 'discovery'], [K.GoHome]: ['The house', 'works'], [K.SellWord]: ['Whispers', 'coin'], [K.UseWord]: ['Officials', 'diplomacy'], [K.BuyOfficial]: ['Officials', 'diplomacy'], [K.PutForward]: ['Officials', 'diplomacy'],
+  [K.TakeSpoils]: ['The realm', 'coin'], [K.LeaveSpoils]: ['Our people', 'court'], [K.SendForThem]: ['Our people', 'discovery'], [K.GoHome]: ['The house', 'works'], [K.SellWord]: ['Whispers', 'coin'], [K.UseWord]: ['Officials', 'diplomacy'], [K.BuyOfficial]: ['Officials', 'coin'], [K.Approach]: ['Officials', 'diplomacy'], [K.OfferWant]: ['Officials', 'faith'], [K.LeanOn]: ['Officials', 'war'], [K.PutForward]: ['Officials', 'diplomacy'],
   [K.DropOfficial]: ['Officials', 'court'], [K.RemoveRuler]: ['The covert arm', 'war'], [K.BuySilence]: ['Secrecy', 'coin'], [K.LieLow]: ['Secrecy', 'court'],
   [K.PullWar]: ['The realm', 'war'], [K.PullPeace]: ['The realm', 'diplomacy'], [K.PullCalm]: ['The realm', 'coin'], [K.PullLevy]: ['The realm', 'coin'],
 }
@@ -28,9 +28,9 @@ function face(h: History, id: number, year: number): CardFace | undefined {
 /** Whose face the card shows: the one it is about, else the ruler where the ruler is the matter. */
 function cardFace(h: History, d: number): CardFace | undefined {
   const D = h.seat!.decisions, kind = D.kind[d], info = D.info?.[d] ?? -1, c = netCardAt(h, d)!
-  if (kind === DecisionKind.NetInformer || kind === DecisionKind.NetTaken) return face(h, info, D.year[d])
+  if (kind === DecisionKind.NetInformer || kind === DecisionKind.NetTaken || kind === DecisionKind.NetApproach) return face(h, info, D.year[d])
   const r = c.reign >= 0 ? h.rulers?.[c.reign] : undefined
-  if (r && (kind === DecisionKind.NetTarget || (kind === DecisionKind.NetAftermath && info < NetDeed.HoldLost) || (kind === DecisionKind.NetCrackdown && info >= NetStage.Missing))) return { key: r.id, female: r.female, age: D.year[d] - r.born, crowned: true, name: rulerTitle(r) }
+  if (r && (kind === DecisionKind.NetTarget || (kind === DecisionKind.NetAftermath && info < NetDeed.HoldLost && info & 1) || (kind === DecisionKind.NetCrackdown && info >= NetStage.Missing))) return { key: r.id, female: r.female, age: D.year[d] - r.born, crowned: true, name: rulerTitle(r) }
   return undefined
 }
 
@@ -39,12 +39,13 @@ export function networkCardModel(h: History, d: number, n: number, total: number
   const options: CardOptionModel[] = []
   for (let i = 0; i < D.optStart[d + 1] - D.optStart[d]; i++) {
     const o = D.optStart[d] + i, key = D.optKey[o], court = D.orderStart[o] === D.orderStart[o + 1]
-    const label = netOptionLabel(h, d, i) ?? 'Choose', note = netOptionNote(h, d, i), risk = netRiskWord(key, c.options[i])
+    const label = netOptionLabel(h, d, i) ?? 'Choose', note = netOptionNote(h, d, i), risk = netRiskWord(h, d, i)
     const [tag, tint] = TAG[key] ?? ['The house', 'court']
     const badge = court ? 'Wait' : netBadge(c, i)
-    const who = c.options[i].who >= 0 && (key === K.BuyOfficial) ? face(h, c.options[i].who, D.year[d]) : undefined
+    const who = c.options[i].who >= 0 && (key === K.Approach) ? face(h, c.options[i].who, D.year[d]) : undefined
     options.push({ ...(who ? { face: who } : {}), option: i, key, label, tag, tint, badge, note, court, stakes: { likely: note, risk, odds: '', oddsAfter: NaN }, aria: `${i + 1}. ${label}. ${tag}. ${note} Risk: ${risk}. (${badge})` })
   }
+  const short = c.short.map((o, i) => { const label = netOptionLabel(h, d, SHORT + i) ?? 'Choose', [tag, tint] = TAG[o.key] ?? ['The house', 'court']; return { key: o.key, label, tag, tint, badge: o.why === 1 ? 'Shut' : `−${Math.round(o.cost)} marks`, why: shortWords(c, i), note: netOptionNote(h, d, SHORT + i) } })
   let prev = h.seat!.seat.from
   for (let x = d - 1; x >= 0; x--) if (D.year[x] < D.year[d]) { prev = D.year[x]; break }
   const pickLabel = netOptionLabel(h, d, D.courtPick[d]) ?? 'Bide our time'
@@ -56,6 +57,6 @@ export function networkCardModel(h: History, d: number, n: number, total: number
     authority: { value: 1, cost: 0, body: 'the elders of the house', why: '' },
     network: netPanel(h, d)!, options, ...(who ? { face: who } : {}),
     defer: { option: DEFER_OPTIONS.defer, words: 'Do nothing — let the elders of the house decide', pickLabel, hint, note: `They would choose: ${pickLabel}. ${hint}` },
-    place: D.place[d], callbacks: netCallbacks(h, prev, D.year[d]), news: netNews(h, prev, D.year[d]).filter((t) => D.kind[d] !== DecisionKind.NetTaken || !t.endsWith('was taken.')), warEnds: [], hud: null, ambition: '',
+    place: D.place[d], callbacks: netCallbacks(h, prev, D.year[d]), news: netNews(h, prev, D.year[d]).filter((t) => D.kind[d] !== DecisionKind.NetTaken || !t.endsWith('was taken.')), warEnds: netBig(h, d, prev, D.year[d]), short, hud: null, ambition: '',
   }
 }

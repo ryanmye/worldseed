@@ -3211,7 +3211,7 @@ export const OrderKind = {
   NetSave: 101, // target person * 8 + mode: 0 one of ours who was taken is got out, 1 their family is looked after and they keep silent
   NetWant: 103, // target person * 8 + NetAnswer: what one of ours is told
   NetRelocate: 104, // target polity * 8 + mode: 0 the watched house's back rooms are emptied, 1 the network leaves the realm
-  NetTie: 108, // target polity * 8 + NetOffice: an official is bought (+ 5..7 unused)
+  NetTie: 108, // target person (SeatNetwork.people) * 8 + NetWay: an official is approached (Begin), then asked in one of three ways
   NetRecommend: 109, // target polity * 8 + NetOffice: our own man put forward for an empty office
   NetCutouts: 110, // target polity: the network lies low there for some years
   NetRetrench: 111, // target polity * 8 + NetOffice: an official's stipend is stopped
@@ -3445,7 +3445,7 @@ const ORDER_KINDS: readonly OrderKindInfo[] = [
   ...reservedRows(105, [['shadow-network', Array.from({ length: 3 }, () => '')]], (kind, reservedFor): OrderKindInfo => ({
     kind: kind as OrderKind, key: '', label: '', actor: OrderRole.None, target: OrderRole.None, years: 0, effect: '', reserved: true, reservedFor,
   })),
-  { kind: OrderKind.NetTie, key: 'nettie', label: 'Buy an official', actor: OrderRole.Network, target: OrderRole.NetTarget, years: 1, effect: 'An official of the realm takes the network’s stipend.', seatOnly: true },
+  { kind: OrderKind.NetTie, key: 'nettie', label: 'Approach an official', actor: OrderRole.Network, target: OrderRole.NetTarget, years: 1, effect: 'An official of the realm is sounded out, or takes the network’s stipend.', seatOnly: true },
   { kind: OrderKind.NetRecommend, key: 'netplace', label: 'Put a man forward', actor: OrderRole.Network, target: OrderRole.NetTarget, years: 1, effect: 'The network’s own is proposed for an empty office.', seatOnly: true },
   { kind: OrderKind.NetCutouts, key: 'netlow', label: 'Lie low', actor: OrderRole.Network, target: OrderRole.NetTarget, years: 1, effect: 'The network keeps quiet in the realm for some years.', seatOnly: true },
   { kind: OrderKind.NetRetrench, key: 'netdrop', label: 'Let an official go', actor: OrderRole.Network, target: OrderRole.NetTarget, years: 1, effect: 'An official’s stipend is stopped.', seatOnly: true },
@@ -3589,7 +3589,8 @@ export const DecisionKind = {
   StoryRealm: 85, // the realm and its neighbours: the mandate, old allies, another faith
   // lane sn0: a Network seat's cards (shadow-network's 56–79; sim/history/network/watch.ts); `subject` = the realm the card is about, `polity` -1
   NetVenue: 56, // the back room: a quiet season, what to do next
-  NetPick: 58, // whom shall we buy: every office of the realm not ours, and who holds it
+  NetApproach: 57, // the official we have got to know (info: the person): how they are asked, or not
+  NetPick: 58, // whom shall we approach: every office of the realm not ours, and who holds it
   NetSuccession: 59, // word from a court (info: NetWordKind)
   NetTarget: 60, // a new ruler who hunts the network
   NetCrackdown: 61, // the hunt (info: NetStage): questions are asked, a house is watched, the crown knows
@@ -3705,6 +3706,9 @@ export const SeatOptionKey = {
   /** Come home from exile. */ GoHome: 101,
   /** Make a life where we are. */ MakeLife: 102,
   /** None of them. */ NoOne: 103,
+  /** Begin to get to know an official. */ Approach: 104,
+  /** Offer them what they want. */ OfferWant: 105,
+  /** Lean on their weakness. */ LeanOn: 106,
 } as const
 export type SeatOptionKey = (typeof SeatOptionKey)[keyof typeof SeatOptionKey]
 
@@ -3838,6 +3842,9 @@ export const NetLog = {
   After: 31, // b: NetAfterMode
   Wore: 32, // a: exposure that came back as bought silence wore off
   Turned: 33, // the network turned to this realm
+  Approach: 34, // a: the person, b: 1 we began to get to know them, 0 they were gone before we could ask
+  RulerDied: 35, // a: the reign that ended, b: bit 0 a friend, 1 one who hunted us, 2 one we had struck at, 3 one who shut us out
+  HeirPassed: 36, // the heir we named: b: 1 dead before the throne came, 0 passed over; a: their birth year
 } as const
 /** The hunt in a realm, step by step. */
 export const NetStage = { Quiet: 0, Questions: 1, Watched: 2, Missing: 3, Known: 4 } as const
@@ -3849,8 +3856,10 @@ export const NetMood = { Calm: 0, Wants: 1, Afraid: 2, Taken: 3, Away: 4 } as co
 export const NetAnswer = { Pay: 0, Promise: 1, Refuse: 2, Calm: 3, Away: 4, Hold: 5, LetGo: 6 } as const
 /** NetAfter's modes. */
 export const NetAfterMode = { Cover: 0, FillCourt: 1, StandBehind: 2, KeepAway: 3, Spoils: 4, LeaveSpoils: 5, SendFor: 6 } as const
-/** NetAftermath's info: a removal (bit 0 done, bit 1 traced), a hold lost, a war we started (16 + the war's id). */
-export const NetDeed = { FailedUnseen: 0, DoneUnseen: 1, FailedTraced: 2, DoneTraced: 3, HoldLost: 4, War: 16 } as const
+/** NetAftermath's info: a removal (bit 0 done, bit 1 traced), a hold lost, a hold won, a war we started (16 + the war's id). */
+export const NetDeed = { FailedUnseen: 0, DoneUnseen: 1, FailedTraced: 2, DoneTraced: 3, HoldLost: 4, HoldWon: 5, War: 16 } as const
+/** NetTie's modes: get to know them; then a purse, what they want, or their weakness. */
+export const NetWay = { Begin: 0, Purse: 1, Want: 2, Lean: 3 } as const
 /** How a hunting ruler hunts. */
 export const NetTemper = { Easy: 0, Wrathful: 1, Patient: 2, Pious: 3, Avenger: 4 } as const
 
@@ -3877,8 +3886,9 @@ export interface NetPerson {
   moodAt: number
   /** The year we got them out (-1). */
   saved: number
-  /** The year they were first known to us. */
+  /** The year they were first known to us; the year they refused us (-1): the door is shut for NET.doorYears. */
   known: number
+  refused: number
 }
 /** What a captured realm was made to do (NetRacket's mode). */
 export const NetPull = { War: 0, Peace: 1, Calm: 2, Levy: 3, Heir: 4 } as const
@@ -3925,6 +3935,8 @@ export interface NetCard {
   strike: number
   /** Per option: its price, its chance of success and of being traced (-1 none), what it adds to the purse a year, exposure after it (and when traced), its object (town, office, realm: per key), a detail (venue kind). */
   options: { cost: number; gain: number; yearly: number; odds: number; trace: number; exposure: number; traced: number; at: number; detail: number; /** The person it is about (-1); the chance of being traced when it fails (-1); exposure that comes back within some years. */ who: number; missed: number; back: number }[]
+  /** What we cannot do now, shown greyed: the option's key, its figures, and why: 0 the purse is too light, 1 the door is shut (until `detail`). */
+  short: { key: number; why: number; cost: number; gain: number; yearly: number; odds: number; trace: number; exposure: number; traced: number; at: number; detail: number; who: number; missed: number; back: number }[]
 }
 
 export interface SeatNetwork {
@@ -4086,8 +4098,8 @@ const DECISION_KINDS: readonly DecisionKindInfo[] = [
   // (55 Brink and the shadow network's reserved rows; lane sn0: its live ones)
   ...reservedRows(55, [['barriers', ['Brink']]], (kind, reservedFor): DecisionKindInfo => ({ kind, key: '', label: '', reserved: true, reservedFor })),
   { kind: DecisionKind.NetVenue, key: 'netBackRoom', label: 'The back room' },
-  ...reservedRows(57, [['shadow-network', Array.from({ length: 1 }, () => '')]], (kind, reservedFor): DecisionKindInfo => ({ kind, key: '', label: '', reserved: true, reservedFor })),
-  { kind: DecisionKind.NetPick, key: 'netPick', label: 'Whom shall we buy' },
+  { kind: DecisionKind.NetApproach, key: 'netApproach', label: 'An approach' },
+  { kind: DecisionKind.NetPick, key: 'netPick', label: 'Whom shall we approach' },
   { kind: DecisionKind.NetSuccession, key: 'netWord', label: 'Word from the court' },
   { kind: DecisionKind.NetTarget, key: 'netHunter', label: 'A ruler who hunts us' },
   { kind: DecisionKind.NetCrackdown, key: 'netQuestions', label: 'The hunt' },

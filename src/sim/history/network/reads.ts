@@ -1,6 +1,6 @@
 // network (lane sn0): pure reads of a shadow network and the realms it lives in, and the quote of every act: what it costs, what it does to
 // exposure, its odds. The cards show the quote and the act draws against the same one (network/acts.ts), so a card never lies.
-import { NetAfterMode, NetAnswer, NetOffice, NetStage, NetTemper, NetWantKind, NetWeakKind, OrderKind, VenueKind } from '../../../contract.ts'
+import { NetAfterMode, NetAnswer, NetOffice, NetStage, NetTemper, NetWantKind, NetWay, NetWeakKind, OrderKind, VenueKind } from '../../../contract.ts'
 import type { NetPerson } from '../../../contract.ts'
 import type { HistoryState } from '../state.ts'
 import type { PolityState } from '../polity/state.ts'
@@ -8,7 +8,7 @@ import { tierOf } from '../polity/state.ts'
 import { chordCells } from '../orders/hooks.ts'
 import type { NetworkState } from './state.ts'
 import { NET } from './params.ts'
-import { consentAdd, holderOf, ours, payMul, priceMul, serves, talks } from './people.ts'
+import { consentAdd, ours, payMul, priceMul, serves, talks } from './people.ts'
 
 const clamp = (x: number, a: number, b: number): number => (x < a ? a : x > b ? b : x)
 
@@ -144,8 +144,8 @@ export interface Quote {
 /** What an act of the network costs, risks and does now (the target packed as OrderKind says). Pure. */
 export function quote(s: HistoryState, nx: NetworkState, kind: number, target: number): Quote {
   const ps = s.pol, K = OrderKind
-  const byPerson = kind === K.NetSave || kind === K.NetWant ? target >> 3 : kind === K.NetCutLoose ? target : -1
-  const x8 = kind === K.NetInformer || kind === K.NetTie || kind === K.NetRecommend || kind === K.NetRetrench || kind === K.NetRacket || kind === K.NetFocus || kind === K.NetRelocate || kind === K.NetAfter
+  const byPerson = kind === K.NetSave || kind === K.NetWant || kind === K.NetTie ? target >> 3 : kind === K.NetCutLoose ? target : -1
+  const x8 = kind === K.NetInformer || kind === K.NetRecommend || kind === K.NetRetrench || kind === K.NetRacket || kind === K.NetFocus || kind === K.NetRelocate || kind === K.NetAfter
   const q = byPerson >= 0 ? nx.people[byPerson]?.polity ?? -1 : kind === K.NetVenue ? realmOf(s, target >> 3) : x8 ? target >> 3 : target
   const lo = target & 7
   const x = q >= 0 && q < nx.exp.length ? nx.exp[q] : 0
@@ -173,14 +173,15 @@ export function quote(s: HistoryState, nx: NetworkState, kind: number, target: n
       o.exposure = x + NET.xInformer
       break
     case K.NetTie: {
-      const y = nx.people[holderOf(nx, q, lo)]
+      const y = nx.people[byPerson]
       if (y === undefined) break
-      o.who = y.id
-      o.cost = NET.tie * m * (1 + NET.tieMore * n) * priceMul(s, nx, y, gaming(s, nx, q)) * cheap
+      const want = lo === NetWay.Want, lean = lo === NetWay.Lean
+      o.cost = NET.tie * m * (1 + NET.tieMore * n) * priceMul(y) * cheap * (want ? NET.wantMul : lean ? (y.weak === NetWeakKind.Debts && gaming(s, nx, q) ? NET.leanDebts : NET.leanMul) : 1)
       o.yearly = yearly(y, n)
-      o.odds = clamp((nx.ear[q] >= 0 ? NET.tieOdds : NET.tieBlind) + consentAdd(y, n, nx.stage[q]) - (hunts(s, nx, q) ? NET.tieHunter : 0) - NET.cutOdds * cutsNow(s, nx), 0.08, 0.93)
+      o.odds = clamp((want ? NET.wantOdds : 0) + (nx.ear[q] >= 0 ? NET.tieOdds : NET.tieBlind) + consentAdd(y, n, nx.stage[q]) - (hunts(s, nx, q) ? NET.tieHunter : 0) - NET.cutOdds * cutsNow(s, nx), 0.08, 0.93)
       o.exposure = x + NET.xTie
-      o.traced = x + NET.xRefused + NET.xRefusedMore * n
+      o.traced = x + NET.xRefused + NET.xRefusedMore * n + (lean ? NET.xLean : 0)
+      if (lo === NetWay.Begin) { o.cost = 0; o.exposure = x } // (what a purse would cost is on the next card)
       break
     }
     case K.NetRecommend:
@@ -244,7 +245,7 @@ export function quote(s: HistoryState, nx: NetworkState, kind: number, target: n
         o.exposure = NET.fledLeft
       }
       break
-    case K.NetSacrifice: o.exposure = Math.min(x, NET.masterLeft); break
+    case K.NetSacrifice: o.cost = NET.masterCost * m; o.exposure = Math.min(x, NET.masterLeft); break
     case K.NetAfter:
       if (lo === NetAfterMode.Cover) { o.cost = NET.coverCost * m; o.exposure = Math.max(0, x - NET.coverOff) }
       else if (lo === NetAfterMode.StandBehind) o.cost = NET.standCost * m
@@ -280,7 +281,7 @@ export function bestHouse(s: HistoryState, nx: NetworkState, q: number, abroad: 
   let bt = -1, bk = -1, bs = 0
   for (const id of s.living) {
     const r = realmOf(s, id)
-    if (s.outpost[id] || (abroad ? r < 0 || inside.has(r) || nx.exile[r] >= 0 : r !== q)) continue
+    if (s.outpost[id] || nx.exile[r] >= 0 || (abroad ? r < 0 || r === q || inside.has(r) : r !== q)) continue
     if (abroad && (people < 0 || s.know.known[people * N + s.cell[id]] < 0)) continue
     for (let k = 0; k <= VenueKind.MusicHouse; k++) {
       if (!fits(s, nx, id, k)) continue

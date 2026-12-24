@@ -68,7 +68,7 @@ describe('the shadow network', () => {
     expect(hashWithout(b, ['seat'], own)).toBe(hashWithout(a, ['seat'], own))
   }, 900_000)
   it('plays, replays from its orders, and shows only what is so', () => {
-    const { h, orders } = play(FROM + 110, [K.PullLevy, K.PutForward, K.PlaceInformer, K.RemoveRuler, K.SaveThem, K.GiveMaster, K.StandBehind, K.OpenHouse, K.BuyOfficial, K.LookOver, K.UseWord, K.SellWord, K.GoHome])
+    const { h, orders } = play(FROM + 110, [K.PullLevy, K.PutForward, K.PlaceInformer, K.RemoveRuler, K.SaveThem, K.GiveMaster, K.StandBehind, K.OpenHouse, K.OfferWant, K.BuyOfficial, K.Approach, K.LookOver, K.UseWord, K.SellWord, K.GoHome])
     const again = simulateHistory(world(), { ...opts, years: h.years, seat: theSeat(), orders: decodeOrders(encodeOrders(orders)) })
     expect(hashAll(again)).toBe(hashAll(h))
     const N = h.seat!.network!, D = h.seat!.decisions
@@ -81,7 +81,14 @@ describe('the shadow network', () => {
       expect(c.options.length).toBe(D.optStart[d + 1] - D.optStart[d])
       expect(c.options.length).toBeLessThanOrEqual(6) // (6 and 7 are the Choice record's own: DEFER_OPTIONS)
       for (const o of c.options) { expect(o.cost).toBeLessThanOrEqual(c.coin + 1e-9); expect(Number.isFinite(o.exposure)).toBe(true) }
+      // what is shown greyed is too dear, or a door that is shut
+      for (const o of c.short) expect(o.why === 1 ? o.detail > D.year[d] : o.cost > c.coin, `${D.year[d]}: greyed ${o.key}`).toBe(true)
       const m = decisionCardModel(h, d, 1, 1)
+      // waiting for the crown that knows is not called safe
+      if (c.stage === NetStage.Known) for (const o of m.options) if (o.key === K.Bide) expect(o.stakes.risk).toBe('grave')
+      // no house is offered twice
+      const doors = c.options.filter((_, i) => { const k = D.optKey[D.optStart[d] + i]; return k === K.OpenHouse || k === K.OpenAbroad }).map((o) => `${o.at}:${o.detail}`)
+      expect(new Set(doors).size).toBe(doors.length)
       expect(m.network).toBeDefined()
       const text = JSON.stringify(m)
       expect(text).not.toMatch(/undefined|NaN|\bnull years/)
@@ -97,6 +104,9 @@ describe('the shadow network', () => {
       const answered = next.some((x) => x.d >= 0 && (x.kind === NetLog.Silence || x.kind === NetLog.Given || x.kind === NetLog.Fled))
       expect(answered || next.some((x) => x.kind === NetLog.Crackdown), `the crackdown of ${l.year + 1}`).toBe(true)
     }
+    // one who refused is not asked again while the door is shut; a hold lost had not lasted as long as the ending asks
+    for (const l of N.log) if (l.kind === NetLog.Refused && l.b === 0) expect(N.log.some((x) => x.kind === NetLog.Approach && x.b === 1 && x.a === l.a && x.year > l.year && x.year < l.year + NET.doorYears)).toBe(false)
+    for (const x of N.held) if (x.ruled < 0 && x.to >= 0) expect(x.to - x.from).toBeLessThan(NET.ruleYears)
     // the ruler removed is a reign that ended so, and the deed is in the log
     const struck = N.log.filter((l) => l.kind === NetLog.Struck)
     expect(struck.length).toBeGreaterThan(0)

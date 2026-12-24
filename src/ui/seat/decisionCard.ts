@@ -135,6 +135,18 @@ export function createDecisionCard(parent: HTMLElement): DecisionCard {
         b.addEventListener('click', () => choose(i, true))
         row.append(b)
       }
+      // lane sn0: what the purse cannot pay for now, or a door that is shut: shown greyed, with its price, and not a button
+      for (const m of model.short ?? []) {
+        const b = el('div', `seat-opt seat-opt-short seat-tint-${m.tint}`)
+        b.setAttribute('role', 'note')
+        b.setAttribute('aria-label', `Not now: ${m.label}. ${m.why}. ${m.note}`)
+        const badge = el('span', 'seat-opt-badge')
+        badge.append(svgHost('seat-opt-badge-glyph', optionGlyph(m.key, 14)), el('span', '', m.badge))
+        const head = el('span', 'seat-opt-head')
+        head.append(el('span', 'seat-opt-label', m.label))
+        b.append(badge, head, svgHost('seat-opt-frame', optionArt(glyphInner(m.key), d * 8 + 6)), el('span', 'seat-opt-tag', m.tag), el('span', 'seat-opt-note', `${m.why}. ${m.note}`))
+        row.append(b)
+      }
       // lane N3: since the last card: the realm's news (who died, who reigns) and what came of earlier choices
       const since = el('div', 'seat-since')
       // lane W3: a war that ended comes first, told whole
