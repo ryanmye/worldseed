@@ -64,8 +64,8 @@ export const RIVAL = {
   call: 0.6, calm: 0.55, garrison: 0.4,
   /** Its war ends when it holds the town it came for, or this many of ours; or, beaten, when after `hold` years it has nothing to show. The levies called up: the chance it marches. */
   towns: 2, hold: 2, levies: 0.8,
-  /** The town it wants made ready, in the fighting there (rivalStand): walled or ditched and garrisoned, the levies called up, an ally in the field. What the works cost (years of revenue), and the years until they are stone. */
-  standWalls: 1.8, standLevies: 1.6, standFriend: 1.2, works: 0.5, stone: 2,
+  /** The town it wants made ready, in the fighting there (rivalStand): walled or ditched and garrisoned, the levies called up (and the share of the capital's strength they bring to a far town), an ally in the field. What the works cost (years of revenue), and the years until they are stone. */
+  standWalls: 2, standLevies: 1.6, levyMarch: 0.5, standFriend: 1.2, works: 0.5, stone: 2,
   /** Held: the neighbours' rivalry with us, our towns' unrest and the others' hold on the throne (deference) times these; its army's exhaustion; the years added before anyone tries us again. */
   heldRival: 0.75, heldUnrest: 0.8, heldAuthority: 0.6, heldWorn: 0.3, heldRest: 10,
   /** What it asks for peace: years of the crown's revenue, more each time; without finance this share of the capital's wealth a year of it. A dowry's and a crowning gift's share. */
@@ -149,21 +149,27 @@ export const rivalSpares = (s: HistoryState, ps: PolityState, T: RivalState, p: 
   return v === ps.pCapital[q] || (v !== x.want && x.want >= 0 && ps.polity[x.want] === q && (ps.gNb[x.want] ?? []).some((u) => ps.polity[u] === p && s.abandoned[u] < 0))
 }
 
-/** What our making ready is worth in the fighting for the town it wants: a factor on the town's defence in its war (1: nothing done). A seated run's own term; polity/war.ts strike. */
-export const rivalStand = (ps: PolityState, T: RivalState, p: number, q: number, v: number): number => {
-  const x = T.cur
-  if (x === null || x.polity !== p || x.us !== q || v !== x.want || T.war < 0 || ps.wAtt[T.war] !== p || ps.wEnd[T.war] >= 0) return 1
-  return standing(ready(ps, T, v), T.levies >= 0, T.friend >= 0 && atWar(ps, T.friend, p))
+/** What was done for the town it wants: walls or a ditch and a garrison, the levies, an ally in the field. */
+export interface Ready { walled: boolean; levies: boolean; friend: boolean }
+/** Town v's defence D (its realm q) made ready: the levies bring part of what the realm has at its capital to a far town (levyMarch), and each thing done multiplies the whole. */
+export function madeReady(s: HistoryState, ps: PolityState, q: number, v: number, D: number, as: Ready): number {
+  if (as.levies) { const more = projAt(ps, q, 0) - projAt(ps, q, ps.dist[v]); if (more > 0) D += RIVAL.levyMarch * more * ps.defense[s.cell[v]] }
+  return D * (as.walled ? RIVAL.standWalls : 1) * (as.levies ? RIVAL.standLevies : 1) * (as.friend ? RIVAL.standFriend : 1)
 }
-const standing = (walled: boolean, levies: boolean, friend: boolean): number => (walled ? RIVAL.standWalls : 1) * (levies ? RIVAL.standLevies : 1) * (friend ? RIVAL.standFriend : 1)
+/** The defence of the town it wants in its war, as we made it ready (D as it is: another town, another war). A seated run's own term; polity/war.ts strike. */
+export const rivalStand = (s: HistoryState, ps: PolityState, T: RivalState, p: number, q: number, v: number, D: number): number => {
+  const x = T.cur
+  if (x === null || x.polity !== p || x.us !== q || v !== x.want || T.war < 0 || ps.wAtt[T.war] !== p || ps.wEnd[T.war] >= 0) return D
+  return madeReady(s, ps, q, v, D, { walled: ready(ps, T, v), levies: T.levies >= 0, friend: T.friend >= 0 && atWar(ps, T.friend, p) })
+}
 /** The town is walled, or ditched and garrisoned at our word. */
 const ready = (ps: PolityState, T: RivalState, v: number): boolean => v >= 0 && (ps.walls[v] > 0 || T.works === v)
 
 /** The chance the town it wants is still ours when its war is over (RIVAL.hold campaigns), were it to come now with us standing as given. */
 function holdChance(s: HistoryState, ps: PolityState, x: SeatRival, walled: boolean, levies: boolean, friend: boolean): number {
   if (x.want < 0) return 0
-  const T = s.rival!, war = T.war >= 0 && ps.wEnd[T.war] < 0 && ps.wAtt[T.war] === x.polity
-  let r = strikeOn(s, ps, x.polity, x.us, x.want) * (war ? rivalStand(ps, T, x.polity, x.us, x.want) : 1) / standing(walled, levies, friend)
+  const T = s.rival!
+  let r = strikeOn(s, ps, x.polity, x.us, x.want, { walled, levies, friend })
   if (friend && !(T.friend >= 0 && atWar(ps, T.friend, x.polity))) r /= 1 + POLITY.multiWar * Math.max(1, ps.pWars[x.polity]) // (its army on two fronts: polity/state.ts projAt)
   let c = 1
   for (let k = 0; k < RIVAL.hold; k++) { c *= 1 / (1 + r * r); if (ps.walls[x.want] > 0) r *= WAR.siegeAttrition }
@@ -342,7 +348,8 @@ function frontOf(s: HistoryState, ps: PolityState, x: SeatRival): [number, numbe
 /** It could go to war with us now: a border, no truce or bond, free hands; and strong enough there (or we are weak enough). The advantage it has, 0 when it could not. */
 function couldMarch(s: HistoryState, ps: PolityState, x: SeatRival): number {
   const p = x.us, q = x.polity, r = relIdx(ps, p, q)
-  if (r < 0 || ps.relEdges[r].length === 0 || s.year < ps.relTruce[r] || bound(ps, p, q) || allied(ps, p, q) || atWar(ps, p, q) || ps.pWars[q] >= WAR.maxWars || ps.pExh[q] >= RIVAL.worn) return 0
+  // (no town of ours at its border but the capital: nothing to come for, and nothing we could make ready)
+  if (x.want < 0 || r < 0 || ps.relEdges[r].length === 0 || s.year < ps.relTruce[r] || bound(ps, p, q) || allied(ps, p, q) || atWar(ps, p, q) || ps.pWars[q] >= WAR.maxWars || ps.pExh[q] >= RIVAL.worn) return 0
   const adv = borderAdvantage(ps, q, p)
   const weak = ps.pWars[p] > 0 || inCrisis(s, ps, p) || ps.pExh[p] > RIVAL.worn
   return adv >= (weak ? RIVAL.advWeak : RIVAL.adv) ? adv : 0
