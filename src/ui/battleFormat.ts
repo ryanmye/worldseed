@@ -742,7 +742,7 @@ export function worstDeltaE(a: [number, number, number], b: [number, number, num
 }
 /** Lane W5: the least worstDeltaE between the relief and each side. */
 export const RELIEF_MIN_DELTA_E = 35
-const RELIEF_COLOURS = ['#ffd21f', '#ffffff', '#111111', '#e8389a', '#1746c8', '#ff7a1a', '#12b0a0']
+const RELIEF_COLOURS = ['#ffd21f', '#ffffff', '#111111', '#e8389a', '#1746c8', '#ff7a1a', '#12b0a0', '#f7a8c8', '#8c1414', '#7fd8ff']
 
 /**
  * Lane W5 (play-test 4: a dark blue relief beside cyan attackers): the relief's colour: its realm's own when it tells apart from
