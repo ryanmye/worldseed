@@ -1,7 +1,7 @@
 // lane Y2: the ambition and the rival (link version 6): a session equals its replay; every card is well formed and worded; what is told is in
 // the record; older links have neither; a card's war is declared or fails that year.
 import { describe, expect, it } from 'vitest'
-import { DecisionKind, OrderKind, OrderStatus, RivalAct, RivalEnd, SeatKind, decisionOrders } from '../../../contract.ts'
+import { DecisionKind, OrderKind, OrderStatus, RivalAct, RivalEnd, RivalStage, SeatKind, SeatOptionKey, decisionOrders } from '../../../contract.ts'
 import type { History, Order, SeatOptions } from '../../../contract.ts'
 import { createHistoryRun, generateWorld, simulateHistory } from '../../index.ts'
 import { resolveRun } from '../../../bots/presets.ts'
@@ -57,6 +57,28 @@ describe('the ambition and the rival', () => {
     h.orders!.forEach((o, k) => { if (o.kind === OrderKind.War) expect(h.orderOutcomes![k].status === OrderStatus.Active ? 'open' : 'told').toBe('told') })
     const replay = simulateHistory(generateWorld(seed, { subdivisions: 48 }), { ...opts(6), years: h.years, orders })
     expect(hashAll(replay)).toBe(hashAll(h))
+  }, 900000)
+
+  it('an army at the border can be made ready for, each step told with what it does, and holding out ends the quarrel', () => {
+    const PREP: readonly number[] = [SeatOptionKey.Fortify, SeatOptionKey.Levy, SeatOptionKey.SeekAlly]
+    const { h } = session(61343, 6, 900, (g, d, n) => {
+      const D = g.seat!.decisions, keys = Array.from(D.optKey.slice(D.optStart[d], D.optStart[d + 1]))
+      const at = D.kind[d] === DecisionKind.Rival ? keys.findIndex((k) => PREP.includes(k)) : -1
+      return at >= 0 ? at : n - 1
+    })
+    const S = h.seat!, cards = S.rivals!.flatMap((x) => x.cards)
+    const armies = cards.filter((c) => c.stage === RivalStage.Muster && c.hold.length > 0)
+    expect(armies.length).toBeGreaterThan(0)
+    // (every army leaves room to make ready, and doing so never lowers the odds)
+    for (const c of armies) for (const p of c.hold.slice(1, 4)) if (p >= 0) expect(p).toBeGreaterThanOrEqual(c.hold[0])
+    expect(cards.some((c) => c.stage === RivalStage.Eve)).toBe(true)
+    for (const x of S.rivals!) for (const l of x.log) if (l.act === RivalAct.War) {
+      const m = x.log.filter((y) => y.act === RivalAct.Muster && y.year < l.year).pop()
+      if (m) expect(l.year - m.year).toBeGreaterThanOrEqual(2)
+    }
+    const kept = S.rivals!.filter((x) => x.outcome === RivalEnd.Held && x.end >= 0)
+    expect(kept.length).toBeGreaterThan(0)
+    for (const x of kept) expect(rivalEnding(h, x)).toContain('went home without it')
   }, 900000)
 
   it('an older link has neither, and the same history before the seat', () => {
