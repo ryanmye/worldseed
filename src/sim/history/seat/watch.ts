@@ -21,7 +21,7 @@
 // only (mergedCards): Default and WarChest (finance), Battle (battles), Bluff and Intelligence (beliefs), Disaster, AllyCalls
 // and Betrayed (oaths), Commune (city-states), ColdWar, Houses (families); a renowned general of the realm brings General.
 // Lane N3c adds Patronage (a full treasury at peace, or a war won: Commission a great work, or Retrench).
-import { AccessionHow, BondKind, CommanderFate, DECISION_KIND_COUNT, DecisionKind, EventType, FaithKind, OrderKind, OrderReason, ReignEnd, SeatOptionKey, WarOutcome } from '../../../contract.ts'
+import { AccessionHow, BondKind, CommanderFate, DECISION_KIND_COUNT, DecisionKind, EventType, FaithKind, OrderKind, OrderReason, ReignEnd, SeatKind, SeatOptionKey, WarOutcome } from '../../../contract.ts'
 import type { HistoryState } from '../state.ts'
 import type { PolityState } from '../polity/state.ts'
 import { FAR, projAt } from '../polity/state.ts'
@@ -63,6 +63,7 @@ import { answerChance, weighCards } from './choices6.ts' // lane Y3
 import { CHOICES_V } from './bargainParams.ts' // lane Y3
 import { storyPass, storyShown, type StoryAsk } from './stories/director.ts' // lane ts0: throne stories
 import { STORY_DIVISIVE, STORY_RISK, isStoryKind, yieldsToStory } from './stories/params.ts' // lane ts0
+import { networkWatch } from '../network/watch.ts' // lane sn0
 /** lane N3c: the masons' ask (Patronage, info >= 16) comes whatever the gap, cooldown or deference: unanswered, the work stops. */
 const masons = (c: { kind: number; info?: number }): boolean => c.kind === DecisionKind.Patronage && (c.info ?? -1) >= 16
 
@@ -819,6 +820,7 @@ function frontierBeyond(s: HistoryState, k: number, c: number): number {
  * recorded this year (the pause test). Draws nothing.
  */
 export function seatWatch(s: HistoryState, st: SeatState): void {
+  if (st.opts.kind === SeatKind.Network) { if (st.net !== null) networkWatch(s, st, st.net); else st.newRows = 0; return } // lane sn0
   st.newRows = 0
   const from = st.evSeen
   st.evSeen = s.events.length

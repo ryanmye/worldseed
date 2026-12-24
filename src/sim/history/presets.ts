@@ -39,6 +39,10 @@ export const STORIES_V = 5
  * presetVersion 6 (a link: v=6).
  */
 export const RIVAL_V = 6
+/**
+ * lane sn0: link version 6 is version 5 with the shadow network's seat (sim/history/network; `seat=network:<town>:<year>`). Until LINK_VERSION reaches it, `v=6` in the address or `presetVersion: 6` asks for it.
+ */
+export const NETWORK_V = 6
 
 /** The boolean HistoryOptions switches a preset sets, in URL order (each is also a URL key: `<key>=1` / `<key>=0`). */
 export const PRESET_SWITCHES = [

@@ -239,7 +239,7 @@ export function endReign(s: HistoryState, ps: PolityState, R: RulerState, p: num
   if (r < 0 || R.rEnd[r] >= 0) return
   R.rEnd[r] = s.year
   R.rCause[r] = cause
-  const died = cause === ReignEnd.Natural || cause === ReignEnd.Battle || cause === ReignEnd.Sack || cause === ReignEnd.Overthrown || cause === ReignEnd.Plague
+  const died = cause === ReignEnd.Natural || cause === ReignEnd.Battle || cause === ReignEnd.Sack || cause === ReignEnd.Overthrown || cause === ReignEnd.Plague || cause === ReignEnd.Murdered
   if (died) {
     // (the same person's other reigns know the death too: marriage.ts ends them)
     R.rDied[r] = s.year

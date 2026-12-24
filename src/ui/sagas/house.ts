@@ -55,6 +55,7 @@ const END: Record<number, string> = {
   [ReignEnd.Plague]: 'died of plague',
   [ReignEnd.RealmEnded]: 'saw the realm itself come to an end',
   [ReignEnd.TermEnded]: 'came to the end of a term',
+  [ReignEnd.Murdered]: 'died suddenly, amid talk of a plot', // lane sn0
 }
 
 export function houseSaga(c: Ctx, d: number, legend: boolean): Saga {

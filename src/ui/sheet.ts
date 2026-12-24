@@ -145,6 +145,7 @@ export function createSheet(deps: SheetDeps): Sheet {
         t.textContent = TAB_LABELS[key] ?? title
         tabFor.set(key, t)
       }
+      if (key === 'seat-dash') { const now = p.querySelector('[class$="-title"]')?.textContent?.trim(); if (now && t.textContent !== now) t.textContent = now } // (lane sn0: Your throne, or Your network)
       t.hidden = !shownPanel(p) || p.classList.contains('rail-empty')
       // (in the column's order, the inspector first, then the context panel)
       const want: Element | null = prev ? prev.nextElementSibling : tabs.firstElementChild

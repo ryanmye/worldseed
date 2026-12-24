@@ -1,6 +1,7 @@
 // Lane N3b (throne balance r2): the share link keeps only the reign's own choices; every option key has a risk and plain
 // words; the surfacing lane's keys move the odds as the orders they give; the looming Overlord card is honest; new arcs are
 // well formed on a seated run.
+import { NET_RISK } from '../../../sim/history/network/params.ts'
 import { STORY_RISK } from '../../../sim/history/seat/stories/params.ts' // lane ts0
 import { describe, expect, it } from 'vitest'
 import { DecisionKind, SeatKind, SeatOptionKey, decodeOrders, decodeSeat, encodeOrders } from '../../../contract.ts'
@@ -28,7 +29,7 @@ describe('throne balance r2 (lane N3b)', () => {
   it('every option key has a button word and a risk; the looming card\'s keep paying is the gravest course', () => {
     for (const k of Object.values(SeatOptionKey) as number[]) {
       expect(OPTION_LABEL[k], `key ${k}`).toBeTruthy()
-      expect(OPTION_RISK[k] ?? STORY_RISK[k], `key ${k}`).toBeGreaterThanOrEqual(0)
+      expect(OPTION_RISK[k] ?? STORY_RISK[k] ?? NET_RISK[k], `key ${k}`).toBeGreaterThanOrEqual(0)
     }
     expect(OPTION_RISK[SeatOptionKey.KeepPaying]).toBeGreaterThan(OPTION_RISK[SeatOptionKey.Defy])
     expect(OPTION_RISK[SeatOptionKey.DefyWithAlly]).toBeLessThan(OPTION_RISK[SeatOptionKey.Defy])

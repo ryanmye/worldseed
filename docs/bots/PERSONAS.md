@@ -1,6 +1,6 @@
 # Fun-harness personas
 
-Version: 15 (src/bots/personas.ts PERSONA_VERSION). The scripted bots (headless and UI) run the policies in personas.ts.
+Version: 18 (src/bots/personas.ts PERSONA_VERSION). The scripted bots (headless and UI) run the policies in personas.ts.
 The LLM play-tester gets the prompt text below. Both read only what the seat UI shows (docs/PLAYER_PRIMER.md): the
 decision screen, the Authority meter, the chronicle and the map, plus their own memory of earlier cards.
 
@@ -91,6 +91,12 @@ Changelog:
   near, so it buys nothing there") is no lever for an ambition, and the cautious keep it. LLM personas read **Gain** and **Price**, not only the
   risk word. Cautious: pay when a coup or a rising is named with a figure; otherwise keep the coin. Aggressive: a march before a
   charter. Riches: a charter before a march, a dowry before a war.
+- v16 to v18 (2026-12-24, lane/sn0, written as v15 to v18 in the lane; primer v22): the shadow network (a Network seat): stances on SeatOptionKey 60-106 and its thirteen
+  cards. Aggressive saves for a ruler's removal once the purse gains 5 marks a year, holds frightened people to it, cuts loose those who are taken
+  and leads captured realms to war. `greedy:1` (Unify) plays for **control**: looks over a court when the purse can pay (5 marks a year or more), takes
+  the official likeliest to say yes, empties a watched house, gets its people out, stands behind new rulers, names heirs. `greedy:0` (Endure)
+  stays unseen; `greedy:3` (Riches) opens houses, sells word, raises levies and takes spoils. Cautious takes the safest step forward while nobody is
+  looking and exposure is under 30, else the least risk. Bots play it with `--seat network --opts '{"presetVersion":6}'`.
 
 <!-- stories:begin -->
 - **T2 (kingmaker).** Cautious pays or outbids. Aggressive arrests at the second card. Greedy for Union takes the
@@ -213,3 +219,5 @@ Act like a sensible player before judging anything (in the browser: **after the 
   - **game gives no lever:** the persona failed and saw 0 levers.
   - **bot weak:** it failed but another persona met the goal on the same seed.
   - **levers too weak:** it saw levers and no persona met the goal.
+- v18 (2026-12-24, lane/sn0, primer v21): stances on the network's approach (Get to know an official, Offer them what they want, Lean on their weakness; aggressive
+  leans, greedy Unify offers what they want). Cautious reads a network card's own risk word where it is worse than the table's: waiting for a crown that knows is grave.

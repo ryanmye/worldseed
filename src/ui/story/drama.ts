@@ -338,6 +338,7 @@ R(T.CommanderDismissed, { cat: DramaCat.War, base: 2 })
 // lane R5 (battles-fiction 470-472; bases from the plan's §4.1): a relief that came up, a wing that turned, a general recalled in victory
 R(T.BattleJoined, { cat: DramaCat.War, base: 5, scale: DramaScale.Town, polities: (c, e) => { const B = c.h.battles; return B && e.value >= 0 && e.value < B.count ? [B.attacker[e.value], B.defender[e.value]] : [] } })
 R(T.WingDefected, { cat: DramaCat.War, base: 5, scale: DramaScale.Town, polities: (c, e) => { const B = c.h.battles; return B && e.value >= 0 && e.value < B.count ? [B.attacker[e.value], B.defender[e.value]] : [] } })
+R(T.NetCrackdown, { cat: DramaCat.Politics, base: 4, scale: DramaScale.Town, polities: (_c, e) => [e.value] }) // lane sn0
 R(T.GeneralRecalled, { cat: DramaCat.War, base: 6, polities: (c, e) => warSides(c, e.extra ?? -1) })
 R(T.Revolt, { cat: DramaCat.Politics, base: 3, scale: DramaScale.Town })
 R(T.Seceded, { cat: DramaCat.Politics, base: 6, polities: (c, e) => [e.value, e.other >= 0 ? c.polityBefore(e.other, e.year) : -1], mag: (c, e) => c.polityPeak(e.value, e.year, e.year + PEAK_HORIZON) }) // (surfacing: a breakaway is its parent's story too)

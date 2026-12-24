@@ -124,6 +124,9 @@ export interface HistoryViewDeps {
   cityEngaged?(): boolean
   /** seat mode: the Factions panel's "Take this throne" (ui/seat). */
   onTakeSeat?(polity: number, year: number): void
+  /** lane sn0: as politiesPanel's. */
+  onFoundNetwork?(town: number, year: number): void
+  networkOpen?(): boolean
   /** n4c: a history was swapped in (its panels' layer toggles are added by then). */
   onHistoryShown?(): void
   /** what-if: simulate the world with `orders` beside the history shown (answered by compareResult); returns the compare id. */
@@ -444,6 +447,8 @@ export function createHistoryView(deps: HistoryViewDeps, initial: InitialHistory
     layerOn: initial.factions ?? true,
     initialPolity: initial.polity ?? null,
     onTakeSeat: deps.onTakeSeat,
+    onFoundNetwork: deps.onFoundNetwork,
+    networkOpen: deps.networkOpen,
     onFollowRealm: (p) => story.followRealm(p), // lane N4d
     keepOnEsc: (p) => p === realmShown && story.realm === p && story.director.on, // lane R3: the followed realm's card: Esc follows the world instead
   })

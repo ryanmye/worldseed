@@ -13,11 +13,18 @@ import { stakesOf, wallsNoop, type Stakes } from './throne/stakes.ts'
 import { callbacksAt, realmNews, type NewsItem } from './throne/callbacks.ts'
 import { warEnds } from './throne/warEnd.ts' // lane W3
 import { hudModel, type HudModel } from './throne/hudModel.ts'
+import { networkCardModel } from './network/model.ts' // lane sn0
+import { netCardAt, type NetPanel } from './network/words.ts' // lane sn0
 import { smallTownWords } from './throne/freeTown.ts' // merge r5
 import { ambitionLine, ambitionParts, goalMove, goalNow } from './throne/ambition.ts'
 import { rivalLine, rivalShort } from './throne/rival.ts' // lane Y2
 
+/** lane sn0: a person's medallion on a network's card (throne/heraldry.ts portrait; `key` a stable id). */
+export interface CardFace { key: number; female: boolean; age: number; crowned: boolean; name: string }
+
 export interface CardOptionModel {
+  /** lane sn0: the person the option is about. */
+  face?: CardFace
   /** The option index the card's button sends (pick(option)). */
   option: number
   /** The glyph's option key (SeatOptionKey), drawn on the card. */
@@ -38,6 +45,8 @@ export interface CardOptionModel {
 }
 
 export interface CardModel {
+  /** lane sn0: the person the card is about, shown in place of its scene. */
+  face?: CardFace
   /** The decision row (what pick() is called for; the URL's Choice target d * 8 + option). */
   d: number
   title: string
@@ -63,6 +72,10 @@ export interface CardModel {
   warEnds: { year: number; result: 'won' | 'lost' | 'drawn'; title: string; text: string; d: number; /** Merge r6d: the war (History.wars). */ war: number }[]
   /** lane N3: the throne HUD at this decision (meters, hazards, 50-year odds). */
   hud: HudModel | null
+  /** lane sn0: a Network seat's panel (purse, exposure, offices, houses), shown in place of the Authority meter. */
+  network?: NetPanel
+  /** lane sn0: what cannot be done now, shown greyed after the options with why (too dear, a door that is shut). */
+  short?: { key: number; label: string; tag: string; tint: OptionTint; badge: string; why: string; note: string }[]
   /** lane N3: the declared ambition and how it stands ('' none). */
   ambition: string
   /** Merge r6d: its short line, and the rest of it, shown on a tap. */
@@ -118,6 +131,7 @@ const roundDead = (x: number) => (x >= 1000 ? Math.round(x / 100) * 100 : x >= 1
 
 /** The decision screen for decision d (`n` of `total` this year). */
 export function decisionCardModel(h: History, d: number, n: number, total: number): CardModel {
+  if (netCardAt(h, d) !== null) return networkCardModel(h, d, n, total) // lane sn0
   const D = h.seat!.decisions
   const count = D.optStart[d + 1] - D.optStart[d]
   const options: CardOptionModel[] = []
