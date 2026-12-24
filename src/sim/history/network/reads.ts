@@ -43,10 +43,10 @@ export function worldWealth(s: HistoryState): number {
 
 /** A year's takings of a house of `kind` at town id. */
 export function takings(s: HistoryState, id: number, kind: number, mean: number): number {
-  const k = s.pop[id] / 100
+  const at = realmOf(s, id)
+  const k = s.pop[id] / 100 + (at >= 0 && s.pol!.pCapital[at] === id ? NET.court : 0)
   const rich = mean > 0 && s.pop[id] > 0 ? clamp(s.wealth[id] / s.pop[id] / mean, NET.richMin, NET.richMax) : 1
-  const q = realmOf(s, id)
-  const cap = q >= 0 && s.pol!.pCapital[q] === id && (kind === VenueKind.GamingHouse || kind === VenueKind.MusicHouse) ? NET.capitalMul : 1
+  const cap = at >= 0 && s.pol!.pCapital[at] === id && (kind === VenueKind.GamingHouse || kind === VenueKind.MusicHouse) ? NET.capitalMul : 1
   return NET.rate[kind] * (k / (1 + k / NET.sizeHalf)) * rich * cap
 }
 
@@ -63,7 +63,10 @@ export function books(s: HistoryState, nx: NetworkState): { income: number; upke
   }
   upkeep += realms.length * (realms.length + 1)
   const ps = s.pol
-  for (let i = 0; i < nx.tPol.length; i++) if (nx.tTo[i] < 0 && livePolity(ps, nx.tPol[i])) upkeep += NET.tieYear * tierMul(ps, nx.tPol[i])
+  for (let i = 0; i < nx.tPol.length; i++) if (nx.tTo[i] < 0 && livePolity(ps, nx.tPol[i])) {
+    upkeep += NET.tieYear * tierMul(ps, nx.tPol[i])
+    if (nx.tOff[i] === NetOffice.Treasurer) income += NET.skim * tierMul(ps, nx.tPol[i])
+  }
   for (let q = 0; q < nx.ear.length; q++) if (nx.ear[q] >= 0) upkeep += NET.informerYear
   upkeep += NET.hoard * (nx.coin > 0 ? nx.coin : 0)
   return { income, upkeep }
@@ -95,7 +98,9 @@ export function removable(s: HistoryState, q: number): number {
   return R.rDyn[R.cur[q]] < 0 && s.gov === null ? -1 : R.cur[q]
 }
 
-export interface Quote { cost: number; gain: number; odds: number; trace: number; /** Exposure in the realm after it (and when it is traced or refused). */ exposure: number; traced: number }
+const tieYearly = (m: number, office: number): number => m * ((office === NetOffice.Treasurer ? NET.skim : 0) - NET.tieYear)
+
+export interface Quote { cost: number; gain: number; /** What it adds to the purse a year (< 0: costs). */ yearly: number; odds: number; trace: number; /** Exposure in the realm after it (and when it is traced or refused). */ exposure: number; traced: number }
 
 /** What an act of the network costs, risks and does now (the target packed as OrderKind says). Pure. */
 export function quote(s: HistoryState, nx: NetworkState, kind: number, target: number): Quote {
@@ -105,7 +110,7 @@ export function quote(s: HistoryState, nx: NetworkState, kind: number, target: n
   const lo = target & 7
   const x = q >= 0 && q < nx.exp.length ? nx.exp[q] : 0
   const m = livePolity(ps, q) ? tierMul(ps, q) : 1
-  const o: Quote = { cost: 0, gain: 0, odds: -1, trace: -1, exposure: x, traced: -1 }
+  const o: Quote = { cost: 0, gain: 0, yearly: 0, odds: -1, trace: -1, exposure: x, traced: -1 }
   const hunted = q >= 0 && s.rul !== null && q < s.rul.pcap && nx.hunter[q] >= 0 && nx.hunter[q] === s.rul.cur[q]
   const cheap = q >= 0 && nx.cheap[q] >= s.year ? NET.cheapMul : 1
   switch (kind) {
@@ -117,31 +122,36 @@ export function quote(s: HistoryState, nx: NetworkState, kind: number, target: n
         const abroad = housesIn(s, nx, q).length === 0
         o.cost = NET.open[lo] * (abroad ? NET.abroadMul : 1)
         o.exposure = x + NET.xOpen
+        const realms = new Set(housesIn(s, nx).map((v) => realmOf(s, nx.vTown[v]))).size
+        o.yearly = takings(s, target >> 3, lo, worldWealth(s)) - NET.keep[lo] - (abroad ? 2 * (realms + 1) : 0)
       }
       break
     case OrderKind.NetInformer:
       o.cost = lo === 0 ? NET.informer * m : lo === 1 ? NET.payMore * m : 0
+      o.yearly = lo === 0 ? -NET.informerYear : lo === 2 ? NET.informerYear : 0
       o.exposure = x + (lo === 0 ? NET.xInformer : lo === 2 ? NET.xDropped : 0)
       break
     case OrderKind.NetTie:
       o.cost = NET.tie * m * cheap
+      o.yearly = tieYearly(m, lo)
       o.odds = clamp((nx.ear[q] >= 0 ? NET.tieOdds : NET.tieBlind) - (hunted ? NET.tieHunter : 0), 0.05, 0.95)
       o.exposure = x + NET.xTie
       o.traced = x + NET.xRefused
       break
     case OrderKind.NetRecommend:
       o.cost = NET.tie * m * NET.placeMul * cheap
+      o.yearly = tieYearly(m, lo)
       o.odds = clamp(NET.placeOdds - (hunted ? NET.tieHunter : 0), 0.05, 0.95)
       o.exposure = x + NET.xPlace
       o.traced = x + NET.xPlace
       break
-    case OrderKind.NetRetrench: o.exposure = x + NET.xDropped; break
+    case OrderKind.NetRetrench: o.yearly = -tieYearly(m, lo); o.exposure = x + NET.xDropped; break
     case OrderKind.NetAssassinate: {
       const n = countBits(officesIn(nx, q)), seen = clamp(x / NET.known, 0, 1)
       let guard = 0
       for (const y of nx.strikes[q] ?? []) if (s.year - y <= NET.guardYears) guard++
       o.cost = NET.strike * m
-      o.odds = clamp(NET.hit0 + NET.hitTie * n - NET.hitSeen * seen - NET.hitGuard * guard, NET.hitMin, NET.hitMax)
+      o.odds = clamp(NET.hit0 + NET.hitTie * n + (officesIn(nx, q) & (1 << NetOffice.Marshal) ? NET.hitMarshal : 0) - NET.hitSeen * seen - NET.hitGuard * guard, NET.hitMin, NET.hitMax)
       o.trace = clamp(NET.trace0 + NET.traceSeen * seen - NET.traceTie * n, NET.traceMin, NET.traceMax)
       o.exposure = x + NET.xStrike
       o.traced = x + NET.xTraced

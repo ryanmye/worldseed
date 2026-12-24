@@ -15,8 +15,8 @@ export const HOUSE_WORD: readonly string[] = ['tavern', 'gaming house', 'wine ho
 export const OFFICE_WORD: readonly string[] = ['judge', 'spymaster', 'treasurer', 'chancellor', 'marshal']
 /** What each office does for the network, in a line. */
 export const OFFICE_DOES: readonly string[] = [
-  'with the judge ours, raids are half as likely', 'with the spymaster ours, we draw a third less notice', 'with the treasurer ours, the crown’s purse is one step nearer',
-  'with the chancellor ours, the realm’s letters pass our desk', 'with the marshal ours, the army is one step nearer',
+  'with the judge ours, raids are half as likely', 'with the spymaster ours, we draw a third less notice', 'with the treasurer ours, a little of the crown’s purse sticks to our hands every year',
+  'with the chancellor ours, our officials keep their places longer', 'with the marshal ours, the palace guard looks away more easily',
 ]
 /** The button word of each option key (the card names the town, the office, the price). */
 export const NET_OPTION_LABEL: Record<number, string> = {
@@ -85,7 +85,7 @@ export function informerWords(h: History, d: number): string {
   if (ruler) {
     const heirs = S.heirStart && S.heirBorn && ruler.dynasty >= 0 ? S.heirStart[d + 1] - S.heirStart[d] : -1
     const eldest = heirs > 0 ? y - Math.min(...S.heirBorn!.subarray(S.heirStart![d], S.heirStart![d + 1])) : -1
-    out.push(`${rulerTitle(ruler)} is ${y - ruler.born}${heirs === 0 ? ', with no heir' : heirs > 0 ? `, with ${heirs === 1 ? 'one heir' : `${heirs} heirs`}, the eldest ${eldest}` : ''}`)
+    out.push(`${rulerTitle(ruler)} is ${y - ruler.born}${heirs === 0 ? ', with no heir' : heirs > 0 ? `, with ${heirs === 1 ? `one heir of ${eldest}` : `${heirs} possible heirs, the eldest ${eldest}`}` : ''}`)
   }
   const odds = oddsOfRow(r)
   if (Number.isFinite(odds)) out.push(`the court puts the throne’s chance of 50 quiet years at ${pct(odds)}`)
@@ -112,7 +112,7 @@ export function netSituation(h: History, d: number): string {
   const add = (t: string): string => [t, spy].filter(Boolean).join(' ')
   switch (S.kind[d]) {
     case D.NetVenue: {
-      if (first) return `You are the head of ${houseWords(h)}: a respected name, honest shops, and a door behind them that is never on the bill. What is said over wine there is worth more than the wine. Four of the five great offices of a realm, bought quietly, would rule it.`
+      if (first) return `You are the head of ${houseWords(h)}: a respected name, honest shops, and a door behind them that is never on the bill. What is said over wine there is worth more than the wine. Four of the five great offices of a realm, bought quietly, would rule it; but officials are paid every year, so the houses come first.`
       const n = bits(c.offices).length
       const held = c.polity < 0 ? 'We answer to no crown here.' : n >= NET.control ? `${q} is ours from behind the throne.` : n > 0 ? `In ${q} ${n} of the five offices ${n === 1 ? 'is' : 'are'} ours (the ${list(bits(c.offices).map((i) => OFFICE_WORD[i]))}).` : `No office of ${q} is ours yet.`
       return add(`A quiet season. ${held}`)
@@ -162,11 +162,11 @@ export function netOptionNote(h: History, d: number, option: number): string {
   const move = c.polity >= 0 && Math.abs(o.exposure - c.exposure) >= 0.5 ? `Exposure ${n0(c.exposure)} → ${n0(o.exposure)}.` : ''
   const known = (x: number): string => (x >= NET.known ? ' (the crown would know: a crackdown within the year)' : x >= NET.asked ? ' (questions would be asked)' : '')
   switch (key) {
-    case K.OpenHouse: return `It earns every year, and draws some notice every year. ${move}`.trim()
-    case K.OpenAbroad: return 'A second realm to live in if this one closes on us; each realm more costs more to run.'
-    case K.PlaceInformer: return `We would know what the throne of ${q} knows: the ruler’s age, the heirs, the treasury, how safe the throne is. Officials are easier to buy, and nothing can be done about a ruler without one. ${move}`.trim()
-    case K.BuyOfficial: case K.UseWord: return `${pct(o.odds)} that they take the stipend; refused, half the coin is lost and exposure goes to ${n0(o.traced)}${known(o.traced)}. ${cap(OFFICE_DOES[o.at])}. ${bits(c.offices).length + 1} of 5 would be ours; ${NET.control} rule the realm.`
-    case K.PutForward: return `${pct(o.odds)} that our man is chosen.`
+    case K.OpenHouse: return `${yearWords(o.yearly)}, and it draws some notice every year. ${move}`.trim()
+    case K.OpenAbroad: return `${yearWords(o.yearly)}, the cost of running in one realm more counted. Somewhere to live if this realm closes on us.`
+    case K.PlaceInformer: return `We would know what the throne of ${q} knows: the ruler’s age, the heirs, the treasury, how safe the throne is. Officials are easier to buy, and nothing can be done about a ruler without one. ${yearWords(o.yearly)}. ${move}`.trim()
+    case K.BuyOfficial: case K.UseWord: return `${pct(o.odds)} that they take it. ${yearWords(o.yearly)}. Refused, half the coin is lost and exposure goes to ${n0(o.traced)}${known(o.traced)}. ${cap(OFFICE_DOES[o.at])}. ${bits(c.offices).length + 1} of 5 would be ours; ${NET.control} rule the realm.`
+    case K.PutForward: return `${pct(o.odds)} that our man is chosen. ${yearWords(o.yearly)}. ${cap(OFFICE_DOES[o.at])}.`
     case K.LetOfficeGo: return 'The crown names whom it likes, and the office is one we no longer hold.'
     case K.RemoveRuler: return `${pct(o.odds)} that the reign ends; ${pct(o.trace)} that it is traced to us, more if it fails. Exposure ${n0(c.exposure)} → ${n0(o.exposure)}, or ${n0(o.traced)} if traced${known(o.traced)}. A new court is easier to buy, and the hunt ends with the hunter.`
     case K.LieLow: return `For ${NET.lowYears} years we draw far less notice there and take less at the tables.`
@@ -177,7 +177,7 @@ export function netOptionNote(h: History, d: number, option: number): string {
     case K.KeepWord: return 'What we know stays with us.'
     case K.PayInformer: return 'They calm down, and keep listening.'
     case K.DropInformer: return `We would hear nothing more from that court. ${move}`.trim()
-    case K.DropOfficial: return `They keep the office and forget us, mostly. ${move}`.trim()
+    case K.DropOfficial: return `They keep the office and forget us, mostly. ${yearWords(o.yearly)}. ${move}`.trim()
     case K.PullWar: return `${o.detail >= 125 ? 'It is the stronger at the border' : o.detail >= 95 ? 'The two are about even at the border' : 'It is the weaker at the border'}. The war is the realm’s, and so are the dead. ${move}`.trim()
     case K.PullPeace: return `Envoys seek terms. ${move}`.trim()
     case K.PullCalm: return `Gold for the restive: the throne is safer for some years, and the towns calmer. ${move}`.trim()
@@ -185,6 +185,8 @@ export function netOptionNote(h: History, d: number, option: number): string {
   }
   return ''
 }
+
+const yearWords = (x: number): string => (x >= 0.5 ? `It brings about ${marks(x)} a year` : x <= -0.5 ? `It costs about ${marks(-x)} a year` : 'It pays for itself, no more')
 
 /** The corner badge: the price or the gain. */
 export const netBadge = (c: NetCard, option: number): string => {
@@ -209,6 +211,8 @@ export interface NetPanel {
   coin: string
   /** "+6 a year" and, when losing, the years left. */
   flow: string
+  /** A year's gain or loss, in marks (as the flow says). */
+  net: number
   losing: boolean
   /** The realm the card is about ('' none), exposure 0..100 (the bar), and the words. */
   realm: string
@@ -230,7 +234,8 @@ export function netPanel(h: History, d = -1): NetPanel | null {
   const net = c.income - c.upkeep, n = bits(c.offices).length
   return {
     coin: marks(c.coin),
-    flow: `${net >= 0 ? '+' : '−'}${n0(Math.abs(net))} a year${net < -0.5 ? `, ${Math.max(0, Math.floor(c.coin / -net))} years left` : ''}`,
+    flow: `${net >= 0 ? '+' : '−'}${n0(Math.abs(net))} a year${net < -0.5 ? `, ${c.coin / -net < 1 ? 'under a year' : `${Math.floor(c.coin / -net)} year${Math.floor(c.coin / -net) === 1 ? '' : 's'}`} left` : ''}`,
+    net: Math.round(net),
     losing: net < -0.5,
     realm: c.polity >= 0 ? realm(h, c.polity) : '',
     exposure: Math.min(NET.known, c.exposure),

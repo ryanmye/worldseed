@@ -3785,8 +3785,8 @@ export interface NetCard {
   others: { polity: number; exposure: number; raid: number; offices: number; houses: number }[]
   /** Open houses in the realm. */
   houses: number
-  /** Per option: its price, its chance of success and of being traced (-1 none), exposure after it (and when traced), its object (town, office, realm: per key), a detail (venue kind). */
-  options: { cost: number; gain: number; odds: number; trace: number; exposure: number; traced: number; at: number; detail: number }[]
+  /** Per option: its price, its chance of success and of being traced (-1 none), what it adds to the purse a year, exposure after it (and when traced), its object (town, office, realm: per key), a detail (venue kind). */
+  options: { cost: number; gain: number; yearly: number; odds: number; trace: number; exposure: number; traced: number; at: number; detail: number }[]
 }
 
 export interface SeatNetwork {

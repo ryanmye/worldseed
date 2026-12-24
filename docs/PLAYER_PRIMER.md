@@ -591,7 +591,9 @@ year at most; `Esc` or "Do nothing — let the elders of the house decide" takes
   knows, and unless you bring exposure under 100 within the year it shuts every house you have in that realm. Houses in a second realm survive it.
 - **What draws notice**: every house and every official a little each year; a refused bribe, word sold and a levy more; a ruler's
   removal +15, or +60 if traced. Notice fades by a tenth a year. An able new ruler may **hunt** you: half as much notice again.
-- **Cost**: officials and informers are paid every year; a big purse costs money to hide. Unpaid officials talk.
+- **What an office does**: judge, raids half as likely; spymaster, a third less notice; treasurer, coin every year; chancellor, our
+  officials keep their places longer; marshal, a ruler is easier to remove.
+- **Cost**: each option says what it brings or costs a year: open houses first. Officials and informers are paid every year; a big purse costs money to hide. Unpaid officials talk.
 - **No act is capped.** What limits you is exposure, coin, and whom you have inside: a ruler can only be removed with an informer at that court.
 - **Cards**: The back room (a quiet season: what next); Word from the court; A ruler who hunts us; Questions are asked / The crown knows;
   An informer wants more; They came at dawn; The books do not balance; An empty chair; Behind the throne.

@@ -8,11 +8,11 @@ export { NETWORK_V } from '../presets.ts'
 export const NET = {
   // the founding: the merchant house's purse, and what its honest trade brings a year; hoard: the share of the purse that hiding and
   // moving it costs a year
-  coin0: 80, trade: 6, hoard: 0.03,
-  // takings of a house: rate[kind] x size, size = k / (1 + k / sizeHalf) with k the town's hundreds of people, x its wealth a
+  coin0: 80, trade: 8, hoard: 0.03,
+  // takings of a house: rate[kind] x size, size = k / (1 + k / sizeHalf) with k the town's hundreds of people (+ court in a capital: its petitioners), x its wealth a
   // head over the world's (richMin..richMax), x capitalMul in a capital (music and gaming houses)
   rate: { [VenueKind.Tavern]: 0.42, [VenueKind.GamingHouse]: 0.62, [VenueKind.WineHouse]: 0.46, [VenueKind.MusicHouse]: 0.58 } as Record<number, number>,
-  sizeHalf: 30, richMin: 0.7, richMax: 1.6, capitalMul: 1.25,
+  sizeHalf: 30, court: 5, richMin: 0.7, richMax: 1.6, capitalMul: 1.25,
   // what a house needs of its town (hundreds of people), costs to open and to keep, and draws in exposure a year
   needs: { [VenueKind.Tavern]: 0.8, [VenueKind.GamingHouse]: 4, [VenueKind.WineHouse]: 2, [VenueKind.MusicHouse]: 6 } as Record<number, number>,
   open: { [VenueKind.Tavern]: 18, [VenueKind.GamingHouse]: 40, [VenueKind.WineHouse]: 26, [VenueKind.MusicHouse]: 50 } as Record<number, number>,
@@ -46,8 +46,11 @@ export const NET = {
   waver: 0.03, waverYears: 2, betray: 0.4, payMore: 8,
   // four of five offices rule a realm (an empty chair may stand slipYears before the hold is lost); held ruleYears, the ending is told
   control: 4, slipYears: 2, ruleYears: 10,
+  // what an office brings: the treasurer a skim a year; the chancellor's word keeps our officials (their loss x chancellorMul); the marshal's
+  // guard looks away (+ hitMarshal to the chance a ruler is removed)
+  skim: 9, chancellorMul: 0.6, hitMarshal: 0.12,
   // cadence: the back room every planEvery years without another card; the other cards' own gaps
-  planEvery: 3, askEvery: 4, nudgeEvery: 6, wordEvery: 9, ledgerEvery: 4, runway: 4, matterYears: 3,
+  planEvery: 3, askEvery: 5, nudgeEvery: 6, wordEvery: 9, ledgerEvery: 6, runway: 4, matterYears: 3,
   // word from a court: an old ruler, a crown in need
   oldAge: 62, need: 0.6,
 } as const

@@ -210,7 +210,7 @@ function record(s: HistoryState, st: SeatState, nx: NetworkState, a: Ask, opts: 
     others, houses: q >= 0 ? housesIn(s, nx, q).length : housesIn(s, nx).length,
     options: opts.map((o) => {
       const at0 = o.at ?? -1, detail = o.detail ?? -1
-      if (o.orders.length === 0) return { cost: 0, gain: 0, odds: -1, trace: -1, exposure: x0, traced: -1, at: at0, detail }
+      if (o.orders.length === 0) return { cost: 0, gain: 0, yearly: 0, odds: -1, trace: -1, exposure: x0, traced: -1, at: at0, detail }
       const [k, , t] = o.orders[o.quote ?? 0]
       return { ...quote(s, nx, k, t), at: at0, detail }
     }),

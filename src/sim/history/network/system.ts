@@ -2,14 +2,14 @@
 // lost; the new reigns; exposure, raids and the crackdown; the realms held; the end. It changes nothing in the world (the houses' coin is
 // the network's own), so a Network seat that gives no order leaves the history as it was but for History.seat and events 270-273 and 423.
 // Draws only from 'history-network', in a fixed order: officials (row order), informers, raids (polity order).
-import { EventType, NetLog, NetWordKind, DecisionKind, SeatEnd, SeatKind, TieEnd, VenueEnd, VenueKind } from '../../../contract.ts'
+import { EventType, NetLog, NetOffice, NetWordKind, DecisionKind, SeatEnd, SeatKind, TieEnd, VenueEnd, VenueKind } from '../../../contract.ts'
 import type { HistoryState } from '../state.ts'
 import type { SeatState } from '../seat/state.ts'
 import { topFamilyAt } from '../families/api.ts'
 import { finNeed } from '../finance/hooks.ts'
 import { NET } from './params.ts'
 import { ensureNet, type NetworkState } from './state.ts'
-import { books, controls, exposureNext, fits, housesIn, livePolity, liveTown, raidChance, realmOf, takings, worldWealth } from './reads.ts'
+import { books, controls, exposureNext, fits, housesIn, livePolity, liveTown, officesIn, raidChance, realmOf, takings, worldWealth } from './reads.ts'
 import { closeHouse, loseTie, netLog, openHouse } from './acts.ts'
 
 function push(s: HistoryState, type: number, settlement: number, other: number, value: number, extra: number): void {
@@ -83,7 +83,7 @@ function yearOf(s: HistoryState, nx: NetworkState): void {
   for (let i = 0; i < nx.tPol.length; i++) {
     if (nx.tTo[i] >= 0) continue
     const q = nx.tPol[i], sw = sweep.get(q)
-    const p = NET.tieGone + (sw ?? 0)
+    const p = (NET.tieGone + (sw ?? 0)) * (officesIn(nx, q) & (1 << NetOffice.Chancellor) ? NET.chancellorMul : 1)
     if (nx.rng.next() >= p) continue
     loseTie(s, nx, i, sw !== undefined ? TieEnd.NewCourt : TieEnd.Died)
     matter(s, nx, DecisionKind.NetOffice, q, nx.tOff[i])
