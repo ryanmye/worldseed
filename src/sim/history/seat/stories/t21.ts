@@ -16,7 +16,7 @@ import { cap1, nameOther, secondTown, toppled } from './court.ts'
 import { emp, psi } from '../../society/api.ts'
 import { End, type CardWords, type StoryDef, type StoryOption, type StoryRun, type StoryView, type StoryWords } from './types.ts'
 
-const ABLE = 1.05, PRESS = 1.5, AFTER = 4, HOLD = 6
+const ABLE = 1.05, PRESS = 2, AFTER = 4, HOLD = 6
 const FIRST = { None: 0, Measured: 1, Quiet: 2, Home: 3 } as const
 const LAST = { None: 0, Stood: 1, Arrested: 2, Settled: 3, Tried: 4, Unpaid: 5 } as const
 export const OUT = { Stood: 1, Arrested: 2, Settled: 3, Tried: 4, Unpaid: 5, DiedBefore: 6, DiedAfter: 7, Struck: 8, Toppled: 9 } as const

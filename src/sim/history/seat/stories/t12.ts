@@ -138,7 +138,7 @@ export const story: StoryDef = {
       return {
         title: `The list: ${x}`,
         situation: `${w.pick(1, [
-          `${x} came to the palace of ${w.capital} after dark, on foot, with ${g.his} collar up. ${cap1(g.he)} laid a folded paper in front of ${w.ruler}. Nine officers had been to ${g.his} tent and offered ${g.him} the crown of ${w.us}, and these were their names. ${cap1(why)}. ${cap1(g.he)} had told them to go to bed.`,
+          `${x} came to the palace of ${w.capital} after dark, on foot, with ${g.his} collar up. ${cap1(g.he)} laid a folded paper in front of ${w.ruler}. Nine officers had been to ${g.his} tent and offered ${g.him} the crown of ${w.us}, and these were their names. ${x} had told them to go to bed. ${cap1(why)}.`,
           `The soldiers of ${w.us} have a marching song about ${x}. It has eleven verses, and ${w.ruler} is in none of them. This spring there is a twelfth, in which ${x} is crowned. ${x} brought it to the palace ${g.self}, with the names of the nine officers who had sung it outside ${g.his} tent. ${cap1(why)}.`,
           `“They have written me a letter,” said ${x}, and read it out to ${w.ruler} from the first line to the last, in the voice ${g.he} uses for lists of stores. ${cap1(why)}. The army would sooner have ${x}. Nine officers had signed. ${x} put the page down on the table with the names showing.`,
         ])} The third name is the brother of ${g.odo}, who keeps the palace letters. At the door ${x} turned round and asked for one thing: ${q.want}.`,
