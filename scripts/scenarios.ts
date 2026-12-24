@@ -3,7 +3,7 @@
 //   find --seeds 1,42 [--out cand.jsonl]                starts in the histories of these seeds (one simulation a seed, about 15-30 s)
 //   candidates [--per 8]                                the ones worth trying, one a line
 //   try <seed:polity:from:theme>... [--out tries.jsonl] [--bots cautious,...]   the bots play a start
-//   write [--per 4] [--from <date>] [--keep-six]         src/scenario/picks.ts from the tries (favourites.txt first), with a new edition of the daily
+//   write [--per 4] [--from <date>] [--keep-six | --six]  src/scenario/picks.ts from the tries (favourites.txt first), with a new edition of the daily
 //   check                                                every pick still offers what its words say
 // For a new link version: find, candidates, try, write, then npx vitest run src/scenario.
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
@@ -54,7 +54,7 @@ function about(t: Theme, c: First, n: Pick['names'], f: Record<string, number>):
   const s = `${c.title} ${c.text}`, foe = (!!n.foe && s.includes(n.foe)) || (c.subject === f.foe && [DecisionKind.WarTurn, DecisionKind.WarOnUs].includes(c.kind as never))
   switch (t) {
     case 'child': return /regent|holds the seal|the child/i.test(s)
-    case 'debt': return /lender|debt|chest is empty|pay is behind|owes?\b|borrow/i.test(s)
+    case 'debt': return /no silver|lender|debt|chest is empty|pay is behind|owes?\b|borrow/i.test(s)
     case 'giant': return foe
     case 'yoke': return foe || /overlord|vassal|tribute/i.test(s)
     // (one or two towns left: a card about who takes the next, who holds the realm under him, or what was ours)
@@ -138,38 +138,44 @@ if (step === 'find') {
     if (ts.length < 4 || won === 0 || won === ts.length || idle?.state === 'won' || cards < 4 || ts.some((x) => !x.topic)) continue
     fit.push({ spec, off: Math.abs(won / ts.length - 0.35), p: { theme: t, v: LINK_VERSION, seed: +seed, polity: +polity, from: +from, span: SPAN[t], goal: goalOf(t, ts[0].facts), facts: ts[0].facts, names: ts[0].names, tests: ts.map((x) => x.score) }, trouble: ts[0].trouble ?? [] })
   }
+  if (argv.includes('--list')) for (const x of fit) console.log(x.spec, x.p.tests.join(' '), x.trouble.join('+'), JSON.stringify(x.p.facts))
   // (six on the page: the young lion's towns are what a version 6 throne offers anyway, so it is the daily's only)
   const PAGE = THEMES.filter((t) => t !== 'lion')
   const six = PAGE.map((t) => { const c = fit.filter((x) => x.p.theme === t ).sort((a, b) => a.off - b.off); return FAVOURITES.map((f) => c.find((x) => x.spec === f)).find(Boolean) ?? c[0] })
   for (const [i, t] of PAGE.entries()) console.log(t, six[i] ? `${six[i]!.spec} ${six[i]!.p.tests.filter((x) => x >= 100).length} of ${six[i]!.p.tests.length}` : 'NONE FIT', `pool ${fit.filter((x) => x.p.theme === t && x !== six[i]).length}`)
   const FILE = new URL('../src/scenario/picks.ts', import.meta.url)
-  const was = existsSync(FILE) ? (await import('../src/scenario/picks.ts')) as { SIX?: readonly Pick[]; EDITIONS?: readonly Edition[] } : {}
+  const was = existsSync(FILE) ? (await import('../src/scenario/picks.ts')) as { SIX?: readonly Pick[]; BEFORE?: readonly Pick[]; EDITIONS?: readonly Edition[] } : {}
   const old: Edition[] = [...was.EDITIONS ?? []]
   if (argv.includes('--replace')) old.pop()
-  // at most --per of a theme and two of a world, none that an edition before had. Each time the start least like the theme's others: another
-  // number of test reigns won it, a realm of another size, another world; then the best balanced
-  const per = Number(arg('per', '4')), had = new Set(old.flatMap((e) => e.pool).map((p) => `${p.seed}:${p.polity}:${p.from}`)), worlds = new Map<number, number>(), pool: Pick[] = []
-  const won = (p: Pick) => p.tests.filter((x) => x >= 100).length, size = (p: Pick) => (p.facts.towns < 10 ? 0 : p.facts.towns < 25 ? 1 : 2)
-  for (let k = 0; k < per; k++) for (const t of THEMES) {
-    const mine = pool.filter((p) => p.theme === t), like = (p: Pick) => 2 * mine.filter((q) => won(q) === won(p)).length + mine.filter((q) => size(q) === size(p)).length + 2 * (worlds.get(p.seed) ?? 0)
-    const c = fit.filter((x) => x.p.theme === t && !pool.includes(x.p) && !had.has(`${x.p.seed}:${x.p.polity}:${x.p.from}`) && (worlds.get(x.p.seed) ?? 0) < 2).sort((a, b) => like(a.p) - like(b.p) || a.off - b.off || (a.spec < b.spec ? -1 : 1))[0]
-    if (c) { pool.push(c.p); worlds.set(c.p.seed, (worlds.get(c.p.seed) ?? 0) + 1) }
-  }
   // a new edition of the daily begins three days on, when phones have fetched the release; the editions before it stay as they are
   // (--from <date>: another day; --replace: the last edition is rewritten, for one never released)
   const today = dayKey(new Date()), from = arg('from', nextDay(today, 3))
-  if (old.length && (from <= today || from <= old.at(-1)!.from)) throw new Error(`an edition must begin after today and after the last one (${old.at(-1)!.from}): days already played keep their throne`)
+  if (!argv.includes('--six') && old.length && (from <= today || from <= old.at(-1)!.from)) throw new Error(`an edition must begin after today and after the last one (${old.at(-1)!.from}): days already played keep their throne`)
+  // at most --per of a theme (one less where nothing is wrong on the first day), two of a world and one of a realm, none that a day before the edition showed. Each time the start least like the theme's others: another
+  // number of test reigns won it, a realm of another size, another world; then the best balanced
+  const per = Number(arg('per', '4')), had = new Set<string>(), worlds = new Map<number, number>(), pool: Pick[] = []
+  for (let k = old[0]?.from ?? from; k < from; k = nextDay(k)) { const p = dailyPick(k, old); had.add(`${p.seed}:${p.polity}:${p.from}`) }
+  const won = (p: Pick) => p.tests.filter((x) => x >= 100).length, size = (p: Pick) => (p.facts.towns < 10 ? 0 : p.facts.towns < 25 ? 1 : 2)
+  for (let k = 0; k < per; k++) for (const t of THEMES) {
+    const mine = pool.filter((p) => p.theme === t), like = (p: Pick) => 2 * mine.filter((q) => won(q) === won(p)).length + mine.filter((q) => size(q) === size(p)).length + 2 * (worlds.get(p.seed) ?? 0)
+    const c = fit.filter((x) => x.p.theme === t && (x.trouble.length > 0 || k < per - 1) && !pool.some((q) => q === x.p || (q.seed === x.p.seed && q.polity === x.p.polity)) && !had.has(`${x.p.seed}:${x.p.polity}:${x.p.from}`) && (worlds.get(x.p.seed) ?? 0) < 2).sort((a, b) => like(a.p) - like(b.p) || a.off - b.off || (a.spec < b.spec ? -1 : 1))[0]
+    if (c) { pool.push(c.p); worlds.set(c.p.seed, (worlds.get(c.p.seed) ?? 0) + 1) }
+  }
   // (the day after the last edition's last day must be another kind of throne too)
   const order = round(pool), eve = old.length ? dailyPick(nextDay(from, -1), old).theme : null
   while (eve && order[0]?.theme === eve && order.some((p) => p.theme !== eve)) order.push(order.shift()!)
-  // (--keep-six: the start page keeps its six)
+  // (--keep-six: the start page keeps its six; --six: only they are written, those they replace are kept in BEFORE for their links)
   const page = argv.includes('--keep-six') && was.SIX ? was.SIX : six.filter((x) => !!x).map((x) => x!.p)
+  const before = argv.includes('--keep-six') ? [...was.BEFORE ?? []] : [...was.BEFORE ?? [], ...(was.SIX ?? []).filter((p) => p.v < LINK_VERSION)]
+  const editions = argv.includes('--six') ? [...was.EDITIONS ?? []] : [...old, { from, pool: order }]
+  const bad = (p: Pick) => (fit.find((x) => x.p === p)?.trouble.length ?? 0) > 0
+  if (!argv.includes('--six')) console.log(`edition from ${from}: ${order.length} starts, ${order.filter(bad).length} begin in trouble, ${new Set(order.map((p) => p.seed)).size} worlds`)
   const row = (p: Pick) => `  ${JSON.stringify(p)},`
-  writeFileSync(FILE, `// Written by scripts/scenarios.ts write: do not edit. The starts on the start page, and the daily's editions (daily.ts Edition).\nimport type { Edition } from './daily.ts'\nimport type { Pick } from './scenarios.ts'\n\nexport const SIX: readonly Pick[] = [\n${page.map(row).join('\n')}\n]\nexport const EDITIONS: readonly Edition[] = [\n${[...old, { from, pool: order }].map((e) => `{ from: '${e.from}', pool: [\n${e.pool.map(row).join('\n')}\n] },`).join('\n')}\n]\n`)
+  writeFileSync(FILE, `// Written by scripts/scenarios.ts write: do not edit. The starts on the start page, and the daily's editions (daily.ts Edition).\nimport type { Edition } from './daily.ts'\nimport type { Pick } from './scenarios.ts'\n\nexport const SIX: readonly Pick[] = [\n${page.map(row).join('\n')}\n]\n/** The starts the page had before: a link of theirs still opens, and is told against its own test reigns. */\nexport const BEFORE: readonly Pick[] = [\n${before.map(row).join('\n')}\n]\nexport const EDITIONS: readonly Edition[] = [\n${editions.map((e) => `{ from: '${e.from}', pool: [\n${e.pool.map(row).join('\n')}\n] },`).join('\n')}\n]\n`)
 } else if (step === 'check') {
-  const { SIX, EDITIONS } = await import('../src/scenario/picks.ts'), { broken } = await import('../src/scenario/check.ts')
+  const { SIX, BEFORE, EDITIONS } = await import('../src/scenario/picks.ts'), { broken } = await import('../src/scenario/check.ts')
   let bad = 0
-  for (const p of [...SIX, ...EDITIONS.flatMap((e) => e.pool)]) { const x = broken(p); if (x) bad++; console.log(x ? 'BROKEN' : 'ok    ', p.theme, `${p.seed}:${p.polity}:${p.from}`, x) }
+  for (const p of [...SIX, ...BEFORE, ...EDITIONS.flatMap((e) => e.pool)]) { const x = broken(p); if (x) bad++; console.log(x ? 'BROKEN' : 'ok    ', p.theme, `${p.seed}:${p.polity}:${p.from}`, x) }
   process.exit(bad ? 1 : 0)
 }
 process.exit(0)

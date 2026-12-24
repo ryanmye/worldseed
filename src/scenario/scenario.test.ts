@@ -113,9 +113,9 @@ describe('the daily', () => {
     // (the first ten days as released on 2026-12-24, by their starts)
     expect(first.pool.map((p) => `${p.v}:${p.seed}:${p.polity}:${p.from}`)).toEqual(['6:42:6:985', '6:65:7:900', '6:42:4:850', '6:11:0:830', '6:9:16:1120', '6:63:4:749', '6:1:26:700', '6:314:1:581', '6:403:18:900', '6:7:1:670'])
     for (let i = 1; i < EDITIONS.length; i++) {
-      const e = EDITIONS[i], eve = nextDay(e.from, -1), had = new Set(EDITIONS.slice(0, i).flatMap((x) => x.pool).map((p) => `${p.seed}:${p.polity}:${p.from}`))
+      const e = EDITIONS[i], eve = nextDay(e.from, -1), had = new Set<string>()
       expect(e.from > EDITIONS[i - 1].from).toBe(true)
-      for (let k = EDITIONS[i - 1].from; k <= eve; k = nextDay(k)) expect(dailyPick(k, EDITIONS)).toBe(dailyPick(k, EDITIONS.slice(0, i)))
+      for (let k = first.from; k <= eve; k = nextDay(k)) { const p = dailyPick(k, EDITIONS); expect(p).toBe(dailyPick(k, EDITIONS.slice(0, i))); had.add(`${p.seed}:${p.polity}:${p.from}`) }
       expect(dailyPick(e.from, EDITIONS)).toBe(e.pool[0])
       expect(e.pool[0].theme).not.toBe(dailyPick(eve, EDITIONS).theme)
       for (const p of e.pool) expect(had.has(`${p.seed}:${p.polity}:${p.from}`)).toBe(false)
