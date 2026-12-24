@@ -90,7 +90,8 @@ describe('throne slice (lane N3)', () => {
     expect(news.filter((n) => n.kind === 'reign').length).toBe(reigns.length)
     for (const r of reigns) {
       const s = reignSummary(h, r, Y1)
-      expect(s.lines[0]).toMatch(/reigned \d+ years/)
+      expect(s.reign).toMatch(/reigned \d+ years/)
+      expect(new Set(s.lines).size).toBe(s.lines.length) // (lane Y4: each thing once)
     }
     expect(hudModel(h, -1, Y1)!.oddsText).toMatch(/%$/)
   })

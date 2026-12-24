@@ -8,6 +8,7 @@ import { battleTitle, fromOurSide } from '../../battleFormat.ts'
 import { buildTimeline, decisiveCut, pivotOf, revealedAt } from '../../battleTimeline.ts'
 import type { DecisionCard } from '../decisionCard.ts'
 import { createSeatController } from '../seatController.ts'
+import { warReport } from './warEnd.ts'
 import { SCENE, moments, sceneAt, sceneWords, scenesOf, seatRealmAt } from './scenes.ts'
 
 // (play-test #5's link: strike East Gufal in 709, King Ensar falls the year after, played on by the court)
@@ -34,6 +35,19 @@ describe('the choice of scenes', () => {
       if (s.kind === 'battle') expect(x.headline).toMatch(/^The day is (ours|lost)$/)
       for (const t of [x.headline, ...x.rows.map((r) => r.text)]) expect(t).not.toMatch(/undefined|NaN|\bnull\b|\.\./)
     }
+  })
+  it('merge r6d: a war’s end reads the same on the result screen as in the card’s report', () => {
+    let n = 0
+    for (let w0 = 0; w0 < h.wars.count; w0++) {
+      const p = seatRealmAt(h, Math.min(900, Math.max(700, h.wars.endYear[w0]))), rep = h.wars.endYear[w0] > 700 ? warReport(h, p, w0) : null
+      if (!rep) continue
+      const s = moments(h, p, rep.year - 1, rep.year).find((m) => m.kind === 'warEnd' && m.war === w0)!
+      const x = sceneWords(h, s, 900)
+      expect(rep.title.startsWith(x.headline)).toBe(true)
+      expect(x.result).toBe(rep.result)
+      n++
+    }
+    expect(n).toBeGreaterThan(3)
   })
   it('at most one between two cards, two in a war but for the greatest, and each worth it', () => {
     const all = scenesOf(h, 900), cards = [...new Set(Array.from(h.seat!.decisions.year))]

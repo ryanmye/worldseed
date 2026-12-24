@@ -668,10 +668,10 @@ function requestCradles(cradles: number[], keepYear: number) {
   historyView.setSimProgress(0, years, resimLabel)
 }
 
-function requestYears(years: number, full = false) {
+function requestYears(years: number, full = false, pastWar?: number) {
   if (seatCtl?.active) return // (seat mode: the history grows pause by pause, ui/seat)
   extending = years
-  const req: WorkerRequest = { type: 'extend', requestId, years, fail: failNextExtension || undefined, full: full || undefined }
+  const req: WorkerRequest = { type: 'extend', requestId, years, fail: failNextExtension || undefined, full: full || undefined, pastWar }
   failNextExtension = false
   worker.postMessage(req)
 }
@@ -840,7 +840,7 @@ const historyView = lazyHistoryView(
     onTakeSeat: (p, y) => seatCtl?.start({ kind: SeatKind.Polity, id: p, from: y }, currentCradles), // seat mode (ui/seat)
     onHistoryShown: () => {
       overlay.setLayersPending(false)
-      phoneGuide.shown(firstVisit && !seatCtl?.active)
+      phoneGuide.shown(firstVisit && !seatCtl?.active, () => historyView.opening)
     }, // n4c: the layer count waits for the history's toggles
     // what-if (whatifPanel.ts): the other world simulated beside the one shown; phones and weak devices get a skeleton (memory)
     requestCompare: (orders) => {

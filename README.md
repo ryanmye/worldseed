@@ -191,6 +191,9 @@ useful ones:
 | `fly` | Open in the city view of a settlement by id | `?seed=42&fly=<id>` |
 | `preset`, `v` | `realistic` (default), `dramatic` (every merged system on) or `off`; `v=5` marks a link made with the current presets, `v=2` to `v=4` older ones (none: every new system off). See Presets below | [`?seed=42&preset=dramatic`](https://ryanmye.github.io/worldseed/?seed=42&preset=dramatic) |
 | `oaths` … `causes` | One system on (`1`) or off (`0`), over the preset | `?seed=42&preset=dramatic&battles=0` |
+| `scenes=0` | No scenes of your wars while you rule | `?seed=61343&seat=polity:0:700&scenes=0` |
+| `prologue=0` | Play every year from the start | `?seed=42&prologue=0` |
+| `detcheck=1` | Debugging: hashes of this world at 2000 years (with `seat` and `o`: of the seated game up to its last choice), to compare browsers | `?seed=1&v=5&detcheck=1` |
 | `seat` | Take a throne: `polity:<id>:<year>` | [`?seed=61343&seat=polity:0:700`](https://ryanmye.github.io/worldseed/?seed=61343&seat=polity:0:700) |
 | `o` | Nudges: `year:kind:actor[:target]` joined by `;` | `?seed=42&o=1000:explore:5:12345;1000:fortify:14` |
 | `saga`, `legend=1` | Sagas subject (`world`, `people:<id>`, `state:<id>`, `city:<id>`, `house:<id>`) and register | [`?seed=42&saga=world&legend=1`](https://ryanmye.github.io/worldseed/?seed=42&saga=world&legend=1) |

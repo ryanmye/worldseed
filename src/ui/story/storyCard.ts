@@ -25,6 +25,10 @@ export interface Caption {
   share?: (() => void) | null
   /** battles: "Watch the battle" opens the 2D replay of the beat's battle (null or absent: no button). */
   battle?: (() => void) | null
+  /** lane Y4: another button of this caption's own (the prologue's "From year 0"). */
+  alt?: { label: string; title: string; run: () => void } | null
+  /** lane Y4: the prologue's card: its text and buttons show at once, on a phone too. */
+  prologue?: boolean
 }
 
 /** n4b: what "Read more" adds to the caption: a few paragraphs, and optionally a link to the whole saga. */
@@ -155,12 +159,15 @@ export function createStoryCard(deps: StoryCardDeps): StoryCard {
   shareBtn.className = 'btn story-share'
   shareBtn.textContent = 'Share'
   shareBtn.title = 'A link to this moment: the same world, this year, following the story'
+  const altBtn = document.createElement('button') // lane Y4
+  altBtn.type = 'button'
+  altBtn.className = 'btn story-alt'
   const closeBtn = document.createElement('button')
   closeBtn.type = 'button'
   closeBtn.className = 'story-close'
   closeBtn.setAttribute('aria-label', 'Close')
   closeBtn.textContent = '×'
-  row.append(showBtn, battleBtn, readBtn, whyBtn, shareBtn, nextBtn)
+  row.append(showBtn, battleBtn, readBtn, whyBtn, altBtn, shareBtn, nextBtn)
   card.append(closeBtn, eyebrow, title, body, moreText, moreBox, row)
   root.append(toasts, chip, card)
   // n4b: the paused chip sits above a caption shown with it (they share the lower left corner)
@@ -226,7 +233,7 @@ export function createStoryCard(deps: StoryCardDeps): StoryCard {
   })
   // phone: the strip expands on a tap
   card.addEventListener('click', (e) => {
-    if (!isCompact() || (e.target as HTMLElement).closest('button')) return
+    if (!isCompact() || caption?.prologue || (e.target as HTMLElement).closest('button')) return
     const on = !card.classList.contains('expanded')
     card.classList.toggle('expanded', on)
     setBody(on)
@@ -264,6 +271,7 @@ export function createStoryCard(deps: StoryCardDeps): StoryCard {
   whyBtn.addEventListener('click', () => caption?.why?.())
   battleBtn.addEventListener('click', () => caption?.battle?.())
   shareBtn.addEventListener('click', () => caption?.share?.())
+  altBtn.addEventListener('click', () => caption?.alt?.run())
   nextBtn.addEventListener('click', () => deps.onNext())
   closeBtn.addEventListener('click', () => deps.onClose())
 
@@ -321,6 +329,11 @@ export function createStoryCard(deps: StoryCardDeps): StoryCard {
       whyBtn.hidden = !c.why
       battleBtn.hidden = !c.battle
       shareBtn.hidden = !c.share
+      altBtn.hidden = !c.alt
+      altBtn.textContent = c.alt?.label ?? ''
+      altBtn.title = c.alt?.title ?? ''
+      if (c.prologue) card.classList.add('expanded')
+      card.classList.toggle('prologue', !!c.prologue)
       shareBtn.textContent = 'Share'
       card.classList.remove('hidden')
       // (re-run the entrance animation)

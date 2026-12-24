@@ -13,6 +13,7 @@ import { realmArms, portrait, realmColour } from './heraldry.ts'
 import { ageMilestone, hudModel, oddsSentence } from './hudModel.ts'
 import { reignSummary, shareLink } from './summary.ts'
 import { scenesOn, setScenesOn } from './sceneView.ts' // lane Y1
+import { reignNode } from './reignCard.ts'
 
 export interface SeatDashboard {
   readonly root: HTMLElement
@@ -170,7 +171,7 @@ export function createSeatDashboard(deps: SeatDashboardDeps): SeatDashboard {
         const s = el('summary', '')
         s.append(svg('seat-dash-portrait small', portrait(seed, r.id, r.female, r.ended - r.born, false, rim, 22)), el('span', '', `${sum.title} (${r.acceded}–${r.ended})`))
         d.append(s)
-        for (const t of sum.lines) d.append(el('p', '', t))
+        d.append(reignNode(sum)) // (lane Y4)
         const a = el('a', 'seat-dash-share', 'Share this reign')
         a.href = shareLink(window.location.href, sum.year)
         a.title = 'A link that replays this reign (the same seat and choices)'

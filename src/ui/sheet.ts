@@ -317,16 +317,23 @@ export function createSheet(deps: SheetDeps): Sheet {
 
   // ---------- following the panels ----------
   const watched = new WeakSet<HTMLElement>()
+  /** lane Y4: the town the inspector shows (null: hidden), as last seen here. */
+  let shownTown: string | null = null
   const attrObserver = new MutationObserver((records) => {
     if (!on) return
     let tabsChanged = false
     for (const r of records) {
       const t = r.target as HTMLElement
-      if (r.attributeName === 'class' && isPanel(t)) {
+      if ((r.attributeName === 'class' || r.attributeName === 'data-town') && isPanel(t)) {
         tabsChanged = true
         // a settlement selected: the inspector's tab, raised; cleared: back to the tab before
+        // (lane Y4: only when it appears, or another town is chosen (data-town): switching to another tab changes its class
+        // too, and brought it straight back, so after Show me the other tabs did nothing until the town was closed)
         if (keyOf(t) === 'inspector') {
-          if (shownPanel(t)) show('inspector')
+          const town = shownPanel(t) ? (t.dataset.town ?? '') : null
+          if (town === shownTown) continue
+          shownTown = town
+          if (town !== null) show('inspector')
           else if (active === 'inspector') {
             active = beforeTown || (loadPref(TAB_KEY) ?? 'peoples')
             syncActive()
@@ -344,7 +351,7 @@ export function createSheet(deps: SheetDeps): Sheet {
   function watch(p: HTMLElement) {
     if (watched.has(p)) return
     watched.add(p)
-    attrObserver.observe(p, { attributes: true, attributeFilter: ['class'] })
+    attrObserver.observe(p, { attributes: true, attributeFilter: ['class', 'data-town'] })
     const h = headOf(p)
     if (h) attrObserver.observe(h, { attributes: true, attributeFilter: ['aria-expanded'] })
   }
@@ -369,7 +376,7 @@ export function createSheet(deps: SheetDeps): Sheet {
     column.insertBefore(handle, column.firstChild)
     adopt()
     const insp = panelOf('inspector')
-    if (insp && shownPanel(insp)) active = 'inspector'
+    if (insp && shownPanel(insp)) { active = 'inspector'; shownTown = insp.dataset.town ?? '' }
     syncActive()
     setState(state)
     requestAnimationFrame(() => measure())

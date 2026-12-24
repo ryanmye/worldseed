@@ -1,6 +1,6 @@
 # worldseed player primer
 
-Version: 19 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
+Version: 20 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
 this file, and nothing else, to learn how to play. Each item was checked against the code named beside it. A lane that
 changes the UI controls, the cards, the orders or the seat options updates this file and bumps the version (see
 _LANE_BRIEF.md "Bots and primer"). `src/bots/coverage.test.ts` fails when a keyboard shortcut or a decision kind is missing here.
@@ -145,6 +145,25 @@ Changelog:
   its walls, and what happened the last time you looked at it. **Risk** on March on the town follows the captains' chances, and on
   Fight on (War is declared on us) the enemy's strength. Leaving a rising in a very small town to others is "A small matter".
   The ambition line counts: years held, "3 of 8 towns won", years as the richest realm, thrones held.
+- v20 (2026-12-24, display only: lanes Y1 and Y4, merge r6d; no history, card or option changes):
+  - **Scenes** (y1): the great moment of your own wars since the last card (your ruler fallen, a capital taken, a battle or a
+    war's end that mattered) is played before the card: the camera flies there, the battle's decisive minutes run, then a result
+    screen says who won, what it cost, who fell, what changed on the map and **Your choice** behind it. **Skip** (or `Esc`) brings
+    the card at once; a tap on the field goes to the result; **Continue** goes on. "Don't show scenes" on the result, the switch
+    in Your throne, or `scenes=0` in the address turns them off. Until the turning point nothing on the screen tells the winner.
+  - Watching the world from year 0 opens with a **prologue** (y4): the centuries before the first war in about 14 seconds and a few
+    lines, then normal pace. **Next** skips a line, × ends it, **From year 0** (or `prologue=0`) plays every year.
+  - Following a realm, repeats of one kind are one running story: one is told and says how many there were.
+  - Phone: tapping a realm in Factions opens its card at its name, **Take this throne** and **Follow this realm**. After
+    **Show me** the other tabs work with the town still open.
+  - A war's end is judged by what changed hands: won, won at a price, even, neither won nor lost, costs us more than it won,
+    lost, nothing won.
+  - **The reign of … ends**: the best moment first, the reign in a line, then a row for each choice and what came of it. The
+    same choice with the same outcome is one row (×3), and smaller choices fold under "N smaller choices".
+  - The odds may rise when a child inherits: the feared succession is over. The why-line says so.
+  - **Since the last card** is short: at most four things, the most important first, none that the card or the scene has told (a war
+    watched to its end is its headline). The row with your ambition's progress ends in **More**: tap it for the rest and for what
+    the ambition asks. A bot reads all of it.
 
 ## 1. Starting a world
 
@@ -350,7 +369,8 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
   - **Since the last card** (a gold-edged box, lane N3 ui/seat/throne/callbacks.ts): the realm's news (who died and how, who
     takes the throne, aged what, "known as Aru before the crown"), **how each war that ended came out** first of all (lane W3, throne/warEnd.ts: "The war with
     Kiwuna is lost (881–888, 7 years). Dengi and Laiku are lost to them. … It began when you chose to strike in 880."), **"Because you…"** lines that tell what came of
-    your earlier choices (a match made or refused, an heir crowned or dead first, walls raised, peace made), your ambition,
+    your earlier choices (a match made or refused, an heir crowned or dead first, walls raised, peace made), your ambition
+    (v20: the first four at most; **More** opens the rest),
     and the **odds of 50 years unshaken** (no overthrow, contested succession, default, a quarter of the realm lost to
     risings, or a war lost badly; lane W2) with ▲/▼ since the last card. When the odds moved by 10 points or more, a
     line says which hazard moved them most, the way they went ("Why the odds fell (75% → 42%): mostly the chance of a
@@ -522,7 +542,7 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
 - **The seat is lost** says how, as the chronicle does (lane R4): "the realm was conquered by X", "the realm submitted to X
   and was absorbed", "broke apart", "dwindled away", "was taken back into X".
 - **A reign ends:** when a ruler of your realm dies or falls, the next pause first shows **"The reign of King X the …
-  ends"**: years, how it ended, every decision of the reign (lane R4: all of them, no "(and 1 more)"), what came of each
+  ends"**: its best moment, years, how it ended, every decision of the reign as a row (v20: the lesser ones fold), what came of each
   (an order's outcome; "it was still in hand when the reign ended"; for a choice with no order, what that meant: "our ally
   fought its war without us"), the epithet (ui/seat/throne/summary.ts throneEpithet: the
   sagas' epithet, varied so two reigns running rarely share one; "the Child-king" only for one crowned a minor; lane R4: a

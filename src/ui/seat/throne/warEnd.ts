@@ -3,7 +3,7 @@
 // the player's own choice that led to it. DOM-free: the card's "Since the last card" box, the dashboard's feed, the reign's
 // summary, "The seat is lost" and the bots read the same report. It is read from the History as recorded (wars, their Conquered
 // events, bonds, battles, commanders, rulers, decisions); there is no card of its own, since nothing is left to decide.
-import { BondKind, CommanderFate, EventType, OrderKind, ReignEnd, SeatOptionKey, WarKind, WarOutcome } from '../../../contract.ts'
+import { BondKind, CommanderFate, EventType, OrderKind, ReignEnd, SeatOptionKey, WarKind } from '../../../contract.ts'
 import type { History } from '../../../contract.ts'
 import { otherWord, townWord } from '../seatFormat.ts'
 import { choiceClause, nYears, ordersOfDecisions, rulerTitle } from './callbacks.ts'
@@ -19,6 +19,8 @@ export interface WarReport {
   text: string
   /** The short form for a reign's summary: "the war with Kiwuna (881–888), lost: Dengi went to them". */
   brief: string
+  /** lane Y4: how it came out, in a few words: "won: Dengi won; Kiwuna is our vassal". */
+  verdict: string
   /** The towns that changed hands for good, and those taken and won back. */
   lost: number[]; gained: number[]; back: number[]
   /** The decision of the player's that it goes back to (-1 none). */
@@ -79,17 +81,32 @@ function termsBond(h: History, p: number, foe: number, year: number): number {
   return -1
 }
 
-/** Who won war w, from p's side. */
-export function warResult(h: History, p: number, w: number): WarResult {
-  const W = h.wars, att = W.attacker[w] === p, foe = att ? W.defender[w] : W.attacker[w], y = W.endYear[w]
+/** lane Y4: the weight a side of an exchange of towns must have over the other to be the better of it, by people. */
+const BETTER = 1.25
+/** The people of these towns, at the start of war w or at its end, whichever was more (a town may be founded, or be sacked, in between). */
+function peopleOf(h: History, ids: readonly number[], w: number): number {
+  const N = h.settlements.length, at = (y: number) => Math.max(0, Math.min(h.snapshotCount - 1, Math.floor(y / h.snapshotInterval)))
+  const a = at(h.wars.startYear[w] - 1), b = at(h.wars.endYear[w])
+  return ids.reduce((x, t) => x + Math.max(h.population[a * N + t], h.population[b * N + t]), 0)
+}
+
+/**
+ * Who won war w, from p's side: lane Y4 (AI play-test #5: a civil war "is won" with 9 towns lost and 5 gained: the recorded
+ * outcome says whose demand the peace met, not who came out ahead), from what really changed: a realm that did not outlive
+ * it lost; one that bowed lost; else the towns that changed hands for good, by number and by people: the better of both won,
+ * and where they disagree, or nothing changed, nobody did. An enemy made to bow is a war won, unless it cost more towns than it took.
+ */
+export function warResult(h: History, p: number, w: number, towns = warTowns(h, p, w)): WarResult {
+  const W = h.wars, foe = W.attacker[w] === p ? W.defender[w] : W.attacker[w], y = W.endYear[w]
+  const ended = (q: number) => h.polities?.[q]?.endedYear === y
+  if (ended(p)) return 'lost'
+  if (ended(foe)) return 'won'
   const b = termsBond(h, p, foe, y)
-  if (b >= 0) return h.bonds!.a[b] === p ? 'lost' : 'won' // (the terms say it: an attacker may be the one that bows)
-  switch (W.outcome[w]) {
-    case WarOutcome.AttackerGains: case WarOutcome.Conquest: case WarOutcome.Tribute: case WarOutcome.Vassalage: return att ? 'won' : 'lost'
-    case WarOutcome.DefenderGains: return att ? 'lost' : 'won'
-    case WarOutcome.Reunified: { const end = h.polities?.[p]?.endedYear ?? -1; return end >= 0 && end <= y ? 'lost' : 'won' }
-  }
-  return 'drawn'
+  if (b >= 0 && h.bonds!.a[b] === p) return 'lost' // (the terms say it: an attacker may be the one that bows)
+  const nl = towns.lost.length, ng = towns.gained.length, L = peopleOf(h, towns.lost, w), G = peopleOf(h, towns.gained, w)
+  const k = nl === ng ? 2 : BETTER // (a town for a town is even, unless one is twice the other)
+  const net: WarResult = nl === 0 && ng === 0 ? 'drawn' : ng >= nl && G >= k * L ? 'won' : nl >= ng && L >= k * G ? 'lost' : 'drawn'
+  return b >= 0 ? (net === 'lost' ? 'drawn' : 'won') : net
 }
 
 /** The war of p's own that brought foe in: the one w joined in defence, or one p began on a realm bound to foe and still fought when foe declared (-1). */
@@ -145,8 +162,8 @@ export function warReport(h: History, p: number, w: number): WarReport | null {
   const y0 = W.startYear[w], y = W.endYear[w]
   const foe = W.attacker[w] === p ? W.defender[w] : W.attacker[w]
   const them = otherWord(h, foe, p)
-  const result = warResult(h, p, w)
-  const { lost, gained, back } = warTowns(h, p, w)
+  const towns = warTowns(h, p, w), { lost, gained, back } = towns
+  const result = warResult(h, p, w, towns)
   const civil = W.kind[w] === WarKind.CivilWar
   const span = y0 === y ? `${y}` : `${y0}–${y}`
   const what = civil ? `The civil war with ${them}` : `The war with ${them}`
@@ -155,6 +172,10 @@ export function warReport(h: History, p: number, w: number): WarReport | null {
   // what changed hands
   if (lost.length) s.push(`${cap(names(h, lost, y))} ${lost.length > 1 ? 'are' : 'is'} lost to them.`)
   if (gained.length) s.push(`${cap(names(h, gained, y))} ${gained.length > 1 ? 'are' : 'is'} ours now.`)
+  if (lost.length && gained.length) { // (lane Y4: the grounds of the verdict)
+    const L = peopleOf(h, lost, w), G = peopleOf(h, gained, w)
+    s.push(`${round(L)} people went with the ${lost.length > 1 ? `${lost.length} towns` : 'town'} lost, ${round(G)} came with the ${gained.length > 1 ? `${gained.length} towns` : 'town'} gained.`)
+  }
   const falls = (id: number) => { let f = -1; for (const e of h.events) if (e.type === EventType.Conquered && e.value === w && e.settlement === id) f = e.year; return f }
   const ourCap = lost.find((t) => capitalBefore(h, p, falls(t)) === t), theirCap = gained.find((t) => capitalBefore(h, foe, falls(t)) === t)
   if (ourCap !== undefined) s.push(`${townWord(h, ourCap, falls(ourCap))}, our capital, fell in ${falls(ourCap)}.`)
@@ -198,12 +219,23 @@ export function warReport(h: History, p: number, w: number): WarReport | null {
   if (W.dead[w] >= 10) s.push(`Some ${round(W.dead[w])} died, both sides counted.`)
   const ch = choiceBehind(h, p, w, foe)
   if (ch) s.push(ch.text)
+  // lane Y4: an exchange of towns says its count, whoever had the better of it
   const swap = lost.length > 0 && gained.length > 0
-  const head = result === 'lost' ? 'is lost' : result === 'won' ? 'is won' : swap ? 'ends even' : 'ends with nothing won'
-  const bits = [lost.length ? `${names(h, lost, y)} lost` : '', gained.length ? `${names(h, gained, y)} won` : '', bondText].filter(Boolean)
+  const nTowns = (n: number) => `${n} town${n === 1 ? '' : 's'}`
+  const trade = `${nTowns(lost.length)} lost, ${gained.length} gained`
+  const bowed = b >= 0 && h.bonds!.a[b] !== p
+  const over = ourEnd === y || foeEnd === y
+  const word = over || !(swap || (bowed && lost.length)) ? (result === 'drawn' ? 'nothing won' : result)
+    : result === 'won' ? 'won at a price' : result === 'lost' ? 'more lost than won' : bowed ? 'won dearly' : lost.length === gained.length ? 'even' : 'mixed'
+  const head = over || !(swap || (bowed && lost.length)) ? (result === 'lost' ? 'is lost' : result === 'won' ? 'is won' : 'ends with nothing won')
+    : `${result === 'won' ? 'is won at a price' : result === 'lost' ? 'costs us more than it won' : bowed ? 'makes them bow, but costs us dearly' : lost.length === gained.length ? 'ends even' : 'ends neither won nor lost'}: ${trade}`
+  // (few names here: the text has them)
+  const few = (ids: readonly number[]) => (ids.length <= 2 ? names(h, ids, y) : nTowns(ids.length))
+  const bits = [lost.length ? `${few(lost)} lost` : '', gained.length ? `${few(gained)} won` : '', bondText].filter(Boolean)
+  const verdict = `${word}${bits.length ? `: ${bits.join('; ')}` : ''}`
   return {
-    war: w, year: y, result, title: `${what} ${head} (${span}${y - y0 >= 2 ? `, ${nYears(y - y0)}` : ''})`, text: s.join(' '),
-    brief: `${what.replace(/^The/, 'the')} (${span}), ${result === 'drawn' ? (swap ? 'even' : 'nothing won') : result}${bits.length ? `: ${bits.join('; ')}` : ''}`,
+    war: w, year: y, result, verdict, title: `${what} ${head} (${span}${y - y0 >= 2 ? `, ${nYears(y - y0)}` : ''})`, text: s.join(' '),
+    brief: `${what.replace(/^The/, 'the')} (${span}), ${verdict}`,
     lost, gained, back, d: ch ? ch.d : -1,
   }
 }

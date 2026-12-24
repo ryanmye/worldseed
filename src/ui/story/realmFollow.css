@@ -94,3 +94,7 @@ html.compact .tl-realm-x {
   text-decoration: underline;
   cursor: pointer;
 }
+/* lane Y4: beside Take this throne, not against it */
+.seat-take + .realm-follow {
+  margin-left: 8px;
+}
