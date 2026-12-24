@@ -806,7 +806,8 @@ year at most; `Esc` or "Do nothing — let the elders of the house decide" takes
   is not kept.
 - **Your reigns** lists the games: ↗ shares one as a link, × deletes it (**Undo** for 8 seconds). **Keep a copy** sends all of them out as one file and
   **Bring a copy back** reads it. A game whose replay comes out otherwise after an update says so, and the old one stays in the list.
-- **Thrones in trouble**: six starts with a goal and a number of years. The line under each is what the bots did with it ("Hard: 3 of 8 test reigns won").
+- **Thrones in trouble**: six starts with a goal and a number of years. The line under each is what the bots did with it ("Hard: 2 of 5 test reigns won"). One of them is a shadow network's: four of a realm's five great officers in your
+  pocket. A start with a goal asks for no ambition; the rival comes as ever.
   The goal's count stands over the globe and on every card. The ending comes in the year the goal is reached or lost: **Share the result**, **Try again**,
   **Rule on** (or **Look around** once the realm is gone), **Start page**.
 - **Today's throne**: one start a day, the same for everybody on that date. The first finished try is the day's result; days in a row are counted. The ten

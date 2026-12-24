@@ -1,2 +1,11 @@
 # lane/sv journal
 - 2026-12-24: plans read, cut written (plans/SAVES_SLICE.md). Layout: src/save (store), src/scenario (goals, finder, picks, daily), src/ui/play (start page block, goal line, ending), scripts/scenarios.ts.
+- code in: src/save, src/scenario, src/ui/play, hooks in main.ts, scripts/scenarios.ts (find, candidates, try, write). picks.ts is EMPTY until `write`.
+- runs: cand-v5.jsonl (24 worlds), cands.txt (starts worth trying), batch.sh -> tries-v5.jsonl (resumable). Then favourites.txt + `write`, tests, browser at 390x844.
+- "stolen capital" cut (no bot ever won it). Themes now child, debt (30 y without default), giant, last, yoke, lion. Browser checks t1/t2/t3 pass; shots/.
+- batch2.sh running (batch2.log). Next: `write`, picks.test, check, build, final shots (ending won + lost), report.
+- batches 1-3 done; favourites 402:18:1090 needs its 3 more bots (batch4.log), then write, check, picks.test, build, final report.
+- COORDINATOR: lane ships after v=6. No v=5 picks. Merge integration/v6 (42b62a7), fit goal vs ambition card, network saves, re-pick at v=6 (2 candidates a theme, few personas), daily stable across releases.
+- merged integration/v6 (b33562d); batch6.sh -> tries-v6.jsonl (resumable: rerun it). Then write --from <release+3>, check, picks.test, t1/t2 + network browser test, build, report.
+- merged 559c01f; batch7.sh re-counts the picks on it (tries-v6.jsonl); then write --from 2026-12-25, tests, build, report
+- DONE: gates green, report handed back.
