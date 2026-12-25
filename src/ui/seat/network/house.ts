@@ -97,7 +97,7 @@ const OPENINGS: Record<number, readonly ((c: Cast) => string)[]> = {
     (c) => `There is a child in the house of ${c.x}, the ${c.o} of ${c.q}, and it has our nose. Our cousin writes to ask who will hold it at the font, what is to be done about the ${c.o}’s temper, and whether we know how much is said in that house at breakfast.`,
   ],
   [T.Grown]: [
-    (c) => `The child of ${c.x}, the ${c.o} of ${c.q}, who came to us with one box, is taller than the door now, rides our horses, and says “we” and means us. ${c.x} has written to ask when it is coming home. It has read the letter, and has gone out to the stables.`,
+    (c) => `The child of ${c.x}, the ${c.o} of ${c.q}, who came to us with one box, is taller than the door now, rides our horses, and says “we” and means us. ${c.x} has written to ask when it is coming home. It has read the letter, and has gone out to the horses.`,
     (c) => `Somebody at ${c.t} knows every stair that creaks, and every cousin who does. It is the child of ${c.x}, the ${c.o} of ${c.q}, and it is a child no longer: it beat the steward at chess last night. What shall it be? It has asked, very politely, and is waiting.`,
     (c) => `We promised ${c.x}, the ${c.o} of ${c.q}, to send back the child with good manners. The manners have been ready for a year. Nobody at ${c.t} has liked to mention it, and the cook has begun to cry in advance.`,
   ],
