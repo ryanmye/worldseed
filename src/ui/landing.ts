@@ -157,7 +157,7 @@ export function createLanding(deps: LandingDeps): Landing {
     a.dataset.tab = hash
     tabs.append(a)
   }
-  header.append(el('span', 'landing-name', C.title), tabs)
+  header.append(pages.link('landing-name', '', C.title), tabs) // (the way home; out of sight on Home, whose title says it)
   const main = el('main', 'landing-main')
   function addPage(hash: string, tab: string, titleText: string): HTMLElement {
     const node = el('div', 'landing-page')
@@ -260,18 +260,23 @@ export function createLanding(deps: LandingDeps): Landing {
   options.id = 'landing-options'
   options.append(yearsField, presetField, presetHint, plantBtn)
   const openOptions = (on: boolean) => {
+    if (on === !options.hidden) return
+    // (they open downward: what stands above them stays where it is)
+    hero.style.paddingTop = on ? `${title.offsetTop - hero.offsetTop}px` : ''
+    hero.style.justifyContent = on ? 'flex-start' : ''
     options.hidden = !on
     optionsBtn.setAttribute('aria-expanded', String(on))
   }
   optionsBtn.setAttribute('aria-controls', options.id)
   optionsBtn.addEventListener('click', () => openOptions(options.hidden !== false))
-  openOptions(false)
+  options.hidden = true
+  optionsBtn.setAttribute('aria-expanded', 'false')
 
   const startBtn = el('button', 'landing-pill landing-start', UI.start)
   startBtn.type = 'submit'
   const now = el('div', 'landing-now')
-  form.append(seedField, optionsBtn, options, startBtn)
-  hero.append(title, subtitle, form, now)
+  form.append(seedField, startBtn, now, optionsBtn, options)
+  hero.append(title, subtitle, form)
 
   // ---------- the planet's slot ----------
   const slot = el('section', 'landing-globe')

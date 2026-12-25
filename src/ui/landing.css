@@ -149,7 +149,15 @@ html.landing-from-tab .landing {
   font-size: 15px;
 }
 .landing-name {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--landing-text);
   font-weight: 600;
+  text-decoration: none;
+}
+html.landing-mode:not(.landing-away) .landing-name {
+  visibility: hidden;
 }
 .landing-tabs {
   display: flex;
@@ -256,6 +264,7 @@ html.landing-from-tab .landing {
 .landing-link {
   display: inline-flex;
   align-items: center;
+  min-width: 44px;
   min-height: 44px;
   padding: 0;
   border: 0;
@@ -291,6 +300,7 @@ html.landing-from-tab .landing {
   box-sizing: border-box;
   width: 100%;
   height: 50px;
+  margin-bottom: 12px;
   padding: 0 4px 0 22px;
   border-radius: 25px;
   background: var(--landing-fill);
@@ -332,9 +342,6 @@ html.landing-from-tab .landing {
 .landing-dice:hover {
   background: var(--landing-fill);
   color: var(--landing-text);
-}
-.landing-options-link {
-  margin: 2px 0;
 }
 .landing-options {
   box-sizing: border-box;
@@ -398,8 +405,13 @@ html.landing-from-tab .landing {
   color: var(--landing-grey);
   font-size: 15px;
 }
+.landing-start {
+  margin-bottom: 6px;
+}
+.landing-now {
+  display: flex;
+}
 .landing-continue {
-  margin-top: 6px;
   text-align: center;
 }
 .landing-foot {
@@ -470,9 +482,6 @@ html.landing-from-tab .landing {
 .landing-game-acts {
   flex-wrap: nowrap;
 }
-.landing-game-acts > .landing-link {
-  min-width: 44px;
-}
 .landing-ways {
   margin-top: 16px;
 }
@@ -526,6 +535,7 @@ html.landing-from-tab .landing {
   position: absolute;
   top: 21px;
   right: 28px;
+  justify-content: flex-end;
 }
 
 /* planting the first hearths (landing.ts, ui/hearthPicker.ts): the planet takes the pointer, the page around it keeps it */

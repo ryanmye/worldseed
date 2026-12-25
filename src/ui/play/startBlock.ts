@@ -158,7 +158,7 @@ export function mountStart(page: Landing, day: string | null): void {
     // the rows of Game modes
     rows.replaceChildren(list(
       ...(EDITIONS.length ? [opens('modes/today', 'Today’s throne', 'One reign a day, the same for everyone')] : []),
-      way(PlayPath.Rule), way(PlayPath.Network), opens('modes/trouble', 'Thrones in trouble', 'Hard starts, each with a goal'), way(PlayPath.Realm), way(PlayPath.Explore),
+      way(PlayPath.Rule), way(PlayPath.Network), opens('modes/trouble', 'Thrones in trouble', 'Realms in danger, each with a goal'), way(PlayPath.Realm), way(PlayPath.Explore),
       ...(kept.length || undo ? [opens('modes/games', 'Your games', 'Go on, share or delete')] : []),
     ))
     // their page
