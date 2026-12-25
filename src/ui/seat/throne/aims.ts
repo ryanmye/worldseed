@@ -33,6 +33,7 @@ function whyWords(h: History, x: SeatTiding, us: number): string {
     case Y.Poor: return `The masons ask ${revenueWords(a.y)} before the first stone, and the chest holds ${a.x.toFixed(1)}.`
     case Y.NoHouse: return `No court near us would have a wedding now.`
     case Y.NoCity: return q ? `The holy city, ${t}, belongs to ${q}.` : `The holy city, ${t}, answers to nobody.`
+    case Y.NoPlace: return 'No town of ours that is large enough lacks a great work, and the others could not carry one.'
     case Y.Spent: return `${cap(q)} has given us all of its towns that count; the rest must come from another crown.`
     case Y.OtherFaith: return `The holy city, ${t}, is ours, and the crown prays elsewhere.`
   }

@@ -754,7 +754,7 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
 - What the ambitions ask from version 11 on: **A house that lasts** 100 to 140 years (ten more than the oldest house next door); **Lord of the whole land** 5 to 8 towns, two in five of those in reach, of which **no more than half may come from one crown**;
   **The richest crown of all** 30 years in all, 50 if you are the richest already (a bad year stops the count and does not undo it); **A cousin on every throne** (it was Two crowns, one house): 2 to 5 of the neighbours’ houses joined to yours by
   marriage at one time (a war between you, or a new house on either throne, undoes a wedding); **Keeper of the faith** four steps (kneel 1, the holy city 2, a great temple 1); **Something that outlasts us** two great works (one for a realm of
-  fewer than thirty towns), four steps each: begun, half built, roofed, finished.
+  fewer than sixty towns), four steps each: begun, half built, roofed, finished.
 - When the count has not moved for eight years, and nobody else has asked for you in six, the card "<ambition>: ten years, and no nearer" says why (who is richer and by how much, a truce and its year, every neighbour stronger, the masons' price)
   and offers up to three answers that would move it. Leaving it (**Let it wait**) costs nothing, and it comes back in ten years or so, later each time you leave it.
 - Orders you know (a claim, a march, a marriage, a great work, a faith, taxes), and new ones: **Tell them to give up a town** (the chance falls with their army beside yours; refused, Authority −4 and bad blood; the town counts as

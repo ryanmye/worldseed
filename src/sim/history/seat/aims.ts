@@ -308,8 +308,8 @@ export function aimAsk(s: HistoryState, st: SeatState, ps: PolityState, p: numbe
       why = Y.Asleep
       if (v >= 0 && kind >= 0 && commissionAfford(s, ps, p, 1) && !war) { put(3, K.Commission, [[OrderKind.Commission, p, v]]); other = kind }
       else {
-        why = war ? Y.Strong : Y.Poor
-        if (!war) {
+        why = war ? Y.Strong : v < 0 || kind < 0 ? Y.NoPlace : Y.Poor
+        if (why === Y.Poor) {
           put(1.5, K.Levy, [[OrderKind.Levy, p, -1]])
         }
       }
