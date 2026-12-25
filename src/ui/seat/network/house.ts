@@ -211,6 +211,11 @@ export function dukeSeason(c: NetCard, q: string): string {
   const kin = c.kin ?? 0
   return `The court of ${q} has come to town for the season, and we dine with all of it. A wedding, a place in our gift, or a child brought up in our hall: each suits some of them and offends others. ${kin > 0 ? `${cap(num(kin))} of our cousins could marry.` : 'We have no cousin left to marry off this year.'}`
 }
+/** How many an order can ask this season, and why. */
+export function lampSeason(c: NetCard, year: number): string {
+  const more = (c.lamp ?? 0) >= LAMP.many, n = 1 + (more ? 1 : 0) + ((c.favour ?? -1) >= year ? 1 : 0)
+  return `Belief is ${Math.round(c.lamp ?? 0)}: ${n === 1 ? `we can ask one; from ${LAMP.many} on, two` : `${num(n)} can be asked`}.`
+}
 export const dukeAsk = (key: number, who: string, many: boolean, paper: boolean): string => (many
   ? key === K.BuyOfficial ? `Weddings for ${who}` : key === K.OfferWant ? `Places for ${who}` : `Bring up the children of ${who}`
   : `Only ${who}: ${key === K.BuyOfficial ? 'one of our cousins to marry' : key === K.OfferWant ? 'a place in our gift' : paper ? 'what we hold over them' : 'a child in our hall'}`)

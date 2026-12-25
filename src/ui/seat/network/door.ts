@@ -8,7 +8,7 @@ import { rulerTitle } from '../throne/callbacks.ts'
 import { oddsPct } from '../throne/hudModel.ts'
 import { hash, heirName } from '../throne/heirs.ts'
 import { DETAILS, HARES, LATER, OPENINGS, RETURNS, type Cast } from './openings.ts'
-import { dukeAsk, dukeHow, dukeLabel, dukeNote, dukeSeason, dukeSees, houseTaleDone, houseTaleLabel, houseTaleNote, houseTaleTitle, houseTaleWait, houseTaleWords, isHouseTale, landAt, orderNote } from './house.ts' // lane v10house
+import { dukeAsk, dukeHow, dukeLabel, dukeNote, dukeSeason, dukeSees, houseTaleDone, houseTaleLabel, houseTaleNote, houseTaleTitle, houseTaleWait, houseTaleWords, isHouseTale, lampSeason, landAt, orderNote } from './house.ts' // lane v10house
 import { ORDER_PRESS, ORDER_PROMISE, faithOf, isOrderHouse, orderSeason, orderSees } from './order.ts'
 import { OFFICE_WORD, ageOf, originWords, personName, personOf } from './people.ts'
 
@@ -275,6 +275,7 @@ export function seasonWords(h: History, c: NetCard, year: number, q: string): st
   const who = [...new Set((c.asks ?? []).map((a) => a.who))].map((id) => personOf(h, id)!).filter(Boolean)
   const all = who.map((x) => `${personName(h, x)} the ${OFFICE_WORD[x.role]}, ${ageOf(x, year)}${c.informer || duke ? `, ${WANT_IS[x.want]} and ${WEAK_IS[x.weak]}` : ''}${alsoOf(x)}`)
   const how = c.informer ? 'We can carry purses, promise what is wanted, or let them know what we know' : 'Without an informer at court we can only carry purses, and guess'
+  if (c.lamp !== undefined) return `${again ? `The court of ${q} is in town again.` : orderSeason(h, q)} ${lampSeason(c, year)} ${all.join('. ')}.` // lane v10house
   if (again) return `The court of ${q} is in town again.${isOrderHouse(h) && (c.favour ?? -1) >= year ? ' People still talk of our evening: two can be asked.' : (c.favour ?? -1) >= year ? ' People still talk of our evening: three can be asked.' : ''} ${all.join('. ')}.`
   if (duke) return `${dukeSeason(c, q)} ${all.join('. ')}.`
   if (isOrderHouse(h)) return `${orderSeason(h, q)} An order grows one at a time${(c.favour ?? -1) >= year ? ', or two while people still talk of our evening' : ''}. ${all.join('. ')}.`
@@ -311,7 +312,7 @@ const GIFTS = ['the new bridge', 'a well in the market', 'a roof for the school'
 export const hostLabel = (h: History, d: number, key: number, o: Opt, year: number): string => (key === K.GoodName ? `Pay for ${GIFTS[(h.seat!.seat.id + d) % GIFTS.length]} at ${townWord(h, o.at, year)}` : `Give a great evening at ${townWord(h, o.at, year)}`)
 export const hostNote = (c: NetCard, key: number, o: Opt, q: string, order: boolean): string => (key === K.GoodName
   ? `With our honest name on it, in small letters. For ${OPEN.frontYears} years our houses in ${q} draw two fifths less notice.`
-  : `Music, a whole ox, and everyone who matters seated beside someone who knows us. For ${OPEN.favourYears} years officials are ${n0(100 * OPEN.favour)} points likelier to say yes, and ${order ? 'two' : 'three'} can be asked in a season. Exposure ${exp(c.exposure)} → ${exp(o.exposure)}.`)
+  : `Music, a whole ox, and everyone who matters seated beside someone who knows us. For ${OPEN.favourYears} years officials are ${n0(100 * OPEN.favour)} points likelier to say yes, and ${c.lamp !== undefined ? 'one more' : order ? 'two' : 'three'} can be asked in a season. Exposure ${exp(c.exposure)} → ${exp(o.exposure)}.`)
 /** The purse draws eyes. */
 export const hoardWords = (c: NetCard): string => ((c.hoard ?? 0) >= 0.3 ? ` A purse of ${marks(c.coin)} is hard to hide: the talk of it adds about ${(c.hoard ?? 0).toFixed(1)} to exposure every year.` : '')
 export const foeWords = (c: NetCard, q: string): string => ((c.foes ?? 0) > 0 ? ` ${c.foes === 1 ? 'Someone' : 'More than one'} in office in ${q} speaks against us at every council.` : '')

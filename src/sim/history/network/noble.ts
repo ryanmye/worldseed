@@ -72,7 +72,8 @@ export function rents(s: HistoryState, nx: NetworkState): number {
   const x = landed(nx)
   if (x === null || !liveTown(s, x.town)) return 0
   const k = s.pop[x.town] / 100, mean = worldWealth(s), rich = mean > 0 && s.pop[x.town] > 0 ? clamp(s.wealth[x.town] / s.pop[x.town] / mean, NET.richMin, NET.richMax) : 1
-  return DUKE.rentBase + DUKE.rent * (k / (1 + k / NET.sizeHalf)) * rich
+  const q = homeOf(s, nx)
+  return DUKE.rentBase * (livePolity(s.pol, q) ? tierMul(s.pol, q) : 1) + DUKE.rent * (k / (1 + k / NET.sizeHalf)) * rich
 }
 /** What living as a duke must costs a year. */
 export const household = (s: HistoryState, nx: NetworkState): number => { const q = homeOf(s, nx); return landed(nx) === null ? 0 : DUKE.household * (livePolity(s.pol, q) ? tierMul(s.pol, q) : 1) }
@@ -115,5 +116,7 @@ export function lampTo(s: HistoryState, nx: NetworkState): number {
 }
 /** What belief does to a yes. */
 export const lampOdds = (nx: NetworkState): number => (lit(nx) ? LAMP.odds * (nx.open!.deep!.lamp - LAMP.mid) : 0)
+/** An order that is believed in may ask one more in a season. */
+export const lampMore = (nx: NetworkState): number => (lit(nx) && nx.open!.deep!.lamp >= LAMP.many ? 1 : 0)
 /** Doubt is talked about: exposure a year. */
 export const lampTalk = (nx: NetworkState): number => (lit(nx) ? LAMP.talk * Math.max(0, LAMP.low - nx.open!.deep!.lamp) : 0)

@@ -9,7 +9,7 @@ import { RULERS } from '../rulers/params.ts'
 import { heirEligible, pickHeir } from '../rulers/hazards.ts'
 import { majorityOf } from '../religion/system.ts'
 import { DUKE, LAMP, NET, OPEN } from './params.ts'
-import { knows, lampOdds, landed, lit } from './noble.ts' // lane v10house
+import { knows, lampMore, lampOdds, landed, lit } from './noble.ts' // lane v10house
 import { doorOptions } from './answers.ts'
 import { castHouse, houseCaller, houseCallers, houseGive, houseOpen, houseQuote, isHouseTale } from './houseTales.ts' // lane v10house
 import type { NetworkState } from './state.ts'
@@ -99,7 +99,7 @@ export function season(s: HistoryState, nx: NetworkState, q: number, ids: readon
   const all: NetAsk[] = [], options: SeasonOpt[] = []
   if (lit(nx) && nx.open!.deep!.lamp < LAMP.out) return { options: [], all: [], short: [] } // lane v10house: nobody comes down the stairs
   for (const id of ids) for (const w of waysOf(nx, nx.people[id])) all.push(askOf(s, nx, nx.people[id], w))
-  const all7 = (isOrder(nx) ? 1 : OPEN.atOnce) + (nx.open!.favour[q] >= s.year ? 1 : 0), seen = new Set<number>()
+  const all7 = (isOrder(nx) ? 1 : OPEN.atOnce) + (nx.open!.favour[q] >= s.year ? 1 : 0) + lampMore(nx), seen = new Set<number>()
   const short: SeasonOpt[] = []
   for (const way of [NetWay.Purse, NetWay.Want, NetWay.Lean]) {
     const most = landed(nx) !== null && way === NetWay.Purse ? Math.min(all7, nx.open!.deep!.kin) : all7 // (lane v10house: as many weddings as there are cousins)
