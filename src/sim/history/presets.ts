@@ -30,7 +30,7 @@ import type { BattleTerms } from './battles/params.ts'
 export const PRESET_NAMES: readonly PresetName[] = ['off', 'realistic', 'dramatic']
 
 /** The link version new worlds write (URL `v=`); a link without `v` is version 1 (preset 'off'). */
-export const LINK_VERSION = 9
+export const LINK_VERSION = 10
 /**
  * lane ts0, merge r5: link version 5 is version 4 with the throne stories (sim/history/seat/stories): the same presets and params, and
  * nothing in an unseated history changes (its G0 is version 4's). Older links have no stories and replay their cards as they were.
