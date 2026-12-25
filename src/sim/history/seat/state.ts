@@ -2,11 +2,11 @@
 // the decisions the watcher (watch.ts) recorded, struct-of-arrays as History.seat.decisions. Kept by the runner (index.ts), not
 // in HistoryState: no system reads it.
 import { DECISION_KIND_COUNT, SeatKind } from '../../../contract.ts'
-import type { SeatGoal, SeatOptions } from '../../../contract.ts'
+import type { SeatGoal, SeatOptions, SeatOutlook } from '../../../contract.ts'
 import { createStories, type StoryState } from './stories/director.ts' // lane ts0
 import { STORIES_V } from './stories/params.ts' // lane ts0
 import type { RivalState } from './rival.ts' // lane Y2
-import { RIVAL_V } from '../presets.ts' // lane Y2
+import { RECKON_V, RIVAL_V } from '../presets.ts' // lane Y2
 import { createQuiet, type QuietState } from './quiet.ts' // lane v8a
 import { QUIET_V, QUIET_YEARS } from '../presets.ts' // lane v8a
 import type { NetworkState } from '../network/state.ts' // lane sn0
@@ -58,6 +58,8 @@ export interface SeatState {
   foeNear: number[]
   foeCost: number[]
   foeWin: number[]
+  /** lane v10b: what the wars of a card are worth, all together (seat/reckon.ts; null before link version 10). */
+  outlooks: SeatOutlook[] | null
   /** lane N3: the reign an Heir card was last given for and the law's heir it named (re-offered only when that changes). */
   heirReign: number
   heirLaw: number
@@ -111,7 +113,7 @@ export function createSeatState(opts: SeatOptions, rules = 0, net: NetworkState 
     rules,
     opts: copySeat(opts),
     taken: false, lostYear: -1, polity: -1, people: -1, house: -1, polityAt: [], peopleAt: [],
-    dYear: [], dKind: [], dPolity: [], dSubject: [], dPlace: [], optStart: [0], optKey: [], orderStart: [0], orderKind: [], orderActor: [], orderTarget: [], dDiv: [], dCourt: [], dInfo: [], hud: [], heirStart: [0], heirBorn: [], heirFlags: [], foeStart: [0], foePolity: [], foeRole: [], foeStrength: [], foeJoin: [], foeNear: [], foeCost: [], foeWin: [], heirReign: -1, heirLaw: -1, chSeen: 0,
+    dYear: [], dKind: [], dPolity: [], dSubject: [], dPlace: [], optStart: [0], optKey: [], orderStart: [0], orderKind: [], orderActor: [], orderTarget: [], dDiv: [], dCourt: [], dInfo: [], hud: [], heirStart: [0], heirBorn: [], heirFlags: [], foeStart: [0], foePolity: [], foeRole: [], foeStrength: [], foeJoin: [], foeNear: [], foeCost: [], foeWin: [], outlooks: rules >= RECKON_V && opts.kind !== SeatKind.Network ? [] : null, heirReign: -1, heirLaw: -1, chSeen: 0,
     newRows: 0, lastCard: -1000000, lastKind: new Int32Array(DECISION_KIND_COUNT).fill(-1000000), epidemics: new Set(), evSeen: 0,
     ambitionYear: amb.map(() => -1), ambitionRun: amb.map(() => 0), townsTaken: 0, warChoice: false, ambSeen: 0, share0: -1, ambitionAt: rules >= STORIES_V && opts.kind !== SeatKind.Network ? [] : null, stories: rules >= STORIES_V && opts.kind !== SeatKind.Network ? createStories() : null, net,
     goals: rules >= RIVAL_V && opts.kind !== SeatKind.Network ? [] : null, goalAsked: -1, goalFrom: opts.from, wonTowns: new Set(), homeTowns: new Set(), houseSince: opts.from, rival: null, quiet: QUIET_YEARS && rules >= QUIET_V && opts.kind !== SeatKind.Network ? createQuiet() : null,

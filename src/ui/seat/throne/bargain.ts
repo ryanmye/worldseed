@@ -12,6 +12,7 @@ import { FIN } from '../../../sim/history/finance/params.ts'
 import { ORDERS } from '../../../sim/history/orders/params.ts'
 import { commissionBuild } from '../../../sim/history/orders/commission.ts'
 import { HUD, hudRowOf } from './hudModel.ts'
+import { outlookAt, standWords, wayWords } from './outlook.ts' // lane v10b
 import { chanceWords, evenWords, foeRows, sideOf, strengthWords, warOptionWords } from './warWords.ts'
 import { heirOf, reignAt } from './heirs.ts'
 import { otherWord, townWord } from '../seatFormat.ts'
@@ -93,11 +94,11 @@ export function bargain(h: History, d: number, option: number): Bargain | null {
 
   switch (kind) {
     case DK.WarOnUs: {
-      const x = sideOf(foes), foe = foes.find((f) => f.role === FoeRole.Target), lose = foe && Number.isFinite(foe.cost) ? foe.cost : -1, gain = foe?.win ?? NaN // (merge v7: what the war is worth, as before one of ours)
-      if (key === K.FightOn) return { win: `No terms, no tribute: what we hold at the end is ours, theirs included.${lose >= 0 ? ` ${Cap(chanceWords(gain))} that we win more towns than we lose.` : ''}`, price: `${lose >= 0 ? `${Cap(chanceWords(lose))} that we lose more towns than we win${evenWords(gain, lose)}. ` : ''}${Number.isFinite(x) ? `They are ${strengthWords(x)}. ` : ''}Towns can fall every year it lasts, and the realm wears thin.` }
+      const x = sideOf(foes), foe = foes.find((f) => f.role === FoeRole.Target), all = standWords(h, d, subj), lose = foe && !all.win && Number.isFinite(foe.cost) ? foe.cost : -1, gain = foe?.win ?? NaN // (merge v7: what the war is worth, as before one of ours)
+      if (key === K.FightOn) return { win: `No terms, no tribute: what we hold at the end is ours, theirs included.${lose >= 0 ? ` ${Cap(chanceWords(gain))} that we win more towns than we lose.` : ''}${all.win && ` ${all.win}`}`, price: `${all.cost && `${all.cost} `}${lose >= 0 ? `${Cap(chanceWords(lose))} that we lose more towns than we win${evenWords(gain, lose)}. ` : ''}${Number.isFinite(x) ? `They are ${strengthWords(x)}. ` : ''}Towns can fall every year it lasts, and the realm wears thin.` }
       if (key === K.SuePeace) return { ...peace, price: `${peace.price} It costs no coin, and they know that we asked.` }
       if (key === K.OfferTribute) return { win: `${Cap(chanceWords(six ? BARGAIN.submit : SEAT.submitChance))} each year, once the war is a year old, that they take the silver and go home.`, price: `A tenth of what our capital takes in, every year for ${VASSAL.tributeYears} years; and we bow to them.` }
-      if (key === K.SeekAlly) { const q = target(OrderKind.Ally), a = foes.find((f) => f.role === FoeRole.OurAlly); if (a && a.join >= 0) return { win: `${Cap(chanceWords(a.join))} that ${name(q)}, ${strengthWords(a.strength)}, takes the field beside us this year.`, price: 'Nothing if they refuse. If they come, their next war is ours too.' } }
+      if (key === K.SeekAlly) { const q = target(OrderKind.Ally), a = foes.find((f) => f.role === FoeRole.OurAlly); if (a && a.join >= 0) return { win: `${Cap(chanceWords(a.join))} that ${name(q)}, ${strengthWords(a.strength)}, takes the field beside us this year.${outlookAt(h, d) ? wayWords(outlookAt(h, d)!, option).replace(' In the end:', ' If they do, in the end:') : ''}`, price: 'Nothing if they refuse. If they come, their next war is ours too.' } }
       return null
     }
     case DK.Opening: {

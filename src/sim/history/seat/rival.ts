@@ -376,6 +376,12 @@ function chanceNow(ps: PolityState, T: RivalState, x: SeatRival): number {
   return RIVAL.march * (ready(ps, T, x.want) ? RIVAL.walls : 1) * (T.levies >= 0 ? RIVAL.levies : 1) * (T.friend >= 0 ? RIVAL.ally : 1) * (borderAdvantage(ps, x.polity, x.us) < 1 ? RIVAL.under : 1)
 }
 
+/** lane v10b: the realm that has gathered an army against us, the chance that it marches and the year it would ([-1, 0, 0]: none has). Pure reads. */
+export function rivalGathered(s: HistoryState, ps: PolityState, T: RivalState): [number, number, number] {
+  const x = T.cur
+  return x === null || x.kind !== Kd.Realm || T.muster < 0 || T.war >= 0 || couldMarch(s, ps, x) <= 0 ? [-1, 0, 0] : [x.polity, chanceNow(ps, T, x), Math.max(s.year + 1, T.muster + RIVAL.years)]
+}
+
 /** An ally of ours in the field against q (-1 none). */
 function friendAt(ps: PolityState, p: number, q: number): number {
   for (const w of ps.activeWars) { const y = ps.wAtt[w] === q ? ps.wDef[w] : ps.wDef[w] === q ? ps.wAtt[w] : -1; if (y >= 0 && y !== p && ps.pEnded[y] < 0 && allied(ps, p, y)) return y }

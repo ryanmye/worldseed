@@ -53,6 +53,9 @@ import { freeTownCard, openingCard } from './levers.ts' // lane R2, lane W1
 import { freeTown, marchChance, marchFront } from '../orders/march.ts' // lane W1
 import { OVERLORD_INFO, absorbCard, bowCard, hiddenCool, hiddenUrgent, plainOverlordInfo, risingCard, seizedCard } from './hiddenDrama.ts' // lane R1
 import { commissionAfford, commissionOf, commissionPick, commissionTown, waitingCommission, askYear } from '../orders/commission.ts' // lane N3c
+import { blended, outlookOf, type Way } from './reckon.ts' // lane v10b
+import { STEER } from './steerParams.ts' // lane v10b
+import type { Outlook } from '../../../contract.ts' // lane v10b
 import { FoeRole, gateFalls, warOdds, warOddsOnUs, doomed, foesOf, gateDanger, spread, type Foe } from './foes.ts' // lane W1
 import { callChance, callableAlly } from '../orders/allyCall.ts' // lane W1
 import { QUIET_V, RIVAL_V, WAR_HONESTY_V } from '../presets.ts' // lane W1, lane Y2, lane v8a
@@ -975,6 +978,19 @@ function repeats(st: SeatState, year: number, c: Card): boolean {
 /** lane W1: the realm an option declares war on (-1: none). */
 const warTarget = (o: Option): number => { for (const [k, , t] of o.orders) if (k === OrderKind.War) return t; return -1 }
 
+/** lane v10b: the answers of a card of a war that change how the war is fought, as the rules have them. */
+function waysOf(s: HistoryState, ps: PolityState, p: number, c: Card, opts: readonly Option[]): { option: number; way: Way }[] {
+  const out: { option: number; way: Way }[] = [], ask = c.kind === DecisionKind.WarTurn ? s.steer!.ask : null, trait = (x: number) => s.bat!.cTrait[x]
+  if (ask !== null) opts.forEach((o, option) => {
+    const war = ask.war
+    if (o.key === SeatOptionKey.HoldLine) out.push({ option, way: { war, line: true } })
+    else if (o.key === SeatOptionKey.HireMen) out.push({ option, way: { war, might: STEER.hired } })
+    else if (o.key === SeatOptionKey.ChangeCaptain || o.key === SeatOptionKey.RansomOurs) out.push({ option, way: { war, trait: trait(o.orders[0][2]) } })
+  })
+  else if (c.kind === DecisionKind.WarOnUs) opts.forEach((o, option) => { if (o.key === SeatOptionKey.SeekAlly) { const war = ps.activeWars.find((x) => ps.wAtt[x] === c.subject && ps.wDef[x] === p) ?? -1; if (war >= 0) out.push({ option, way: { war, friend: true } }) } })
+  return out
+}
+
 /** lane W1: the foes of the card's war (foes.ts), or on War is declared on us the attacker and the ally we could ask: what the court knows of them. */
 function recordFoes(s: HistoryState, st: SeatState, c: Card, opts: Option[]): void {
   const ps = s.pol, p = st.polity
@@ -996,7 +1012,13 @@ function recordFoes(s: HistoryState, st: SeatState, c: Card, opts: Option[]): vo
     const Z = s.steer !== null, o1 = Z && w ? warOdds(s, ps, p, warTarget(w)) : null
     const o2 = Z && !w && c.kind === DecisionKind.WarOnUs ? warOddsOnUs(s, ps, p, c.subject) : null // lane Z1b
     const spared = s.rival !== null && s.rival.war >= 0 && c.kind === DecisionKind.WarOnUs && ps.wAtt[s.rival.war] === c.subject && ps.wEnd[s.rival.war] < 0
-    for (const f of foes) { const t = f.role === FoeRole.Target; const o = o1 ?? o2; st.foeCost.push(o !== null && t ? o.cost : -1); st.foeWin.push(o !== null && t ? o.win : -1) }
+    // lane v10b (link version 10): all our wars in one reckoning, on every card of a war; the risk word reads it with the chance that a friend of theirs comes counted in
+    let o3: Outlook | null = null
+    if (Z && st.outlooks !== null && (w || c.kind === DecisionKind.WarOnUs || c.kind === DecisionKind.WarTurn)) {
+      const x = outlookOf(s, ps, p, st.dYear.length - 1, w ? foes : [], known, waysOf(s, ps, p, c, opts))
+      if (x.foes.length > 0) { st.outlooks.push(x); o3 = blended(x, foes) }
+    }
+    for (const f of foes) { const t = f.role === FoeRole.Target; const o = o3 ?? o1 ?? o2; st.foeCost.push(o !== null && t ? o.cost : -1); st.foeWin.push(o !== null && t ? o.win : -1) }
     for (const f of foes) { st.foePolity.push(f.polity); st.foeRole.push(f.role); st.foeStrength.push(f.strength); st.foeJoin.push(f.join)
       // (lane Y3, link version 6: 1 + the chance in 100, a year, that it takes our capital in this war)
       if (Z && c.kind === DecisionKind.WarOnUs && f.role === FoeRole.Target) { st.foeNear.push(f.capital <= 0 || spared ? 0 : 1 + Math.round(100 * gateFalls(gateDanger(s, ps, f.polity, p, true), true))); continue }

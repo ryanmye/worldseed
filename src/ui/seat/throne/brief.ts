@@ -26,7 +26,8 @@ const AIM = /any two towns of ours/
  * aid and what they are together, a march beaten, what sends the enemy home, and a chance that this answer changes.
  */
 const BEARS: readonly RegExp[] = [
-  /we win more towns than we lose|we lose more\b/, /^[^.]+, its (?:ally|overlord), /, /^Together they would be /, /^But its whole army is /, GRAVE, /could be lost/, /^Beaten, /, /loses Authority \d/, /chances? in \d+ that they go home/, /^With its word, /, /chances? in \d+[^.]*, not (?:less than )?\d/,
+  /we win more towns than we lose|we lose more\b/, /\d that we end with (?:more|fewer)|chances? in 10 that we end with/, /^(?:If they do, i|I)n the end: /, / may use the moment: /, // (lane v10b: the last two lines)
+   /^[^.]+, its (?:ally|overlord), /, /^Together they would be /, /^But its whole army is /, GRAVE, /could be lost/, /^Beaten, /, /loses Authority \d/, /chances? in \d+ that they go home/, /^With its word, /, /chances? in \d+[^.]*, not (?:less than )?\d/,
 ]
 /** As many whole sentences from the start as `most` words hold, one at least, and the first that tells a chance if none of them does; the rest is held back. */
 /** (`alone`: a chance too long to stand beside the first sentence stands by itself.) */
