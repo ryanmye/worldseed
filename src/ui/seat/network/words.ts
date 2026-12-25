@@ -166,7 +166,8 @@ function huntWords(h: History, c: NetCard, d: number, stage: number, y: number):
   const q = realm(h, c.polity), who = rulerOf(h, c.reign), w = c.watched >= 0 ? houseName(h, c.watched, y) : 'one of our houses'
   const last = !c.others.some((o) => o.houses > 0) && c.free === 0 && c.rents === undefined // (lane v10house: a duke with land goes on without a tavern)
   switch (stage) {
-    case NetStage.Questions: return pick(h, d, 5, [`Officers of the crown have been drinking slowly in our houses in ${q} and asking who owns them.`, `A clerk with clean boots has bought three rounds in ${q} this month, and asked the same question each time.`, `Somebody in ${q} is paying for gossip about us, and paying well.`]) + ` The next step is a watch on one of our doors, at exposure ${NET.steps[1]}.`
+    case NetStage.Questions: if (c.friend) return `${who} is our friend, and asks nothing. The clerks of ${q} do: somebody has told them to find out who owns our houses, and nobody has told them to stop. The next step is a watch on one of our doors, at exposure ${NET.steps[1]}.` // lane v10house
+      return pick(h, d, 5, [`Officers of the crown have been drinking slowly in our houses in ${q} and asking who owns them.`, `A clerk with clean boots has bought three rounds in ${q} this month, and asked the same question each time.`, `Somebody in ${q} is paying for gossip about us, and paying well.`]) + ` The next step is a watch on one of our doors, at exposure ${NET.steps[1]}.`
     case NetStage.Watched: return pick(h, d, 6, [`A man has sold chestnuts across from ${w} for a month, and never lit the coals.`, `The shutters across from ${w} are never quite closed. Regulars have stopped coming.`, `Whoever leaves ${w} after dark is followed as far as the bridge.`]) + ` While it is watched it earns less, and any year it may be raided. If exposure reaches ${NET.steps[2]}, they start taking people.${last && c.houses === 1 ? LAST : ''}`
     case NetStage.Missing: return pick(h, d, 7, [`${who} has a room under the courthouse where our people are asked about each other.`, ...(c.houses === 0 && c.rents !== undefined ? [] : [`Two of our doors in ${q} have been marked with chalk. Our people cross the street when they see each other.`])]) + ` At ${NET.known} the crown has our name.${last && c.houses === 1 ? LAST : ''}`
     case NetStage.Known: if (c.peers !== undefined) return peersWords(h, c, who, q); return `${who} has our name, our doors and a date. Unless something changes, next year every house in ${q} is shut, everyone we have there is taken, and two fifths of the purse is gone. Waiting does not help: the order is signed.${last ? ' We have no house elsewhere: that would be the end of us.' : ''}`
@@ -343,7 +344,7 @@ const doorNumber = (h: History, S: SeatDecisions, d: number, option: number): nu
   if (option >= SHORT) { const info = S.info?.[d] ?? -1, t = taleAt(h, info), key = netCardAt(h, d)!.short[option - SHORT].key; return t ? doorOptions(t, (info & 1) === 1).find(([k]) => k === key)?.[1] ?? -1 : -1 }
   const o = S.optStart[d] + option, k = S.orderStart[o]; return k < S.orderStart[o + 1] ? S.orderTarget[k] & 7 : -1 }
 /** Why an option is greyed. */
-export const shortWords = (c: NetCard, i: number): string => (c.short[i].why === 1 ? `Refused us; the door is shut until ${c.short[i].detail}` : 'More than we have')
+export const shortWords = (c: NetCard, i: number): string => (c.short[i].why === 0 && Math.round(c.short[i].cost) <= Math.round(c.coin) ? 'A few coppers more than we have' : c.short[i].why === 1 ? `Refused us; the door is shut until ${c.short[i].detail}` : 'More than we have')
 
 /** The option's object: the person, the realm, the house. */
 export function netOptionLabel(h: History, d: number, option: number): string | null {
@@ -453,8 +454,8 @@ function optionNote(h: History, d: number, option: number): string {
     case K.RefuseThem: return x?.weak === 2 ? 'They will not forget it. They forget nothing.' : 'They stay, for now, and think less of us.'
     case K.SendAway: return `${cap(num(NET.awayYears))} years in the country. We lose what they do for us, and nobody can ask them anything.`
     case K.HoldThem: return t(`${pct(o.odds)} that they hold.`, fail('If not, they go to the crown'))
-    case K.DropInformer: return t(x && x.role < 5 ? 'They keep the office, and forget us, mostly.' : 'We would hear nothing more from that court.', move)
-    case K.DropOfficial: return t(`They keep the office, and forget us, mostly. It saves about ${marks(o.yearly)} a year.`, move)
+    case K.DropInformer: return t(x && x.role < 5 ? 'What becomes of them in office is their own affair again, and they forget us, mostly.' : 'We would hear nothing more from that court.', move)
+    case K.DropOfficial: return t(`What becomes of them in office is their own affair again, and they forget us, mostly. It saves about ${marks(o.yearly)} a year.`, move)
     case K.SaveThem: return t(`${pct(o.odds)} that they are home by morning, and ours for life; the others hear of it.`, fail('If it fails they are lost'))
     case K.MindFamily: return t(`${pct(o.odds)} that they say nothing and come back to us in time.`, fail('If they talk'))
     case K.CutLoose: return t('We never knew them.', move, 'The others will remember, and new ones will ask about it.')
@@ -572,7 +573,7 @@ export function netPanel(h: History, d = -1): NetPanel | null {
     stage: c.stage, stageText: c.friend ? 'the throne is a friend' : c.stage === NetStage.Watched ? (c.watched >= 0 ? `they watch ${houseName(h, c.watched, y)}` : 'they are looking for our next door') : STAGE_WORD[c.stage],
     offices: OFFICE_WORD.slice(0, 5).map((name, i) => { const x = mine.find((v) => v.role === i); return { name, ours: (c.offices & (1 << i)) !== 0, who: x ? personName(h, x) : '', mood: x ? moodWords(x) : '' } }),
     officesText: `${n} of 5${n >= NET.control ? `: we rule the realm${held && held.ruled < 0 ? `, year ${Math.min(NET.ruleYears, y - held.from)} of ${NET.ruleYears}` : ''}` : ` (${NET.control} rule the realm)`}`,
-    houses: `${num(c.houses)} house${c.houses === 1 ? '' : 's'}${(c.pay ?? 0) >= 0.5 ? `; our people cost ${n0(c.pay!)} a year` : ''}${ear ? `; ${personName(h, ear)}${ear.mood === NetMood.Taken ? ' is taken' : ` listens at court${moodWords(ear) ? ` (${moodWords(ear)})` : ''}`}` : ''}${c.exile >= 0 ? `; shut out since ${c.exile}` : ''}`,
+    houses: `${num(c.houses)} house${c.houses === 1 ? '' : 's'}${c.houses === 0 && (c.free > 0 || c.others.some((o) => o.houses > 0)) ? ' here' : ''}${(c.pay ?? 0) >= 0.5 ? `; our people cost ${n0(c.pay!)} a year` : ''}${ear ? `; ${personName(h, ear)}${ear.mood === NetMood.Taken ? ' is taken' : ` listens at court${moodWords(ear) ? ` (${moodWords(ear)})` : ''}`}` : ''}${c.exile >= 0 ? `; shut out since ${c.exile}` : ''}`,
     others: [...c.others.map((o) => `${realm(h, o.polity)}: exposure ${exp(o.exposure)}${o.stage > 0 ? `, ${STAGE_WORD[o.stage]}` : ''}; ${num(o.houses)} house${o.houses === 1 ? '' : 's'}, ${bits(o.offices).length} of 5 offices`), ...(c.free > 0 ? [`Under no crown: ${num(c.free)} house${c.free === 1 ? '' : 's'}`] : [])],
     low: c.low >= 0 ? `Lying low until ${c.low}.` : '',
   }
@@ -737,7 +738,7 @@ export function netEpilogue(h: History): string {
     if (raid && since >= 0) out.push(`They had been asking about us in ${realm(h, raid.polity)} since ${since}, and took the doors one at a time.`)
   }
   const best = N.held.reduce((m, x) => Math.max(m, (x.to < 0 ? y : x.to) - x.from), 0), top = N.held.find((x) => (x.to < 0 ? y : x.to) - x.from === best)
-  out.push(`We had opened ${num(N.venues.length)} house${N.venues.length === 1 ? '' : 's'} and bought ${num(N.ties.length)} official${N.ties.length === 1 ? '' : 's'}${top ? `, and ruled ${realm(h, top.polity)} for ${best} year${best === 1 ? '' : 's'}` : ''}.`)
+  out.push(`We had opened ${num(N.venues.length)} house${N.venues.length === 1 ? '' : 's'} and bought ${num(N.ties.length)} official${N.ties.length === 1 ? '' : 's'}${top ? `, and ruled ${realm(h, top.polity)} for ${best} year${best === 1 ? '' : 's'}${N.log.some((l) => l.kind === NetLog.ControlLost && l.polity === top.polity && l.year > top.to && l.year <= top.to + NET.slipYears) ? `, until a chair fell empty in ${top.to}` : ''}` : ''}.`)
   const caught = N.people.filter((x) => x.to >= y - 1 && (x.end === TieEnd.Purged || x.end === TieEnd.Taken)).map((x) => personName(h, x))
   if (caught.length) out.push(`${cap(list(caught.slice(0, 4)))} did not get out.`)
   if (isOrderHouse(h)) out.push(orderBroken(h).trim())

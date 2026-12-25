@@ -64,6 +64,23 @@ describe('the controller', () => {
     expect((await open(884, 879))[1]).toMatch(/^The hand behind the throne of /) // (it fell in a year without a card)
     expect((await open(884, 882))[1]).toBe('card') // (it was told before the card of 882)
   })
+  it('lane v10house: a throne opened again in the year its ambition was won is told so', async () => {
+    const seat = { kind: SeatKind.Polity, id: 3, from: 700, ambitions: [0] } as unknown as SeatOptions
+    const open = async (won: number): Promise<string[]> => {
+      const h = {
+        years: 880, events: [], wars: { count: 0, attacker: [], defender: [], startYear: [], endYear: [] }, rulers: [], polities: [],
+        seat: { seat, rules: 9, lostYear: -1, polityAt: new Int32Array(181).fill(3), ambitionYear: [won], goals: { 0: { need: 100, who: -1 } }, decisions: { count: 2, year: [871, 880], kind: [0, 0], place: [-1, -1], polity: [3, 3], chosen: [0, -1], optKey: [], optStart: [0, 0, 0] } },
+      } as unknown as History
+      const log: string[] = []
+      const card = { open: false, show: () => log.push('card'), message: (t: string) => log.push(t), hide() {} } as unknown as DecisionCard
+      const ctl = createSeatController({ card, post() {}, replaceHistory() {}, year: () => Infinity, getOrders: () => [at(872), at(880)], setOrders() {}, setUrlParam() {}, pastReigns() {}, flyTo() {}, watchYears: (y) => y, progress() {} })
+      ctl.start(seat); ctl.onPause(h, 1, [1], false)
+      await new Promise((r) => setTimeout(r, 260))
+      return log
+    }
+    expect((await open(880))[1]).toMatch(/: done$/)
+    expect((await open(870))[1]).toBe('card') // (told before the card of 871)
+  })
   it('merge r5: a story that ends in the year the seat is lost is told with the loss', async () => {
     const story = (start: number, end: number) => ({ id: 13, polity: 3, house: 0, reign: 3, start, end, outcome: -1, data: [2, 9, 5, 0, 0, 0, 0, 0, 870, 0, 0, 0], cards: [{ d: 0, stage: 0, key: 44, year: start, data: [2, 9, 5, 0, 0, 0, 0, 0, 870, 0, 0, 0], effects: [] }] })
     const { log } = await run([], undefined, { lostYear: 880, stories: [story(870, 880)] })

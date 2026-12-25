@@ -48,7 +48,7 @@ function cast(h: History, t: NetTale, year: number, reign = -1): Players {
     v: opening(h, t), p, x: p ? personName(h, p) : 'someone', age: p ? ageOf(p, year) : 40, o: p ? OFFICE_WORD[p.role] ?? '' : '', y: p2 ? personName(h, p2) : 'someone', yo: p2 ? OFFICE_WORD[p2.role] ?? '' : '',
     q: t.polity >= 0 ? polityWord(h, t.polity) : 'the realm', town: townWord(h, t.town, year), foe: t.foe >= 0 ? polityWord(h, t.foe) : 'the enemy',
     a: t.house >= 0 ? heirName(h, t.house, t.born, t.female) : '', b: t.house >= 0 ? heirName(h, t.house, t.born2, t.female2) : '', aa: year - t.born, ba: year - t.born2,
-    from: t.from >= 0 ? townWord(h, t.from, year) : '', now: holder >= 0 ? polityWord(h, holder) : 'its new masters', ruler: r ? rulerTitle(r) : 'the crown', house: HOUSES[V[V.length - 1]?.kind ?? 0],
+    from: t.from >= 0 ? townWord(h, t.from, year) : '', now: holder >= 0 ? polityWord(h, holder) : 'its new masters', ruler: r ? rulerTitle(r) : 'the crown', house: HOUSES[V[t.id === T.Singer ? 0 : V.length - 1]?.kind ?? 0], // (a singer has filled the oldest of them, not one that opened this year)
   }
 }
 
@@ -155,7 +155,13 @@ export function doorLabel(h: History, t: NetTale, n: number, year: number, o?: O
 
 const DEBT = (x: string): string => `Asked for something one day, ${x} says yes more often (${n0(100 * OPEN.owes)} points) and for about half the price.`
 const PAPER = (x: string): string => `Shown it one day, ${x} says yes far more often (${n0(100 * OPEN.paper)} points), for a third of the price, and hates us a little.`
+const FRONT: ReadonlySet<number> = new Set([T.Name * 8 + 1, T.Street * 8 + 1]), FAVOUR: ReadonlySet<number> = new Set([T.Heirs * 8 + 2, T.Wedding * 8 + 1])
 export function doorNote(h: History, t: NetTale, n: number, o: Opt, c0: NetCard, year: number): string {
+  // (lane v10house, AI play-test #10: what a second one of the same adds)
+  const k = t.id * 8 + n, had = FRONT.has(k) && (c0.front ?? -1) >= year ? ` We draw less notice until ${c0.front} already: this makes it last longer, not count for more.` : FAVOUR.has(k) && (c0.favour ?? -1) >= year ? ` We have that until ${c0.favour} already: it is only renewed.` : ''
+  return noteOf(h, t, n, o, c0, year) + had
+}
+function noteOf(h: History, t: NetTale, n: number, o: Opt, c0: NetCard, year: number): string {
   if (isHouseTale(t.id)) return houseTaleNote(h, t, n, o, c0, year) // lane v10house
   const c = cast(h, t, year, c0.reign), p = oddsPct
   const move = Math.abs(o.exposure - c0.exposure) >= 0.5 ? `Exposure ${exp(c0.exposure)} → ${exp(o.exposure)}.` : '', bad = o.traced >= 0 ? `exposure ${exp(o.traced)}` : ''
@@ -173,7 +179,7 @@ export function doorNote(h: History, t: NetTale, n: number, o: Opt, c0: NetCard,
     case T.Heirs * 8 + 1: return j(`Crowned one day, against the odds, ${c.b} is a friend, and will not hunt us. ${c.b} has cousins in the watch already.`, move, `If it is ${c.a}, they remember.`)
     case T.Heirs * 8 + 2: return j(`${p(o.odds)} that it ends in singing: for ${OPEN.favourYears} years the court thinks well of us (officials ${n0(100 * OPEN.favour)} points likelier, one more asked in a season). If not, it ends in the windows: ${bad}.`)
     case T.Name * 8: return 'They sell the horses. It is what debts are for.'
-    case T.Name * 8 + 1: return `Our doors are licensed under an old and honest name. For ${OPEN.frontYears} years our houses in ${c.q} draw two fifths less notice.`
+    case T.Name * 8 + 1: return `${landAt(h, year) !== null ? 'An old and honest name over the tavern doors, and it is not ours.' : 'Our doors are licensed under an old and honest name.'} For ${OPEN.frontYears} years our houses in ${c.q} draw two fifths less notice.`
     case T.Name * 8 + 2: return j(`They still dine at court twice a week, and are never asked why: an informer there, for no price.`, year0, move)
     case T.Name * 8 + 3: return j('Nothing for us today. Those who serve us see it, and are more ours for it.', `And ${c.x} is not the kind who forgets.`)
     case T.Name * 8 + 4: return 'It is three times what was owed.'
