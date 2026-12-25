@@ -30,7 +30,7 @@ describe('one reckoning on every card of a war', () => {
     expect(t).toMatch(/That we end with fewer: 3 in 10, or 7\./)
     expect(now).toMatch(/Rise, its ally, 1\.5× our strength, may come\./)
     expect(now).toMatch(/About 4 chances in 10 that we end with more towns than today; 1 in 10 if Rise comes\./)
-    expect(now).toMatch(/Tusen, our own ally, may use the moment: about 3 chances in 10 that it attacks us too\./)
+    expect(now).toMatch(/Tusen, our own ally, may use the moment and attack us too\./)
     expect(now).not.toMatch(/fewer/)
   })
   it('a card about one enemy names the other wars it counts', () => {

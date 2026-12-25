@@ -19,8 +19,8 @@ export function countedWords(h: History, x: SeatOutlook, about: number): string 
   const others = x.foes.filter((q) => q !== about)
   return others.length ? `${others.length === 1 ? 'the war' : 'the wars'} with ${list(others.map((q) => otherWord(h, q, x.us)))} counted too, ` : ''
 }
-/** Who else may use the moment ('' none likely). */
-export const thirdWords = (h: History, x: SeatOutlook): string => (x.third ? `${cap(otherWord(h, x.third.polity, x.us))}, ${x.third.ally ? 'our own ally' : 'no friend of theirs'}, may use the moment: ${chances(tenths(x.third.chance))} that it attacks us too.` : '')
+/** Who else may use the moment ('' none likely). No number: in the three checks such a realm was told at 6 in 10 and came 5 times in 17 (runs/v10odds). */
+export const thirdWords = (h: History, x: SeatOutlook): string => (x.third ? `${cap(otherWord(h, x.third.polity, x.us))}, ${x.third.ally ? 'our own ally' : 'no friend of theirs'}, may use the moment and attack us too.` : '')
 
 /** A war we would begin: the odds if the target's friends stay at home, and if one of them comes; one number each, the chances of a loss after them. */
 export function strikeOdds(h: History, x: SeatOutlook): string {
