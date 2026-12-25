@@ -748,7 +748,7 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
 - Every price says what stays in the chest. An alliance is offered only where the chance is 2 in 10 or better, and the chest is opened only where there are ten points of Authority or more to win.
 - The answers are orders you know: **Offer X a marriage** (Offer a match; a quarter of a year's revenue, whether or not they agree), **Offer X an alliance** (Seek an ally), **Wall X** (Garrison the town), **Gifts for the
   lords and the towns** (Placate them), **Move the court to X**, **Quarantine the ports**. Every chance shown is the one the order acts by.
-- The same matter does not come twice in 45 years (25 when there is nothing else), and a kind that came lately gives way to another. A routine card due soon after one of these is left to the court instead; never the naming of an heir or a chance of war.
+- The same matter does not come twice in 45 years (25 when there is nothing else), and a kind that came lately gives way to another. A routine card due soon after one of these is left to the court instead; never the naming of an heir, provinces that rise, or a chance of war. The rival's cards of asking come 18 years apart (15 before), routine cards seven years after the last card (four before).
 
 ### Throne stories (link version 5 and later; sim/history/seat/stories)
 
