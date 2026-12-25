@@ -3,7 +3,7 @@
 //   find --seeds 1,42 [--out cand.jsonl]                starts in the histories of these seeds (one simulation a seed, about 15-30 s)
 //   candidates [--per 8]                                the ones worth trying, one a line
 //   try <seed:polity:from:theme[:span:need]>... [--out tries.jsonl] [--bots cautious,...]   the bots play a start
-//   write [--per 4] [--max 40] [--drop <spec>,...] [--from <date>] [--keep-six | --six]  src/scenario/picks.ts from the tries (favourites.txt first), with a new edition of the daily
+//   write [--per 4] [--per-world 2] [--max 40] [--drop <spec>,...] [--from <date>] [--keep-six | --six]  src/scenario/picks.ts from the tries (favourites.txt first), with a new edition of the daily
 //   check                                                every pick still offers what its words say
 // For a new link version: find, candidates, try, write, then npx vitest run src/scenario.
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
@@ -170,9 +170,9 @@ if (step === 'find') {
   // (--from <date>: another day; --replace: the last edition is rewritten, for one never released)
   const today = dayKey(new Date()), from = arg('from', nextDay(today, 3))
   if (!argv.includes('--six') && old.length && (from <= today || from <= old.at(-1)!.from)) throw new Error(`an edition must begin after today and after the last one (${old.at(-1)!.from}): days already played keep their throne`)
-  // at most --per of a theme (one less where nothing is wrong on the first day), two of a world and one of a realm, none that a day before the edition showed. Each time the start least like the theme's others: another
+  // at most --per of a theme (one less where nothing is wrong on the first day), two (--per-world) of a world and one of a realm, none that a day before the edition showed. Each time the start least like the theme's others: another
   // number of test reigns won it, a realm of another size, another world; then the best balanced
-  const per = Number(arg('per', '4')), had = new Set<string>(), worlds = new Map<number, number>(), pool: Pick[] = []
+  const per = Number(arg('per', '4')), perWorld = Number(arg('per-world', '2')), had = new Set<string>(), worlds = new Map<number, number>(), pool: Pick[] = []
   for (let k = old[0]?.from ?? from; k < from; k = nextDay(k)) { const p = dailyPick(k, old); had.add(`${p.seed}:${p.polity}:${p.from}`) }
   for (const e of old) for (const p of e.pool) had.add(`${p.seed}:${p.polity}:${p.from}`)
   const max = Number(arg('max', '40')), wants = () => pool.filter((p) => fit.find((x) => x.p === p)!.wants).length
@@ -180,7 +180,7 @@ if (step === 'find') {
   for (let k = 0; k < per; k++) for (const t of THEMES) {
     if (pool.length >= max) break
     const mine = pool.filter((p) => p.theme === t), like = (p: Pick) => 2 * mine.filter((q) => won(q) === won(p)).length + mine.filter((q) => size(q) === size(p)).length + 2 * (worlds.get(p.seed) ?? 0)
-    const c = fit.filter((x) => x.p.theme === t && (x.trouble.length > 0 || k < per - 1) && (!x.wants || wants() < WANTS * Math.min(max, fit.length)) && !pool.some((q) => q === x.p || (q.seed === x.p.seed && q.polity === x.p.polity)) && !had.has(`${x.p.seed}:${x.p.polity}:${x.p.from}`) && (worlds.get(x.p.seed) ?? 0) < 2).sort((a, b) => like(a.p) - like(b.p) || a.off - b.off || (a.spec < b.spec ? -1 : 1))[0]
+    const c = fit.filter((x) => x.p.theme === t && (x.trouble.length > 0 || k < per - 1) && (!x.wants || wants() < WANTS * Math.min(max, fit.length)) && !pool.some((q) => q === x.p || (q.seed === x.p.seed && q.polity === x.p.polity)) && !had.has(`${x.p.seed}:${x.p.polity}:${x.p.from}`) && (worlds.get(x.p.seed) ?? 0) < perWorld).sort((a, b) => like(a.p) - like(b.p) || a.off - b.off || (a.spec < b.spec ? -1 : 1))[0]
     if (c) { pool.push(c.p); worlds.set(c.p.seed, (worlds.get(c.p.seed) ?? 0) + 1) }
   }
   if (wants() > WANTS * pool.length) throw new Error(`${wants()} of ${pool.length} starts open on what a rival wants`)
