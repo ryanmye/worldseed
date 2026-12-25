@@ -140,6 +140,8 @@ export function judge(h: History, s: Start, at = h.years): Verdict {
     }
   }
   const n = Y - s.from
+  // (lane v8d, AI play-test #9: "0 of 29 towns" for a realm of 19: until the first count the realm has the towns it has; only what is shown of an attempt still open)
+  if (g.kind === 'regrow' && Y < end && Math.floor(Y / I) * I <= s.from) best = townsOf(h, realmAt(h, s, Y), Y)
   const value = years ? n : best
   if (Y >= end) return out('lost', end, value, (100 * value) / need, 'time')
   return out('open', Y, value, (100 * value) / need)

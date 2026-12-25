@@ -61,6 +61,13 @@ function leaderAt(h: History, x: SeatRival, year: number): Leader {
 }
 export const rivalWho = (h: History, x: SeatRival, year: number): Who => whoOf(h, x, leaderAt(h, x, year), year)
 
+/** lane v8d (AI play-test #9: "At war with King Lumofo", whose death the scene had just shown): the rival as they stand at the end of `year`: whoever reigns after a ruler who died in it. */
+function rivalLiving(h: History, x: SeatRival, year: number): Who {
+  const l = leaderAt(h, x, year), r = l.kind === Kd.Realm && l.ruler >= 0 ? h.rulers?.[l.ruler] : undefined
+  const n = r && r.ended >= 0 && r.ended <= year ? h.rulers!.findIndex((z) => z.polity === r.polity && z.acceded <= year && (z.ended < 0 || z.ended > year)) : -1
+  return n >= 0 ? whoOf(h, x, { ...l, ruler: n, born: h.rulers![n].born, female: h.rulers![n].female }, year) : whoOf(h, x, l, year)
+}
+
 /** The Rival card decision d is: its run and record (null: not one). */
 export function rivalAt(h: History, d: number): { x: SeatRival; c: Card; i: number } | null {
   const S = h.seat
@@ -210,14 +217,14 @@ function lastWord(h: History, x: SeatRival, year: number): string {
 export function rivalLine(h: History, year: number): string {
   const x = rivalNow(h, year)
   if (!x) return ''
-  const w = rivalWho(h, x, year), last = lastWord(h, x, year)
+  const w = rivalLiving(h, x, year), last = lastWord(h, x, year)
   return `Your rival: ${w.full}, who ${w.plural ? wantWords(h, x, year).replace(/^wants/, 'want') : wantWords(h, x, year)}${last ? `; ${last}` : ''}.`
 }
 /** "Rival: King Oru wants Tezu" for the chip. */
 export function rivalShort(h: History, year: number): string {
   const x = rivalNow(h, year)
   if (!x) return ''
-  const w = rivalWho(h, x, year), l = x.log.filter((y) => y.year <= year).pop()
+  const w = rivalLiving(h, x, year), l = x.log.filter((y) => y.year <= year).pop()
   if (l?.act === A.War || l?.act === A.OurWar) return `At war with ${w.short}`
   if (l?.act === A.Muster) return x.kind === Kd.Realm ? `${w.short} gathers an army` : `${w.short} calls ${townWord(h, x.want, year)} to rise`
   return `${w.short} ${w.plural ? wantWords(h, x, year).replace(/^wants/, 'want') : wantWords(h, x, year)}`

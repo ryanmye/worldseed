@@ -35,6 +35,8 @@ export interface ReignSummary {
   reign: string
   also: string[]
   rows: ReignRow[]
+  /** lane v8d: what is said where no card of the reign came to the player. */
+  none: string
   /** All of it as lines, in that order (the bots). */
   lines: string[]
   /** Decisions of the reign whose outcomes the summary tells (the bots' visible-consequence metric). */
@@ -187,8 +189,12 @@ export function reignSummary(h: History, r: Ruler, year: number): ReignSummary {
   const also = [...other.map((w) => `${w.year}: ${cap(w.brief)}.`), ...works, ...epitaphs].map(cap).filter((t) => !best || t !== cap(best.text))
   const left = rows.filter((x) => x !== best?.row)
   const lead = best ? cap(best.text) : ''
-  const lines = [...(lead ? [lead] : []), reign, ...also, ...(ds.length === 0 ? ['No matter of this reign came to you.'] : left.map(rowText))]
-  return { ruler: r.id, title: `${rulerTitle(r)}${epithet ? ` ${epithet}` : ''}`, epithet, best: lead, reign, also, rows: left, lines, callbacks: ds, year: end }
+  // lane v8d (AI play-test #9: a throne taken in a king's last year): a reign over before the player's first card
+  let asked = false
+  for (let d = 0; d < D.count; d++) if (D.year[d] < end && D.chosen[d] >= 0) asked = true
+  const none = asked ? 'No matter of this reign came to you.' : 'It ended before you were asked to decide anything.'
+  const lines = [...(lead ? [lead] : []), reign, ...also, ...(ds.length === 0 ? [none] : left.map(rowText))]
+  return { ruler: r.id, title: `${rulerTitle(r)}${epithet ? ` ${epithet}` : ''}`, epithet, best: lead, reign, also, rows: left, none, lines, callbacks: ds, year: end }
 }
 
 const cap = (t: string) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : t)

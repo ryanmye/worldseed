@@ -7,6 +7,7 @@ export const PHRASES: readonly (readonly [from: RegExp, to: string])[] = [
   // wars (warWords.ts, bargain.ts, steer.ts)
   [/The captains, who have counted both borders, give it about /g, 'About '],
   [/ that we lose more than we win(?=[;.])/g, ' that we lose more'],
+  [/(, its (?:ally|overlord), [^,]+, (?:may|will likely) come) to its aid\./g, '$1.'], // lane v8d
   [/; in the other (?:one|\d) neither side gains/g, ''],
   [/^War this year, on a day we choose and they do not: every town we take is a town of ours\./, 'War this year: every town we take is ours.'],
   [/^No terms, no tribute: what we hold at the end is ours, theirs included\. (?=About \d)/, ''],
@@ -33,7 +34,7 @@ export const PHRASES: readonly (readonly [from: RegExp, to: string])[] = [
   [/(about \d+ chances? in 10(?: a year)?, not \d+) chances? in 10/g, '$1'],
   [/^The captains give it (about \d+ chances? in 10): if ([^.;]+) falls it is ours and ([^.;]+) is finished; if not,/, '$1 that $2 falls and $3 is finished; if not,'],
   [/( has come for [^,.]+), which you would not give [^.]+ in \d+\./, '$1.'],
-  [/^In \d+ [^.]+ declared war on [^.]+\. (?=.* has come for )/, ''],
+  [/^In \d+ (?:(?! our sworn ally )[^.])+ declared war on [^.]+\. (?=.* has come for )/, ''],
   [/( will go home content); our capital is not what (?:he|she|they) came for\./, '$1.'],
   // the succession, the works (seatFormat.ts, bind.ts)
   [/ The lords ask whom the crown will name\./, ''],

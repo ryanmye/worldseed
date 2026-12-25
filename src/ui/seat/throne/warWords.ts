@@ -3,7 +3,7 @@
 // could ask. AI play-test #4: "A neighbour is weak: East Gufal", whose unnamed ally took the realm two years after Strike; "A
 // neighbour is weak: Kiwuna", 6.3 times our strength. DOM-free; the rows are what the court knew at the decision
 // (History.seat.decisions foe*, sim/history/seat/foes.ts); a decision without them says what it said before.
-import { DecisionKind, OrderKind, SeatOptionKey, StructureType } from '../../../contract.ts'
+import { BondEnd, BondKind, DecisionKind, OrderKind, SeatOptionKey, StructureType } from '../../../contract.ts'
 import type { History } from '../../../contract.ts'
 import { WAR } from '../../../sim/history/polity/params.ts'
 import { FoeRole } from '../../../sim/history/seat/foes.ts'
@@ -185,6 +185,14 @@ export function truceBroken(h: History, d: number): string {
   let e = -1
   for (let w = 0; w < W.count; w++) if (W.endYear[w] >= 0 && W.endYear[w] < y && ((W.attacker[w] === p && W.defender[w] === q) || (W.attacker[w] === q && W.defender[w] === p))) e = Math.max(e, W.endYear[w])
   return e >= 0 && e + WAR.truce > y ? `, and broke the truce it had sworn until ${e + WAR.truce}` : ''
+}
+
+/** lane v8d (AI play-test #9: an ally of four years attacks, and the card says nothing of the oath): the year of the alliance the enemy of War is declared on us breaks by it (-1: none stood). */
+export function allySince(h: History, d: number): number {
+  const D = h.seat!.decisions, p = D.polity[d], q = D.subject[d], y = D.year[d], B = h.bonds
+  let since = -1
+  if (B) for (let i = 0; i < B.count; i++) if (B.kind[i] === BondKind.Alliance && ((B.a[i] === p && B.b[i] === q) || (B.a[i] === q && B.b[i] === p)) && B.startYear[i] < y && (B.endYear[i] < 0 || B.endYear[i] > y || (B.endYear[i] === y && B.end[i] === BondEnd.Betrayed))) since = Math.max(since, B.startYear[i])
+  return since
 }
 
 /** The ally an option asks for by name: "Seek an ally: Rise" (null: not one). */

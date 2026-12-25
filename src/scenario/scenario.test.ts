@@ -48,6 +48,8 @@ describe('the goals', () => {
     expect(judge(world({ bond: [5, 55] }), start({ kind: 'free', need: 10 }))).toMatchObject({ state: 'lost', why: 'time', value: 6 })
     const grow = world({ towns: (y) => [0, y >= 40 ? 0 : 1, y >= 45 ? 0 : 1] })
     expect(judge(grow, start({ kind: 'regrow', need: 3 }))).toMatchObject({ state: 'won', year: 45, value: 3 })
+    // (lane v8d: before the first count the realm has the towns it has)
+    for (const y of [10, 12]) expect(judge(world({}), start({ kind: 'regrow', need: 3 }), y)).toMatchObject({ state: 'open', value: 2 })
   })
   it('never reads past the year judged: a longer history gives the same answer', () => {
     const h = world({ house: (y) => (y < 35 ? 1 : 2), bond: [48, -1] })
@@ -131,6 +133,9 @@ describe('the daily', () => {
       expect(e.pool[0].theme).not.toBe(dailyPick(eve, EDITIONS).theme)
       for (const p of e.pool) expect(had.has(`${p.seed}:${p.polity}:${p.from}`)).toBe(false)
     }
+  })
+  it('keeps 29 December to 1 January as published, and has no start that opens away from its title on 2 and 3 January', () => {
+    expect([0, 1, 2, 3, 4, 5].map((i) => { const p = dailyPick(nextDay('2026-12-29', i), EDITIONS); return `${p.v}:${p.seed}:${p.polity}:${p.from}` })).toEqual(['7:14:2:800', '7:23:11:600', '7:401:1:981', '7:63:3:550', '7:65:7:960', '7:7:4:660'])
   })
   it('takes the player’s own calendar day, and opens no day before its time', () => {
     expect(dayKey(new Date(2026, 11, 24, 0, 1))).toBe('2026-12-24')

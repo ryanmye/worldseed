@@ -39,6 +39,6 @@ export function reignNode(s: ReignSummary): HTMLElement {
       more.append(el('summary', '', `${rest.length} smaller choices`), list(rest))
       box.append(more)
     }
-  } else if (!s.best && !s.callbacks.length) box.append(el('p', 'reign-also', 'No matter of this reign came to you.'))
+  } else if (!s.best && !s.callbacks.length) box.append(el('p', 'reign-also', s.none))
   return box
 }

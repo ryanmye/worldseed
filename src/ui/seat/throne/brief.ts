@@ -20,11 +20,19 @@ const GRAVE = /end of the realm|our capital\b/
 const CREDIT = /the court borrows/
 /** lane v8c: which towns the enemy came for. */
 const AIM = /any two towns of ours/
+/**
+ * lane v8d (AI play-test #9: a strike whose card showed the lords' obedience, and hid the odds of the war and the friends of the enemy): a chance or a
+ * danger that bears on the answer never waits under Details, however many the text has: what the war wins and costs, who comes to the enemy's
+ * aid and what they are together, a march beaten, what sends the enemy home, and a chance that this answer changes.
+ */
+const BEARS: readonly RegExp[] = [
+  /we win more towns than we lose|we lose more\b/, /^[^.]+, its (?:ally|overlord), /, /^Together they would be /, /^But its whole army is /, GRAVE, /could be lost/, /^Beaten, /, /loses Authority \d/, /chances? in \d+ that they go home/, /^With its word, /, /chances? in \d+[^.]*, not (?:less than )?\d/,
+]
 /** As many whole sentences from the start as `most` words hold, one at least, and the first that tells a chance if none of them does; the rest is held back. */
 /** (`alone`: a chance too long to stand beside the first sentence stands by itself.) */
 export function cut(t: string, most: number, alone = false): Cut {
   const xs = sentences(t)
-  const odds = xs.findIndex((x) => CHANCE.test(x)), auth = xs.findIndex((x) => AUTHORITY.test(x)), dire = xs.findIndex((x) => GRAVE.test(x)), lent = xs.findIndex((x) => CREDIT.test(x)), aim = xs.findIndex((x) => AIM.test(x)), kept = (i: number) => i === odds || i === auth || i === dire || i === lent || i === aim
+  const odds = xs.findIndex((x) => CHANCE.test(x)), auth = xs.findIndex((x) => AUTHORITY.test(x)), dire = xs.findIndex((x) => GRAVE.test(x)), lent = xs.findIndex((x) => CREDIT.test(x)), aim = xs.findIndex((x) => AIM.test(x)), kept = (i: number) => BEARS.some((r) => r.test(xs[i])) || i === odds || i === auth || i === dire || i === lent || i === aim
   if (alone && odds > 0 && wordsOf(xs[0]) + wordsOf(xs[odds]) > most) return { now: xs.filter((_, i) => kept(i)).join(' '), more: xs.filter((_, i) => !kept(i)).join(' '), all: t }
   if (odds > 0) most -= wordsOf(xs[odds])
   let n = 1, w = wordsOf(xs[0] ?? '')
@@ -42,6 +50,7 @@ function brief(t: string, said: string, most: number, alone = false): Cut {
   return said === t ? c : { now: c.now, more: c.more || t, all: t }
 }
 /** lane v8c: a rival's chance to march stands on the answer that waits for it: once is enough. */
+const FRIEND = /^[^.]+, its (?:ally|overlord), /, HOLDS = /\d+ chances? in \d+ (?:of holding|that [^,.]+ holds)/, THEY = /^They are [^.]*(?:\d× )?(?:our strength|as we are)/
 const MARCH = /\d+ chances? in \d+ that [^,.;]+ (?:march|marches|rises)/
 export function briefOf(kind: number, situation: string, options: readonly { win: string; price: string; note: string; badge?: string; court?: boolean }[]): Brief {
   const whole = (t: string, said = t): Cut => ({ now: said, more: said === t ? '' : t, all: t })
@@ -55,6 +64,12 @@ export function briefOf(kind: number, situation: string, options: readonly { win
       note: story ? whole(o.note, storyShortly(o.note)) : told ? whole(o.note, shortly(o.note)) : brief(o.note, afterBadge(shortly(o.note), badge), NOTE, true),
     }
   })
+  // lane v8d: what no answer tells of a war stands in the situation: the enemy's friends, its strength where no odds are given, the chance that the town holds as it is
+  if (!told) {
+    const said = O.flatMap((o) => [o.win.now, o.price.now, o.note.now]).join(' '), xs = sentences(shortly(situation)), now = sentences(S.now)
+    const kept = xs.filter((x) => (FRIEND.test(x) ? !said.includes(x) : now.includes(x)) || (THEY.test(x) && !/chances? in \d+ that we (?:win|lose) more/.test(said)) || (HOLDS.test(x) && !/ holds with about [^.]*(?:, not \d|as it does)/.test(said)))
+    if (kept.length !== now.length) S = { now: kept.join(' '), more: situation, all: situation }
+  }
   return { situation: S, options: O, whole: told, more: S.more !== '' || O.some((o) => o.win.more !== '' || o.price.more !== '' || o.note.more !== '') }
 }
 /** lane v8c: a price of several sentences whose first is the badge's own sum: what is left of it. */
