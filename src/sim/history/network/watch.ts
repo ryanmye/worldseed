@@ -23,6 +23,7 @@ import { courting, isNetOrder } from './acts.ts'
 import { broke } from './system.ts'
 import { doorOptions, evening, foes, hoard, orderFaith, season } from './door.ts' // lane z3
 import { holdAsk } from './hold.ts' // lane v8a
+import { knows, lampTo, landed, lit, rents } from './noble.ts' // lane v10house
 import { QUIET_V } from '../presets.ts' // lane v8a
 import type { NetworkState } from './state.ts'
 import { attempts, bestHouse, books, controls, countBits, exposureNext, housesIn, livePolity, officesIn, payIn, quote, raidChance, sizeOf, realmOf, removable, takings, temperOf, worldWealth } from './reads.ts'
@@ -133,7 +134,7 @@ function asks(s: HistoryState, st: SeatState, nx: NetworkState): Ask[] {
   const hunted = new Set<number>(), o7 = nx.open
   if (o7 !== null && o7.origin < 0) { // lane z3: the first card: what kind of house this is
     const say7 = (key: number, origin: number): Opt => ({ key, orders: [net(O.NetHost, origin * 8 + 7)] })
-    return [{ kind: D.NetOrigin, polity: realmOf(s, nx.town), info: orderFaith(s, nx), options: [say7(K.OriginHouse, 0), say7(K.OriginOrder, 1)] }]
+    return [{ kind: D.NetOrigin, polity: realmOf(s, nx.town), info: orderFaith(s, nx), options: [say7(K.OriginHouse, 0), say7(K.OriginOrder, 1), ...(o7.deep !== null && o7.deep.noble !== null ? [say7(K.OriginDuke, 2)] : [])] }]
   }
   for (const m of nx.matters) {
     const q = m.polity
@@ -215,7 +216,7 @@ function asks(s: HistoryState, st: SeatState, nx: NetworkState): Ask[] {
     house(false)
     if (q >= 0) {
       if (nx.ear[q] < 0) list.push({ key: K.PlaceInformer, orders: [net(O.NetInformer, q * 8)] })
-      if (housesIn(s, nx, q).length > 0 && (o7 === null || ((nx.ear[q] < 0 || controls(nx, q)) && !nx.matters.some((m) => m.kind === D.NetPick && m.polity === q)))) list.push(...lookOver(s, nx, q))
+      if (housesIn(s, nx, q).length > 0 && (o7 === null || ((!knows(s, nx, q) || controls(nx, q)) && !nx.matters.some((m) => m.kind === D.NetPick && m.polity === q)))) list.push(...lookOver(s, nx, q))
       if (o7 !== null && housesIn(s, nx, q).length > 0) { // lane z3: what coin is for
         if (evening(s, nx, q)) list.push({ key: K.GreatEvening, orders: [net(O.NetHost, q * 8)], at: nx.vTown[housesIn(s, nx, q)[0]] })
         if ((!evening(s, nx, q) || nx.exp[q] >= 15 || nx.ear[q] < 0) && o7.front[q] < s.year) list.push({ key: K.GoodName, orders: [net(O.NetHost, q * 8 + 1)], at: nx.vTown[housesIn(s, nx, q)[0]] })
@@ -332,6 +333,7 @@ function record(s: HistoryState, st: SeatState, nx: NetworkState, a: Ask, opts: 
     attempts: attempts(s, nx, q), lastAttempt: q >= 0 && nx.strikes[q].length > 0 ? nx.strikes[q][nx.strikes[q].length - 1].year : -1, free: housesIn(s, nx, -1).length,
     others, houses: q >= 0 ? housesIn(s, nx, q).length : housesIn(s, nx).length,
     ...(nx.open !== null ? { hoard: q >= 0 ? hoard(s, nx, q) : 0, favour: q >= 0 && nx.open.favour[q] >= year ? nx.open.favour[q] : -1, front: q >= 0 && nx.open.front[q] >= year ? nx.open.front[q] : -1, ...(livePolity(ps, q) ? { size: sizeOf(ps, q), pay: payIn(s, nx, q) } : {}), foes: q >= 0 ? foes(nx, q) : 0, ...(a.asks ? { asks: a.asks } : {}) } : {}), // lane z3
+    ...(lit(nx) ? { lamp: nx.open!.deep!.lamp, lampTo: lampTo(s, nx) } : {}), ...(landed(nx) !== null ? { rents: rents(s, nx), kin: nx.open!.deep!.kin, hostage: nx.open!.deep!.hostage } : {}), // lane v10house
     strike: ear && removable(s, q) >= 0 ? quote(s, nx, O.NetAssassinate, q).cost : -1,
     short: short.map((o) => ({ ...figures(o), key: o.key, why: o.why })),
     options: opts.map((o) => figures(o)),

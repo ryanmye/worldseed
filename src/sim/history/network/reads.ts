@@ -7,8 +7,9 @@ import type { PolityState } from '../polity/state.ts'
 import { tierOf } from '../polity/state.ts'
 import { chordCells } from '../orders/hooks.ts'
 import type { NetworkState } from './state.ts'
-import { NET, OPEN } from './params.ts'
+import { DUKE, NET, OPEN } from './params.ts'
 import { askOf, doorQuote, foes, hoard, isOrder } from './door.ts' // lane z3
+import { eyes, homeOf, household, isDuke, lampTalk, landed, rents } from './noble.ts' // lane v10house
 import { consentAdd, ours, payMul, priceMul, serves, talks } from './people.ts'
 
 const clamp = (x: number, a: number, b: number): number => (x < a ? a : x > b ? b : x)
@@ -82,8 +83,9 @@ const cutsNow = (s: HistoryState, nx: NetworkState): number => Math.min(3, nx.cu
 /** The year's takings and upkeep as things stand. */
 export function books(s: HistoryState, nx: NetworkState): { income: number; upkeep: number } {
   const mean = worldWealth(s)
-  let income = NET.trade, upkeep = 0
-  const alms = isOrder(nx) ? OPEN.alms : 1 // lane z3
+  let income: number = NET.trade, upkeep = 0
+  let alms = isOrder(nx) ? OPEN.alms : 1 // lane z3
+  if (isDuke(nx)) { income = rents(s, nx); upkeep = household(s, nx); alms = DUKE.steward } // lane v10house: rents, not a trade
   if (nx.open !== null) for (const x of nx.open.trade) if (x.until >= s.year) income += x.add
   const realms: number[] = []
   for (const v of housesIn(s, nx)) {
@@ -111,6 +113,7 @@ export function exposureNext(s: HistoryState, nx: NetworkState, q: number, x: nu
   let g = NET.tieDrip * n * (n + 1) / 2 + (NET.talkMul - 1) * talk
   for (const v of housesIn(s, nx, q)) if (nx.vQuiet[v] <= year) g += NET.drip[nx.vKind[v]]
   if (nx.open !== null) { if (nx.open.front[q] >= year) g *= OPEN.frontMul; g += hoard(s, nx, q) + OPEN.foe * foes(nx, q) } // lane z3
+  if (nx.open !== null && nx.open.deep !== null) g += eyes(s, nx, q, year) + lampTalk(nx) // lane v10house
   if (hunts(s, nx, q)) g *= NET.hunterMul
   if (officesIn(nx, q, true) & (1 << NetOffice.Spymaster)) g *= NET.spyMul
   const low = nx.low[q] > year, stage = nx.stage[q] ?? 0
@@ -123,7 +126,7 @@ export function exposureNext(s: HistoryState, nx: NetworkState, q: number, x: nu
 export function raidChance(s: HistoryState, nx: NetworkState, q: number): number {
   const v = nx.watched[q] ?? -1
   if (v < 0 || nx.vClose[v] >= 0 || nx.vQuiet[v] > s.year) return 0
-  return clamp(NET.watchRaid[nx.stage[q]] * (officesIn(nx, q, true) & (1 << NetOffice.Judge) ? NET.judgeMul : 1) * (temperOf(s, nx, q) === NetTemper.Wrathful ? NET.wrathMul : 1), 0, 1)
+  return clamp(NET.watchRaid[nx.stage[q]] * (officesIn(nx, q, true) & (1 << NetOffice.Judge) ? NET.judgeMul : 1) * (temperOf(s, nx, q) === NetTemper.Wrathful ? NET.wrathMul : 1) * (landed(nx) !== null && homeOf(s, nx) === q ? DUKE.raid : 1), 0, 1)
 }
 
 /** The price of silence in realm q now: dearer each time lately, by the ruler's temper, and by how much the crown knows. */
@@ -211,7 +214,7 @@ export function quote(s: HistoryState, nx: NetworkState, kind: number, target: n
     case K.NetRecommend:
       o.cost = NET.tie * m * (1 + NET.tieMore * n) * NET.placeMul * cheap
       o.yearly = live ? (lo === NetOffice.Treasurer ? NET.skim * m : 0) - (isOrder(nx) ? 0 : NET.tieYear * m * (1 + NET.yearMore * n)) : 0
-      o.odds = clamp(NET.placeOdds - (hunts(s, nx, q) ? NET.tieHunter : 0) - NET.cutOdds * cutsNow(s, nx) + (nx.friend[q] >= 0 ? 0.15 : 0), 0.08, 0.93)
+      o.odds = clamp(NET.placeOdds - (hunts(s, nx, q) ? NET.tieHunter : 0) - NET.cutOdds * cutsNow(s, nx) + (nx.friend[q] >= 0 ? 0.15 : 0) + (landed(nx) !== null ? DUKE.putForward : 0), 0.08, 0.93)
       o.exposure = x + NET.xPlace
       o.traced = x + NET.xPlace
       break
@@ -225,9 +228,10 @@ export function quote(s: HistoryState, nx: NetworkState, kind: number, target: n
       const seen = clamp(x / NET.known, 0, 1), off = officesIn(nx, q, true)
       const guard = attempts(s, nx, q)
       const grudges = ours(nx, q).filter((y) => serves(y) && y.want === NetWantKind.Grudge).length
+      const duke = landed(nx) !== null && homeOf(s, nx) === q // lane v10house: riders of its own, and the first name that everyone says
       o.cost = NET.strike * m
-      o.odds = clamp(NET.hit0 + NET.hitTie * countBits(off) + (off & (1 << NetOffice.Marshal) ? NET.hitMarshal : 0) + NET.hitGrudge * Math.min(2, grudges) - NET.hitSeen * seen - NET.hitGuard * guard, NET.hitMin, NET.hitMax)
-      o.trace = clamp(NET.trace0 + NET.traceSeen * seen - NET.traceTie * countBits(off), NET.traceMin, NET.traceMax)
+      o.odds = clamp(NET.hit0 + NET.hitTie * countBits(off) + (off & (1 << NetOffice.Marshal) ? NET.hitMarshal : 0) + NET.hitGrudge * Math.min(2, grudges) + (duke ? DUKE.hit : 0) - NET.hitSeen * seen - NET.hitGuard * guard, NET.hitMin, NET.hitMax)
+      o.trace = clamp(NET.trace0 + NET.traceSeen * seen - NET.traceTie * countBits(off) + (duke ? DUKE.traced : 0), NET.traceMin, NET.traceMax)
       o.missed = Math.min(1, o.trace + NET.traceMiss)
       o.exposure = x + NET.xStrike
       o.traced = x + NET.xTraced

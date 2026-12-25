@@ -13,6 +13,7 @@ import { rulerTitle } from '../throne/callbacks.ts'
 import { hash, heirName } from '../throne/heirs.ts'
 import { doorDone, doorLabel, doorNote, doorTitle, doorWait, doorWords, foeWords, hoardWords, hostLabel, hostNote, originLabel, originNote, seasonLabel, seasonNote, seasonWords, taleAt } from './door.ts' // lane z3
 import { CHEESE } from './openings.ts' // lane z3
+import { attaintedEpilogue, attaintedWords, beliefNote, dukeHolds, dukeMoods, dukeRuled, dukeWords, isDukeHouse, nobleLogLine, nobleOf, ownLine } from './house.ts' // lane v10house
 import { isOrderHouse, orderBroken, orderHolds, orderMoods, orderRuled } from './order.ts' // lane z3
 import { OFFICE_WORD, WANTS_SHORT, WEAK_SHORT, Want, ageOf, loyalWords, moodWords, personName, personOf, portraitWords } from './people.ts'
 
@@ -56,7 +57,8 @@ export function netCardAt(h: History, d: number): NetCard | null {
 }
 
 /** "House Rilko, merchants of Kubeta" (without families: "the old merchant house of Kubeta"). */
-export function houseWords(h: History): string {
+export const houseWords = (h: History): string => (isDukeHouse(h) ? dukeWords(h) : merchantWords(h)) // (lane v10house: or a ducal house)
+function merchantWords(h: History): string {
   const N = networkOf(h), id = N?.town ?? h.seat?.seat.id ?? -1
   const at = id >= 0 && id < h.settlements.length ? townWord(h, id, h.seat?.seat.from ?? h.years) : 'an old town'
   const f = N && N.family >= 0 ? h.families?.name[N.family] : undefined
@@ -224,13 +226,13 @@ export function netSituation(h: History, d: number): string {
   const add = (t: string): string => [t, spy].filter(Boolean).join(' ')
   const x = S.kind[d] === D.NetInformer || S.kind[d] === D.NetTaken ? personOf(h, info) : null
   switch (S.kind[d]) {
-    case D.NetOrigin: return `You are the head of ${houseWords(h)}: a respected name, honest shops, and a door behind them that is never on the bill. ${placeWords(h, c.polity, y)} Be seen too often and you are hunted: when your last house is shut, it is over. Before the door opens tonight, one thing has to be settled: what holds us together?`
-    case D.NetDoor: { const t = taleAt(h, info); return t ? doorWords(h, t, (info & 1) === 1, y, c.reign) : '' }
+    case D.NetOrigin: return `You are the head of ${merchantWords(h)}: a respected name, honest shops, and a door behind them that is never on the bill. ${placeWords(h, c.polity, y)} Be seen too often and you are hunted: when your last house is shut, it is over. Before the door opens tonight, one thing has to be settled: what holds us together?`
+    case D.NetDoor: { const t = taleAt(h, info); return t ? doorWords(h, t, (info & 1) === 1, y, c.reign, c) : '' }
     case D.NetVenue: {
       if (d === 0) return `You are the head of ${houseWords(h)}: a respected name, honest shops, and a door behind them that is never on the bill. ${placeWords(h, c.polity, y)} Officials are paid every year, so the houses come first. Be seen too often and you are hunted: when your last house is shut, it is over.`
       const n = bits(c.offices).length
       const mood = c.stage >= NetStage.Watched ? `Nobody talks loudly in the back rooms of ${q} these days.` : c.stage === NetStage.Questions && c.houses > 0 ? pick(h, d, 8, [`There are strangers at the bar in ${q}, and they listen.`, `Someone in ${q} has offered our cook twice the wage, and asked about the cellar.`, `A new tax clerk in ${q} takes a long time over our books.`, `Business goes on in ${q}, a little more quietly.`])
-        : c.exile >= 0 ? `We are strangers in ${q}.` : pick(h, d, 9, isOrderHouse(h) ? orderMoods(h) : ['A quiet season.', 'The barges are late, the cellars are full, and nobody has asked for you by name.', 'Rain, good takings, and a song about a miller that will not go away.', 'The books are closed for the year, and for once they agree.', 'A slow month. Everyone who matters is in the country.', 'The new cook is better than the old one, and the magistrate has noticed.', 'Two weddings and a wake this week, all in our houses, all paid for.', 'The fiddler wants more, the roof wants more, and the neighbours want less.', 'Somebody has carved a rude verse into the best table. It scans.', 'The harvest is in, the roads are dry, and strangers have money.', 'The cat has had kittens in the counting room. Nothing else to report.', 'A frost on the shutters, a full house behind them.'])
+        : c.exile >= 0 ? `We are strangers in ${q}.` : pick(h, d, 9, isOrderHouse(h) ? orderMoods(h) : isDukeHouse(h) ? dukeMoods : ['A quiet season.', 'The barges are late, the cellars are full, and nobody has asked for you by name.', 'Rain, good takings, and a song about a miller that will not go away.', 'The books are closed for the year, and for once they agree.', 'A slow month. Everyone who matters is in the country.', 'The new cook is better than the old one, and the magistrate has noticed.', 'Two weddings and a wake this week, all in our houses, all paid for.', 'The fiddler wants more, the roof wants more, and the neighbours want less.', 'Somebody has carved a rude verse into the best table. It scans.', 'The harvest is in, the roads are dry, and strangers have money.', 'The cat has had kittens in the counting room. Nothing else to report.', 'A frost on the shutters, a full house behind them.'])
       const held = c.polity < 0 ? 'We answer to no crown here.' : n >= NET.control ? `${q} is ours from behind the throne.` : n > 0 ? `In ${q} we have ${list(oursAt(h, c.polity, y).filter((p) => p.role < 5).map((p) => `${personName(h, p)} the ${OFFICE_WORD[p.role]}`)) || num(n)}.` : `No office of ${q} is ours yet.`
       const save = c.strike > c.coin ? ` To have ${rulerOf(h, c.reign)} removed would take ${marks(c.strike)}, more than we have.` : ''
       return add(`${mood} ${held}${save}${hoardWords(c)}${foeWords(c, q)}`)
@@ -261,7 +263,7 @@ export function netSituation(h: History, d: number): string {
     case D.NetAftermath: {
       if (info >= NetDeed.War) return add(warWords(h, info - NetDeed.War, c.polity))
       if (info === NetDeed.HoldLost) return `We no longer hold ${q}. ${lostLately(h, c.polity, y)} The realm goes its own way again, and does not know that anything has changed.`
-      if (info === NetDeed.HoldWon) return add(`${bits(c.offices).length === NET_OFFICE_COUNT ? 'All' : 'Four of the'} five great offices of ${q} answer to us: ${list(oursAt(h, c.polity, y).filter((p) => p.role < 5).map((p) => `${personName(h, p)} the ${OFFICE_WORD[p.role]}`))}. The crown is where it was, and so is the head under it. Nothing has changed, except who decides.${isOrderHouse(h) ? orderHolds(q) : ''} It took ${y - h.seat!.seat.from} years; now it has to be kept for ${NET.ruleYears}, and an empty chair filled within ${num(NET.slipYears)}.`)
+      if (info === NetDeed.HoldWon) return add(`${bits(c.offices).length === NET_OFFICE_COUNT ? 'All' : 'Four of the'} five great offices of ${q} answer to us: ${list(oursAt(h, c.polity, y).filter((p) => p.role < 5).map((p) => `${personName(h, p)} the ${OFFICE_WORD[p.role]}`))}. The crown is where it was, and so is the head under it. Nothing has changed, except who decides.${isOrderHouse(h) ? orderHolds(q) : isDukeHouse(h) ? dukeHolds(h) : ''} It took ${y - h.seat!.seat.from} years; now it has to be kept for ${NET.ruleYears}, and an empty chair filled within ${num(NET.slipYears)}.`)
       const target = struckAt(h, d), r0 = h.rulers?.[target]
       const age = rulerAge(h, c.reign, y), r = c.reign >= 0 ? h.rulers?.[c.reign] : undefined, old = r0 ? rulerOf(h, target) : r && r.predecessor >= 0 ? rulerOf(h, r.predecessor) : 'The ruler'
       if (info & 1) return add(`${old} of ${q} died suddenly, and the bells rang for three days. ${rulerOf(h, c.reign)}, ${age}, ${age < 16 ? 'a child, was carried to the throne with a council behind it' : age < 25 ? 'too young for the robe, has taken the oath' : 'has taken the oath'}. ${info & 2 ? 'And they know. Somebody said our name at the graveside, quite calmly.' : 'Some at court speak of a plot. Nobody speaks of us.'}`)
@@ -342,11 +344,11 @@ export function netOptionLabel(h: History, d: number, option: number): string | 
   const { key, o } = optOf(h, c, d, option), y = S.year[d]
   if (!o) return NET_OPTION_LABEL[key] ?? null
   const office = OFFICE_WORD[o.at] ?? 'official', q = realm(h, c.polity), x = o.who >= 0 ? personOf(h, o.who) : null, n = x ? personName(h, x) : 'them'
-  if (o.asks) return seasonLabel(h, key, o.asks) // lane z3
-  if (S.kind[d] === D.NetDoor && key !== K.Bide) { const t = taleAt(h, S.info?.[d] ?? -1), n = doorNumber(S, d, option); if (t && n >= 0) return doorLabel(h, t, n, y) }
+  if (o.asks) return seasonLabel(h, key, o.asks, y) // lane z3
+  if (S.kind[d] === D.NetDoor && key !== K.Bide) { const t = taleAt(h, S.info?.[d] ?? -1), n = doorNumber(S, d, option); if (t && n >= 0) return doorLabel(h, t, n, y, o) }
   switch (key) {
     case K.GreatEvening: case K.GoodName: return hostLabel(h, d, key, o, y)
-    case K.OriginHouse: case K.OriginOrder: return originLabel(h, key, S.info?.[d] ?? -1)
+    case K.OriginHouse: case K.OriginOrder: case K.OriginDuke: return originLabel(h, key, S.info?.[d] ?? -1)
     case K.OpenHouse: return `Open a ${HOUSE_WORD[o.detail]} at ${townWord(h, o.at, y)}`
     case K.OpenAbroad: return `Open a ${HOUSE_WORD[o.detail]} abroad, at ${townWord(h, o.at, y)}`
     case K.Approach: return `${n}, ${office}`
@@ -388,6 +390,10 @@ export function netOptionLabel(h: History, d: number, option: number): string | 
 
 /** What the option does, costs and risks: every figure is the act's own quote (sim/history/network/reads.ts). */
 export function netOptionNote(h: History, d: number, option: number): string {
+  const c = netCardAt(h, d)!, more = beliefNote(c, optOf(h, c, d, option).key) // lane v10house: what it does to an order's belief
+  return more === '' ? optionNote(h, d, option) : `${optionNote(h, d, option)} ${more}`
+}
+function optionNote(h: History, d: number, option: number): string {
   const S = h.seat!.decisions, c = netCardAt(h, d)!
   const { key, o: found } = optOf(h, c, d, option), o = found!, y = S.year[d]
   const q = realm(h, c.polity), x = o.who >= 0 ? personOf(h, o.who) : null
@@ -395,11 +401,11 @@ export function netOptionNote(h: History, d: number, option: number): string {
   const move = c.polity >= 0 && Math.abs(o.exposure - c.exposure) >= 0.5 ? `Exposure ${exp(c.exposure)} → ${exp(o.exposure)}${o.exposure > c.exposure ? known(o.exposure) : ''}.` : ''
   const fail = (what: string): string => (o.traced >= 0 ? `${what}: exposure ${exp(o.traced)}${known(o.traced)}.` : '')
   const t = (...xs: string[]): string => xs.filter(Boolean).join(' ')
-  if (o.asks) return seasonNote(h, key, o, c) // lane z3
+  if (o.asks) return seasonNote(h, key, o, c, y) // lane z3
   if (S.kind[d] === D.NetDoor) { const w = taleAt(h, S.info?.[d] ?? -1), n = doorNumber(S, d, option); return w && n >= 0 && key !== K.Bide ? doorNote(h, w, n, o, c, y) : doorWait(w, ((S.info?.[d] ?? 0) & 1) === 1) }
   switch (key) {
     case K.GreatEvening: case K.GoodName: return hostNote(c, key, o, q, networkOf(h)?.origin === 1)
-    case K.OriginHouse: case K.OriginOrder: return originNote(key)
+    case K.OriginHouse: case K.OriginOrder: case K.OriginDuke: return originNote(h, key, networkOf(h)?.noble !== undefined)
     case K.OpenHouse: return t(`${yearWords(o.yearly)}.`, `${move.replace(/\.$/, '')}, and a little more every year.`)
     case K.OpenAbroad: return `${yearWords(o.yearly)}, the cost of one realm more counted. Somewhere to live if ${q === 'no realm' ? 'this' : q} closes on us.`
     case K.PlaceInformer: return t(`We would know what the throne of ${q} knows, what its officials want, and could reach its ruler. ${yearWords(o.yearly)}.`, move)
@@ -530,6 +536,8 @@ export interface NetPanel {
   offices: { name: string; ours: boolean; who: string; mood: string }[]
   officesText: string
   houses: string
+  /** lane v10house: the house's own line: an order's belief, a duke's land (null: none). */
+  own: { label: string; value: string; text: string; bad: boolean } | null
   others: string[]
   low: string
 }
@@ -543,6 +551,7 @@ export function netPanel(h: History, d = -1): NetPanel | null {
   const held = N.held.find((x) => x.polity === c.polity && x.from <= y && (x.to < 0 || x.to > y))
   const mine = oursAt(h, c.polity, y), ear = mine.find((x) => x.role === 5)
   return {
+    own: ownLine(h, c, y),
     coin: marks(c.coin),
     flow: (c.hoard ?? 0) >= 0.3 ? `${net >= 0 ? '+' : '−'}${n0(Math.abs(net))} a year, too much to hide` : net === 0 ? 'breaking even' : `${net > 0 ? '+' : '−'}${n0(Math.abs(net))} a year${left < 30 ? `, ${left < 1 ? 'under a year' : `${Math.floor(left)} year${Math.floor(left) === 1 ? '' : 's'}`} left` : ''}`,
     net, saving: c.strike > c.coin, losing: net < 0,
@@ -601,6 +610,8 @@ function logLine(h: History, l: SeatNetwork['log'][number]): string {
     case NetLog.Turned: return `we turned to ${q}`
     case NetLog.Approach: if (l.b === 2) return `${n}, the ${role} of ${q}, ${x?.owes !== undefined ? 'who owed us a kindness' : 'on whom we had a paper'}, is gone from the office`; return l.b === 1 ? `a friend of a friend has asked ${n}, the ${role} of ${q}, to supper` : `${n}, the ${role} of ${q} we were getting to know, is gone from the office`
     case NetLog.RulerDied: return `${rulerOf(h, l.a)} of ${q} ${reignEndWords(h, l.a)}`
+    case NetLog.Noble: return nobleLogLine(h, l) // lane v10house
+    case NetLog.Lamp: return `${n}, our ${role} in ${q}, has stopped believing`
     case NetLog.Grown: return `${q} is ${['a small realm', 'a kingdom', 'an empire'][l.a]} now: its officials, its silence and its rulers cost us ${l.b >= 0 ? 'more' : 'less'} (about ${marks(Math.abs(l.b))} a year ${l.b >= 0 ? 'more' : 'less'} for our people there)`
     case NetLog.Tale: { const w = N.tales?.[l.a]; return w ? doorDone(h, w, l.b, l.year) : '' }
     case NetLog.Hosted: return l.a === 0 ? `${q} talked about our great evening for a month` : 'the town has something new, with our name on it in small letters'
@@ -676,13 +687,14 @@ export function netRuled(h: History, since: number, year: number): { title: stri
   const wars = pulled.filter((l) => l.a === NetPull.War).length
   return {
     title: isOrderHouse(h) ? `The lamp behind the throne of ${q}` : `The hand behind the throne of ${q}`,
-    text: `For ${NET.ruleYears} years no one has sat in judgement, struck a coin or raised an army in ${q} without a word from the back room of ${houseWords(h)}. It took ${x.ruled - h.seat!.seat.from} years.${mine.length && !isOrderHouse(h) ? ` ${cap(list(mine))} took the bows.` : ''}${wars > 0 ? ` ${cap(num(wars))} war${wars === 1 ? ' was' : 's were'} fought because you nodded.` : ''} ${strikes > 0 ? `${cap(strikes === 1 ? 'one ruler' : `${num(strikes)} rulers`)} died suddenly on the way.` : 'No ruler died for it.'}${lost.length ? ` Nobody mentions ${list(lost.slice(0, 3))}.` : ''}${isOrderHouse(h) ? orderRuled(h, q, mine.length ? cap(list(mine)) : '') : ''} The chronicles name only the crown.`,
+    text: `For ${NET.ruleYears} years no one has sat in judgement, struck a coin or raised an army in ${q} without a word from the back room of ${houseWords(h)}. It took ${x.ruled - h.seat!.seat.from} years.${mine.length && !isOrderHouse(h) ? ` ${cap(list(mine))} took the bows.` : ''}${wars > 0 ? ` ${cap(num(wars))} war${wars === 1 ? ' was' : 's were'} fought because you nodded.` : ''} ${strikes > 0 ? `${cap(strikes === 1 ? 'one ruler' : `${num(strikes)} rulers`)} died suddenly on the way.` : 'No ruler died for it.'}${lost.length ? ` Nobody mentions ${list(lost.slice(0, 3))}.` : ''}${isOrderHouse(h) ? orderRuled(h, q, mine.length ? cap(list(mine)) : '') : isDukeHouse(h) ? dukeRuled(h) : ''} The chronicles name only the crown.`,
   }
 }
 /** The end of a broken network. */
 export function netBrokenWords(h: History): string {
   const N = networkOf(h)
   if (!N) return 'no network could be founded there'
+  if ((nobleOf(h)?.attainted ?? -1) >= 0) return `${attaintedWords(h)}, ${h.seat!.lostYear - h.seat!.seat.from} years after the first of our houses opened` // lane v10house
   const last = [...N.log].reverse().find((l) => l.kind === NetLog.Closed)
   const why = last && last.b === VenueEnd.Raided ? 'the authorities shut the last house' : last && last.b === VenueEnd.Starved ? 'the last house closed for want of coin' : last && last.b === VenueEnd.TownGone ? 'the last house went with its town' : 'the last house was closed'
   return `${why}, ${h.seat!.lostYear - h.seat!.seat.from} years after the first opened`
@@ -712,6 +724,7 @@ export function netEpilogue(h: History): string {
   const caught = N.people.filter((x) => x.to >= y - 1 && (x.end === TieEnd.Purged || x.end === TieEnd.Taken)).map((x) => personName(h, x))
   if (caught.length) out.push(`${cap(list(caught.slice(0, 4)))} did not get out.`)
   if (isOrderHouse(h)) out.push(orderBroken(h).trim())
+  if ((nobleOf(h)?.attainted ?? -1) >= 0) out.push(attaintedEpilogue(h)) // lane v10house
   return out.join(' ')
 }
 

@@ -2,13 +2,15 @@
 // lost; the new reigns; exposure, raids and the crackdown; the realms held; the end. It changes nothing in the world (the houses' coin is
 // the network's own), so a Network seat that gives no order leaves the history as it was but for History.seat and events 270-273 and 423.
 // Draws only from 'history-network', in a fixed order: officials (row order), informers, raids (polity order).
-import { DecisionKind, EventType, NetDeed, NetLog, NetMood, NetOffice, NetStage, NetTemper, NetWantKind, NetWeakKind, NetWordKind, SeatEnd, SeatKind, TieEnd, VenueEnd, VenueKind, WarOutcome } from '../../../contract.ts'
+import { DecisionKind, EventType, NetDeed, NetLog, NetMood, NetOffice, NetStage, NetTemper, NetWantKind, NetWeakKind, NetWordKind, NobleLog, SeatEnd, SeatKind, TieEnd, VenueEnd, VenueKind, WarOutcome } from '../../../contract.ts'
 import type { HistoryState } from '../state.ts'
 import type { SeatState } from '../seat/state.ts'
 import type { PolityState } from '../polity/state.ts'
 import { topFamilyAt } from '../families/api.ts'
 import { finNeed } from '../finance/hooks.ts'
-import { NET, OPEN } from './params.ts'
+import { LAMP, NET, OPEN } from './params.ts'
+import { findNoble, homeOf, knows, lampBy, landed, loseLand } from './noble.ts' // lane v10house
+import { houseYear } from './houseTales.ts' // lane v10house
 import { ensureNet, type NetworkState } from './state.ts'
 import { books, controls, payIn, sizeOf, exposureNext, fits, housesIn, hunts, livePolity, liveTown, officesIn, raidChance, realmOf, takings, temperOf, worldWealth } from './reads.ts'
 import { RULERS } from '../rulers/params.ts'
@@ -26,6 +28,7 @@ function found(s: HistoryState, nx: NetworkState): void {
   openHouse(s, nx, nx.town, kind)
   const home = realmOf(s, nx.town)
   if (home >= 0) fillOffices(s, nx, home)
+  if (nx.open !== null && nx.open.deep !== null) nx.open.deep.noble = findNoble(s, home, nx.town) // lane v10house
   if (s.rul !== null) for (let q = 0; q < nx.reign.length && q < s.rul.pcap; q++) nx.reign[q] = s.rul.cur[q]
   nx.evSeen = s.events.length
 }
@@ -58,6 +61,7 @@ function yearOf(s: HistoryState, nx: NetworkState, people: number, lastCard: num
     for (const x of ours(nx, q)) losePerson(s, nx, x.id, TieEnd.RealmGone)
     nx.exp[q] = 0; nx.known[q] = -1; nx.stage[q] = 0; nx.watched[q] = -1; nx.owed[q] = 0; nx.exile[q] = -1
   }
+  if (landed(nx) !== null) { const x = landed(nx)!, r = realmOf(s, x.town); if (!liveTown(s, x.town) || (r >= 0 && nx.exile[r] >= 0)) loseLand(s, nx, NobleLog.TownGone) } // lane v10house
   // the books; those unpaid grow colder, those paid closer
   const b = books(s, nx)
   nx.coin += b.income - b.upkeep
@@ -175,10 +179,11 @@ function yearOf(s: HistoryState, nx: NetworkState, people: number, lastCard: num
       nx.open.size[q] = size
     }
     // the season comes round where we have an informer and houses, until every office is ours
-    for (let q = 0; q < nx.exp.length; q++) if (livePolity(ps, q) && nx.ear[q] >= 0 && nx.exile[q] < 0 && housesIn(s, nx, q).length > 0 && !controls(nx, q) && !nx.matters.some((m) => m.kind === DecisionKind.NetPick && m.polity === q)) {
+    for (let q = 0; q < nx.exp.length; q++) if (livePolity(ps, q) && knows(s, nx, q) && nx.exile[q] < 0 && housesIn(s, nx, q).length > 0 && !controls(nx, q) && !nx.matters.some((m) => m.kind === DecisionKind.NetPick && m.polity === q)) {
       const last = nx.open.seasonAt[q] ?? -1
       if (last >= 0 && year - last >= OPEN.seasonYears) matter(s, nx, DecisionKind.NetPick, q, -1, 5)
     }
+    if (nx.open.deep !== null) houseYear(s, nx) // lane v10house
     doorYear(s, nx, people, lastCard)
   }
 }
@@ -193,6 +198,7 @@ function hunt(s: HistoryState, nx: NetworkState, q: number): void {
   nx.bribes[q] *= NET.bribeKeep
   if (nx.known[q] >= 0 && year > nx.known[q]) {
     shut(s, nx, q, here, NET.crackCoin, NetLog.Crackdown)
+    if (landed(nx) !== null && homeOf(s, nx) === q) loseLand(s, nx, NobleLog.Attainted) // lane v10house: struck from the roll
     for (const x of ours(nx, q)) losePerson(s, nx, x.id, TieEnd.Purged)
     nx.exp[q] = NET.crackLeft; nx.owed[q] = 0
     setStage(s, nx, q, NetStage.Quiet)
@@ -220,7 +226,7 @@ function hunt(s: HistoryState, nx: NetworkState, q: number): void {
     nx.watched[q] = v
   } else if (nx.watched[q] >= 0) {
     if (realmOf(s, nx.vTown[nx.watched[q]]) !== q) nx.watched[q] = -1
-    else if (nx.rng.next() < raidChance(s, nx, q)) { shut(s, nx, q, [nx.watched[q]], NET.raidCoin, NetLog.Raid); nx.exp[q] *= NET.raidKeep; nx.raidAt[q] = year; matter(s, nx, DecisionKind.NetExposed, q, 1, 1) }
+    else if (nx.rng.next() < raidChance(s, nx, q)) { shut(s, nx, q, [nx.watched[q]], NET.raidCoin, NetLog.Raid); nx.exp[q] *= NET.raidKeep; nx.raidAt[q] = year; lampBy(nx, LAMP.raid); matter(s, nx, DecisionKind.NetExposed, q, 1, 1) }
   }
   // someone is missing
   if (st >= NetStage.Missing && people.length > 0 && year - nx.takenAt[q] >= NET.takenEvery) {
@@ -303,7 +309,7 @@ export function networkYear(s: HistoryState, st: SeatState): void {
     st.taken = true
   } else yearOf(s, nx, st.people, st.lastCard)
   const open = housesIn(s, nx)
-  if (open.length === 0) { lose(); return }
+  if (open.length === 0 || (nx.open?.deep?.noble?.attainted ?? -1) >= 0) { lose(); return } // (lane v10house: a house struck from the roll has nowhere to go)
   // (the seat's people, the fog's knower: the founding town's while a house stands there, else the first open house's)
   const home = open.some((v) => nx.vTown[v] === nx.town) ? nx.town : nx.vTown[open[0]]
   st.people = s.people[home]

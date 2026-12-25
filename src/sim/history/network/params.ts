@@ -120,6 +120,45 @@ export const OPEN = {
   alms: 0.75,
 } as const
 
+/**
+ * lane v10house: link version 10 is version 9 with a third kind of house (a great noble house of the realm: network/noble.ts) and a hidden order that lives on
+ * belief, which thins as it grows. A merchant house plays as it did. Only Network seats differ.
+ */
+export const HOUSE_V = 10
+/** The ducal house's numbers (design defaults, measured in runs/v10house). */
+export const DUKE = {
+  // who counts as one: the realm's towns, the people of the town its land lies about, how long ago its forefathers wore a crown
+  members: 4, landPop: 150, crownYears: 200, cadetAge: 16,
+  // rents: base + rate x size (as a house's takings, without a court) x the town's wealth; what living like a duke costs a year (x the realm's size); its houses are run by a steward, who keeps a part
+  coin0: 60, rentBase: 7, rent: 0.55, household: 8, steward: 0.75,
+  // everyone watches a duke: exposure a year at home, less while the heir lives at court, more with the old claim kept warm; doors of a duke are not kicked in lightly
+  eyes: 1.5, eyesHostage: 0.35, eyesClaim: 1.3, raid: 0.5,
+  // cousins who could marry: at the founding, one more every kinYears, at most kinMax waiting
+  kin0: 1, kinYears: 7, kinMax: 4,
+  // a marriage, a place in our gift, a child brought up in our hall: by what they want or where they are weak; prices, yearly costs, loyalty, exposure
+  marry: [0.12, 0.28, 0.08, 0, -0.16] as readonly number[], marryPride: 0.08, marryCost: 1.5, marryYear: 0.35, marryLoyal: 0.25, xMarry: 3,
+  place: [0.2, 0.02, 0.18, 0.02, 0.16] as readonly number[], placeCost: 0.6, placeYear: 1.7, placeLoyal: 0.08,
+  ward: [0.16, 0.02, -0.24, 0.3, 0.1] as readonly number[], wardCost: 0.45, wardYear: 0.45, wardLoyal: -0.12,
+  // a name at court: our own put forward; the first season; the claim moves those who hate the throne, and the throne
+  putForward: 0.06, seasonFirst: 5, claimGrudge: 0.14, traced: 0.12, hit: 0.06,
+  // its own cards: the summons every summonsYears; prices x the realm's size
+  summonsYears: 10, summonsFirst: 5, table: 2, raise: 5, raiseYears: 10, xClaim: 5,
+  go: 0.84, goStage: 0.12, xGo: 14, heldYears: 3, heldShare: 0.7, xHeir: 18, heirYears: 8, ride: 40, xRide: 5, xIll: 9,
+  wardIn: 9, pony: 5, wardSold: 32, match: 24, xMatch: 14, mill: 4, millYears: 10, xMill: 12, books: 0.56, xBooks: 16, xBooksBad: 11,
+} as const
+/** A hidden order's belief, 0..100 (link version 10). */
+export const LAMP = {
+  start: 66,
+  // where it settles: rest, less for everyone in office who is ours, every house over one, every realm over one, and every ten marks in the chest over chestFree (x the realm's size); it moves by pace a year
+  rest: 82, office: 6, house: 3, realm: 7, chest: 1.8, chestFree: 40, chestMax: 26, pace: 0.12,
+  // consent moves with it (a point of belief from mid); under low people talk of doubt (exposure a year a point), under out nobody can be asked, and ours stop believing (a year, each)
+  mid: 58, odds: 0.006, low: 40, talk: 0.09, out: 20, leave: 0.05, leaveUnder: 32,
+  // what we do to it
+  strike: -14, lean: -5, refused: -2, raid: -4, cut: -10, given: -12, saved: 7, alms: 14, evening: 5,
+  // its own cards: the lamp burns low (every doubtYears at most), the full chest (over gold marks x the realm's size, every goldYears)
+  doubtYears: 6, bread: 30, xBread: 16, preach: 20, xPreach: 10, sendHome: 9, gold: 85, goldYears: 9, give: 0.5, xGive: 22, tenth: 0.15, tenthOdds: 0.5, xTenth: 9, xGoldBad: -9,
+} as const
+
 /** The network's cards, the most pressing first (one a year). The watcher's ranks count on the places down to NetPick: a new kind goes after them. */
 export const NET_PRIORITY: readonly number[] = [
   DecisionKind.NetAftermath, DecisionKind.NetCrackdown, DecisionKind.NetTaken, DecisionKind.NetExile, DecisionKind.NetExposed, DecisionKind.NetApproach, DecisionKind.NetPick, DecisionKind.NetLedger,
@@ -139,5 +178,5 @@ export const NET_RISK: Record<number, number> = {
   [K.Approach]: 0.2, [K.OfferWant]: 0.4, [K.LeanOn]: 0.55,
   // lane z3
   [K.DoorKind]: 0.2, [K.DoorKeep]: 0.4, [K.DoorSell]: 0.45, [K.DoorDeal]: 0.25, [K.DoorTakeIn]: 0.3, [K.DoorAgainst]: 0.6, [K.DoorBack]: 0.3, [K.DoorBackOther]: 0.6, [K.GreatEvening]: 0.3, [K.GoodName]: 0.12,
-  [K.OriginHouse]: 0.1, [K.OriginOrder]: 0.3, [K.PullAlly]: 0.35, [K.PullBuild]: 0.35,
+  [K.OriginHouse]: 0.1, [K.OriginOrder]: 0.3, [K.OriginDuke]: 0.4, [K.PullAlly]: 0.35, [K.PullBuild]: 0.35,
 }

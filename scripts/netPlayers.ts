@@ -16,7 +16,12 @@ const L: Record<string, number[]> = {
   gambler: [K.RemoveRuler, K.PlaceInformer, K.OpenHouse, K.SellWord, K.OpenAbroad, K.Bide],
 }
 
-export function playNetwork(seed: number, seat: SeatOptions, strat: string, span: number, options: HistoryOptions): { history: History; cards: number; o: string } {
+/** The kinds of house a player can be told to found (the first card's option key); one the card does not offer is a merchant house. */
+export const NET_ORIGINS: Record<string, number> = { house: K.OriginHouse, order: K.OriginOrder, duke: K.OriginDuke }
+/** Those who answer the stories at the door: the answers they can pay for with a third of the purse left, taken in turn. The others let every story be. */
+const ANSWERS = new Set(['player', 'skilled', 'careful'])
+
+export function playNetwork(seed: number, seat: SeatOptions, strat: string, span: number, options: HistoryOptions, origin = 'order', stories = false): { history: History; cards: number; o: string } {
   const run = createHistoryRun(generateWorld(seed, { subdivisions: 48 }), { ...options, seat }), end = seat.from + span
   let h: any = null
   while (run.year < end) {
@@ -27,7 +32,11 @@ export function playNetwork(seed: number, seat: SeatOptions, strat: string, span
     for (let d = 0; d < S.count; d++) if (S.year[d] === run.year) {
       const keys: number[] = [...S.optKey.slice(S.optStart[d], S.optStart[d + 1])], c = h.seat.network.cards[d]
       let o = keys.length - 1
-      for (const k of L[strat]) { let i = keys.indexOf(k); if (i < 0) continue
+      if (S.kind[d] === C.DecisionKind.NetOrigin) o = Math.max(0, keys.indexOf(NET_ORIGINS[origin]))
+      else if (stories && ANSWERS.has(strat) && S.kind[d] === C.DecisionKind.NetDoor) {
+        const can = keys.map((_, i) => i).slice(0, -1).filter((i) => c.options[i].cost < 0.67 * c.coin && (c.options[i].odds < 0 || c.options[i].odds >= 0.5))
+        if (can.length > 0) o = can[(seed + 3 * d) % can.length]
+      } else for (const k of L[strat]) { let i = keys.indexOf(k); if (i < 0) continue
         const x = c.options[i], net = c.income - c.upkeep
         if (k === K.LookOver && strat !== 'gambler' && net < 5) continue
         if (k === K.OpenHouse && strat === 'recipe' && c.houses >= 3) continue

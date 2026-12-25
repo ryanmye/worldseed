@@ -18,6 +18,7 @@ export function networkPanel(p: NetPanel): HTMLElement {
   const houses = el('span', 'net-dim net-houses', ' · ')
   p.houses.split('; ').forEach((x, i) => houses.append(QUIET.test(x) ? el('span', 'seat-detail', `; ${x}`) : `${i ? '; ' : ''}${x}`))
   row('net-purse', 'Purse', el('strong', '', p.coin), el('span', p.losing ? 'net-bad' : 'net-dim', ` ${p.flow}`), houses)
+  if (p.own) row('net-own', p.own.label, el('strong', p.own.bad ? 'net-bad' : '', p.own.value), el('span', 'net-dim', ` ${p.own.text}`)) // lane v10house
   const bar = el('span', 'net-bar')
   bar.setAttribute('role', 'meter')
   bar.setAttribute('aria-valuemin', '0'); bar.setAttribute('aria-valuemax', '100'); bar.setAttribute('aria-valuenow', String(Math.round(p.exposure)))

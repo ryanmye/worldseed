@@ -8,7 +8,9 @@ import type { HistoryState } from '../state.ts'
 import { RULERS } from '../rulers/params.ts'
 import { heirEligible, pickHeir } from '../rulers/hazards.ts'
 import { majorityOf } from '../religion/system.ts'
-import { NET, OPEN } from './params.ts'
+import { DUKE, LAMP, NET, OPEN } from './params.ts'
+import { knows, lampOdds, landed, lit } from './noble.ts' // lane v10house
+import { castHouse, houseCaller, houseCallers, houseGive, houseOpen, houseOptions, houseQuote, isHouseTale } from './houseTales.ts' // lane v10house
 import type { NetworkState } from './state.ts'
 import { EAR, doorShut, goneFromRecord, holderOf, makeStranger, priceMul } from './people.ts'
 import { countBits, controls, fits, housesIn, hunts, livePolity, liveTown, officesIn, realmOf, takings, tieYear, tierMul, worldWealth, type Quote } from './reads.ts'
@@ -29,6 +31,7 @@ const heldThen = (s: HistoryState, nx: NetworkState, q: number): number => { con
 /** We have what it takes: someone who can raise them, somewhere safe to go; or a house where their weakness shows. */
 function means(s: HistoryState, nx: NetworkState, x: NetPerson, way: number, held: number): boolean {
   const q = x.polity
+  if (landed(nx) !== null) return true // lane v10house: a duke has what it takes: cousins, livings, a hall
   if (way === NetWay.Want) return x.want === Want.Rank ? countBits(held) >= 2 || (held & (1 << NetOffice.Chancellor)) !== 0 || nx.friend[q] >= 0
     : x.want === Want.Safety ? housesIn(s, nx).length > housesIn(s, nx, q).length : true
   if (way === NetWay.Lean) {
@@ -41,6 +44,12 @@ function means(s: HistoryState, nx: NetworkState, x: NetPerson, way: number, hel
 /** The ways official x can be asked in now. */
 export function waysOf(nx: NetworkState, x: NetPerson): number[] {
   const ear = nx.ear[x.polity] >= 0, out: number[] = []
+  if (landed(nx) !== null) { // lane v10house: a marriage while there is a cousin for it, a place in our gift, a child brought up in our hall
+    if (nx.open!.deep!.kin > 0) out.push(NetWay.Purse)
+    out.push(NetWay.Want)
+    if (x.paper !== undefined || x.weak !== Weak.None) out.push(NetWay.Lean)
+    return out
+  }
   if (!isOrder(nx)) out.push(NetWay.Purse)
   if (ear || isOrder(nx)) out.push(NetWay.Want)
   if (x.paper !== undefined || (ear && x.weak !== Weak.None)) out.push(NetWay.Lean)
@@ -60,6 +69,16 @@ export function askOf(s: HistoryState, nx: NetworkState, x: NetPerson, mode: num
   odds += want ? (ok ? OPEN.want : OPEN.wantNot)[x.want] : papers ? OPEN.paper : lean ? (ok ? OPEN.lean : OPEN.leanNot)[x.weak] ?? 0
     : OPEN.purseWant[x.want] + (x.weak === Weak.Debts ? OPEN.purseDebts : x.weak === Weak.Pride ? OPEN.pursePride : 0)
   if (x.owes !== undefined && !lean) odds += OPEN.owes
+  odds += lampOdds(nx) // lane v10house
+  const duke = landed(nx)
+  if (duke !== null) { // lane v10house: a ducal house has ways of its own
+    cost = NET.tie * m * (1 + OPEN.more * n) * (nx.cheap[q] >= s.year ? NET.cheapMul : 1) * (papers ? OPEN.paperCost : lean ? DUKE.wardCost : want ? DUKE.placeCost : DUKE.marryCost) * (x.owes !== undefined && !lean ? OPEN.owesCost : 1)
+    odds = (knows(s, nx, q) ? OPEN.base : OPEN.blind) + (x.weak === Weak.None ? OPEN.none : 0) + (x.source === 1 ? OPEN.general : 0) - OPEN.crowd * n - OPEN.stage * nx.stage[q] - (hunts(s, nx, q) ? OPEN.hunter : 0)
+      - NET.cutOdds * Math.min(3, nx.cuts.filter((y) => s.year - y <= NET.cutMemory).length) + (nx.open!.favour[q] >= s.year ? OPEN.favour : 0) + (alone ? OPEN.aloneOdds : 0) - (OPEN.together[together] ?? 0)
+      + (papers ? OPEN.paper : lean ? DUKE.ward[x.weak] ?? 0 : want ? DUKE.place[x.want] : DUKE.marry[x.want] + (x.weak === Weak.Pride ? DUKE.marryPride : 0)) + (x.owes !== undefined && !lean ? OPEN.owes : 0) + (nx.open!.deep!.claim && x.want === Want.Grudge ? DUKE.claimGrudge : 0)
+    const yearly = (x.role === NetOffice.Treasurer ? NET.skim * m : 0) - tieYear(s.pol!, nx, q, { ...x, pay: want ? DUKE.placeYear : lean ? DUKE.wardYear : DUKE.marryYear }, n)
+    return { who: x.id, way, cost, odds: clamp(odds, 0.08, 0.95), yearly, means: true, exposure: NET.xTie + (want || lean ? 0 : DUKE.xMarry), traced: NET.xRefused + NET.xRefusedMore * n + (lean && !papers ? NET.xLean : 0) }
+  }
   const talk = want && x.want === Want.Grudge ? OPEN.grudgeTalk : 0
   const pay = isOrder(nx) ? 0 : tieYear(s.pol!, nx, q, { ...x, pay: want ? OPEN.wantYear[x.want] : 1 }, n)
   return {
@@ -68,15 +87,21 @@ export function askOf(s: HistoryState, nx: NetworkState, x: NetPerson, mode: num
   }
 }
 
+/** lane v10house: the yearly pay of a duke's official (over the usual one) and how much more, or less, ours they are, by the way they were won. */
+export const dukePay = (way: number): number => (way === NetWay.Want ? DUKE.placeYear : way === NetWay.Lean ? DUKE.wardYear : DUKE.marryYear)
+export const dukeLoyal = (way: number): number => (way === NetWay.Want ? DUKE.placeLoyal : way === NetWay.Lean ? DUKE.wardLoyal : DUKE.marryLoyal)
+
 export interface SeasonOpt { key: number; mode: number; asks: NetAsk[] }
 const KEY_OF: Record<number, number> = { [NetWay.Purse]: K.BuyOfficial, [NetWay.Want]: K.OfferWant, [NetWay.Lean]: K.LeanOn }
 /** What can be done with a season at the court of q: one way for several of them, or one of them alone. And every way of asking everyone. */
 export function season(s: HistoryState, nx: NetworkState, q: number, ids: readonly number[]): { options: SeasonOpt[]; all: NetAsk[]; short: SeasonOpt[] } {
   const all: NetAsk[] = [], options: SeasonOpt[] = []
+  if (lit(nx) && nx.open!.deep!.lamp < LAMP.out) return { options: [], all: [], short: [] } // lane v10house: nobody comes down the stairs
   for (const id of ids) for (const w of waysOf(nx, nx.people[id])) all.push(askOf(s, nx, nx.people[id], w))
-  const most = (isOrder(nx) ? 1 : OPEN.atOnce) + (nx.open!.favour[q] >= s.year ? 1 : 0), seen = new Set<number>()
+  const all7 = (isOrder(nx) ? 1 : OPEN.atOnce) + (nx.open!.favour[q] >= s.year ? 1 : 0), seen = new Set<number>()
   const short: SeasonOpt[] = []
   for (const way of [NetWay.Purse, NetWay.Want, NetWay.Lean]) {
+    const most = landed(nx) !== null && way === NetWay.Purse ? Math.min(all7, nx.open!.deep!.kin) : all7 // (lane v10house: as many weddings as there are cousins)
     let xs: NetAsk[] = []
     let left = nx.coin
     for (const a of all.filter((y) => y.way === way && y.odds >= OPEN.minOdds).sort((a, b) => b.odds - a.odds || a.who - b.who)) if (xs.length < most && a.cost <= left && (xs.length === 0 || a.odds >= 0.5)) { xs.push(a); left -= a.cost }
@@ -179,6 +204,7 @@ function callers(s: HistoryState, nx: NetworkState, q: number, town: number): [n
   const o = nx.open!
   if (o.fell >= 0 && s.year - o.fellAt <= 4 && liveTown(s, o.fell) && realmOf(s, o.fell) !== q) out.push([T.Strangers, 4])
   if (nx.exp[q] >= 14 && nx.stage[q] < NetStage.Watched) out.push([T.Watcher, 2])
+  if (o.deep !== null) out.push(...houseCallers(s, nx, q)) // lane v10house
   // (nobody comes twice within a long memory)
   return out.filter(([id]) => !o.tales.some((t) => t.id === id && s.year - t.year < OPEN.again))
 }
@@ -202,6 +228,7 @@ export function doorYear(s: HistoryState, nx: NetworkState, people: number, last
   nx.matters = nx.matters.filter((m) => m.kind !== DecisionKind.NetDoor || doorOptions(o.tales[m.info >> 1], (m.info & 1) === 1).some(([, k]) => doorOpen(s, nx, m.info >> 1, k)))
   const [q, town] = homeRealm(s, nx)
   if (o.origin < 0 || !livePolity(s.pol, q) || nx.matters.some((m) => m.kind === DecisionKind.NetDoor)) return
+  if (o.deep !== null) { const [own, at] = houseCaller(s, nx, q); if (own >= 0) { tell(s, nx, own, at, town); return } } // lane v10house: what the house itself must answer
   // (poverty brings its own callers: no house short of coin is left alone for long)
   const poor = nx.coin < OPEN.poorUnder * tierMul(s.pol, q)
   if (year - lastCard >= OPEN.quietYears + (poor ? 0 : 1)) {
@@ -223,7 +250,8 @@ function tell(s: HistoryState, nx: NetworkState, id: number, q: number, town: nu
   const o = nx.open!, year = s.year
   const t: NetTale = { id, polity: q, year, town, who: -1, who2: -1, house: -1, born: -1, female: false, born2: -1, female2: false, foe: enemyOf(s, q), from: -1, chose: -1, well: false, next: -1, chose2: -1, well2: false }
   const R = s.rul!
-  if (id === T.General) t.who = holderOf(nx, q, NetOffice.Marshal)
+  if (isHouseTale(id)) castHouse(s, nx, t, () => makeStranger(s, nx, q)) // lane v10house
+  else if (id === T.General) t.who = holderOf(nx, q, NetOffice.Marshal)
   else if (id === T.Book) t.who = holderOf(nx, q, NetOffice.Treasurer)
   else if (id === T.Letter) {
     const at = [0, 1, 2, 3].map((k) => free(s, nx, q, k)).filter((h) => h >= 0)
@@ -235,7 +263,7 @@ function tell(s: HistoryState, nx: NetworkState, id: number, q: number, town: nu
   } else if (id === T.Strangers) t.from = o.fell
   else if (id === T.Creditor) { const v = poorest(s, nx); if (v >= 0) t.town = nx.vTown[v] }
   if (id === T.Favour) t.who2 = [0, 1, 2, 3, 4].map((k) => free(s, nx, q, k)).find((h) => h >= 0) ?? -1
-  if (id >= T.Creditor || id === T.Name || id === T.Singer || id === T.Street || id === T.Strangers || id === T.Watcher) t.who = makeStranger(s, nx, q)
+  if ((id >= T.Creditor && !isHouseTale(id)) || id === T.Name || id === T.Singer || id === T.Street || id === T.Strangers || id === T.Watcher) t.who = makeStranger(s, nx, q)
   o.tales.push(t); o.doorAt = year
   matter(s, nx, DecisionKind.NetDoor, q, (o.tales.length - 1) * 2, 4)
 }
@@ -243,6 +271,7 @@ function tell(s: HistoryState, nx: NetworkState, id: number, q: number, town: nu
 /** The answers a story's card offers: the option key and its number (4.. on the second card); doing nothing comes last (the watcher adds it). */
 export function doorOptions(t: NetTale, second: boolean): [number, number][] {
   if (second) return t.id === T.General ? [[K.DoorDeal, 4], [K.DoorKind, 5]] : t.id === T.Name ? [[K.DoorSell, 4], [K.DoorDeal, 5]] : t.id === T.Strangers ? [[K.DoorTakeIn, 4], [K.DoorKeep, 5]] : []
+  if (isHouseTale(t.id)) return houseOptions(t.id) // lane v10house
   switch (t.id) {
     case T.General: return [[K.DoorKind, 0], [K.DoorKeep, 1], [K.DoorSell, 2]]
     case T.Letter: return [[K.DoorKind, 0], [K.DoorKeep, 1], [K.DoorSell, 2]]
@@ -269,6 +298,7 @@ const stale = (nx: NetworkState, t: NetTale): boolean => {
 export function doorOpen(s: HistoryState, nx: NetworkState, row: number, opt: number): boolean {
   const t = nx.open?.tales[row]
   if (t === undefined || !livePolity(s.pol, t.polity) || stale(nx, t) || (opt < 4 ? t.chose >= 0 : t.chose2 >= 0 || t.chose < 0) || !doorOptions(t, opt >= 4).some(([, k]) => k === opt)) return false
+  if (isHouseTale(t.id)) return houseOpen(nx, t, opt) // lane v10house
   if (t.id === T.General && opt === 2) return livePolity(s.pol, t.foe)
   if (t.id === T.Letter && opt === 2) return t.who2 >= 0
   if ((t.id === T.Name || t.id === T.Watcher) && opt === 2) return nx.ear[t.polity] < 0
@@ -285,6 +315,7 @@ export function doorQuote(s: HistoryState, nx: NetworkState, row: number, opt: n
   const t = nx.open!.tales[row], q = t.polity, m = tierMul(s.pol!, q), x = nx.exp[q], C = OPEN
   o.who = t.who; o.exposure = x
   const at = (dx: number): number => Math.max(0, x + dx)
+  if (isHouseTale(t.id)) { houseQuote(s, nx, t, opt, o); return } // lane v10house
   switch (t.id * 8 + opt) {
     case T.General * 8: o.cost = C.kind * m; break
     case T.General * 8 + 1: o.exposure = at(1); break
@@ -336,6 +367,7 @@ export function doorGive(s: HistoryState, nx: NetworkState, row: number, opt: nu
   const listens = (y: NetPerson | null, realm: number): void => { if (y !== null && nx.ear[realm] < 0) { y.role = EAR; if (y.polity !== realm) { y.home = y.polity; y.polity = realm } hireEar(s, nx, realm, y.id); netLog(s, nx, NetLog.Informer, realm, y.id, 1) } }
   const paper = (y: NetPerson | null): void => { if (y !== null) { y.paper = year; keep(y) } }
   netLog(s, nx, NetLog.Tale, q, row, opt * 2 + (well ? 1 : 0), d)
+  if (isHouseTale(t.id)) { houseGive(s, nx, t, opt, u, well); return well } // lane v10house
   switch (t.id * 8 + opt) {
     case T.General * 8: friend(x); t.next = year + 4; break
     case T.General * 8 + 1: paper(x); t.next = year + 4; break
