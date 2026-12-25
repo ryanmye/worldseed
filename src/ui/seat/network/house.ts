@@ -23,7 +23,7 @@ const num = (n: number): string => COUNT[n] ?? String(n)
 export const isDukeHouse = (h: History): boolean => h.seat?.network?.origin === NetOrigin.Duke
 export const nobleOf = (h: History): NobleHouse | null => h.seat?.network?.noble ?? null
 const nameOf = (h: History, house: number): string => h.dynasties?.[house]?.name ?? ''
-export const nobleName = (h: History): string => { const n = nameOf(h, nobleOf(h)?.house ?? -1); return n ? `House ${n}` : 'the old house' }
+export const nobleName = (h: History): string => { const x = nobleOf(h), n = x?.kind === NobleKind.Captain ? h.commanders?.name[x.house] ?? '' : nameOf(h, x?.house ?? -1); return n ? `House ${n}` : 'the old house' }
 /** The network is a ducal house that still had its land in year y (null else). */
 export const landAt = (h: History, y: number): NobleHouse | null => { const x = nobleOf(h); return x !== null && isDukeHouse(h) && (x.lost < 0 || x.lost > y) ? x : null }
 const seatTown = (h: History, y: number): string => townWord(h, nobleOf(h)!.town, y)
@@ -34,7 +34,11 @@ export function nobleStory(h: History): string {
   const x = nobleOf(h)!, n = nobleName(h), t = seatTown(h, h.seat!.seat.from)
   return x.kind === NobleKind.Fallen ? `${n} wore the crown of ${polityWord(h, x.realm)} until ${x.year}. They kept the land about ${t}, and the chairs.`
     : x.kind === NobleKind.Old ? `${n} sat on this very throne until ${x.year}. They kept the land about ${t}, and a key that fits nothing now.`
-      : `${n} here is the younger line of the ruling house: the same nose, a smaller castle, at ${t}.`
+      : x.kind === NobleKind.Captain ? captainStory(h, x, n, t) : `${n} here is the younger line of the ruling house: the same nose, a smaller castle, at ${t}.`
+}
+function captainStory(h: History, x: NobleHouse, n: string, t: string): string {
+  const wins = Math.max(1, h.commanders?.wins[x.house] ?? 1)
+  return `The first of ${n} won ${wins === 1 ? 'a battle' : `${num(wins)} battles`} for this crown, asked for coin, and was given the land about ${t}. It has not been forgotten.`
 }
 export const dukeLabel = (h: History): string => `${cap(nobleName(h))}, dukes at ${seatTown(h, h.seat!.seat.from)}`
 export const dukeNote = (h: History): string => `${nobleStory(h)} Rents, cousins and a chair at court: officials are won by a wedding, a place, or a child brought up in our hall. But everyone watches a duke, the crown can send for us, and a duke who is found out loses everything in one day.`
@@ -66,7 +70,7 @@ const OPENINGS: Record<number, readonly ((c: Cast) => string)[]> = {
     (c) => `Eleven cousins, two aunts and a portrait sit at one table at ${c.t}. The soup is cold, because everyone was waiting for you to say it. So you say it: ${c.n} has been loyal for long enough. Nobody drops a spoon. Somebody shuts the window.`,
   ],
   [T.Summons]: [
-    (c) => `“Come and hunt with us,” writes ${c.ruler}. It is February. There is nothing to hunt in February. All of ${c.t} had read the letter by noon, and is being very kind to us.`,
+    (c) => `“Come and hunt with us,” writes ${c.ruler}. It is February. There is nothing to hunt in February. By noon all of ${c.t} has read the letter, and is being very kind to us.`,
     (c) => `A rider from ${c.ruler}, with a letter on very good paper: what keeps ${c.n} so busy at ${c.t}? We are expected by the new moon. The rider has been told to wait for an answer, and to look around.`,
     (c) => `${cap(c.ruler)} has dreamt of us, says the letter. It does not say what. ${c.n} is asked to court, with good news, and with no more horses than it needs. The word “asked” is written over another word.`,
   ],
@@ -102,7 +106,7 @@ export function houseTaleLabel(h: History, t: NetTale, n: number, year: number, 
   switch (t.id * 8 + n) {
     case T.Table * 8: return 'Bring the cousins to court'
     case T.Table * 8 + 1: return 'Raise the rents'
-    case T.Table * 8 + 2: return nobleOf(h)?.kind === NobleKind.Cadet ? 'Count again who should have been crowned' : 'Take the old crown out of the chest'
+    case T.Table * 8 + 2: return nobleOf(h)?.kind === NobleKind.Cadet ? 'Count again who should have been crowned' : nobleOf(h)?.kind === NobleKind.Captain ? 'Write down what the crown still owes us' : 'Take the old crown out of the chest'
     case T.Summons * 8: return 'Go, with twelve riders'
     case T.Summons * 8 + 1: return 'Send the heir to live at court'
     case T.Summons * 8 + 2: return 'Go, with three hundred'
@@ -230,4 +234,4 @@ export function beliefNote(c: NetCard, key: number): string {
   const x = key === K.RemoveRuler ? LAMP.strike : key === K.LeanOn ? LAMP.lean : key === K.CutLoose ? LAMP.cut : key === K.GiveMaster ? LAMP.given : key === K.GoodName ? LAMP.alms : key === K.GreatEvening ? LAMP.evening : key === K.SaveThem ? LAMP.saved : 0
   return x === 0 ? '' : key === K.SaveThem ? `Done, belief +${x}.` : belief(x)
 }
-export const orderNote = 'Nobody is paid, and nobody can be bought. Those who join us cost nothing a year: they come for what they want most, or for what we know. But an order lives on belief, and belief grows thin with every office, every house, and every mark in the chest.'
+export const orderNote = 'Nobody is paid, and nobody can be bought. They come for what they want most, or for what we know, and cost us bread and candles. A tenth of the chest goes to the poor every year. But an order lives on belief, and belief grows thin with every office, every house, and every mark in that chest.'

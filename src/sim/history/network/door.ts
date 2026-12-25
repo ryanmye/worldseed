@@ -10,10 +10,11 @@ import { heirEligible, pickHeir } from '../rulers/hazards.ts'
 import { majorityOf } from '../religion/system.ts'
 import { DUKE, LAMP, NET, OPEN } from './params.ts'
 import { knows, lampOdds, landed, lit } from './noble.ts' // lane v10house
-import { castHouse, houseCaller, houseCallers, houseGive, houseOpen, houseOptions, houseQuote, isHouseTale } from './houseTales.ts' // lane v10house
+import { doorOptions } from './answers.ts'
+import { castHouse, houseCaller, houseCallers, houseGive, houseOpen, houseQuote, isHouseTale } from './houseTales.ts' // lane v10house
 import type { NetworkState } from './state.ts'
 import { EAR, doorShut, goneFromRecord, holderOf, makeStranger, priceMul } from './people.ts'
-import { countBits, controls, fits, housesIn, hunts, livePolity, liveTown, officesIn, realmOf, takings, tieYear, tierMul, worldWealth, type Quote } from './reads.ts'
+import { countBits, controls, earYear, fits, housesIn, hunts, livePolity, liveTown, officesIn, realmOf, takings, tieYear, tierMul, worldWealth, type Quote } from './reads.ts'
 import { addTie, closeHouse, hireEar, matter, netLog, openHouse, remember, setStage } from './acts.ts'
 
 const clamp = (x: number, a: number, b: number): number => (x < a ? a : x > b ? b : x)
@@ -80,7 +81,7 @@ export function askOf(s: HistoryState, nx: NetworkState, x: NetPerson, mode: num
     return { who: x.id, way, cost, odds: clamp(odds, 0.08, 0.95), yearly, means: true, exposure: NET.xTie + (want || lean ? 0 : DUKE.xMarry), traced: NET.xRefused + NET.xRefusedMore * n + (lean && !papers ? NET.xLean : 0) }
   }
   const talk = want && x.want === Want.Grudge ? OPEN.grudgeTalk : 0
-  const pay = isOrder(nx) ? 0 : tieYear(s.pol!, nx, q, { ...x, pay: want ? OPEN.wantYear[x.want] : 1 }, n)
+  const pay = lit(nx) ? LAMP.serve * m : isOrder(nx) ? 0 : tieYear(s.pol!, nx, q, { ...x, pay: want ? OPEN.wantYear[x.want] : 1 }, n)
   return {
     who: x.id, way, cost, odds: clamp(odds, 0.08, 0.95), yearly: (x.role === NetOffice.Treasurer ? NET.skim * m : 0) - pay, means: ok,
     exposure: NET.xTie + talk, traced: NET.xRefused + NET.xRefusedMore * n + talk + (lean && !papers ? NET.xLean : 0),
@@ -268,26 +269,6 @@ function tell(s: HistoryState, nx: NetworkState, id: number, q: number, town: nu
   matter(s, nx, DecisionKind.NetDoor, q, (o.tales.length - 1) * 2, 4)
 }
 
-/** The answers a story's card offers: the option key and its number (4.. on the second card); doing nothing comes last (the watcher adds it). */
-export function doorOptions(t: NetTale, second: boolean): [number, number][] {
-  if (second) return t.id === T.General ? [[K.DoorDeal, 4], [K.DoorKind, 5]] : t.id === T.Name ? [[K.DoorSell, 4], [K.DoorDeal, 5]] : t.id === T.Strangers ? [[K.DoorTakeIn, 4], [K.DoorKeep, 5]] : []
-  if (isHouseTale(t.id)) return houseOptions(t.id) // lane v10house
-  switch (t.id) {
-    case T.General: return [[K.DoorKind, 0], [K.DoorKeep, 1], [K.DoorSell, 2]]
-    case T.Letter: return [[K.DoorKind, 0], [K.DoorKeep, 1], [K.DoorSell, 2]]
-    case T.Heirs: return [[K.DoorBack, 0], [K.DoorBackOther, 1], [K.DoorDeal, 2]]
-    case T.Name: return [[K.DoorSell, 0], [K.DoorDeal, 1], [K.DoorTakeIn, 2], [K.DoorKind, 3]]
-    case T.Singer: return [[K.DoorTakeIn, 0], [K.DoorSell, 1], [K.DoorKind, 2]]
-    case T.Street: return [[K.DoorTakeIn, 0], [K.DoorDeal, 1], [K.DoorAgainst, 2]]
-    case T.Book: return [[K.DoorKeep, 0], [K.DoorAgainst, 1], [K.DoorKind, 2]]
-    case T.Strangers: return [[K.DoorKind, 0], [K.DoorDeal, 1], [K.DoorAgainst, 2]]
-    case T.Watcher: return [[K.DoorDeal, 0], [K.DoorKeep, 1], [K.DoorTakeIn, 2]]
-    case T.Creditor: return [[K.DoorDeal, 0], [K.DoorSell, 1], [K.DoorAgainst, 2]]
-    case T.Favour: return [[K.DoorSell, 0], [K.DoorKeep, 1]]
-    case T.Wedding: return [[K.DoorSell, 0], [K.DoorKind, 1]]
-  }
-  return []
-}
 /** The official a story is about is ours by now, or out of office: there is nothing left to tell. */
 const stale = (nx: NetworkState, t: NetTale): boolean => {
   if (t.id !== T.General && t.id !== T.Letter && t.id !== T.Book) return false
@@ -320,7 +301,7 @@ export function doorQuote(s: HistoryState, nx: NetworkState, row: number, opt: n
     case T.General * 8: o.cost = C.kind * m; break
     case T.General * 8 + 1: o.exposure = at(1); break
     case T.General * 8 + 2: o.gain = C.sellMap * m; o.odds = C.sellMapOdds; o.exposure = at(2); o.traced = at(C.xSellMap); break
-    case T.General * 8 + 4: o.odds = t.chose === 0 ? C.called : C.shown; o.exposure = at(NET.xTie); o.traced = at(NET.xRefused); o.yearly = isOrder(nx) ? 0 : -tieYear(s.pol!, nx, q, nx.people[t.who], countBits(officesIn(nx, q))); break
+    case T.General * 8 + 4: o.odds = t.chose === 0 ? C.called : C.shown; o.exposure = at(NET.xTie); o.traced = at(NET.xRefused); o.yearly = lit(nx) ? -LAMP.serve * m : isOrder(nx) ? 0 : -tieYear(s.pol!, nx, q, nx.people[t.who], countBits(officesIn(nx, q))); break
     case T.General * 8 + 5: o.exposure = at(-C.xFavour); break
     case T.Letter * 8 + 1: o.odds = C.letterOdds; o.traced = at(C.xLetter); break
     case T.Letter * 8 + 2: o.gain = C.sellLetter * m; o.exposure = at(2); break
@@ -328,10 +309,10 @@ export function doorQuote(s: HistoryState, nx: NetworkState, row: number, opt: n
     case T.Heirs * 8 + 1: o.cost = C.heirOther * m; o.exposure = at(-C.xBack); break
     case T.Heirs * 8 + 2: o.cost = C.table * m; o.odds = C.tableOdds; o.traced = at(C.xTable); break
     case T.Name * 8: o.gain = C.debt * m; break
-    case T.Name * 8 + 2: o.yearly = isOrder(nx) ? 0 : -NET.informerYear; o.exposure = at(1); break
+    case T.Name * 8 + 2: o.yearly = earYear(s, nx, q); o.exposure = at(1); break
     case T.Name * 8 + 4: o.gain = C.forgiven * m; break
     case T.Name * 8 + 5: o.exposure = at(-C.xFavour); break
-    case T.Singer * 8: o.yearly = isOrder(nx) ? 0 : -NET.informerYear; o.exposure = at(1); break
+    case T.Singer * 8: o.yearly = earYear(s, nx, q); o.exposure = at(1); break
     case T.Singer * 8 + 1: o.gain = C.singer * m; break
     case T.Singer * 8 + 2: o.yearly = C.trade * m; o.exposure = at(2); break
     case T.Street * 8: { const k = streetKind(s, nx, t.town); if (k >= 0) { o.cost = NET.open[k] * C.buyStreet; o.yearly = takings(s, t.town, k, worldWealth(s)) - NET.keep[k]; o.detail = k } o.exposure = at(NET.xOpen); break }
@@ -343,10 +324,10 @@ export function doorQuote(s: HistoryState, nx: NetworkState, row: number, opt: n
     case T.Strangers * 8 + 1: o.yearly = C.trade * m; o.exposure = at(C.xWorkers); break
     case T.Strangers * 8 + 2: o.exposure = at(-C.xOfficer); break
     case T.Strangers * 8 + 4: { const k = streetKind(s, nx, t.from); if (k >= 0) { o.cost = NET.open[k] * C.abroadHalf; o.yearly = takings(s, t.from, k, worldWealth(s)) - NET.keep[k]; o.detail = k } break }
-    case T.Strangers * 8 + 5: o.yearly = isOrder(nx) ? 0 : -NET.informerYear; break
+    case T.Strangers * 8 + 5: o.yearly = earYear(s, nx, q); break
     case T.Watcher * 8: o.cost = C.watcher * m; o.exposure = at(-C.xWatcher); break
     case T.Watcher * 8 + 1: o.odds = C.feedOdds; o.exposure = at(-C.xWatcher); o.traced = at(C.xFeed); break
-    case T.Watcher * 8 + 2: o.yearly = isOrder(nx) ? 0 : -NET.informerYear; o.exposure = at(3); break
+    case T.Watcher * 8 + 2: o.yearly = earYear(s, nx, q); o.exposure = at(3); break
     case T.Creditor * 8: o.gain = C.loan * m; o.yearly = -C.loanYear * m; break
     case T.Creditor * 8 + 1: { const v = poorest(s, nx); if (v >= 0) { o.gain = NET.open[nx.vKind[v]] * C.buyer; o.yearly = NET.keep[nx.vKind[v]] - takings(s, nx.vTown[v], nx.vKind[v], worldWealth(s)); o.detail = nx.vKind[v] } break }
     case T.Creditor * 8 + 2: o.odds = C.creditorOdds; o.gain = 0; o.traced = at(C.xCreditor); break
@@ -421,3 +402,5 @@ export function backed(s: HistoryState, nx: NetworkState, q: number, r: number):
 export const orderFaith = (s: HistoryState, nx: NetworkState): number => (s.rel === null ? -1 : majorityOf(s, s.rel, nx.town))
 /** A great evening would be of use at the court of q: someone there could still be asked. */
 export const evening = (s: HistoryState, nx: NetworkState, q: number): boolean => nx.open !== null && nx.open.favour[q] < s.year && !controls(nx, q) && [0, 1, 2, 3, 4].some((k) => holderOf(nx, q, k) >= 0 && !(officesIn(nx, q) & (1 << k)) && !doorShut(nx.people[holderOf(nx, q, k)], s.year))
+
+export { doorOptions }

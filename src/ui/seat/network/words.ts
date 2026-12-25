@@ -5,6 +5,7 @@
 import { DecisionKind as D, EventType, NET_OFFICE_COUNT, NetAnswer, NetDeed, NetLog, NetMood, NetPull, NetStage, NetTemper, NetWordKind, OrderKind, SeatOptionKey as K, TieEnd, VenueEnd } from '../../../contract.ts'
 import type { History, NetCard, NetPerson, SeatDecisions, SeatNetwork } from '../../../contract.ts'
 import { NET, NET_RISK, OPEN, isNetKind } from '../../../sim/history/network/params.ts'
+import { doorOptions } from '../../../sim/history/network/answers.ts' // lane v10house
 import { polityWord, townWord } from '../seatFormat.ts'
 import { governmentAt } from '../../governmentsData.ts'
 import { Government, ReignEnd } from '../../../contract.ts'
@@ -333,7 +334,10 @@ function optOf(h: History, c: NetCard, d: number, option: number): { key: number
   return option >= SHORT ? { key: c.short[option - SHORT].key, o: c.short[option - SHORT] } : { key: S.optKey[S.optStart[d] + option], o: c.options[option] }
 }
 /** lane z3: the number of a story's answer (its order's own). */
-const doorNumber = (S: SeatDecisions, d: number, option: number): number => { const o = S.optStart[d] + option, k = S.orderStart[o]; return k < S.orderStart[o + 1] ? S.orderTarget[k] & 7 : -1 }
+const doorNumber = (h: History, S: SeatDecisions, d: number, option: number): number => {
+  // (lane v10house: one that is greyed has no order: its key names it; it was told in the words of another answer)
+  if (option >= SHORT) { const info = S.info?.[d] ?? -1, t = taleAt(h, info), key = netCardAt(h, d)!.short[option - SHORT].key; return t ? doorOptions(t, (info & 1) === 1).find(([k]) => k === key)?.[1] ?? -1 : -1 }
+  const o = S.optStart[d] + option, k = S.orderStart[o]; return k < S.orderStart[o + 1] ? S.orderTarget[k] & 7 : -1 }
 /** Why an option is greyed. */
 export const shortWords = (c: NetCard, i: number): string => (c.short[i].why === 1 ? `Refused us; the door is shut until ${c.short[i].detail}` : 'More than we have')
 
@@ -345,7 +349,7 @@ export function netOptionLabel(h: History, d: number, option: number): string | 
   if (!o) return NET_OPTION_LABEL[key] ?? null
   const office = OFFICE_WORD[o.at] ?? 'official', q = realm(h, c.polity), x = o.who >= 0 ? personOf(h, o.who) : null, n = x ? personName(h, x) : 'them'
   if (o.asks) return seasonLabel(h, key, o.asks, y) // lane z3
-  if (S.kind[d] === D.NetDoor && key !== K.Bide) { const t = taleAt(h, S.info?.[d] ?? -1), n = doorNumber(S, d, option); if (t && n >= 0) return doorLabel(h, t, n, y, o) }
+  if (S.kind[d] === D.NetDoor && key !== K.Bide) { const t = taleAt(h, S.info?.[d] ?? -1), n = doorNumber(h, S, d, option); if (t && n >= 0) return doorLabel(h, t, n, y, o) }
   switch (key) {
     case K.GreatEvening: case K.GoodName: return hostLabel(h, d, key, o, y)
     case K.OriginHouse: case K.OriginOrder: case K.OriginDuke: return originLabel(h, key, S.info?.[d] ?? -1)
@@ -402,7 +406,7 @@ function optionNote(h: History, d: number, option: number): string {
   const fail = (what: string): string => (o.traced >= 0 ? `${what}: exposure ${exp(o.traced)}${known(o.traced)}.` : '')
   const t = (...xs: string[]): string => xs.filter(Boolean).join(' ')
   if (o.asks) return seasonNote(h, key, o, c, y) // lane z3
-  if (S.kind[d] === D.NetDoor) { const w = taleAt(h, S.info?.[d] ?? -1), n = doorNumber(S, d, option); return w && n >= 0 && key !== K.Bide ? doorNote(h, w, n, o, c, y) : doorWait(w, ((S.info?.[d] ?? 0) & 1) === 1) }
+  if (S.kind[d] === D.NetDoor) { const w = taleAt(h, S.info?.[d] ?? -1), n = doorNumber(h, S, d, option); return w && n >= 0 && key !== K.Bide ? doorNote(h, w, n, o, c, y) : doorWait(w, ((S.info?.[d] ?? 0) & 1) === 1) }
   switch (key) {
     case K.GreatEvening: case K.GoodName: return hostNote(c, key, o, q, networkOf(h)?.origin === 1)
     case K.OriginHouse: case K.OriginOrder: case K.OriginDuke: return originNote(h, key, networkOf(h)?.noble !== undefined)

@@ -61,6 +61,11 @@ export function playNetwork(seed: number, seat: SeatOptions, strat: string, span
         }
         if (k === K.BuySilence && strat === 'careful' && c.stage < 3) continue
         void x; o = i; break }
+      // (those who answer stories also know what coin is for: an evening, or something for the town, when it is under two fifths of the purse and nothing above was worth doing)
+      if (stories && ANSWERS.has(strat) && S.kind[d] === C.DecisionKind.NetVenue && (keys[o] === K.Bide || keys[o] === K.OpenAbroad)) {
+        const j = [K.GoodName, K.GreatEvening].map((k) => keys.indexOf(k)).filter((i) => i >= 0 && c.options[i].cost < 0.4 * c.coin)
+        if (j.length > 0) o = j[c.exposure >= 20 || (c.lamp ?? 100) < 60 ? 0 : j.length - 1]
+      }
 
       run.addOrders(C.decisionOrders(h, d, o))
     }

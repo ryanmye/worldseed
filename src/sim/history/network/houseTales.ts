@@ -1,7 +1,7 @@
 // network (lane v10house, link version 10): the stories that only one kind of house has. A ducal house: its long table (the first card), the crown's summons, a
 // child to bring up, the other great house at court. A hidden order: the lamp burns low, the full chest. They come and are answered as door.ts's stories do
 // (DecisionKind.NetDoor); every figure a card shows is the one the answer uses.
-import { DecisionKind, NetLog, NetStage, NetTaleId as T, NetWeakKind as Weak, NobleLog, SeatOptionKey as K, TieEnd } from '../../../contract.ts'
+import { DecisionKind, NetLog, NetStage, NetTaleId as T, NetWeakKind as Weak, NobleLog, TieEnd } from '../../../contract.ts'
 import type { NetPerson, NetTale } from '../../../contract.ts'
 import type { HistoryState } from '../state.ts'
 import { DUKE, LAMP, OPEN } from './params.ts'
@@ -50,17 +50,6 @@ export function castHouse(s: HistoryState, nx: NetworkState, t: NetTale, strange
   if (isDuke(nx) && x !== null) { t.town = x.town; t.house = t.id === T.Rival ? x.rival : x.house }
 }
 
-export function houseOptions(id: number): [number, number][] {
-  switch (id) {
-    case T.Table: return [[K.DoorTakeIn, 0], [K.DoorSell, 1], [K.DoorKeep, 2]]
-    case T.Summons: return [[K.DoorDeal, 0], [K.DoorKind, 1], [K.DoorAgainst, 2]]
-    case T.Ward: return [[K.DoorTakeIn, 0], [K.DoorKind, 1], [K.DoorSell, 2]]
-    case T.Rival: return [[K.DoorTakeIn, 0], [K.DoorDeal, 1], [K.DoorAgainst, 2]]
-    case T.Doubt: return [[K.DoorKind, 0], [K.DoorTakeIn, 1], [K.DoorAgainst, 2]]
-    case T.Gold: return [[K.DoorKind, 0], [K.DoorDeal, 1]]
-  }
-  return []
-}
 /** Whom an order would send home: the one who believes least. */
 export function doubter(nx: NetworkState): NetPerson | null {
   let y: NetPerson | null = null

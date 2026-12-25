@@ -1,7 +1,7 @@
 // network (lane v10house, link version 10): what the two houses that are not merchants live on.
 //
 // A ducal house: a great noble house of the founding realm, taken from the world's record: a house whose forefathers wore the crown of a realm this one swallowed,
-// or this very crown, or the younger line of the ruling house. It has land (rents, as long as the town is there and the crown leaves it to them), a name at court
+// or this very crown, or the younger line of the ruling house, or the house of a general who was paid in land. It has land (rents, as long as the town is there and the crown leaves it to them), a name at court
 // (it knows the officials without an informer), cousins who can marry, perhaps a claim. And everyone watches it: exposure at home never rests, the crown calls it
 // to court, and when the crown knows, it is not a tavern that is shut: the house is struck from the roll, and that is the end.
 //
@@ -44,6 +44,12 @@ export function findNoble(s: HistoryState, q: number, home: number): NobleHouse 
     for (const x of R.claims.rows) if (x.polity === q && x.spent === 0 && x.death > s.year && R.dThrones[x.house] === 0) add(x.house, land, NobleKind.Old, q, x.year)
     const law = ps.pPeople[q], cog = R.cognatic[law] === 1, first = pickHeir(R, q, R.law[law], cog, s.year)
     for (let k = 0; k < R.hN[q]; k++) { const i = q * RULERS.heirs + k; if (k !== first && heirEligible(R, i, cog, s.year) && s.year - R.hBorn[i] >= DUKE.cadetAge) { add(now, land, NobleKind.Cadet, q, s.year); break } }
+  }
+  if (found.length === 0 && land >= 0 && s.bat !== null) {
+    const b = s.bat
+    let c = -1
+    for (let i = 0; i < b.cPolity.length; i++) if (b.cPolity[i] === q && b.cReign[i] < 0 && b.cWins[i] >= DUKE.captainWins && s.year - b.cBorn[i] <= DUKE.captainYears && (c < 0 || b.cWins[i] > b.cWins[c])) c = i
+    if (c >= 0) found.push({ house: c, town: land, kind: NobleKind.Captain, realm: q, year: b.cBorn[c], rival: -1, lost: -1, attainted: -1 })
   }
   if (found.length === 0) return null
   if (found.length > 1) found[0].rival = found[1].house

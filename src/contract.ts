@@ -4174,17 +4174,17 @@ export const NetAfterMode = { Cover: 0, FillCourt: 1, StandBehind: 2, KeepAway: 
 export const NetTaleId = { General: 0, Letter: 1, Heirs: 2, Name: 3, Singer: 4, Street: 5, Book: 6, Strangers: 7, Watcher: 8, /** (to a house short of coin:) */ Creditor: 9, Favour: 10, Wedding: 11, /** lane v10house: a ducal house's own (its long table, the crown's summons, a ward, the rival at court), and a hidden order's (the lamp burns low, the full chest) */ Table: 12, Summons: 13, Ward: 14, Rival: 15, Doubt: 16, Gold: 17 } as const
 /** lane z3: what kind of house the network is. */
 export const NetOrigin = { House: 0, Order: 1, /** lane v10house */ Duke: 2 } as const
-/** lane v10house: what makes a noble house great: its forefathers wore the crown of a realm this one swallowed; they wore this very crown and were driven from it; it is the younger line of the ruling house. */
-export const NobleKind = { Fallen: 0, Old: 1, Cadet: 2 } as const
+/** lane v10house: what makes a noble house great: its forefathers wore the crown of a realm this one swallowed; they wore this very crown and were driven from it; it is the younger line of the ruling house; a general won it land. */
+export const NobleKind = { Fallen: 0, Old: 1, Cadet: 2, Captain: 3 } as const
 /** NetLog.Noble's a. */
 export const NobleLog = { TownGone: 0, LeftBehind: 1, HeirHeld: 2, HeirHome: 3, Attainted: 4, StayedAway: 5, Cousin: 6 } as const
 /** lane v10house (link version 10): a great noble house of the founding realm (SeatNetwork.noble). */
 export interface NobleHouse {
-  /** History.dynasties id; the town its land lies about; NobleKind. */
+  /** History.dynasties id (Captain: the general, a row of History.commanders); the town its land lies about; NobleKind. */
   house: number
   town: number
   kind: number
-  /** The realm whose crown its forefathers wore (-1), and the last year they wore it. */
+  /** The realm whose crown its forefathers wore (Captain: whom the general served), and the last year they wore it (Captain: the general's birth). */
   realm: number
   year: number
   /** Another great house of the realm (History.dynasties, -1). */

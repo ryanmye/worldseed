@@ -1,6 +1,6 @@
 # Fun-harness personas
 
-Version: 24 (src/bots/personas.ts PERSONA_VERSION). The scripted bots (headless and UI) run the policies in personas.ts.
+Version: 25 (src/bots/personas.ts PERSONA_VERSION). The scripted bots (headless and UI) run the policies in personas.ts.
 The LLM play-tester gets the prompt text below. Both read only what the seat UI shows (docs/PLAYER_PRIMER.md): the
 decision screen, the Authority meter, the chronicle and the map, plus their own memory of earlier cards.
 
@@ -237,3 +237,6 @@ Act like a sensible player before judging anything (in the browser: **after the 
 - v24 (2026-12-25, lane/v8a, primer v33; v23 is another lane's): two kinds of card with the keys the personas know. Tidings (quiet years; from link version 9, primer v34) is judged by its options' own keys (Offer a match, Seek an ally,
   Garrison the town, Placate them, Raise taxes, Move the court, Quarantine the ports; Stay out, Stay at home, Ignore it leave it be). A realm we rule (NetNudge, from version 8 by its matter) offers Buy silence, Lie low,
   Stand behind the ruler, Pay them, Look over the officials, Turn to another realm and Have the ruler removed beside the old orders: every persona weighs them as on the cards they came from. No stance was changed.
+- v25 (2026-12-25, lane/v10house, primer v35; link version 10): one new key, the great noble house as a network's third origin (A great noble house): aggressive, Unify and Union found it
+  where the realm has one. Its own stories and the hidden order's two use the keys of the door, and its weddings, places and wards those of the season (Offer them a purse, Offer them what they want, Lean on
+  their weakness), so the old stances hold. The network's rule players (scripts/netPlayers.ts) are told which house to found and may answer the stories.

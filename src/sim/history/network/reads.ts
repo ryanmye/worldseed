@@ -7,9 +7,9 @@ import type { PolityState } from '../polity/state.ts'
 import { tierOf } from '../polity/state.ts'
 import { chordCells } from '../orders/hooks.ts'
 import type { NetworkState } from './state.ts'
-import { DUKE, NET, OPEN } from './params.ts'
+import { DUKE, LAMP, NET, OPEN } from './params.ts'
 import { askOf, doorQuote, foes, hoard, isOrder } from './door.ts' // lane z3
-import { eyes, homeOf, household, isDuke, lampTalk, landed, rents } from './noble.ts' // lane v10house
+import { eyes, homeOf, household, isDuke, lampTalk, landed, lit, rents } from './noble.ts' // lane v10house
 import { consentAdd, ours, payMul, priceMul, serves, talks } from './people.ts'
 
 const clamp = (x: number, a: number, b: number): number => (x < a ? a : x > b ? b : x)
@@ -25,8 +25,12 @@ export const tierMul = (ps: PolityState, q: number): number => NET.tier[sizeOf(p
 export function payIn(s: HistoryState, nx: NetworkState, q: number): number {
   let t = nx.ear[q] >= 0 && !isOrder(nx) ? NET.informerYear : 0
   if (livePolity(s.pol, q)) for (let i = 0; i < nx.tPol.length; i++) if (nx.tTo[i] < 0 && nx.tPol[i] === q) t += tieYear(s.pol, nx, q, nx.people[nx.tWho[i]])
+  if (livePolity(s.pol, q) && lit(nx)) t += LAMP.serve * tierMul(s.pol, q) * ours(nx, q).length // lane v10house
   return t
 }
+
+/** What an informer in realm q adds to the purse a year (< 0: costs). */
+export const earYear = (s: HistoryState, nx: NetworkState, q: number): number => (lit(nx) ? -LAMP.serve * (livePolity(s.pol, q) ? tierMul(s.pol, q) : 1) : isOrder(nx) ? 0 : -NET.informerYear)
 
 /** The offices held in realm q: a bit per NetOffice (`working`: only by those who serve us now, not taken or away). */
 export function officesIn(nx: NetworkState, q: number, working = false): number {
@@ -102,7 +106,8 @@ export function books(s: HistoryState, nx: NetworkState): { income: number; upke
     if (nx.tOff[i] === NetOffice.Treasurer && serves(x)) income += NET.skim * tierMul(ps, q)
   }
   for (let q = 0; q < nx.ear.length; q++) if (nx.ear[q] >= 0 && !isOrder(nx)) upkeep += NET.informerYear
-  upkeep += NET.hoard * (nx.coin > 0 ? nx.coin : 0)
+  if (lit(nx)) for (const x of ours(nx)) if (livePolity(ps, x.polity)) upkeep += LAMP.serve * tierMul(ps, x.polity) // lane v10house
+  upkeep += (lit(nx) ? LAMP.poor : NET.hoard) * (nx.coin > 0 ? nx.coin : 0)
   return { income, upkeep }
 }
 
@@ -170,7 +175,7 @@ export function quote(s: HistoryState, nx: NetworkState, kind: number, target: n
   const o: Quote = { cost: 0, gain: 0, yearly: 0, odds: -1, trace: -1, missed: -1, exposure: x, traced: -1, back: 0, who: byPerson }
   const cheap = q >= 0 && nx.cheap[q] >= s.year ? NET.cheapMul : 1
   const n = q >= 0 ? countBits(officesIn(nx, q)) : 0
-  const yearly = (y: NetPerson, others: number): number => (live ? (y.role === NetOffice.Treasurer ? NET.skim * m : 0) - tieYear(ps, nx, q, y, others) : 0)
+  const yearly = (y: NetPerson, others: number): number => (live ? (y.role === NetOffice.Treasurer ? NET.skim * m : 0) - tieYear(ps, nx, q, y, others) - (lit(nx) ? LAMP.serve * m : 0) : 0)
   switch (kind) {
     case K.NetVenue:
       if (lo === 7) {
@@ -186,7 +191,7 @@ export function quote(s: HistoryState, nx: NetworkState, kind: number, target: n
       break
     case K.NetInformer:
       o.cost = NET.informer * m
-      o.yearly = isOrder(nx) ? 0 : -NET.informerYear
+      o.yearly = earYear(s, nx, q)
       o.exposure = x + NET.xInformer
       break
     case K.NetTie: {
@@ -213,7 +218,7 @@ export function quote(s: HistoryState, nx: NetworkState, kind: number, target: n
       break
     case K.NetRecommend:
       o.cost = NET.tie * m * (1 + NET.tieMore * n) * NET.placeMul * cheap
-      o.yearly = live ? (lo === NetOffice.Treasurer ? NET.skim * m : 0) - (isOrder(nx) ? 0 : NET.tieYear * m * (1 + NET.yearMore * n)) : 0
+      o.yearly = live ? (lo === NetOffice.Treasurer ? NET.skim * m : 0) - (lit(nx) ? LAMP.serve * m : isOrder(nx) ? 0 : NET.tieYear * m * (1 + NET.yearMore * n)) : 0
       o.odds = clamp(NET.placeOdds - (hunts(s, nx, q) ? NET.tieHunter : 0) - NET.cutOdds * cutsNow(s, nx) + (nx.friend[q] >= 0 ? 0.15 : 0) + (landed(nx) !== null ? DUKE.putForward : 0), 0.08, 0.93)
       o.exposure = x + NET.xPlace
       o.traced = x + NET.xPlace
@@ -279,7 +284,7 @@ export function quote(s: HistoryState, nx: NetworkState, kind: number, target: n
       else if (lo === NetAfterMode.StandBehind) o.cost = NET.standCost * m
       else if (lo === NetAfterMode.KeepAway) o.exposure = Math.max(0, x - NET.awayOff)
       else if (lo === NetAfterMode.Spoils) { o.gain = NET.spoils * m; o.exposure = x + 6 }
-      else if (lo === NetAfterMode.SendFor) { o.cost = NET.sendCost * m; o.yearly = isOrder(nx) ? 0 : -NET.informerYear }
+      else if (lo === NetAfterMode.SendFor) { o.cost = NET.sendCost * m; o.yearly = earYear(s, nx, q) }
       break
   }
   return o
