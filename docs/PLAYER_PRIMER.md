@@ -1,6 +1,6 @@
 # worldseed player primer
 
-Version: 38 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
+Version: 39 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
 this file, and nothing else, to learn how to play. Each item was checked against the code named beside it. A lane that
 changes the UI controls, the cards, the orders or the seat options updates this file and bumps the version (see
 _LANE_BRIEF.md "Bots and primer"). `src/bots/coverage.test.ts` fails when a keyboard shortcut or a decision kind is missing here.
@@ -226,6 +226,7 @@ Changelog:
   the wear, the armies. The strength of an enemy is what our spies say; the chances know the true armies, and the card says so where the two part. In a war
   that has won towns the chances count from now, not from its first day. A friend of the enemy who is also our sworn ally is named so, and our strongest
   ally is mentioned when a war is declared on us. The figure for five years' tolls is what the court left of them.
+- v39 (2026-12-26, lane/split): the globe stays beside the decision card; an option is drawn on the map; by touch a tap opens an option and its Choose decides; Show me is gone; one line (chest, Authority, 50 years) opens Details, which now holds what More held.
 
 ## 1. Starting a world
 
@@ -273,7 +274,7 @@ Changelog:
 - **Frame land, not ocean.** At the start the camera faces a default longitude, often over ocean, and the early settlements
   are tiny dots. To frame a realm, open **Factions** (`R`), click a realm, and click its capital's name in the detail; the
   camera flies there. Clicking a town on the globe selects it too. `select=<settlement id>` and `polity=<id>` select from the
-  URL. On a decision card, **Show me** flies to the card's place.
+  URL. A decision card flies to its place by itself; the buttons on the map go to the front, the capital or the places named.
 - **Sun and daylight:** `S` opens "Sun and quality". Its sun modes (render/sun.ts) are:
   - **Fixed** (default): the planet turns under a fixed sun, so the place you look at may be on the night side.
   - **Follow**: the sun sits behind the camera, so whatever you look at is lit.
@@ -435,7 +436,7 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
     number ("Authority 72") and what leaving this matter costs now ("leaving it: −8 now", under Details; the court’s button says it too: what the next year takes; it then
     recovers a fiftieth of what is lost each year and a tenth with each decision you take, so the next card may read a
     little higher than 72 − 8).
-  - **Since the last card** (a gold-edged box, lane N3 ui/seat/throne/callbacks.ts): the realm's news (who died and how, who
+  - **Since the last card** (lane N3 ui/seat/throne/callbacks.ts): the realm's news (who died and how, who
     takes the throne, aged what, "known as Aru before the crown"), **how each war that ended came out** first of all (lane W3, throne/warEnd.ts: "The war with
     Kiwuna is lost (881–888, 7 years). Dengi and Laiku are lost to them. … It began when you chose to strike in 880."), **"Because you…"** lines that tell what came of
     your earlier choices (a match made or refused, an heir crowned or dead first, walls raised, peace made), your ambition
@@ -455,12 +456,18 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
     consequence (the order's effect and what likely follows; it wraps in full, lane R4: no "…"), **Risk: low / some / high / grave** (the court's risk table),
     and, where the option scales a hazard by a known factor (Placate, Purge, naming an heir, suing for peace), **"Unshaken: 42% → 47%"**. On the succession card the risk words are one scale (lane N3d): naming the law's own
     heir is low (fewer contest it), "Let the law decide" is some ("Odds …: 46%, unchanged"), naming another is high.
-  - On a phone the cards are rows, one under the other (two by two on its side): scroll for the rest, tap one to choose; a tap
+  - On a phone the cards are rows, one under the other (two by two on its side): scroll for the rest (v39: a tap opens one, Choose decides); a tap
     in the first half second after the screen comes up is ignored (lane W7).
-  - Keys `1`–`4` pick the cards in order. While a card is shown the number keys belong to it: they do not change the
-    playback speed (lane N3; before, `1`–`4` also set ¼×–16×). **Show me** lifts the screen and flies to the place; the pill
-    "Back to the decision" (or `Esc`) brings it back. If you were following the story, following resumes once the card is
-    answered (n4b: historyView.peek).
+  - **The map stands beside the card** (v39, lane split; ui/seat/cardMap.ts, cardPlaces.ts). Desktop, and a phone on its side: the map left, the card
+    right. Phone: the map above, the card a sheet under it; pull its handle up to read, down for more map, or tap the map. The camera goes to what the
+    card is about; only your realm, the other realm and the towns at stake are drawn; **Front** and **Capital** (or the towns' names) go there and back.
+    An option looked at is drawn on the map: an arrow for a war, a cross for a town given up, a ring for a town walled or a court written to.
+    It shows nothing that the card does not say.
+  - **Choosing.** With a mouse: pointing at an option shows it, one click decides. **By touch (phone, tablet) a tap opens an option and shows it, and the
+    white Choose button in it decides**; "Do nothing" asks for a second tap. Closed options on a phone show name, price and risk; the open one what it can
+    win and costs. Keys: `1`–`4` decide at once, the arrows up and down go from option to option, `Enter` decides, `Esc` leaves it to the court.
+  - One quiet line tells the chest, Authority and the odds of 50 years; it opens **Details** (or **More (n)**): the meters, the news held back, the rival,
+    the ambition and the whole texts. While a card is shown the number keys belong to it: they do not change the playback speed.
   - A **Wait** badge marks the option that gives no order. Its line now says what that means ("Nothing is done: the crisis
     runs its course"; "No one is named: the law's heir, Aru (son, 19), succeeds unless the lords contest it").
 - **Defer** ("Do nothing — let <body> decide", or `Esc`): the deciding body takes the option a cautious court would. The

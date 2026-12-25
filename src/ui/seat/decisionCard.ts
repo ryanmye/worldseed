@@ -154,7 +154,7 @@ export function createDecisionCard(parent: HTMLElement, map: CardMap | null = nu
     layout()
     if (was !== x && !beside()) map?.setFree(free())
   }
-  window.addEventListener('resize', () => { if (screen.classList.contains('hidden') || screen.classList.contains('peek')) return; layout(); map?.setFree(free()) })
+  window.addEventListener('resize', () => { if (screen.classList.contains('hidden') || screen.classList.contains('peek')) return; layout(); map?.setFree(free(), true) })
   if (map) map.onTap = () => { if (!beside()) setSheet(sheet === 'low' ? 'mid' : 'low') }
   /** The handle and the title pull the sheet; a tap on the handle goes on to the next height. */
   function pull(on: HTMLElement) {

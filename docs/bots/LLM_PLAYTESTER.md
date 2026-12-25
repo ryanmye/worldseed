@@ -26,6 +26,9 @@ Changelog:
      `--strictPort` on a port and take the next one if it fails.
    - The reign summaries ("The reign of … ends") are messages with a **Continue** button; they queue before the next card.
    - If playback stalls (play icon on, year not moving, no card), press `Space` twice.
+   Lane split (primer v39): with a mouse one click on `.seat-screen button.seat-opt` decides, as before. **With touch (`hasTouch`/`isMobile`) that tap only
+   opens the option: then tap `.seat-choose`** (after 0.4 s); `.seat-skip` ("Do nothing") needs two taps. `.seat-showme` is "Past reigns" only. The part that
+   scrolls is `.seat-scroll`; the meters and held-back news are in the text only once `.seat-details` was clicked.
    Lane R4 (after LLM play-test #3):
    - **Reign summaries are not in `.seat-screen`.** "The reign of … ends" and "The seat is lost" are messages in the
      `.seat-msg` element (title `.seat-msg-title`, text `.seat-msg-text`, buttons `.seat-msg-buttons button`). Poll for

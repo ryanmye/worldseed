@@ -22,14 +22,18 @@ const MEASURE = () => {
   for (const e of s.querySelectorAll('*')) {
     if (e.closest('svg') || e.closest('.seat-authority-why')) continue
     const c = getComputedStyle(e)
-    if (c.overflowY !== 'visible' && e.scrollHeight > e.clientHeight + 2 && e.textContent.trim()) r.faults.push(`${e.className} cut: ${e.scrollHeight} in ${e.clientHeight}`)
+    if (c.overflowY !== 'visible' && c.overflowY !== 'auto' && e.scrollHeight > e.clientHeight + 2 && e.textContent.trim()) r.faults.push(`${e.className} cut: ${e.scrollHeight} in ${e.clientHeight}`)
   }
-  for (const b of s.querySelectorAll('button')) { const q = b.getBoundingClientRect(); if (q.width < 44 || q.height < 44) r.faults.push(`${b.className} ${Math.round(q.width)}x${Math.round(q.height)}`) }
+  for (const b of s.querySelectorAll('button')) { // (a control may reach past its box: an ::after, lane split)
+    const q = b.getBoundingClientRect(), a = getComputedStyle(b, '::after'), more = a.position === 'absolute' ? -(parseFloat(a.top) + parseFloat(a.bottom)) : 0, height = q.height + Math.max(0, more || 0)
+    if (q.width < 44 || height < 44) r.faults.push(`${b.className} ${Math.round(q.width)}x${Math.round(height)}`)
+  }
   // the last option can be brought clear of the pinned foot
-  s.scrollTop = s.scrollHeight
+  const box = s.querySelector('.seat-scroll')
+  box.scrollTop = box.scrollHeight
   const last = [...s.querySelectorAll('.seat-opt')].pop().getBoundingClientRect(), foot = s.querySelector('.seat-actions').getBoundingClientRect()
   if (last.bottom > foot.top + 1) r.faults.push(`the last option ends ${Math.round(last.bottom - foot.top)} px under the foot`)
-  s.scrollTop = 0
+  box.scrollTop = 0
   return r
 }
 await page.goto(new URL(arg('query', '?seed=61343&seat=polity%3A0%3A700&preset=dramatic&lang=1&v=4&scenes=0'), argv[0]).href, { waitUntil: 'commit' })
@@ -48,7 +52,9 @@ for (let k = 0; k < N; ) {
   }
   await page.setViewportSize({ width: 390, height: 844 })
   await page.waitForTimeout(600)
-  await page.locator('.seat-screen:not(.hidden) .seat-opt').last().click()
+  await page.locator('.seat-screen:not(.hidden) button.seat-opt').last().click()
+  await page.waitForTimeout(450) // (lane split: by touch the first tap opens an option, its Choose decides)
+  await page.locator('.seat-screen:not(.hidden) .seat-choose').click()
   await page.waitForTimeout(800)
 }
 await browser.close()

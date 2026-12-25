@@ -38,7 +38,7 @@ html.card-on :is(.overlay, .story-root, .seat-msg, .seat-chip, .play-chip, .phon
 }
 .seat-screen.peek { display: none; }
 .seat-panel {
-  position: absolute; right: 0; bottom: 0; box-sizing: border-box; display: flex; flex-direction: column; pointer-events: auto; background: var(--seat-ground);
+  position: absolute; right: 0; bottom: 0; box-sizing: border-box; display: flex; flex-direction: column; pointer-events: auto; background: var(--seat-ground); -webkit-tap-highlight-color: transparent;
 }
 .seat-side .seat-panel { top: 0; width: min(460px, 54vw); border-left: 1px solid var(--seat-line); }
 .seat-top { flex: none; padding: 28px 28px 10px; }

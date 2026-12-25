@@ -35,8 +35,8 @@ export interface CardMap {
   readonly root: HTMLElement
   /** Card d of h stands; `free`: what the card leaves of the window. */
   show(h: History, d: number, model: CardModel, free: ViewportInset): void
-  /** The card takes more or less of the window. */
-  setFree(free: ViewportInset): void
+  /** The card takes more or less of the window; `again`: the window itself changed, so the view is framed anew. */
+  setFree(free: ViewportInset, again?: boolean): void
   /** Draw what option i means (-1: the card's own marks). */
   option(i: number): void
   hide(): void
@@ -314,10 +314,11 @@ export function createCardMap(deps: CardMapDeps): CardMap {
       draw()
       go(0, false)
     },
-    setFree(f) {
+    setFree(f, again = false) {
       if (!open) return
       free = f
       moveInset(f, f)
+      if (again) go(view, true)
     },
     option(i) {
       if (!open || i === shown) return
