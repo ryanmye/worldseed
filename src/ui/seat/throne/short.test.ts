@@ -31,6 +31,9 @@ describe('the short card', () => {
   it('a price that is the badge’s own sum is said by the badge; any other price stays', () => {
     for (const [p, b] of [['Half a year’s revenue in gold.', '−½ yr revenue'], ['1½ years’ revenue.', '−1½ yr revenue'], ['Lords swear for gifts: half a year’s revenue.', '−½ yr revenue']]) { expect(saidByBadge(p, b)).toBe(true); expect(one(DecisionKind.Crisis, { win: 'W.', price: p, badge: b }).price).toMatchObject({ now: '', all: p }) }
     expect(saidByBadge('Half a year’s revenue in gold.', 'Unrest')).toBe(false)
+    const hall = '2 years’ revenue now, and 25% of a year’s every year for 14 to 24 years.'
+    expect(one(DecisionKind.Tidings, { win: 'W.', price: hall, badge: '−2 yrs revenue' }).price).toMatchObject({ now: 'Then 25% of a year’s every year for 14 to 24 years.', all: hall })
+    expect(one(DecisionKind.Tidings, { win: 'W.', price: hall, badge: 'Works' }).price.now).toBe(hall)
     expect(one(DecisionKind.WarTurn, { win: 'W.', price: 'A year’s revenue. The treasury holds 7.6. Then they go home, whoever is winning.', badge: '−1 yr revenue' }).price.now).not.toMatch(/treasury holds/)
     expect(one(DecisionKind.WarTurn, { win: 'W.', price: 'Half a year’s revenue, and they will spend it on the war.', badge: '−½ yr revenue' }).price.now).toMatch(/they will spend it on the war/)
     expect(one(DecisionKind.Rival, { note: 'A year and three quarters’ revenue, and he lets us be for some 13 years. The coin makes him richer, and he may ask for more of it when it is gone.', badge: '−1.75 yr revenue' }).note.now).toBe('He lets us be for some 13 years.')

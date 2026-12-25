@@ -76,6 +76,8 @@ export function briefOf(kind: number, situation: string, options: readonly { win
 }
 /** lane v8c: a price of several sentences whose first is the badge's own sum: what is left of it. */
 function pay(c: Cut, badge: string): Cut {
+  const works = /^−(.+) yrs? revenue$/.exec(badge), again = works ? `${works[1]} years’ revenue now, ` : '' // (merge v9: a great work's first bill is its badge; the yearly one stays)
+  if (again && c.now.startsWith(again)) return { now: c.now.slice(again.length).replace(/^(?:and )?/, 'Then '), more: c.more || c.all, all: c.all }
   const xs = sentences(c.now)
   if (!xs.length || !saidByBadge(xs[0], badge)) return c
   return { now: xs.slice(1).filter((x) => !/^The (?:treasury|chest) holds /.test(x)).join(' '), more: c.more || c.all, all: c.all }
