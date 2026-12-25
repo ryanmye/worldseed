@@ -37,13 +37,14 @@ export function tidingTitle(h: History, d: number): string | null {
     case W.Restless: return `${t} is restless`
     case W.Sickness: return `A sickness at ${t}`
     case W.Walls: return `${t} has no walls`
-    case W.Idle: return ['Silver, and nobody to spend it on', 'A chest that nobody has opened', 'Quiet years, and a full chest'][h.seat!.tidings!.slice(0, h.seat!.tidings!.indexOf(x)).filter((z) => z.why === x.why).length % 3]
+    case W.Idle: if (x.trouble === Tr.Neighbour) return `${cap(q)} is stronger, and the chest is full`
+      return ['Silver, and nobody to spend it on', 'A chest that nobody has opened', 'Quiet years, and a full chest'][h.seat!.tidings!.slice(0, h.seat!.tidings!.indexOf(x)).filter((z) => z.why === x.why).length % 3]
     case W.Land: return x.other >= 0 ? 'Land that nobody holds' : 'The edge of the map'
   }
   return null
 }
 
-/** lane v9a: what puts the realm in danger already ('' nothing): said in place of the pleasantry. */
+/** lane v9a: what puts the realm in danger already ('' nothing): said first, and in place of the pleasantry; a neighbour's strength where the card is about that neighbour. */
 function troubleWords(x: SeatTiding): string {
   switch (x.trouble) {
     case Tr.War: return 'We are at war, with little to spare for anything else.'
@@ -52,7 +53,6 @@ function troubleWords(x: SeatTiding): string {
     case Tr.Court: return 'The quarrel at court is not over.'
     case Tr.Chest: return 'The chest is nearly empty.'
     case Tr.Authority: return 'The lords obey when it suits them.'
-    case Tr.Neighbour: return x.foe >= 0 && x.strength >= 1.5 ? '' : 'One of our neighbours is far stronger than we are.'
   }
   return ''
 }
@@ -63,9 +63,11 @@ export function tidingSituation(h: History, d: number): string | null {
   // (the same matter does not read twice alike)
   const T = h.seat!.tidings!, nth = T.slice(0, T.indexOf(x)).filter((z) => z.why === x.why).length
   const danger = troubleWords(x)
-  const say = (...xs: string[]) => danger || xs[nth % xs.length]
+  const say = (...xs: string[]) => danger ? '' : xs[nth % xs.length]
   const army = `Their army is ${strengthWords(x.strength)}.`
-  switch (x.why) {
+  const told = matter()
+  return told === null ? null : `${danger} ${told}`.trim()
+  function matter(): string | null { switch (x!.why) {
     case W.Truce: { // (the last war between us, by the record)
       const G = h.wars
       let w = -1
@@ -94,12 +96,13 @@ export function tidingSituation(h: History, d: number): string | null {
     case W.Outgrown: { const c = capitalOf(h, us, y); return `${t} has some ${num(x.n)} people now, and ${c >= 0 ? `${townWord(h, c, y)}, where the court sits, ${num(people(h, c, y))}` : 'the capital fewer'}. ${say('The merchants there ask, politely, why they must ride so far to be ruled.', 'The best tailors have already moved.')}` }
     case W.Restless: return `${t} is ${x.n >= 1 ? 'past the point at which towns rise' : `${Math.round(x.n * 100)}% of the way to a rising`}. ${say('The governor writes that all is well, and has sent his family to the country.', 'The bells there were rung at night, twice, and nobody will say by whom.', 'The tax clerk came home early, and without his hat.')}`
     case W.Sickness: { const e = h.epidemics?.[x.other], s = e ? h.diseases?.[e.disease] : undefined; return `${s ? cap(`the ${s.name}`) : 'A sickness'} is at ${t}${x.n < y ? ` since ${x.n}` : ''}. It has not reached a city of ours. ${say('It travels as we do, by ship and by cart, and does not pay the toll.', 'The physicians agree that it is serious, and on nothing else.')}` }
-    case W.Idle: return `The chest holds ${x.n.toFixed(1)} years of revenue, and nobody has asked the crown for anything lately. ${x.trouble === Tr.Neighbour ? `${cap(q)} lies next door, and its army is ${strengthWords(x.strength)}. ` : x.foe >= 0 ? `The war party has an old claim on the border of ${q}, whose army is ${strengthWords(x.strength)}. ` : ''}${say('The council would like to be remembered for something.', 'The treasurer polishes it, and has begun to give the coins names.', 'The young lords are bored, which has never been cheap.')}`
+    case W.Idle: if (x.trouble === Tr.Neighbour) return `${cap(q)} lies next door, and its army is ${strengthWords(x.strength)}. The chest holds ${x.n.toFixed(1)} years of revenue. ${say('Silver has never yet stood on a wall.', 'They have sent to ask how we are, twice.', 'The captains have drawn a map, and do not like it.')}`
+      return `The chest holds ${x.n.toFixed(1)} years of revenue, and nobody has asked the crown for anything lately. ${x.foe >= 0 ? `The war party has an old claim on the border of ${q}, whose army is ${strengthWords(x.strength)}. ` : ''}${say('The council would like to be remembered for something.', 'The treasurer polishes it, and has begun to give the coins names.', 'The young lords are bored, which has never been cheap.')}`
     case W.Land: return x.other >= 0 ? `There is good land ${landWords(x.n)} ${t}, with no town near it and no flag on it. ${say('Shepherds have seen it, and say that it is empty; they said it quietly, and in turn.', 'A younger son has drawn a street plan.', 'The surveyors came back late, and sunburnt, and want to go again.')}`
       : `Our maps stop not far from ${t}. ${say('The mapmaker has filled the space with a whale, and is not proud of it.', 'What lies beyond is known to three sailors, who do not agree.')}`
     case W.Walls: return `${t}, some ${num(x.n)} people, ${q ? `lies on our border with ${q} and has no wall. ${army}` : 'is the largest of our towns after the capital, and has no wall.'} ${say('The town keeps geese, which are said to be nearly as good.', 'The children there play at being besieged, and lose.', 'A pedlar walked in last week by night, and out again, to win a bet.')}`
   }
-  return null
+  return null }
 }
 /** "a day's ride from", by hops of the grid. */
 const landWords = (n: number): string => (n <= 5 ? 'not far from' : n <= 12 ? 'some days’ ride from' : 'weeks away from')

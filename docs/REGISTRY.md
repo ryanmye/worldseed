@@ -111,7 +111,8 @@ Live from link version 8 (`QUIET_V`, presets.ts; an older link has none of it). 
 |---|---|---|
 | DecisionKind 130 | Tidings (`info` = the row of `History.seat.tidings`; `subject` the realm or the town). `DECISION_KIND_COUNT` 131 | — |
 | NetNudge `info` | HoldMatter 0–7 in the low three bits; Cold (5): the person x 8 | — |
-| new enums, columns | TidingWhy 0–10, SteerWhy 10 Stands, 11 Again; Borrow (26) on a WarTurn card; HoldMatter; `History.seat.tidings` (SeatTiding), `SeatNetwork.telling` (the world's own number, for the stories' words): absent before version 8 | — |
+| new enums, columns | TidingWhy 0–10, SteerWhy 10 Stands, 11 Again; Borrow (26) on a WarTurn card; HoldMatter; `History.seat.tidings` (SeatTiding), `SeatNetwork.telling` (the world's own number, for the stories' words): absent before version 8 (`tidings` before version 9, `TIDINGS_V`) | — |
+| lane/v9a | TroubleWhy 0–7 (`SeatTiding.trouble`: what puts the realm in danger already) | — |
 | RNG stream | none (pure reads) | — |
 
 ## Throne stories (lane/ts0, 2026-12-24)

@@ -85,8 +85,8 @@ export function quietCard(s: HistoryState, st: SeatState, ps: PolityState, p: nu
     if (x.foe >= 0) x.match = matchChance(s, ps, p, x.foe, 1)
     if (why === W.HeirGrown && x.other >= 0) x.match2 = matchChance(s, ps, p, x.other, 1)
     if (why === W.OwnReign && near.length > 0) x.match = matchChance(s, ps, p, near[0].q, 1)
-    // (the same matter in living memory; a kind brought lately gives way to one that was not)
-    if (Q.runs.some((r) => r.why === why && y - r.year < again && (why === W.Idle ? y - r.year < QUIET.late : why === W.Land ? r.other === x.other : why === W.Restless || why === W.Walls || why === W.Outgrown || why === W.Sickness ? r.town === x.town : why === W.OwnReign || why === W.HeirGrown ? r.born === x.born : r.foe === x.foe))) return
+    // (the same matter in living memory, and free land whichever it is; a kind brought lately gives way to one that was not)
+    if (Q.runs.some((r) => r.why === why && y - r.year < again && (why === W.Idle ? y - r.year < QUIET.late : why === W.Land ? true : why === W.Restless || why === W.Walls || why === W.Outgrown || why === W.Sickness ? r.town === x.town : why === W.OwnReign || why === W.HeirGrown ? r.born === x.born : r.foe === x.foe))) return
     const opts = options.filter((o): o is Option => o !== false && ok(o)).slice(0, 3)
     if (opts.length === 0) return
     const lately = Q.runs.filter((r) => r.why === why && y - r.year < QUIET.lately).length
