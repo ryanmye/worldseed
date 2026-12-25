@@ -37,6 +37,11 @@ export function playNetwork(seed: number, seat: SeatOptions, strat: string, span
         const can = keys.map((_, i) => i).slice(0, -1).filter((i) => c.options[i].cost < 0.67 * c.coin && (c.options[i].odds < 0 || c.options[i].odds >= 0.5))
         if (can.length > 0) o = can[(seed + 3 * d) % can.length]
       } else for (const k of L[strat]) { let i = keys.indexOf(k); if (i < 0) continue
+        // (those who answer stories read a season's own warning too: nobody is hired who could not be paid for nine years)
+        if (stories && ANSWERS.has(strat) && S.kind[d] === C.DecisionKind.NetPick && c.options[i].asks) {
+          const flow = c.income - c.upkeep, sound = (j: number): boolean => { const y = c.options[j], f = flow + y.yearly; return f >= -1 || (c.coin - y.cost) / -f >= 9 }
+          i = keys.findIndex((y, j) => y === k && sound(j)); if (i < 0) continue
+        }
         const x = c.options[i], net = c.income - c.upkeep
         if (k === K.LookOver && strat !== 'gambler' && net < 5) continue
         if (k === K.OpenHouse && strat === 'recipe' && c.houses >= 3) continue

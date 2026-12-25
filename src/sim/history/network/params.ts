@@ -130,7 +130,7 @@ export const DUKE = {
   // who counts as one: the realm's towns, the people of the town its land lies about, how long ago its forefathers wore a crown
   members: 4, landPop: 150, crownYears: 200, cadetAge: 16, captainWins: 1, captainYears: 160,
   // rents (across: what is left of them while the land lies in another realm than the crown they bow to): base x the realm's size + rate x size (as a house's takings, without a court) x the town's wealth; what living like a duke costs a year (x the realm's size); its houses are run by a steward, who keeps a part
-  coin0: 60, rentBase: 13, rent: 0.6, across: 0.5, household: 7, steward: 0.75,
+  coin0: 60, rentBase: 14, rent: 1, across: 0.5, household: 7, steward: 0.75,
   // everyone watches a duke: exposure a year at home, less while the heir lives at court, more with the old claim kept warm; doors of a duke are not kicked in lightly
   eyes: 1.2, eyesHostage: 0.35, eyesClaim: 1.3, raid: 0.5,
   // cousins who could marry: at the founding, one more every kinYears, at most kinMax waiting
