@@ -280,9 +280,14 @@ export const peersWait = (c: NetCard): string => `We put on the good coat. ${odd
 
 // ---------- a season at court ----------
 
+/** The peers count a great house's offices ('' while there is nothing to count). */
+export function talkWords(c: NetCard): string {
+  const n = [0, 1, 2, 3, 4].filter((i) => c.offices & (1 << i)).length
+  return c.peers === undefined || n < 2 ? '' : n === 2 ? ' The peers have begun to count our offices: the fourth will be the hard one.' : ' The peers count our offices aloud: people hesitate to be the fourth, and everybody hears who it is.'
+}
 export function dukeSeason(c: NetCard, q: string): string {
   const kin = c.kin ?? 0
-  return `The court of ${q} has come to town for the season, and we dine with all of it. A wedding, a place in our gift, or a child brought up in our hall: each suits some of them and offends others. ${kin > 0 ? `${cap(num(kin))} of our cousins could marry.` : 'We have no cousin left to marry off this year.'}`
+  return `The court of ${q} has come to town for the season, and we dine with all of it. A wedding, a place in our gift, or a child brought up in our hall: each suits some of them and offends others. ${kin > 0 ? `${cap(num(kin))} of our cousins could marry.` : 'We have no cousin left to marry off this year.'}${talkWords(c)}`
 }
 /** How many an order can ask this season, and why. */
 export function lampSeason(c: NetCard, year: number): string {

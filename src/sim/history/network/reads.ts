@@ -9,7 +9,7 @@ import { chordCells } from '../orders/hooks.ts'
 import type { NetworkState } from './state.ts'
 import { DUKE, LAMP, NET, OPEN } from './params.ts'
 import { askOf, doorQuote, foes, hoard, isOrder } from './door.ts' // lane z3
-import { eyes, homeOf, household, isDuke, lampTalk, landed, lit, peersOdds, rents } from './noble.ts' // lane v10house
+import { eyes, homeOf, household, isDuke, lampTalk, landed, lit, peersOdds, peersTalk, rents } from './noble.ts' // lane v10house
 import { consentAdd, ours, payMul, priceMul, serves, talks } from './people.ts'
 
 const clamp = (x: number, a: number, b: number): number => (x < a ? a : x > b ? b : x)
@@ -224,8 +224,8 @@ export function quote(s: HistoryState, nx: NetworkState, kind: number, target: n
     case K.NetRecommend:
       o.cost = NET.tie * m * (1 + NET.tieMore * n) * NET.placeMul * cheap
       o.yearly = live ? (lo === NetOffice.Treasurer ? NET.skim * m : 0) - (lit(nx) ? LAMP.serve * m : isOrder(nx) ? 0 : NET.tieYear * m * (1 + NET.yearMore * n)) : 0
-      o.odds = clamp(NET.placeOdds - (hunts(s, nx, q) ? NET.tieHunter : 0) - NET.cutOdds * cutsNow(s, nx) + (nx.friend[q] >= 0 ? 0.15 : 0) + (landed(nx) !== null ? DUKE.putForward : 0), 0.08, 0.93)
-      o.exposure = x + NET.xPlace
+      o.odds = clamp(NET.placeOdds - (hunts(s, nx, q) ? NET.tieHunter : 0) - NET.cutOdds * cutsNow(s, nx) + (nx.friend[q] >= 0 ? 0.15 : 0) + (landed(nx) !== null ? DUKE.putForward - peersTalk(s, nx, q, n)[0] : 0), 0.08, 0.93)
+      o.exposure = x + NET.xPlace + (landed(nx) !== null ? peersTalk(s, nx, q, n)[1] : 0)
       o.traced = x + NET.xPlace
       break
     case K.NetRetrench: {

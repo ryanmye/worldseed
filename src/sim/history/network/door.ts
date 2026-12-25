@@ -9,7 +9,7 @@ import { RULERS } from '../rulers/params.ts'
 import { heirEligible, pickHeir } from '../rulers/hazards.ts'
 import { majorityOf } from '../religion/system.ts'
 import { DUKE, LAMP, NET, OPEN } from './params.ts'
-import { homeOf, knows, lampMore, lampOdds, landed, lit } from './noble.ts' // lane v10house
+import { homeOf, knows, lampMore, lampOdds, landed, lit, peersTalk } from './noble.ts' // lane v10house
 import { doorOptions } from './answers.ts'
 import { castHouse, houseCaller, houseCallers, houseGive, houseOpen, houseQuote, isHouseTale } from './houseTales.ts' // lane v10house
 import type { NetworkState } from './state.ts'
@@ -78,8 +78,10 @@ export function askOf(s: HistoryState, nx: NetworkState, x: NetPerson, mode: num
     odds = (knows(s, nx, q) ? OPEN.base : OPEN.blind) + (x.weak === Weak.None ? OPEN.none : 0) + (x.source === 1 ? OPEN.general : 0) - OPEN.crowd * n - OPEN.stage * nx.stage[q] - (hunts(s, nx, q) ? OPEN.hunter : 0)
       - NET.cutOdds * Math.min(3, nx.cuts.filter((y) => s.year - y <= NET.cutMemory).length) + (nx.open!.favour[q] >= s.year ? OPEN.favour : 0) + (alone ? OPEN.aloneOdds : 0) - (OPEN.together[together] ?? 0)
       + (papers ? OPEN.paper : lean ? DUKE.ward[x.weak] ?? 0 : want ? DUKE.place[x.want] : DUKE.marry[x.want] + (x.weak === Weak.Pride ? DUKE.marryPride : 0)) + (x.owes !== undefined && !lean ? OPEN.owes : 0) + (nx.open!.deep!.claim && x.want === Want.Grudge ? DUKE.claimGrudge : 0)
+    const [hush, heard] = peersTalk(s, nx, q, n + together - 1)
+    odds -= hush
     const yearly = (x.role === NetOffice.Treasurer ? NET.skim * m : 0) - tieYear(s.pol!, nx, q, { ...x, pay: want ? DUKE.placeYear : lean ? DUKE.wardYear : DUKE.marryYear }, n)
-    return { who: x.id, way, cost, odds: clamp(odds, 0.08, 0.95), yearly, means: true, exposure: NET.xTie + (want || lean ? 0 : DUKE.xMarry), traced: NET.xRefused + NET.xRefusedMore * n + (lean && !papers ? NET.xLean : 0), ...(papers ? { paper: true } : {}) }
+    return { who: x.id, way, cost, odds: clamp(odds, 0.08, 0.95), yearly, means: true, exposure: NET.xTie + heard + (want || lean ? 0 : DUKE.xMarry), traced: NET.xRefused + NET.xRefusedMore * n + (lean && !papers ? NET.xLean : 0), ...(papers ? { paper: true } : {}) }
   }
   const talk = want && x.want === Want.Grudge ? OPEN.grudgeTalk : 0
   const pay = lit(nx) ? LAMP.serve * m : isOrder(nx) ? 0 : tieYear(s.pol!, nx, q, { ...x, pay: want ? OPEN.wantYear[x.want] : 1 }, n)

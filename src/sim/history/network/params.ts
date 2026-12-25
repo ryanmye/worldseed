@@ -145,6 +145,8 @@ export const DUKE = {
   ward: [0.08, -0.02, -0.24, 0.24, 0.02] as readonly number[], wardCost: 0.6, wardYear: 0.45, wardLoyal: -0.12,
   // every official we have makes the next wedding dearer by less than it makes a place or a ward; who is married into the house keeps the office at a new reign more often
   marryMore: 0.25, kinKeep: 0.35,
+  // the peers talk: a house that gathers the great offices of the realm is counted by the others. By how many there would be before this one: how much less likely a yes is, and the exposure
+  talk: [0, 0, 0.08, 0.26, 0.3] as readonly number[], xTalk: [0, 0, 3, 8, 8] as readonly number[],
   // a name at court: our own put forward; the first season, and the years between them; the claim moves those who hate the throne, and the throne
   putForward: 0.06, seasonFirst: 5, seasonYears: 6, claimGrudge: 0.14, traced: 0.06, hit: 0.06,
   // its own cards: the summons every summonsYears; prices x the realm's size

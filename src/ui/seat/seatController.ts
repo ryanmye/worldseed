@@ -203,7 +203,7 @@ export function createSeatController(deps: SeatControllerDeps): SeatController {
         const D = h.seat?.decisions, before = D ? Math.max(h.seat!.seat.from, ...Array.from(D.year).filter((y) => y < h.years)) : prevPause
         const ruled = netRuled(h, first?.live ? before : prevPause, h.years)
         // merge v6: an ambition won: its own screen, before the year's cards (and before the next ambition is asked for)
-        const won = first?.live ? null : ambitionWon(h, prevPause, h.years)
+        const won = ambitionWon(h, first?.live ? before : prevPause, h.years) // (lane v10house: the same for a throne's ambition)
         const tell = (i: number) => {
           if (i >= ended.length) {
             if (won) {

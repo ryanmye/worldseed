@@ -94,6 +94,8 @@ export function loseLand(s: HistoryState, nx: NetworkState, how: number): void {
   nx.open!.deep!.hostage = -1
   nobleLog(s, nx, how, q)
 }
+/** How the peers talk about the next great office of realm q, with n of them ours: [less likely, exposure]. */
+export const peersTalk = (s: HistoryState, nx: NetworkState, q: number, n: number): [number, number] => { const k = Math.min(4, Math.max(0, n)); return homeOf(s, nx) === q ? [DUKE.talk[k], DUKE.xTalk[k]] : [0, 0] }
 /** The chance that the peers of the realm spare the house, when the crown knows. */
 export const peersOdds = (nx: NetworkState, q: number): number => Math.min(DUKE.peersBest, Math.min(DUKE.peersMax, DUKE.peers + DUKE.peersOffice * ours(nx, q).filter((x) => x.role < 5).length) + nx.open!.deep!.plea)
 /** A tie that will come back as a story of its own, once. */
