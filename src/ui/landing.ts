@@ -469,7 +469,7 @@ export function createLanding(deps: LandingDeps): Landing {
         planting = false
         syncPlant()
         // (Done, or Esc: back to where the planting began, the way to watch beside it)
-        plantBtn.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+        plantBtn.scrollIntoView({ block: 'center' })
         plantBtn.focus({ preventScroll: true })
       } else syncPlant()
     },
