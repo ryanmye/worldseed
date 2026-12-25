@@ -199,6 +199,7 @@ export function nobleLogLine(h: History, l: SeatNetwork['log'][number]): string 
     case NobleLog.LeftBehind: return `the crown has given away the land about ${t}: ${n} has a name now, and a trunk`
     case NobleLog.Across: return `a border runs across our fields now: the land about ${t} lies ${l.polity >= 0 ? `in ${polityWord(h, l.polity)}` : 'under no crown'}, and half the rents stay there`
     case NobleLog.Back: return `the land about ${t} lies in our own realm again, and pays in full`
+    case NobleLog.Spared: return `the peers of ${polityWord(h, l.polity)} sat for three days over ${n}, and found it possible that we had known nothing; it cost two fifths of the purse`
     case NobleLog.HeirHeld: return 'the heir at court was taken from the dinner table to answer for us; no house will marry into ours now'
     case NobleLog.HeirHome: return 'the heir came home from court, taller, and bows to everybody'
     case NobleLog.StayedAway: return `the crown’s doctor came to ${t}, found us in good health, and wrote it down`
@@ -206,6 +207,10 @@ export function nobleLogLine(h: History, l: SeatNetwork['log'][number]): string 
   }
   return ''
 }
+
+/** The crown knows: what waits for a duke. */
+export const peersWords = (h: History, c: NetCard, who: string, q: string): string => `${who} has our name, and it is a very old one, so it goes before the peers of ${q}: next year they judge ${nobleName(h)}. ${oddsPct(c.peers!)} that they spare us, more for every great office that is ours; then it costs two fifths of the purse. If not, we are struck from the roll: no land, no name, no network, and it is over.`
+export const peersWait = (c: NetCard): string => `We put on the good coat. ${oddsPct(c.peers!)} that our peers spare us.`
 
 // ---------- a season at court ----------
 

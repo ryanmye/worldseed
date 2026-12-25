@@ -92,6 +92,8 @@ export function loseLand(s: HistoryState, nx: NetworkState, how: number): void {
   nx.open!.deep!.hostage = -1
   nobleLog(s, nx, how, q)
 }
+/** The chance that the peers of the realm spare the house, when the crown knows. */
+export const peersOdds = (nx: NetworkState, q: number): number => Math.min(DUKE.peersMax, DUKE.peers + DUKE.peersOffice * ours(nx, q).filter((x) => x.role < 5).length)
 /** The heir at court answers for us (a traced deed, or people taken): nobody of ours marries for a while, and the others see it. */
 export function heirHeld(s: HistoryState, nx: NetworkState, q: number): void {
   if (!heirAtCourt(s, nx) || homeOf(s, nx) !== q) return

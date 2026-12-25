@@ -9,7 +9,7 @@ import type { PolityState } from '../polity/state.ts'
 import { topFamilyAt } from '../families/api.ts'
 import { finNeed } from '../finance/hooks.ts'
 import { DUKE, LAMP, NET, OPEN } from './params.ts'
-import { findNoble, homeOf, knows, lampBy, landed, loseLand } from './noble.ts' // lane v10house
+import { findNoble, homeOf, knows, lampBy, landed, loseLand, nobleLog, peersOdds } from './noble.ts' // lane v10house
 import { houseYear } from './houseTales.ts' // lane v10house
 import { ensureNet, type NetworkState } from './state.ts'
 import { books, controls, payIn, sizeOf, exposureNext, fits, housesIn, hunts, livePolity, liveTown, officesIn, raidChance, realmOf, takings, temperOf, worldWealth } from './reads.ts'
@@ -198,6 +198,12 @@ function hunt(s: HistoryState, nx: NetworkState, q: number): void {
   const year = s.year, here = housesIn(s, nx, q)
   nx.bribes[q] *= NET.bribeKeep
   if (nx.known[q] >= 0 && year > nx.known[q]) {
+    if (landed(nx) !== null && homeOf(s, nx) === q && nx.rng.next() < peersOdds(nx, q)) { // lane v10house: a duke is judged by its peers
+      nx.coin -= DUKE.fine * Math.max(0, nx.coin)
+      nx.exp[q] = DUKE.sparedAt; nx.owed[q] = 0
+      setStage(s, nx, q, NetStage.Questions); nobleLog(s, nx, NobleLog.Spared, q)
+      return
+    }
     shut(s, nx, q, here, NET.crackCoin, NetLog.Crackdown)
     if (landed(nx) !== null && homeOf(s, nx) === q) loseLand(s, nx, NobleLog.Attainted) // lane v10house: struck from the roll
     for (const x of ours(nx, q)) losePerson(s, nx, x.id, TieEnd.Purged)

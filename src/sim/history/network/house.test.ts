@@ -1,6 +1,6 @@
 // lane v10house (link version 10): a great noble house as a network's third origin, and an order that lives on belief. One seed at 48 subdivisions, from 1000.
 import { describe, expect, it } from 'vitest'
-import { DecisionKind, NetLog, NetOrigin, NetTaleId, NobleKind, NobleLog, SeatOptionKey as K, decisionOrders, decodeOrders, encodeOrders } from '../../../contract.ts'
+import { DecisionKind, NetLog, NetOrigin, NetStage, NetTaleId, NobleKind, NobleLog, SeatOptionKey as K, decisionOrders, decodeOrders, encodeOrders } from '../../../contract.ts'
 import type { History, HistoryOptions, Order, SeatOptions } from '../../../contract.ts'
 import { createHistoryRun, generateWorld, simulateHistory } from '../../index.ts'
 import { decisionCardModel } from '../../../ui/seat/cardModel.ts'
@@ -91,6 +91,8 @@ describe('the network’s other houses (link version 10)', () => {
     const known = N.log.filter((l) => l.kind === NetLog.Noble && l.a === NobleLog.Attainted)
     expect(h.seat!.lostYear, 'this player strikes at every ruler').toBeGreaterThan(0)
     expect(known.length).toBe(1)
+    // (judged by its peers the year after the crown knew, and at no other time)
+    for (const l of N.log) if (l.kind === NetLog.Noble && (l.a === NobleLog.Attainted || l.a === NobleLog.Spared)) expect(N.log.some((x) => x.kind === NetLog.Stage && x.a === NetStage.Known && x.polity === l.polity && x.year === l.year - 1)).toBe(true)
     expect(N.noble!.attainted).toBe(h.seat!.lostYear)
     expect(`${netBrokenWords(h)} ${netEpilogue(h)}`).toMatch(/struck House \S+ from the roll/)
     expect(netEpilogue(h)).not.toMatch(/undefined|NaN/)

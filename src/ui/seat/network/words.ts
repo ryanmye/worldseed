@@ -14,7 +14,7 @@ import { rulerTitle } from '../throne/callbacks.ts'
 import { hash, heirName } from '../throne/heirs.ts'
 import { doorDone, doorLabel, doorNote, doorTitle, doorWait, doorWords, foeWords, hoardWords, hostLabel, hostNote, originLabel, originNote, seasonLabel, seasonNote, seasonWords, taleAt } from './door.ts' // lane z3
 import { CHEESE } from './openings.ts' // lane z3
-import { attaintedEpilogue, attaintedWords, beliefNote, dukeHolds, dukeMoods, dukeRuled, dukeWords, isDukeHouse, nobleLogLine, nobleOf, ownLine } from './house.ts' // lane v10house
+import { attaintedEpilogue, attaintedWords, beliefNote, dukeHolds, dukeMoods, dukeRuled, dukeWords, isDukeHouse, nobleLogLine, nobleOf, ownLine, peersWait, peersWords } from './house.ts' // lane v10house
 import { isOrderHouse, orderBroken, orderHolds, orderMoods, orderRuled } from './order.ts' // lane z3
 import { OFFICE_WORD, WANTS_SHORT, WEAK_SHORT, Want, ageOf, loyalWords, moodWords, personName, personOf, portraitWords } from './people.ts'
 
@@ -165,7 +165,7 @@ function huntWords(h: History, c: NetCard, d: number, stage: number, y: number):
     case NetStage.Questions: return pick(h, d, 5, [`Officers of the crown have been drinking slowly in our houses in ${q} and asking who owns them.`, `A clerk with clean boots has bought three rounds in ${q} this month, and asked the same question each time.`, `Somebody in ${q} is paying for gossip about us, and paying well.`]) + ` The next step is a watch on one of our doors, at exposure ${NET.steps[1]}.`
     case NetStage.Watched: return pick(h, d, 6, [`A man has sold chestnuts across from ${w} for a month, and never lit the coals.`, `The shutters across from ${w} are never quite closed. Regulars have stopped coming.`, `Whoever leaves ${w} after dark is followed as far as the bridge.`]) + ` While it is watched it earns less, and any year it may be raided. If exposure reaches ${NET.steps[2]}, they start taking people.${last && c.houses === 1 ? LAST : ''}`
     case NetStage.Missing: return pick(h, d, 7, [`${who} has a room under the courthouse where our people are asked about each other.`, `Two of our doors in ${q} have been marked with chalk. Our people cross the street when they see each other.`]) + ` At ${NET.known} the crown has our name.${last && c.houses === 1 ? LAST : ''}`
-    case NetStage.Known: return `${who} has our name, our doors and a date. Unless something changes, next year every house in ${q} is shut, everyone we have there is taken, and two fifths of the purse is gone. Waiting does not help: the order is signed.${last ? ' We have no house elsewhere: that would be the end of us.' : ''}`
+    case NetStage.Known: if (c.peers !== undefined) return peersWords(h, c, who, q); return `${who} has our name, our doors and a date. Unless something changes, next year every house in ${q} is shut, everyone we have there is taken, and two fifths of the purse is gone. Waiting does not help: the order is signed.${last ? ' We have no house elsewhere: that would be the end of us.' : ''}`
   }
   return ''
 }
@@ -427,7 +427,7 @@ function optionNote(h: History, d: number, option: number): string {
     case K.LieLow: return `For ${NET.lowYears} years we draw a third of the notice there, and ${networkOf(h)?.tales ? 'our houses take two fifths less' : 'take less at the tables'}.`
     case K.Bide: switch (S.kind[d]) {
       case D.NetNudge: return holdWait(h, d) || 'The realm keeps its own course, and no one wonders who chose it.'
-      case D.NetCrackdown: return c.stage >= NetStage.Known ? `The order is carried out next year: every house in ${q} is shut.` : `We change nothing: ${aheadWords(c)}.`
+      case D.NetCrackdown: return c.stage >= NetStage.Known && c.peers !== undefined ? peersWait(c) : c.stage >= NetStage.Known ? `The order is carried out next year: every house in ${q} is shut.` : `We change nothing: ${aheadWords(c)}.`
       case D.NetInformer: return 'They wait for an answer, and may not wait long.'
       case D.NetTaken: return x || personOf(h, S.info?.[d] ?? -1) ? 'Nobody answers for them. They are lost to us either way, and will probably talk first.' : ''
       case D.NetAftermath: if ((S.info?.[d] ?? -1) === NetDeed.HoldWon) return 'Let it run a while as it would have run anyway.'; return pick(h, d, 15, ['We wait. It is most of the work.', 'Nothing is said, and nothing is written down.'])
