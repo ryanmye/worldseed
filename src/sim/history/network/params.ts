@@ -132,18 +132,18 @@ export const DUKE = {
   // rents (across: what is left of them while the land lies in another realm than the crown they bow to): base x the realm's size + rate x size (as a house's takings, without a court) x the town's wealth; what living like a duke costs a year (x the realm's size); its houses are run by a steward, who keeps a part
   coin0: 60, rentBase: 19, rent: 0.5, across: 0.5, household: 7, steward: 0.75,
   // everyone watches a duke: exposure a year at home, less while the heir lives at court, more with the old claim kept warm; doors of a duke are not kicked in lightly
-  eyes: 1.2, eyesHostage: 0.35, eyesClaim: 1.3, raid: 0.5,
+  eyes: 0.8, eyesHostage: 0.35, eyesClaim: 1.3, raid: 0.5,
   // cousins who could marry: at the founding, one more every kinYears, at most kinMax waiting
   kin0: 1, kinYears: 7, kinMax: 4,
   // a marriage, a place in our gift, a child brought up in our hall: by what they want or where they are weak; prices, yearly costs, loyalty, exposure
   marry: [0.12, 0.28, 0.08, 0, -0.16] as readonly number[], marryPride: 0.08, marryCost: 1, marryYear: 0.35, marryLoyal: 0.25, xMarry: 3,
-  place: [0.2, 0.02, 0.18, 0.02, 0.16] as readonly number[], placeCost: 0.65, placeYear: 0.95, placeLoyal: 0.08,
+  place: [0.2, 0.02, 0.18, 0.02, 0.16] as readonly number[], placeCost: 0.75, placeYear: 1, placeLoyal: 0.08,
   ward: [0.16, 0.02, -0.24, 0.3, 0.1] as readonly number[], wardCost: 0.45, wardYear: 0.45, wardLoyal: -0.12,
   // a name at court: our own put forward; the first season, and the years between them; the claim moves those who hate the throne, and the throne
   putForward: 0.06, seasonFirst: 4, seasonYears: 5, claimGrudge: 0.14, traced: 0.06, hit: 0.06,
   // its own cards: the summons every summonsYears; prices x the realm's size
   summonsYears: 10, summonsFirst: 5, table: 2, raise: 5, raiseYears: 10, xClaim: 5,
-  go: 0.84, goStage: 0.12, xGo: 14, heldYears: 3, heldShare: 0.7, xHeir: 18, heirYears: 8, ride: 40, xRide: 5, xIll: 9,
+  go: 0.84, goStage: 0.12, xGo: 14, heldYears: 3, heldShare: 0.7, xHeir: 18, heirYears: 8, ride: 40, xRide: 5, xIll: 5,
   wardIn: 9, pony: 5, wardSold: 32, match: 24, xMatch: 14, mill: 4, millYears: 10, xMill: 12, books: 0.56, xBooks: 16, xBooksBad: 11,
 } as const
 /** A hidden order's belief, 0..100 (link version 10). */
