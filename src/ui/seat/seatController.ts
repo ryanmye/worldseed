@@ -109,6 +109,13 @@ export function createSeatController(deps: SeatControllerDeps): SeatController {
     const mine = new Set(Array.from(S.polityAt).filter((p) => p >= 0))
     return (h.rulers ?? []).filter((r) => mine.has(r.polity) && r.ended > from && r.ended <= to && r.ended >= S.seat.from)
   }
+  /** Merge v10: the ruler of the seat's first year died before a matter was put to the player (a daily start in a king's last year): no reign of theirs, so no screen of its end before their first card. */
+  function neverHeld(h: History, r: { acceded: number; ended: number }): boolean {
+    const S = h.seat!, D = S.decisions
+    if (r.acceded > S.seat.from) return false
+    for (let d = 0; d < D.count; d++) if (D.year[d] < r.ended && D.chosen[d] >= 0) return false
+    return true
+  }
   let wait: ReturnType<typeof setInterval> | null = null
   const clearWait = () => { if (wait !== null) clearInterval(wait); wait = null }
 
@@ -197,7 +204,7 @@ export function createSeatController(deps: SeatControllerDeps): SeatController {
         }
         // lane N3: the reigns that ended since the last pause, told first (no ruler changes silently)
         const go = () => { if (cards.length === 0) deps.post({ type: 'seatChoose', orders: [] }); else ask(h, cards, 0, [], first?.live && deps.pastReigns && reignsEnded(h, h.seat!.seat.from, h.years).length > 0 ? deps.pastReigns : null) }
-        const ended = reignsEnded(h, prevPause, h.years).filter((r) => first === null || r.ended <= first.tellUntil)
+        const ended = reignsEnded(h, prevPause, h.years).filter((r) => (first === null || r.ended <= first.tellUntil) && (Number.isFinite(first?.tellUntil ?? Infinity) || !neverHeld(h, r))) // (a reign's own share link tells it all the same)
         // lane sn0: a realm held for years from behind the throne: the network's ending, told once; play on, or watch the world it made
         // (lane v10house: a game opened again in the year of its ending, by a link or by Continue, tells it too: whatever fell since the card before the live one)
         const D = h.seat?.decisions, before = D ? Math.max(h.seat!.seat.from, ...Array.from(D.year).filter((y) => y < h.years)) : prevPause

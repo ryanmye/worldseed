@@ -95,4 +95,21 @@ describe('the controller', () => {
     expect(log[1]).toMatch(/^The reign of .* ends$/)
     expect(log).not.toContain('card, past reigns')
   })
+  it('merge v10: the ruler who died before the first card is not told as a reign of the player\'s; the next ones are', async () => {
+    const seat = { kind: SeatKind.Polity, id: 3, from: 700 } as unknown as SeatOptions
+    const reign = (id: number, acceded: number, ended: number) => ({ id, polity: 3, acceded, ended, born: acceded - 30, end: 1, dynasty: 0, predecessor: id - 1, name: `K${id}` })
+    const at0 = (years: number, asked: number[]) => ({
+      years, events: [], wars: { count: 0 }, rulers: [reign(0, 680, 701), reign(1, 701, 730), reign(2, 730, -1)],
+      seat: { seat, lostYear: -1, polityAt: new Int32Array(years - 699).fill(3), decisions: { count: asked.length, year: asked, place: asked.map(() => -1), polity: asked.map(() => -1), kind: asked.map(() => 0), chosen: asked.map((_, i) => (i < asked.length - 1 ? 0 : -1)), optStart: asked.map(() => 0).concat(0), optKey: [], orderStart: [0, 0] } },
+    }) as unknown as History
+    const log: string[] = []
+    const card = { open: false, show: () => log.push('card'), message: (t: string, _x: string, b?: { run(): void }[] | null) => { log.push(t); b?.[0].run() }, hide() {} } as unknown as DecisionCard
+    const ctl = createSeatController({ card, post() {}, replaceHistory() {}, year: () => Infinity, getOrders: () => [], setOrders() {}, setUrlParam() {}, pastReigns() {}, flyTo() {}, watchYears: (y) => y, progress() {} })
+    ctl.start(seat); ctl.onPause(at0(702, [702]), 1, [0], false)
+    await new Promise((r) => setTimeout(r, 260))
+    expect(log).toEqual(['Reaching your reign…', 'card'])
+    ctl.onPause(at0(731, [702, 731]), 1, [1], false)
+    await new Promise((r) => setTimeout(r, 260))
+    expect(log.slice(2)).toEqual([expect.stringMatching(/^The reign of .*K1.* ends$/), 'card'])
+  })
 })
