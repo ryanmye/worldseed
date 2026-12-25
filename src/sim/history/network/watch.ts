@@ -129,7 +129,7 @@ function asks(s: HistoryState, st: SeatState, nx: NetworkState): Ask[] {
   const ps = s.pol!, out: Ask[] = []
   const since = (k: number): number => s.year - st.lastKind[k]
   const answers = (q: number, stage: number): Opt[] => stage >= NetStage.Known
-    ? [flee(q), { key: K.GiveMaster, orders: [net(O.NetSacrifice, q)] }, silence(q), strike(q), bide]
+    ? [...(landed(nx) !== null && homeOf(s, nx) === q ? [{ key: K.DoorDeal, orders: [net(O.NetHost, q * 8 + 2)] }, { key: K.DoorBack, orders: [net(O.NetHost, q * 8 + 3)] }] : []), flee(q), { key: K.GiveMaster, orders: [net(O.NetSacrifice, q)] }, silence(q), ...(landed(nx) !== null && homeOf(s, nx) === q ? [] : [strike(q)]), bide]
     : stage >= NetStage.Watched ? [...(nx.watched[q] >= 0 ? [{ key: K.EmptyRooms, orders: [net(O.NetRelocate, q * 8)], at: nx.vTown[nx.watched[q]], detail: nx.vKind[nx.watched[q]] }] : []), ...closing(s, nx, q, false), silence(q), lieLow(q), strike(q), bide]
       : [silence(q), lieLow(q), ...closing(s, nx, q, false), bide]
   const hunted = new Set<number>(), o7 = nx.open

@@ -105,7 +105,7 @@ function yearOf(s: HistoryState, nx: NetworkState, people: number, lastCard: num
     if (gone > 0) { losePerson(s, nx, x.id, gone === 2 ? TieEnd.Crowned : x.source === 1 ? TieEnd.Slain : TieEnd.Died); if (x.role !== EAR) matter(s, nx, DecisionKind.NetOffice, q, x.role); continue }
     if (x.role === EAR || x.mood === NetMood.Taken) continue
     const sw = sweep.get(q)
-    if (u >= (NET.tieGone + (sw ?? 0) * (1.3 - 0.6 * x.loyal)) * (officesIn(nx, q, true) & (1 << NetOffice.Chancellor) ? NET.chancellorMul : 1)) continue
+    if (u >= (NET.tieGone + (sw ?? 0) * (1.3 - 0.6 * x.loyal) * (x.kin ? DUKE.kinKeep : 1)) * (officesIn(nx, q, true) & (1 << NetOffice.Chancellor) ? NET.chancellorMul : 1)) continue
     losePerson(s, nx, x.id, sw !== undefined ? TieEnd.NewCourt : TieEnd.Died)
     matter(s, nx, DecisionKind.NetOffice, q, x.role)
   }
@@ -200,7 +200,7 @@ function hunt(s: HistoryState, nx: NetworkState, q: number): void {
   if (nx.known[q] >= 0 && year > nx.known[q]) {
     if (landed(nx) !== null && homeOf(s, nx) === q && nx.rng.next() < peersOdds(nx, q)) { // lane v10house: a duke is judged by its peers
       nx.coin -= DUKE.fine * Math.max(0, nx.coin)
-      nx.exp[q] = DUKE.sparedAt; nx.owed[q] = 0
+      nx.exp[q] = DUKE.sparedAt; nx.owed[q] = 0; nx.open!.deep!.plea = 0
       setStage(s, nx, q, NetStage.Questions); nobleLog(s, nx, NobleLog.Spared, q)
       return
     }
@@ -317,7 +317,7 @@ export function networkYear(s: HistoryState, st: SeatState): void {
   } else yearOf(s, nx, st.people, st.lastCard)
   const open = housesIn(s, nx)
   // (lane v10house: a duke needs no tavern to go on, while there is land; one struck from the roll has nowhere to go)
-  if ((open.length === 0 && landed(nx) === null) || (nx.open?.deep?.noble?.attainted ?? -1) >= 0) { lose(); return }
+  if ((open.length === 0 && landed(nx) === null) || (nx.open?.deep?.noble?.attainted ?? -1) >= 0 || (nx.open?.deep?.noble?.retired ?? -1) >= 0) { lose(); return }
   // (the seat's people, the fog's knower: the founding town's while a house stands there, else the first open house's)
   const home = open.length === 0 ? landed(nx)!.town : open.some((v) => nx.vTown[v] === nx.town) ? nx.town : nx.vTown[open[0]]
   st.people = s.people[home]

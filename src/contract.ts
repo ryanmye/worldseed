@@ -3211,7 +3211,7 @@ export const OrderKind = {
   NetFocus: 87, // target polity * 8 + mode: 0 the network turns to this realm, 1 it looks over its officials, 2 it comes home from exile, 3 it looks them over with a word used (they cost less)
   NetInformer: 88, // target polity * 8 + mode 0: an informer is placed at court
   NetAssassinate: 89, // target polity: its ruler is to be removed (an abstract hazard: odds, a price, a chance of being traced)
-  NetHost: 90, // (lane z3) target polity * 8 + mode: 0 a great evening is given, 1 the town is given something with our honest name on it; 7 (target 7 + 8 x NetOrigin) what the house is
+  NetHost: 90, // (lane z3) target polity * 8 + mode: 0 a great evening is given, 1 the town is given something with our honest name on it; 2, 3 (lane v10house) a duke before its peers: they are dined, half the land is given back; 7 (target 7 + 8 x NetOrigin) what the house is
   NetBribe: 92, // target polity: silence is bought (exposure there falls)
   NetSellIntel: 96, // target polity: word from its court is sold
   NetCutLoose: 100, // target person (SeatNetwork.people): one of ours who was taken is left to it
@@ -4171,13 +4171,13 @@ export const NetAnswer = { Pay: 0, Promise: 1, Refuse: 2, Calm: 3, Away: 4, Hold
 /** NetAfter's modes. */
 export const NetAfterMode = { Cover: 0, FillCourt: 1, StandBehind: 2, KeepAway: 3, Spoils: 4, LeaveSpoils: 5, SendFor: 6 } as const
 /** lane z3: who comes to the door (SeatNetwork.tales id). */
-export const NetTaleId = { General: 0, Letter: 1, Heirs: 2, Name: 3, Singer: 4, Street: 5, Book: 6, Strangers: 7, Watcher: 8, /** (to a house short of coin:) */ Creditor: 9, Favour: 10, Wedding: 11, /** lane v10house: a ducal house's own (its long table, the crown's summons, a ward, the rival at court), and a hidden order's (the lamp burns low, the full chest) */ Table: 12, Summons: 13, Ward: 14, Rival: 15, Doubt: 16, Gold: 17 } as const
+export const NetTaleId = { General: 0, Letter: 1, Heirs: 2, Name: 3, Singer: 4, Street: 5, Book: 6, Strangers: 7, Watcher: 8, /** (to a house short of coin:) */ Creditor: 9, Favour: 10, Wedding: 11, /** lane v10house: a ducal house's own (its long table, the crown's summons, a ward, the rival at court), and a hidden order's (the lamp burns low, the full chest) */ Table: 12, Summons: 13, Ward: 14, Rival: 15, Doubt: 16, Gold: 17, /** what comes of a tie, once: the cousin we married, the child we brought up, the heir at court; and a duke whose last house is shut */ Kin: 18, Grown: 19, Heir: 20, Ruin: 21 } as const
 /** lane z3: what kind of house the network is. */
 export const NetOrigin = { House: 0, Order: 1, /** lane v10house */ Duke: 2 } as const
 /** lane v10house: what makes a noble house great: its forefathers wore the crown of a realm this one swallowed; they wore this very crown and were driven from it; it is the younger line of the ruling house; a general won it land. */
 export const NobleKind = { Fallen: 0, Old: 1, Cadet: 2, Captain: 3 } as const
 /** NetLog.Noble's a. */
-export const NobleLog = { TownGone: 0, LeftBehind: 1, HeirHeld: 2, HeirHome: 3, Attainted: 4, StayedAway: 5, Cousin: 6, /** the land lies in another realm now (half the rents are lost), or in ours again */ Across: 7, Back: 8, /** judged by its peers, and spared */ Spared: 9 } as const
+export const NobleLog = { TownGone: 0, LeftBehind: 1, HeirHeld: 2, HeirHome: 3, Attainted: 4, StayedAway: 5, Cousin: 6, /** the land lies in another realm now (half the rents are lost), or in ours again */ Across: 7, Back: 8, /** judged by its peers, and spared */ Spared: 9, /** before the judgement */ Dined: 10, GaveLand: 11, /** the network was given up */ Retired: 12 } as const
 /** lane v10house (link version 10): a great noble house of the founding realm (SeatNetwork.noble). */
 export interface NobleHouse {
   /** History.dynasties id (Captain: the general, a row of History.commanders); the town its land lies about; NobleKind. */
@@ -4189,9 +4189,10 @@ export interface NobleHouse {
   year: number
   /** Another great house of the realm (History.dynasties, -1). */
   rival: number
-  /** The year the land was lost (-1 still theirs); the year the crown struck the house from the roll (-1). */
+  /** The year the land was lost (-1 still theirs); the year the crown struck the house from the roll (-1); the year they gave the network up and went home (-1). */
   lost: number
   attainted: number
+  retired: number
 }
 /** NetAftermath's info: a removal (bit 0 done, bit 1 traced), a hold lost, a hold won, a war we started (16 + the war's id). */
 export const NetDeed = { FailedUnseen: 0, DoneUnseen: 1, FailedTraced: 2, DoneTraced: 3, HoldLost: 4, HoldWon: 5, War: 16 } as const
@@ -4232,6 +4233,8 @@ export interface NetPerson {
   foe?: number
   /** Their yearly pay over the usual one (a share, a small stipend). */
   pay?: number
+  /** lane v10house: they are married to a cousin of ours. */
+  kin?: true
   /** The realm they were met in, when they serve us in another (their name is of it). */
   home?: number
 }
@@ -4248,6 +4251,8 @@ export interface NetAsk {
   traced: number
   /** We have what it takes to promise what they want, or to lean on where they are weak. */
   means: boolean
+  /** lane v10house: asked with a hold we already have on them. */
+  paper?: true
 }
 /** lane z3: someone who came to the door. */
 export interface NetTale {

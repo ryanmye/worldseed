@@ -284,7 +284,7 @@ export function seasonWords(h: History, c: NetCard, year: number, q: string): st
 const WAY_NOT = (x: NetPerson, a: NetAsk): string => (a.means ? '' : a.way === NetWay.Want ? (x.want === Want.Rank ? ' (we have nobody who could raise them)' : ' (we have no house abroad to send them to)') : x.weak === Weak.Debts ? ' (we have no gaming house here, and hold none of the debts)' : ' (we have no wine or music house here to hear them in)')
 export function seasonLabel(h: History, key: number, asks: readonly NetAsk[], year: number): string {
   const xs = asks.map((a) => personOf(h, a.who)).filter((x) => x !== null), who = list(xs.map((x) => personName(h, x)))
-  if (landAt(h, year) !== null) return dukeAsk(key, who, xs.length !== 1, xs[0]?.paper !== undefined) // lane v10house
+  if (landAt(h, year) !== null) return dukeAsk(key, who, xs.length !== 1, asks[0]?.paper === true) // lane v10house
   if (xs.length === 1) {
     const x = xs[0]
     if (isOrderHouse(h) && (key === K.OfferWant || x.paper === undefined)) return `Only ${who}: ${key === K.OfferWant ? ORDER_PROMISE[x.want] : ORDER_PRESS[x.weak] ?? 'what we know'}`

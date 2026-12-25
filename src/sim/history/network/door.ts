@@ -74,12 +74,12 @@ export function askOf(s: HistoryState, nx: NetworkState, x: NetPerson, mode: num
   odds += lampOdds(nx) // lane v10house
   const duke = landed(nx)
   if (duke !== null) { // lane v10house: a ducal house has ways of its own
-    cost = NET.tie * m * (1 + OPEN.more * n) * (nx.cheap[q] >= s.year ? NET.cheapMul : 1) * (papers ? OPEN.paperCost : lean ? DUKE.wardCost : want ? DUKE.placeCost : DUKE.marryCost) * (x.owes !== undefined && !lean ? OPEN.owesCost : 1)
+    cost = NET.tie * m * (1 + OPEN.more * n) * (nx.cheap[q] >= s.year ? NET.cheapMul : 1) * (papers || want || lean ? 1 : (1 + DUKE.marryMore * n) / (1 + OPEN.more * n)) * (papers ? OPEN.paperCost : lean ? DUKE.wardCost : want ? DUKE.placeCost : DUKE.marryCost) * (x.owes !== undefined && !lean ? OPEN.owesCost : 1)
     odds = (knows(s, nx, q) ? OPEN.base : OPEN.blind) + (x.weak === Weak.None ? OPEN.none : 0) + (x.source === 1 ? OPEN.general : 0) - OPEN.crowd * n - OPEN.stage * nx.stage[q] - (hunts(s, nx, q) ? OPEN.hunter : 0)
       - NET.cutOdds * Math.min(3, nx.cuts.filter((y) => s.year - y <= NET.cutMemory).length) + (nx.open!.favour[q] >= s.year ? OPEN.favour : 0) + (alone ? OPEN.aloneOdds : 0) - (OPEN.together[together] ?? 0)
       + (papers ? OPEN.paper : lean ? DUKE.ward[x.weak] ?? 0 : want ? DUKE.place[x.want] : DUKE.marry[x.want] + (x.weak === Weak.Pride ? DUKE.marryPride : 0)) + (x.owes !== undefined && !lean ? OPEN.owes : 0) + (nx.open!.deep!.claim && x.want === Want.Grudge ? DUKE.claimGrudge : 0)
     const yearly = (x.role === NetOffice.Treasurer ? NET.skim * m : 0) - tieYear(s.pol!, nx, q, { ...x, pay: want ? DUKE.placeYear : lean ? DUKE.wardYear : DUKE.marryYear }, n)
-    return { who: x.id, way, cost, odds: clamp(odds, 0.08, 0.95), yearly, means: true, exposure: NET.xTie + (want || lean ? 0 : DUKE.xMarry), traced: NET.xRefused + NET.xRefusedMore * n + (lean && !papers ? NET.xLean : 0) }
+    return { who: x.id, way, cost, odds: clamp(odds, 0.08, 0.95), yearly, means: true, exposure: NET.xTie + (want || lean ? 0 : DUKE.xMarry), traced: NET.xRefused + NET.xRefusedMore * n + (lean && !papers ? NET.xLean : 0), ...(papers ? { paper: true } : {}) }
   }
   const talk = want && x.want === Want.Grudge ? OPEN.grudgeTalk : 0
   const pay = lit(nx) ? LAMP.serve * m : isOrder(nx) ? 0 : tieYear(s.pol!, nx, q, { ...x, pay: want ? OPEN.wantYear[x.want] : 1 }, n)
@@ -120,7 +120,8 @@ export function season(s: HistoryState, nx: NetworkState, q: number, ids: readon
   // one of them alone, their best way first: those no option names yet come first
   const solo = ids.map((id) => waysOf(nx, nx.people[id]).map((w) => askOf(s, nx, nx.people[id], w + ALONE)).filter((a) => a.cost <= nx.coin && a.odds >= OPEN.minOdds).sort((a, b) => liked(b) - liked(a) || a.cost - b.cost)[0]).filter((a) => a !== undefined)
     .sort((a, b) => Number(seen.has(a.who)) - Number(seen.has(b.who)) || b.odds - a.odds || a.who - b.who)
-  const room = options.length === 0 ? 5 : options.length === 3 ? 2 : 3
+  // (lane v10house: a duke's card, and an order's, offers four answers and none: what is left out is a worse way to somebody it names)
+  const room = nx.open!.deep !== null && nx.open!.origin !== NetOrigin.House ? 4 - options.length : options.length === 0 ? 5 : options.length === 3 ? 2 : 3
   const firsts = solo.slice(0, Math.min(room, options.length === 0 ? 3 : 2))
   for (const a of firsts) options.push({ key: KEY_OF[a.way], mode: a.way + ALONE, asks: [a] })
   // (and where there is room, the other way to the same one)
@@ -129,7 +130,7 @@ export function season(s: HistoryState, nx: NetworkState, q: number, ids: readon
     const b = waysOf(nx, nx.people[a.who]).filter((w) => w !== a.way).map((w) => askOf(s, nx, nx.people[a.who], w + ALONE)).filter((x) => x.cost <= nx.coin && x.odds >= OPEN.minOdds && !(x.cost >= a.cost - 0.5 && x.odds <= a.odds && x.yearly <= a.yearly + 0.5)).sort((x, y) => liked(y) - liked(x))[0] // (never one that is worse in every way)
     if (b !== undefined) { options.push({ key: KEY_OF[b.way], mode: b.way + ALONE, asks: [b] }); left-- }
   }
-  return { options, all, short: short.slice(0, 2) }
+  return { options, all, short: short.slice(0, nx.open!.deep !== null && nx.open!.origin !== NetOrigin.House ? 1 : 2) }
 }
 
 // ---------- coin that is hard to hide, and an honest name ----------
@@ -205,7 +206,7 @@ function callers(s: HistoryState, nx: NetworkState, q: number, town: number): [n
   if (streetKind(s, nx, town) >= 0) out.push([T.Street, 2])
   if (free(s, nx, q, NetOffice.Treasurer) >= 0) out.push([T.Book, 1.5])
   const o = nx.open!
-  if (o.fell >= 0 && s.year - o.fellAt <= 4 && liveTown(s, o.fell) && realmOf(s, o.fell) !== q) out.push([T.Strangers, 4])
+  if (o.fell >= 0 && s.year - o.fellAt <= 4 && liveTown(s, o.fell) && realmOf(s, o.fell) !== q) out.push([T.Strangers, o.deep !== null && o.origin !== NetOrigin.House ? (o.tales.length < 3 ? 0.6 : 2) : 4]) // (lane v10house: not the first story of every duke and order)
   if (nx.exp[q] >= 14 && nx.stage[q] < NetStage.Watched) out.push([T.Watcher, 2])
   if (o.deep !== null) out.push(...houseCallers(s, nx, q)) // lane v10house
   // (nobody comes twice within a long memory)
@@ -269,7 +270,7 @@ function tell(s: HistoryState, nx: NetworkState, id: number, q: number, town: nu
   if (id === T.Favour) t.who2 = [0, 1, 2, 3, 4].map((k) => free(s, nx, q, k)).find((h) => h >= 0) ?? -1
   if ((id >= T.Creditor && !isHouseTale(id)) || id === T.Name || id === T.Singer || id === T.Street || id === T.Strangers || id === T.Watcher) t.who = makeStranger(s, nx, q)
   o.tales.push(t); o.doorAt = year
-  matter(s, nx, DecisionKind.NetDoor, q, (o.tales.length - 1) * 2, 4)
+  matter(s, nx, DecisionKind.NetDoor, t.polity, (o.tales.length - 1) * 2, isHouseTale(id) ? 8 : 4) // (lane v10house: a house's own story waits longer for its turn)
 }
 
 /** The official a story is about is ours by now, or out of office: there is nothing left to tell. */

@@ -70,11 +70,15 @@ export interface OpenState {
 export interface DeepState {
   /** The realm's great noble house as the network was founded (null: none); the old claim is kept warm; cousins who could marry, and the year the last one came of age; the heir lives at court until (-1). */
   noble: NobleHouse | null; /** The realm whose peers they are; the land lies in another one now. */ home: number; across: boolean; claim: boolean; kin: number; kinAt: number; hostage: number
+  /** Ties that come back (NetTaleId Kin, Grown, Heir; the person, -1; the year); what was done before the peers judge; how often half the land was given back. */
+  ties: { id: number; who: number; due: number }[]; plea: number; given: number
+  /** Whom the story that is about to be told is about (houseTales.ts). */
+  cast: number
   /** A hidden order's belief. */
   lamp: number
 }
 
-export const createDeep = (): DeepState => ({ noble: null, home: -1, across: false, claim: false, kin: 0, kinAt: -1, hostage: -1, lamp: LAMP.start })
+export const createDeep = (): DeepState => ({ noble: null, home: -1, across: false, claim: false, kin: 0, kinAt: -1, hostage: -1, ties: [], plea: 0, given: 0, cast: -1, lamp: LAMP.start })
 export const createOpen = (): OpenState => ({ deep: null, tales: [], origin: -1, faith: -1, doorAt: -1, favour: [], front: [], seasonAt: [], size: [], trade: [], asked: [-1, -1, 0, 1], fell: -1, fellAt: -1, evAt: 0 })
 export function createNetwork(town: number, rng: Rng): NetworkState {
   return {

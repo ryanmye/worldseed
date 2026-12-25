@@ -28,7 +28,7 @@ export function findNoble(s: HistoryState, q: number, home: number): NobleHouse 
   const now = R.rDyn[R.cur[q]], cap = ps.pCapital[q]
   const found: NobleHouse[] = []
   const add = (house: number, town: number, kind: number, realm: number, year: number): void => {
-    if (house !== now || kind === NobleKind.Cadet) if (!found.some((x) => x.house === house)) found.push({ house, town, kind, realm, year, rival: -1, lost: -1, attainted: -1 })
+    if (house !== now || kind === NobleKind.Cadet) if (!found.some((x) => x.house === house)) found.push({ house, town, kind, realm, year, rival: -1, lost: -1, attainted: -1, retired: -1 })
   }
   const fits = (id: number): boolean => liveTown(s, id) && realmOf(s, id) === q && id !== cap && s.pop[id] >= DUKE.landPop
   // (a house that reigns nowhere now; the last reign of each realm that is gone)
@@ -49,10 +49,11 @@ export function findNoble(s: HistoryState, q: number, home: number): NobleHouse 
     const b = s.bat
     let c = -1
     for (let i = 0; i < b.cPolity.length; i++) if (b.cPolity[i] === q && b.cReign[i] < 0 && b.cWins[i] >= DUKE.captainWins && s.year - b.cBorn[i] <= DUKE.captainYears && (c < 0 || b.cWins[i] > b.cWins[c])) c = i
-    if (c >= 0) found.push({ house: c, town: land, kind: NobleKind.Captain, realm: q, year: b.cBorn[c], rival: -1, lost: -1, attainted: -1 })
+    if (c >= 0) found.push({ house: c, town: land, kind: NobleKind.Captain, realm: q, year: b.cBorn[c], rival: -1, lost: -1, attainted: -1, retired: -1 })
   }
   if (found.length === 0) return null
-  if (found.length > 1) found[0].rival = found[1].house
+  // (the house on the throne is no rival at court: it is the court)
+  found[0].rival = found.slice(1).find((x) => x.house !== now)?.house ?? -1
   return found[0]
 }
 
@@ -73,15 +74,16 @@ export function rents(s: HistoryState, nx: NetworkState): number {
   if (x === null || !liveTown(s, x.town)) return 0
   const k = s.pop[x.town] / 100, mean = worldWealth(s), rich = mean > 0 && s.pop[x.town] > 0 ? clamp(s.wealth[x.town] / s.pop[x.town] / mean, NET.richMin, NET.richMax) : 1
   const q = homeOf(s, nx)
-  return (DUKE.rentBase * (livePolity(s.pol, q) ? tierMul(s.pol, q) : 1) + DUKE.rent * (k / (1 + k / NET.sizeHalf)) * rich) * (realmOf(s, x.town) === q ? 1 : DUKE.across)
+  return (DUKE.rentBase * (livePolity(s.pol, q) ? tierMul(s.pol, q) : 1) + DUKE.rent * (k / (1 + k / NET.sizeHalf)) * rich) * (realmOf(s, x.town) === q ? 1 : DUKE.across) * (nx.open!.deep!.given > 0 ? powInt(DUKE.landLeft, nx.open!.deep!.given) : 1)
 }
+const powInt = (x: number, n: number): number => { let y = 1; for (let i = 0; i < n; i++) y *= x; return y }
 /** What living as a duke must costs a year. */
 export const household = (s: HistoryState, nx: NetworkState): number => { const q = homeOf(s, nx); return landed(nx) === null ? 0 : DUKE.household * (livePolity(s.pol, q) ? tierMul(s.pol, q) : 1) }
 /** The eyes on a duke in realm q: exposure a year. */
 export const eyes = (s: HistoryState, nx: NetworkState, q: number, year = s.year): number =>
   (homeOf(s, nx) !== q || q < 0 ? 0 : DUKE.eyes * (nx.open!.deep!.hostage >= year ? DUKE.eyesHostage : 1) * (nx.open!.deep!.claim ? DUKE.eyesClaim : 1))
 
-export const nobleLog = (s: HistoryState, nx: NetworkState, a: number, q: number, b = -1): void => { nx.log.push({ year: s.year, kind: NetLog.Noble, polity: q, a, b, d: -1 }) }
+export const nobleLog = (s: HistoryState, nx: NetworkState, a: number, q: number, b = -1, d = -1): void => { nx.log.push({ year: s.year, kind: NetLog.Noble, polity: q, a, b, d }) }
 /** The land is lost: gone with its town, left behind, or taken by the crown. */
 export function loseLand(s: HistoryState, nx: NetworkState, how: number): void {
   const x = landed(nx)
@@ -93,7 +95,9 @@ export function loseLand(s: HistoryState, nx: NetworkState, how: number): void {
   nobleLog(s, nx, how, q)
 }
 /** The chance that the peers of the realm spare the house, when the crown knows. */
-export const peersOdds = (nx: NetworkState, q: number): number => Math.min(DUKE.peersMax, DUKE.peers + DUKE.peersOffice * ours(nx, q).filter((x) => x.role < 5).length)
+export const peersOdds = (nx: NetworkState, q: number): number => Math.min(DUKE.peersBest, Math.min(DUKE.peersMax, DUKE.peers + DUKE.peersOffice * ours(nx, q).filter((x) => x.role < 5).length) + nx.open!.deep!.plea)
+/** A tie that will come back as a story of its own, once. */
+export const tieBack = (nx: NetworkState, id: number, who: number, due: number): void => { const d = nx.open!.deep!; if (!d.ties.some((x) => x.id === id && x.who === who) && !nx.open!.tales.some((t) => t.id === id && t.who === who && who >= 0)) d.ties.push({ id, who, due }) }
 /** The heir at court answers for us (a traced deed, or people taken): nobody of ours marries for a while, and the others see it. */
 export function heirHeld(s: HistoryState, nx: NetworkState, q: number): void {
   if (!heirAtCourt(s, nx) || homeOf(s, nx) !== q) return

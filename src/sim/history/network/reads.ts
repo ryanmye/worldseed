@@ -9,7 +9,7 @@ import { chordCells } from '../orders/hooks.ts'
 import type { NetworkState } from './state.ts'
 import { DUKE, LAMP, NET, OPEN } from './params.ts'
 import { askOf, doorQuote, foes, hoard, isOrder } from './door.ts' // lane z3
-import { eyes, homeOf, household, isDuke, lampTalk, landed, lit, rents } from './noble.ts' // lane v10house
+import { eyes, homeOf, household, isDuke, lampTalk, landed, lit, peersOdds, rents } from './noble.ts' // lane v10house
 import { consentAdd, ours, payMul, priceMul, serves, talks } from './people.ts'
 
 const clamp = (x: number, a: number, b: number): number => (x < a ? a : x > b ? b : x)
@@ -214,6 +214,11 @@ export function quote(s: HistoryState, nx: NetworkState, kind: number, target: n
     }
     case K.NetHost: // lane z3
       if (lo === 7) break
+      if (lo === 2 || lo === 3) { // lane v10house: a duke before its peers: the chance after it
+        o.odds = Math.min(DUKE.peersBest, peersOdds(nx, q) + (lo === 2 ? DUKE.xDine : DUKE.xLand))
+        if (lo === 2) o.cost = DUKE.dine * m; else o.yearly = -(1 - DUKE.landLeft) * rents(s, nx)
+        break
+      }
       if (lo === 0) { o.cost = OPEN.evening * m; o.exposure = x + OPEN.xEvening } else o.cost = OPEN.name * m
       break
     case K.NetRecommend:

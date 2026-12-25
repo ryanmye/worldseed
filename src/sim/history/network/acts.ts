@@ -2,12 +2,12 @@
 // given, and what it does at give. Each is done at once, against the quote the card showed (reads.ts quote), and draws only from the network's
 // own stream. Removing a ruler is an abstract hazard: a price, odds, a chance of being traced; its one effect on the world is the end of
 // the reign (rulers' R.kill, as an epidemic or a sack does), and the succession follows the rulers' own rules.
-import { DecisionKind, NetAfterMode, NetAnswer, NetDeed, NetLog, NetMood, NetOrigin, NobleLog, NetPull, NetStage, NetWantKind, NetWay, NetWeakKind, OrderKind, OrderReason, OrderStatus, ReignEnd, TieEnd, VenueEnd } from '../../../contract.ts'
+import { DecisionKind, NetAfterMode, NetAnswer, NetDeed, NetLog, NetMood, NetOrigin, NobleLog, NetPull, NetStage, NetTaleId, NetWantKind, NetWay, NetWeakKind, OrderKind, OrderReason, OrderStatus, ReignEnd, TieEnd, VenueEnd } from '../../../contract.ts'
 import type { HistoryState } from '../state.ts'
 import type { OrdersState } from '../orders/state.ts'
 import type { NetworkState } from './state.ts'
 import { DUKE, LAMP, NET, OPEN } from './params.ts'
-import { heirHeld, homeOf, lampBy, landed, loseLand } from './noble.ts' // lane v10house
+import { heirHeld, homeOf, lampBy, landed, loseLand, nobleLog, tieBack } from './noble.ts' // lane v10house
 import { EAR, doorShut, fillOffices, holderOf, makeInformer, ours, placeOwn } from './people.ts'
 import { askOf, dukeLoyal, dukePay, doorGive, doorOpen, orderFaith, waysOf } from './door.ts' // lane z3
 import { bestHouse, controls, fits, housesIn, lastHouse, livePolity, liveTown, officesIn, quote, realmOf, removable } from './reads.ts'
@@ -36,6 +36,7 @@ export function netCheck(s: HistoryState, kd: number, t: number): number {
   if (kd === K.NetHost) {
     if (nx.open === null) return R.SystemOff
     if (lo === 7) return nx.open.origin >= 0 ? R.AlreadyDone : t >> 3 === NetOrigin.Order && orderFaith(s, nx) < 0 ? R.NoTarget : t >> 3 === NetOrigin.Duke && (nx.open.deep === null || nx.open.deep.noble === null || !liveTown(s, nx.open.deep.noble.town)) ? R.NoTarget : R.None
+    if (lo === 2 || lo === 3) return landed(nx) === null || homeOf(s, nx) !== t >> 3 || nx.stage[t >> 3] !== NetStage.Known ? R.NoTarget : nx.open.deep!.plea > 0 ? R.AlreadyDone : paid() // lane v10house: before the peers
     if (!livePolity(s.pol, t >> 3) || lo > 1 || housesIn(s, nx, t >> 3).length === 0) return R.NoTarget
     return (lo === 0 ? nx.open.favour : nx.open.front)[t >> 3] >= s.year ? R.AlreadyDone : paid()
   }
@@ -166,6 +167,7 @@ export function netGive(s: HistoryState, ox: OrdersState, k: number): number {
     case K.NetHost: {
       const o = nx.open!, q = t >> 3
       if (lo === 7) { o.origin = q; o.faith = q === NetOrigin.Order ? orderFaith(s, nx) : -1; o.doorAt = s.year; if (q === NetOrigin.Duke) { nx.coin += DUKE.coin0 - NET.coin0; o.deep!.kin = DUKE.kin0; o.deep!.kinAt = s.year } return DONE }
+      if (lo === 2 || lo === 3) { o.deep!.plea = lo === 2 ? DUKE.xDine : DUKE.xLand; if (lo === 3) o.deep!.given++; nobleLog(s, nx, lo === 2 ? NobleLog.Dined : NobleLog.GaveLand, q, -1, d); return DONE } // lane v10house
       if (lo === 0) o.favour[q] = s.year + OPEN.favourYears
       else o.front[q] = s.year + OPEN.frontYears
       lampBy(nx, lo === 0 ? LAMP.evening : LAMP.alms) // lane v10house
@@ -214,7 +216,7 @@ export function netGive(s: HistoryState, ox: OrdersState, k: number): number {
         if (draw.next() < a.odds) {
           x.loyal = Math.min(1, Math.max(0.1, x.loyal + (way === NetWay.Want ? NET.wantLoyal : way === NetWay.Lean ? NET.leanLoyal : 0)))
           if (way === NetWay.Want) x.pay = OPEN.wantYear[x.want]
-          if (landed(nx) !== null) { x.pay = dukePay(way); x.loyal = Math.min(1, Math.max(0.1, loyal0 + dukeLoyal(way))); if (way === NetWay.Purse) nx.open.deep!.kin-- } // lane v10house
+          if (landed(nx) !== null) { x.pay = dukePay(way); x.loyal = Math.min(1, Math.max(0.1, loyal0 + dukeLoyal(way))); if (way === NetWay.Purse) { nx.open.deep!.kin--; x.kin = true; tieBack(nx, NetTaleId.Kin, x.id, s.year + DUKE.kinBack) } else if (way === NetWay.Lean && a.paper === undefined) tieBack(nx, NetTaleId.Grown, x.id, s.year + DUKE.grownBack) } // lane v10house
           else if (way === NetWay.Lean) lampBy(nx, LAMP.lean)
           addTie(s, nx, q, x.role, x.id, 0, d)
           delete x.owes; delete x.paper

@@ -135,18 +135,29 @@ export const DUKE = {
   eyes: 1, eyesHostage: 0.35, eyesClaim: 1.3, raid: 0.5,
   // when the crown knows, a duke is judged by the peers of the realm: the chance they spare the house (more for each great office that is ours); spared, it pays a fine and is still watched
   peers: 0.3, peersOffice: 0.08, peersMax: 0.76, fine: 0.4, sparedAt: 44,
+  // before they judge: the peers dined (coin x the realm's size), or half of the land given back (as often as there is land): what each adds to the chance
+  dine: 45, xDine: 0.2, xLand: 0.24, landLeft: 0.5, peersBest: 0.92,
   // cousins who could marry: at the founding, one more every kinYears, at most kinMax waiting
   kin0: 1, kinYears: 7, kinMax: 4,
   // a marriage, a place in our gift, a child brought up in our hall: by what they want or where they are weak; prices, yearly costs, loyalty, exposure
   marry: [0.12, 0.28, 0.08, 0, -0.16] as readonly number[], marryPride: 0.08, marryCost: 1, marryYear: 0.35, marryLoyal: 0.25, xMarry: 3,
   place: [0.2, 0.02, 0.18, 0.02, 0.16] as readonly number[], placeCost: 0.75, placeYear: 1, placeLoyal: 0.08,
-  ward: [0.16, 0.02, -0.24, 0.3, 0.1] as readonly number[], wardCost: 0.45, wardYear: 0.45, wardLoyal: -0.12,
+  ward: [0.08, -0.02, -0.24, 0.24, 0.02] as readonly number[], wardCost: 0.6, wardYear: 0.45, wardLoyal: -0.12,
+  // every official we have makes the next wedding dearer by less than it makes a place or a ward; who is married into the house keeps the office at a new reign more often
+  marryMore: 0.25, kinKeep: 0.35,
   // a name at court: our own put forward; the first season, and the years between them; the claim moves those who hate the throne, and the throne
-  putForward: 0.06, seasonFirst: 4, seasonYears: 5, claimGrudge: 0.14, traced: 0.06, hit: 0.06,
+  putForward: 0.06, seasonFirst: 5, seasonYears: 6, claimGrudge: 0.14, traced: 0.06, hit: 0.06,
   // its own cards: the summons every summonsYears; prices x the realm's size
   summonsYears: 10, summonsFirst: 5, table: 2, raise: 5, raiseYears: 10, xClaim: 5,
-  go: 0.84, goStage: 0.12, xGo: 14, heldYears: 3, heldShare: 0.7, xHeir: 18, heirYears: 8, ride: 40, xRide: 5, xIll: 5,
+  go: 0.84, goStage: 0.12, xGo: 18, heldYears: 3, heldShare: 0.7, xHeir: 9, heirYears: 8, ride: 40, xRide: 5, xIll: 5,
   wardIn: 9, pony: 5, wardSold: 32, match: 24, xMatch: 14, mill: 4, millYears: 10, xMill: 12, books: 0.56, xBooks: 16, xBooksBad: 11,
+  // a tie comes back once: a marriage, a child brought up, an heir at court, so many years on
+  kinBack: 6, grownBack: 8, heirBack: 3,
+  letters: 0.7, xLetters: 14, lettersCold: -0.25, godparent: 14, godLoyal: 0.3, godYears: 14, homeGain: 22, homeCold: -0.35,
+  stayCold: -0.15, postLoyal: 0.25, matchGain: 34, matchCold: -0.3,
+  listen: 0.65, xListen: 9, heirHome: 5, courtMatch: 38,
+  // a duke whose last house is shut: asked every ruinYears; a tavern on our own land, on credit
+  ruinYears: 4, credit: 3, creditYears: 8,
 } as const
 /** A hidden order's belief, 0..100 (link version 10). */
 export const LAMP = {
