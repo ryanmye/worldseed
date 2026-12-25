@@ -1,15 +1,14 @@
-// The start page: shown at the bare URL (and with intro=1; main.ts decides), before the app. A dark page under the
-// app's starry sky, in one order on every screen: the title; Continue and today's throne (play/startBlock.ts, put into
-// `now`); the real planet of the page's world, slowly turning (beside them on a wide window); Play (rule, the network,
-// the thrones in trouble, also startBlock's); Watch, with the world it shows in one line that opens to its fields; the
-// kept games and the page's words as folds at the foot (landingCopy.ts).
+// The start page: shown at the bare URL (and with intro=1; main.ts decides), before the app. A calm dark page with three
+// tabs (landingPages.ts keeps them in the address): Home, the title, one field, Start and the planet's top rising into the
+// first screen, whole on scrolling down; Game modes, a list of rows; About. The rows' games, sheets and kept games are
+// play/startBlock.ts's; the words are in landingCopy.ts and onboardPolicy.ts PLAY_PATHS.
 //
 // The planet is the app's own: the same WebGL canvas and scene (main.ts), here lying in the page in its
 // slot (the canvas, window-sized, is placed in the document so that it scrolls with the page for free, no
 // redraw on scroll), drawn on the app's own dark with the camera set back so the disc fills the slot reserved for
 // it (main.ts reads discRho()).
 //
-// The sky: the app's starfield as the app will show it once started (main.ts draws it, takeSky(), with the app's
+// The sky (fainter here, and none behind the words: landing.css): the app's starfield as the app will show it once started (main.ts draws it, takeSky(), with the app's
 // camera) onto a window-sized canvas fixed to the window, so the stars stay put while the page (and the planet
 // with it) scrolls; it lies over the planet's canvas, which draws no stars meanwhile, screened onto it (stars add
 // light, as in the app), with a hole where the disc is (a mask in page coordinates, so it scrolls with the disc
@@ -17,13 +16,13 @@
 // not move; at the end the canvas's own stars, the same ones in the same places, take over. A new seed in the field asks main.ts for that world (debounced; a shimmer over
 // the slot meanwhile); the world is generated in the worker without its history.
 //
-// Planting (the button in the world's fold, "Choose where peoples begin"): the page scrolls the planet into full view and hands
+// Planting (in Options, "Choose where peoples begin"): the page scrolls the planet into full view and hands
 // the globe to main.ts's hearth picker (ui/hearthPicker.ts, its bar placed over the disc): the canvas takes the pointer
 // (a drag turns the globe, a click plants or takes away a numbered hearth), the slow turn stops. Done (or Esc, or the
 // button again) leaves it; the button then says how many hearths are planted. Start passes them on (main.ts: the
 // history's cradles, c= in the address).
 //
-// Watching (its three buttons, or Enter in a field): main.ts starts the history at once, and the page hands over to the app in about
+// Starting (Start, Enter in a field, or a watching row of Game modes: the hand-over then begins from Home's planet, faded in): main.ts starts the history at once, and the page hands over to the app in about
 // 1.2 s (frame(), driven by the render loop so the canvas, the camera and the colours move in the same frame):
 // the canvas is fixed to the window at its current place on screen and slides into the window's own, while main.ts moves the
 // camera from the landing distance to the app's and the view's centre to the app's free rect; the stars stay; the
@@ -33,29 +32,28 @@
 import type { PresetName } from '../contract.ts'
 import type { PlayPathSpec } from './onboardPolicy.ts'
 import { LANDING_COPY as C } from './landingCopy.ts'
+import { createPages, type Pages } from './landingPages.ts'
 import './landing.css'
 
 /** The controls' own words (the page's text is in landingCopy.ts). */
 const UI = {
   siteText: 'ryanmye.github.io',
   siteUrl: 'https://ryanmye.github.io',
-  play: 'Play',
-  watch: 'Watch',
-  change: 'Change',
-  close: 'Close',
-  worldNote: 'Another number makes another planet, with a history of its own. (Rule a kingdom and the secret network open worlds of their own.)',
-  seedLabel: 'World number',
-  randomButton: 'Roll a new seed',
+  tabs: { '': 'Home', modes: 'Game modes', about: 'About' },
+  start: 'Start',
+  options: 'Options',
+  seedLabel: 'World',
+  randomButton: 'Roll a new world number',
   yearsLabel: 'Years',
   yearsHint: 'How many years of history to simulate (200 to 6000)',
   plant: 'Choose where peoples begin',
   plantDone: 'Done planting',
-  planted: (n: number) => `${n} ${n === 1 ? 'hearth' : 'hearths'} planted · change`,
+  planted: (n: number) => `Change the ${n === 1 ? 'hearth' : `${n} hearths`} you planted`,
   plantTitle: 'Plant the first hearths: click places on the globe where the first peoples begin',
-  presetLabel: 'Kind of history',
+  presetLabel: 'History',
   presets: [
-    { value: 'realistic', label: 'Realistic', hint: 'Battles, disasters, debts and grudges, tuned against real history' },
-    { value: 'dramatic', label: 'Dramatic', hint: 'Everything on: merchant houses, cold wars and city-states too' },
+    { value: 'realistic', label: 'Realistic', hint: 'Tuned against real history' },
+    { value: 'dramatic', label: 'Dramatic', hint: 'Merchant houses, cold wars and city-states too' },
   ] as const,
 }
 
@@ -82,7 +80,7 @@ export interface LandingDeps {
   onSeed(seed: number): void
   /** Start: begin the history of `seed`, `years` long (the hand-over then runs through frame()); `path` the play path chosen (onboarding). */
   onStart(seed: number, years: number, path?: string): void
-  /** The ways to start (ui/onboardPolicy.ts PLAY_PATHS): the Play and Watch groups; the primary one is Enter's in a field. */
+  /** The ways to start (ui/onboardPolicy.ts PLAY_PATHS): the primary one is Start's; the others are rows of Game modes (startBlock.ts). */
   paths: readonly PlayPathSpec[]
   /** onboarding: a path that does not start this world here (true: handled, the page stays until the browser leaves it). */
   onPath?(path: string, seed: number, years: number): boolean
@@ -99,9 +97,12 @@ export interface LandingDeps {
 }
 
 export interface Landing {
-  /** Where startBlock.ts puts its parts: Continue and the day's throne, the thrones in trouble, the kept games. */
-  readonly places: { now: HTMLElement; thrones: HTMLElement; back: HTMLElement }
-  /** Go a way of PLAY_PATHS, as its button does. */
+  /** Where startBlock.ts puts its parts: Continue under Start, the rows of Game modes, the kept games' part of About. */
+  readonly places: { now: HTMLElement; modes: HTMLElement; about: HTMLElement }
+  readonly pages: Pages
+  /** A page of its own under a tab: its title, and Back when it lies below another page. */
+  addPage(hash: string, tab: string, title: string): HTMLElement
+  /** Go a way of PLAY_PATHS, with the world and the options of Home. */
   go(path: string): void
   /** The landing disc's radius as a fraction of the canvas half-height (camera distance, main.ts). */
   discRho(): number
@@ -132,7 +133,7 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text?: s
 }
 
 const DICE_SVG =
-  '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><rect x="2.5" y="2.5" width="15" height="15" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="7" cy="7" r="1.4" fill="currentColor"/><circle cx="13" cy="13" r="1.4" fill="currentColor"/><circle cx="13" cy="7" r="1.4" fill="currentColor"/><circle cx="7" cy="13" r="1.4" fill="currentColor"/><circle cx="10" cy="10" r="1.4" fill="currentColor"/></svg>'
+  '<svg viewBox="0 0 20 20" width="22" height="22" aria-hidden="true"><rect x="2.5" y="2.5" width="15" height="15" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="7" cy="7" r="1.4" fill="currentColor"/><circle cx="13" cy="13" r="1.4" fill="currentColor"/><circle cx="13" cy="7" r="1.4" fill="currentColor"/><circle cx="7" cy="13" r="1.4" fill="currentColor"/><circle cx="10" cy="10" r="1.4" fill="currentColor"/></svg>'
 
 export const randomSeed = () => Math.floor(Math.random() * 1_000_000)
 
@@ -142,15 +143,40 @@ export function createLanding(deps: LandingDeps): Landing {
   const root = el('div', 'landing')
   root.id = 'landing'
 
-  // ---------- header, title, fields ----------
+  // ---------- the bar and the pages ----------
+  const pages = createPages(root, (hash) => {
+    doc.classList.toggle('landing-away', hash !== '')
+    if (hash !== '' && planting) setPlanting(false)
+    placeCanvas()
+  })
   const header = el('header', 'landing-header')
-  const site = el('a', 'landing-site', UI.siteText)
-  site.href = UI.siteUrl
-  site.target = '_blank'
-  site.rel = 'noopener'
-  header.appendChild(site)
+  const tabs = el('nav', 'landing-tabs')
+  tabs.setAttribute('aria-label', 'Pages')
+  for (const [hash, text] of Object.entries(UI.tabs)) {
+    const a = pages.link('landing-tab', hash, text)
+    a.dataset.tab = hash
+    tabs.append(a)
+  }
+  header.append(el('span', 'landing-name', C.title), tabs)
+  const main = el('main', 'landing-main')
+  function addPage(hash: string, tab: string, titleText: string): HTMLElement {
+    const node = el('div', 'landing-page')
+    if (hash.includes('/')) {
+      const back = el('button', 'landing-link landing-up', 'Back')
+      back.type = 'button'
+      back.addEventListener('click', () => pages.up())
+      node.append(back)
+    }
+    const h = el('h1', 'landing-h1', titleText)
+    h.tabIndex = -1
+    node.append(h)
+    pages.page(hash, tab, node)
+    main.append(node)
+    return node
+  }
 
-  const page = el('main', 'landing-main')
+  // ---------- Home: title, field, Start ----------
+  const page = el('div', 'landing-home')
   const hero = el('div', 'landing-hero')
   const title = el('h1', 'landing-title', C.title)
   const subtitle = el('p', 'landing-subtitle', C.subtitle)
@@ -158,28 +184,26 @@ export function createLanding(deps: LandingDeps): Landing {
   const form = el('form', 'landing-form')
   form.noValidate = true
   form.setAttribute('aria-label', 'Start a world')
-  const fields = el('div', 'landing-fields')
 
-  const seedField = el('div', 'landing-field landing-seed')
-  const seedLabel = el('label', 'landing-label', UI.seedLabel)
+  const seedField = el('div', 'landing-seed')
+  const seedLabel = el('label', 'landing-seed-label', UI.seedLabel)
   seedLabel.htmlFor = 'landing-seed'
-  const seedRow = el('div', 'landing-input-row')
-  const seedInput = el('input', 'landing-input')
+  const seedInput = el('input', 'landing-seed-input')
   seedInput.id = 'landing-seed'
   seedInput.type = 'text'
   seedInput.inputMode = 'numeric'
+  seedInput.setAttribute('aria-label', 'World number')
   seedInput.autocomplete = 'off'
   seedInput.spellcheck = false
   seedInput.value = String(deps.seed)
   const dice = el('button', 'landing-dice')
   dice.type = 'button'
-  dice.innerHTML = DICE_SVG + '<span>Roll</span>'
+  dice.innerHTML = DICE_SVG
   dice.title = UI.randomButton
   dice.setAttribute('aria-label', UI.randomButton)
-  seedRow.append(seedInput, dice)
-  seedField.append(seedLabel, seedRow)
+  seedField.append(seedLabel, seedInput, dice)
 
-  const yearsField = el('div', 'landing-field landing-years')
+  const yearsField = el('div', 'landing-option')
   const yearsLabel = el('label', 'landing-label', UI.yearsLabel)
   yearsLabel.htmlFor = 'landing-years'
   const yearsInput = el('input', 'landing-input')
@@ -194,15 +218,15 @@ export function createLanding(deps: LandingDeps): Landing {
   const yearsHint = el('span', 'landing-sr', UI.yearsHint)
   yearsHint.id = 'landing-years-hint'
   yearsField.append(yearsLabel, yearsInput, yearsHint)
-  fields.append(seedField, yearsField)
 
-  const plantBtn = el('button', 'landing-plant', UI.plant)
+  const plantBtn = el('button', 'landing-link landing-plant', UI.plant)
   plantBtn.type = 'button'
   plantBtn.title = UI.plantTitle
   plantBtn.setAttribute('aria-pressed', 'false')
-  // the preset toggle (presets.ts): two radio pills, full-width on a phone
-  const presetField = el('fieldset', 'landing-preset')
-  presetField.appendChild(el('legend', 'landing-label', UI.presetLabel))
+  // the preset toggle (presets.ts): two radio pills
+  const presetField = el('div', 'landing-option')
+  presetField.setAttribute('role', 'radiogroup')
+  presetField.setAttribute('aria-label', UI.presetLabel)
   const pills = el('div', 'landing-preset-pills')
   const presetHint = el('p', 'landing-preset-hint')
   let preset: PresetName = deps.preset ?? 'realistic'
@@ -218,7 +242,7 @@ export function createLanding(deps: LandingDeps): Landing {
       if (!input.checked) return
       preset = pr.value
       setPresetUi()
-      syncWorld()
+      syncOptions()
       deps.onPreset?.(preset)
     }
     input.addEventListener('change', pick)
@@ -226,39 +250,28 @@ export function createLanding(deps: LandingDeps): Landing {
     lab.append(input, el('span', 'landing-preset-text', pr.label))
     pills.appendChild(lab)
   }
-  presetField.append(pills, presetHint)
+  presetField.append(el('span', 'landing-label', UI.presetLabel), pills)
   setPresetUi()
 
-  // the world in one line, opening to its fields
-  const world = el('details', 'landing-world')
-  const worldLine = el('summary', 'landing-world-line')
-  const worldWords = el('span', 'landing-world-words'), worldChange = el('span', 'landing-world-change', UI.change)
-  worldLine.append(worldWords, worldChange)
-  world.addEventListener('toggle', () => (worldChange.textContent = world.open ? UI.close : UI.change))
-  const worldBox = el('div', 'landing-world-box')
-  worldBox.append(el('p', 'landing-world-note', UI.worldNote), fields, presetField, plantBtn)
-  world.append(worldLine, worldBox)
-
-  // the ways to start
-  const group = (which: PlayPathSpec['group']) => {
-    const box = el('div', 'landing-paths')
-    for (const p of deps.paths) {
-      if (p.group !== which) continue
-      const b = el('button', p.primary ? 'landing-path landing-start' : 'landing-path')
-      b.type = 'submit'
-      b.value = p.path
-      b.append(el('span', 'landing-path-label', p.label), el('span', 'landing-path-hint', p.hint))
-      box.appendChild(b)
-    }
-    return box
+  // Options: one text link, opening to the years, the kind of history and the planting
+  const optionsBtn = el('button', 'landing-link landing-options-link', UI.options)
+  optionsBtn.type = 'button'
+  const options = el('div', 'landing-options')
+  options.id = 'landing-options'
+  options.append(yearsField, presetField, presetHint, plantBtn)
+  const openOptions = (on: boolean) => {
+    options.hidden = !on
+    optionsBtn.setAttribute('aria-expanded', String(on))
   }
-  const now = el('div', 'landing-now'), thrones = el('div', 'landing-thrones'), back = el('div', 'landing-back')
-  const play = el('section', 'landing-group landing-play')
-  play.append(el('h2', 'landing-h2', UI.play), group('play'), thrones)
-  const watch = el('section', 'landing-group landing-watch')
-  watch.append(el('h2', 'landing-h2', UI.watch), world, group('watch'))
-  form.append(play, watch)
-  hero.append(title, subtitle, now)
+  optionsBtn.setAttribute('aria-controls', options.id)
+  optionsBtn.addEventListener('click', () => openOptions(options.hidden !== false))
+  openOptions(false)
+
+  const startBtn = el('button', 'landing-pill landing-start', UI.start)
+  startBtn.type = 'submit'
+  const now = el('div', 'landing-now')
+  form.append(seedField, optionsBtn, options, startBtn)
+  hero.append(title, subtitle, form, now)
 
   // ---------- the planet's slot ----------
   const slot = el('section', 'landing-globe')
@@ -268,20 +281,27 @@ export function createLanding(deps: LandingDeps): Landing {
   disc.appendChild(shimmer)
   slot.appendChild(disc)
 
-  // ---------- the foot: the kept games, the page's words ----------
-  const foot = el('div', 'landing-foot')
-  foot.appendChild(back)
-  for (const part of [C.what, C.how]) {
-    const fold = el('details', 'landing-fold')
-    const line = el('summary', '')
-    line.appendChild(el('h2', '', part.heading))
-    fold.appendChild(line)
-    for (const p of part.paragraphs) fold.appendChild(el('p', 'landing-p', p))
-    foot.appendChild(fold)
+  const foot = el('footer', 'landing-foot')
+  const site = el('a', 'landing-link', UI.siteText)
+  site.href = UI.siteUrl
+  site.target = '_blank'
+  site.rel = 'noopener'
+  foot.append(site, pages.link('landing-link', 'about', UI.tabs.about))
+  page.append(hero, slot, foot)
+  main.append(page)
+  pages.page('', '', page)
+
+  // ---------- Game modes, About ----------
+  const modes = addPage('modes', 'modes', UI.tabs.modes)
+  const about = addPage('about', 'about', UI.tabs.about)
+  for (const part of C.about) {
+    about.append(el('h2', 'landing-h2', part.heading))
+    for (const p of part.paragraphs) about.append(el('p', 'landing-p', p))
   }
 
-  page.append(hero, slot, form, foot)
-  root.append(header, page)
+  // (the disc's size, also while another page than Home shows)
+  const probe = el('div', 'landing-probe')
+  root.append(header, main, probe)
   document.body.insertBefore(root, document.body.firstChild)
 
   // ---------- the sky ----------
@@ -303,9 +323,19 @@ export function createLanding(deps: LandingDeps): Landing {
   let geomNow = 0
   let uiShown = false
   const canvas = deps.canvas
+  let fromTab = false
   /** Centre the window-sized canvas on the disc, in document coordinates (it then scrolls with the page). */
   function placeCanvas() {
     if (leaving) return
+    // (no stars behind words: Home's hero and foot)
+    if (pages.at === '') {
+      const y = window.scrollY
+      sky.style.setProperty('--clear-from', `${Math.round(hero.getBoundingClientRect().bottom + y)}px`)
+      sky.style.setProperty('--clear-to', `${Math.round(foot.getBoundingClientRect().top + y)}px`)
+    } else {
+      setHole(-1, -1, 0)
+      return
+    }
     const r = disc.getBoundingClientRect()
     const top = r.top + window.scrollY + r.height / 2 - window.innerHeight / 2
     canvas.style.top = `${Math.round(top)}px`
@@ -317,7 +347,7 @@ export function createLanding(deps: LandingDeps): Landing {
     deps.wake()
   }
   function setHole(cx: number, cy: number, rad: number) {
-    sky.style.setProperty('--hole', `radial-gradient(circle at ${cx.toFixed(1)}px ${cy.toFixed(1)}px, transparent ${(rad - 0.5).toFixed(1)}px, #000 ${(rad + 0.5).toFixed(1)}px)`)
+    sky.style.setProperty('--hole', `radial-gradient(circle at ${cx.toFixed(1)}px ${cy.toFixed(1)}px, transparent ${Math.max(0, rad - 0.5).toFixed(1)}px, #000 ${(rad + 0.5).toFixed(1)}px)`)
   }
   function resized() {
     skyDirty = true
@@ -341,7 +371,6 @@ export function createLanding(deps: LandingDeps): Landing {
   function seedChanged(delay: number) {
     window.clearTimeout(seedTimer)
     const s = parseSeed()
-    syncWorld()
     seedInput.setAttribute('aria-invalid', String(s === null))
     if (s === null || s === shownSeed) return
     seedTimer = window.setTimeout(() => {
@@ -362,14 +391,14 @@ export function createLanding(deps: LandingDeps): Landing {
   }
   yearsInput.addEventListener('change', () => {
     yearsInput.value = String(years())
-    syncWorld()
+    syncOptions()
   })
-  function syncWorld() {
-    const parts = [`World ${parseSeed() ?? shownSeed}`, `${years().toLocaleString('en-US')} years`, UI.presets.find((x) => x.value === preset)?.label ?? '', ...(planted > 0 ? [`${planted} ${planted === 1 ? 'hearth' : 'hearths'}`] : [])]
-    // (a narrow page breaks between the parts, never inside one)
-    worldWords.replaceChildren(...parts.map((x, i) => el('span', '', i < parts.length - 1 ? `${x} · ` : x)))
+  /** What was changed in Options is told on its link, so that it is seen while closed. */
+  function syncOptions() {
+    const parts = [...(years() === 2000 ? [] : [`${years().toLocaleString('en-US')} years`]), ...(preset === 'realistic' ? [] : ['Dramatic']), ...(planted > 0 ? [`${planted} ${planted === 1 ? 'hearth' : 'hearths'}`] : [])]
+    optionsBtn.textContent = parts.length ? `${UI.options}: ${parts.join(', ')}` : UI.options
   }
-  // Enter in a field watches (without a submitter: the primary path; the form's own default button would be the first, Rule)
+  // Enter in a field watches 
   form.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' || e.isComposing || !(e.target instanceof HTMLInputElement)) return
     e.preventDefault()
@@ -383,9 +412,9 @@ export function createLanding(deps: LandingDeps): Landing {
     plantBtn.textContent = planting ? UI.plantDone : planted > 0 ? UI.planted(planted) : UI.plant
     plantBtn.setAttribute('aria-pressed', String(planting))
     doc.classList.toggle('landing-planting', planting)
-    syncWorld()
+    syncOptions()
   }
-  syncWorld()
+  syncOptions()
   function setPlanting(on: boolean) {
     if (on === planting || leaving) return
     planting = on
@@ -402,21 +431,27 @@ export function createLanding(deps: LandingDeps): Landing {
   // ---------- Start and the hand-over ----------
   form.addEventListener('submit', (e) => {
     e.preventDefault()
+    start(deps.paths.find((p) => p.primary)?.path)
+  })
+  function start(path?: string) {
     if (leaving) return
     if (planting) setPlanting(false)
-    const sub = (e as SubmitEvent).submitter as HTMLButtonElement | null
-    const path = sub?.value || deps.paths.find((p) => p.primary)?.path
-    const s = parseSeed()
-    // (a way with a world of its own: whatever the fields say)
+    fromTab = pages.at !== ''
+    // (from another tab the field is out of sight: the world last shown stands in for what is no number)
+    const s = parseSeed() ?? (fromTab ? shownSeed : null)
+    // (a way with a world of its own: whatever the field says)
     if (path && deps.onPath?.(path, s ?? shownSeed, years())) return
     if (s === null) {
-      world.open = true
       seedInput.focus()
       return
     }
     window.clearTimeout(seedTimer)
     const y = years()
     yearsInput.value = String(y)
+    pages.leave()
+    doc.classList.toggle('landing-from-tab', fromTab)
+    doc.classList.remove('landing-away')
+    placeCanvas()
     reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     // the canvas leaves the page for the window, where it is now on screen
     const from = canvas.getBoundingClientRect()
@@ -440,20 +475,22 @@ export function createLanding(deps: LandingDeps): Landing {
     // the app's bars have their places now: the stars as the app will show them
     skyDirty = true
     deps.wake()
-  })
+  }
 
   function finish() {
     root.remove()
     sky.remove()
-    doc.classList.remove('landing-mode', 'landing-leaving', 'ui-veiled')
+    doc.classList.remove('landing-mode', 'landing-leaving', 'landing-from-tab', 'landing-away', 'ui-veiled')
     canvas.style.top = canvas.style.left = canvas.style.transform = canvas.style.opacity = ''
     window.scrollTo(0, 0)
   }
 
   return {
-    places: { now, thrones, back },
-    go: (path) => void deps.onPath?.(path, parseSeed() ?? shownSeed, years()),
-    discRho: () => disc.getBoundingClientRect().height / Math.max(1, window.innerHeight),
+    places: { now, modes, about },
+    pages,
+    addPage,
+    go: start,
+    discRho: () => probe.getBoundingClientRect().height / Math.max(1, window.innerHeight),
     setLoading(on) {
       slot.classList.toggle('landing-loading', on)
       plantBtn.disabled = on && !planting
@@ -469,6 +506,7 @@ export function createLanding(deps: LandingDeps): Landing {
         planting = false
         syncPlant()
         // (Done, or Esc: back to where the planting began, the way to watch beside it)
+        openOptions(true)
         plantBtn.scrollIntoView({ block: 'center' })
         plantBtn.focus({ preventScroll: true })
       } else syncPlant()
@@ -500,7 +538,11 @@ export function createLanding(deps: LandingDeps): Landing {
         // a fade: out at the landing's place, in at the app's (the stars stay)
         geom = p < 0.5 ? 0 : 1
         canvas.style.opacity = String(p < 0.5 ? 1 - 2 * p : 2 * p - 1)
-      } else geom = ease(p)
+      } else {
+        geom = ease(p)
+        // (begun on another tab: Home's planet comes in as it sets off)
+        if (fromTab) canvas.style.opacity = String(Math.min(1, p * 4))
+      }
       geomNow = geom
       canvas.style.transform = geom >= 1 ? '' : `translate(${(x0 * (1 - geom)).toFixed(2)}px, ${(y0 * (1 - geom)).toFixed(2)}px)`
       if (!uiShown && p >= (reduced ? 0.5 : 0.55)) {

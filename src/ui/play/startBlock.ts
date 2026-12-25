@@ -1,15 +1,16 @@
-// The start page's games (lane sv): Continue, the day's throne, the thrones in trouble, and the kept games. They go into the places
-// ui/landing.ts keeps for them; every button here leaves for a link, so the page's world and form are not touched.
+// The start page's games (lane sv): the rows of Game modes with their sheets (the day's throne, the thrones in trouble), the kept
+// games' page, and Continue under Start. ui/landing.ts keeps the places and ui/landingPages.ts the addresses. Every throne leaves
+// for a link of its own; Follow one realm and Explore freely start Home's world.
 import { createSaves, deviceStore, type SavedGame } from '../../save/saves.ts'
 import { dailyPick, dayKey, dayResults, dayWords, isPlayable, nextDay, streak } from '../../scenario/daily.ts'
 import { EDITIONS, SIX } from '../../scenario/picks.ts'
 import { difficulty, goalWords, hook, pickLink, TITLE, type Pick } from '../../scenario/scenarios.ts'
-import { realmArms } from '../seat/throne/heraldry.ts'
-import { OLD_POWER_START } from '../onboardPolicy.ts'
-import { art, button, el, shareOut } from './el.ts'
-import './play.css'
+import type { Landing } from '../landing.ts'
+import { PLAY_PATHS, PlayPath } from '../onboardPolicy.ts'
+import { button, el, shareOut } from './el.ts'
 
-const go = (link: string) => window.location.assign(window.location.pathname + link)
+const href = (link: string) => window.location.pathname + link
+const go = (link: string) => window.location.assign(href(link))
 /** How many past reigns show before "All". */
 const SHOWN = 6
 
@@ -26,162 +27,163 @@ function tileLine(p: Pick): string {
     case 'lion': return `${N.realm}’s ruler is ${f.age}`
   }
 }
-interface Tile { title: string; line: string; hook: string; goal: string; level: string; levelLong: string; arms: string; start(): void }
+/** A start to read before it is taken: the sheet's words. */
+interface Start { title: string; line: string; hook: string; goal: string; level: string; start(): void }
 
-/** `day`: the date of a shared daily link (else today); `old`: starts "Keep an old great power alive" (main.ts knows its link). */
-export function mountStart(places: { now: HTMLElement; thrones: HTMLElement; back: HTMLElement }, day: string | null, old: () => void): void {
+/** `day`: the date of a shared daily link (else today). */
+export function mountStart(page: Landing, day: string | null): void {
+  const { places, pages } = page
   const store = deviceStore(), saves = createSaves(store), today = dayKey(new Date())
+  let shared = day && EDITIONS.length && isPlayable(day, today) ? day : null
 
-  // ---------- Continue, and the past reigns ----------
-  const mine = el('section', 'play-mine')
-  mine.setAttribute('aria-label', 'Your last game')
-  let open = false, all = false, undo: { g: SavedGame; timer: number } | null = null, note = ''
-  function row(g: SavedGame): HTMLElement {
-    const li = el('li', 'play-game')
-    const b = button('play-game-open', '', () => go(g.link))
-    const words = el('span', 'play-words')
-    const tag = g.result === 'won' ? 'Won' : g.result === 'lost' ? 'Lost' : g.over ? 'Ended' : ''
-    words.append(el('strong', '', g.realm), el('span', 'play-dim', `${g.ruler ? `${g.ruler} · ` : ''}${g.year}${tag ? ` · ${tag}` : ''}${g.drifted ? ' · as it was before the world changed' : ''}`), el('span', 'play-line', g.line))
-    b.append(art('play-arms', realmArms(g.seed, g.polity, g.realm, 40)), words)
-    const del = button('play-x', '×', () => {
-      const gone = saves.remove(g.id)
-      if (!gone) return draw()
-      if (undo) window.clearTimeout(undo.timer)
-      undo = { g: gone, timer: window.setTimeout(() => { undo = null; draw() }, 8000) }
-      draw()
-      places.back.querySelector<HTMLElement>('.play-undo button')?.focus()
-    })
-    del.setAttribute('aria-label', `Delete the game of ${g.realm}, ${g.year}`)
-    const share = button('play-x', '↗', () => void shareOut(share, `worldseed: ${g.realm}, ${g.year}`, window.location.origin + window.location.pathname + g.link))
-    share.setAttribute('aria-label', `Share the game of ${g.realm}, ${g.year}`)
-    li.append(b, share, del)
-    return li
+  // ---------- rows ----------
+  const words = (into: HTMLElement, title: string, line: string) => {
+    into.append(el('span', 'landing-row-name', title), el('span', 'landing-row-line', line))
+    return into
   }
-  function draw() {
-    const games = saves.list(), last = saves.latest()
-    mine.replaceChildren()
-    if (last) {
-      const c = button('play-continue', '', () => go(last.link))
-      const words = el('span', 'play-words')
-      words.append(el('strong', 'play-continue-word', 'Continue'), el('span', '', `${last.realm}, ${last.year}${last.ruler ? ` · ${last.ruler}` : ''}`), el('span', 'play-line', last.line))
-      c.append(art('play-arms', realmArms(last.seed, last.polity, last.realm, 52)), words)
-      mine.append(c)
-    }
-    const fold = el('details', 'landing-fold play-past')
-    fold.open = open
-    fold.addEventListener('toggle', () => (open = fold.open))
-    const line = el('summary')
-    line.append(el('h2', '', games.length ? `Your reigns (${games.length})` : 'Bring back a kept game'))
-    fold.append(line)
-    if (undo) {
-      const u = el('div', 'play-undo', `${undo.g.realm}, ${undo.g.year}: deleted. `)
-      u.setAttribute('role', 'status')
-      u.append(button('play-link', 'Undo', () => { if (undo) { window.clearTimeout(undo.timer); saves.put(undo.g); undo = null } draw() }))
-      fold.append(u)
-    }
-    if (games.length) {
-      const ul = el('ul', 'play-games')
-      for (const g of all ? games : games.slice(0, SHOWN)) ul.append(row(g))
-      fold.append(ul)
-      if (!all && games.length > SHOWN) fold.append(button('play-link', `All ${games.length}`, () => { all = true; draw() }))
-    }
-    const ways = el('div', 'play-ways')
-    if (games.length) ways.append(button('play-small', 'Keep a copy', () => void (async () => {
-      const { platform } = await import('../../platform/index.ts')
-      const r = await platform.files.exportFile({ name: `worldseed-games-${today}.json`, text: saves.copy(), mime: 'application/json' })
-      note = r === 'failed' ? 'That did not work. Share a game by its link instead (↗).' : r === 'saved' ? `A copy of ${games.length === 1 ? 'your game' : `all ${games.length} games`} went out.` : ''
-      draw()
-    })()))
-    ways.append(button('play-small', 'Bring a copy back', () => void (async () => {
-      const { platform } = await import('../../platform/index.ts')
-      const f = await platform.files.importFile(['json', 'worldseed'])
-      if (!f) return
-      const n = saves.bring(f.text)
-      note = n < 0 ? 'That file holds no worldseed games.' : n === 0 ? 'Nothing new in that copy.' : `${n} ${n === 1 ? 'game' : 'games'} brought back.`
-      open = true
-      draw()
-    })()))
-    fold.append(ways)
-    if (note) { const p = el('p', 'play-note', note); p.setAttribute('role', 'status'); fold.append(p) }
-    fold.append(el('p', 'play-note play-dim', saves.working ? KEEP : 'This browser keeps nothing between visits (a private window?). A game’s own link still opens it.'))
-    places.back.replaceChildren(fold)
-    mine.hidden = !last
-    // one filled button at the top: Continue, or without a game the day's throne
-    daily.classList.toggle('play-second', last !== null)
+  const list = (...rows: HTMLElement[]) => {
+    const ul = el('ul', 'landing-rows')
+    ul.append(...rows.map((r) => { const li = el('li'); li.append(r); return li }))
+    return ul
+  }
+  const opens = (hash: string, title: string, line: string) => words(pages.link('landing-row', hash), title, line)
+  const way = (path: string) => {
+    const p = PLAY_PATHS.find((x) => x.path === path)!
+    return words(button('landing-row', '', () => page.go(path)), p.label, p.hint)
+  }
+  function sheet(box: HTMLElement, s: { title: string; when?: string; lines: string[]; dim: string[]; button: string; start(): void }) {
+    const h = el('h2', 'landing-h2', s.title)
+    h.id = 'landing-sheet-title'
+    box.parentElement?.setAttribute('aria-labelledby', h.id)
+    box.append(h, ...(s.when ? [el('p', 'landing-small', s.when)] : []), ...s.lines.map((x) => el('p', 'landing-p', x)), ...s.dim.map((x) => el('p', 'landing-small', x)), button('landing-pill', s.button, s.start))
   }
 
-  // ---------- the day's challenge ----------
-  const daily = el('section', 'play-daily'), todays = EDITIONS.length ? dailyPick(day && isPlayable(day, today) ? day : today, EDITIONS).theme : null
-  daily.setAttribute('aria-label', 'Today’s throne')
-  if (EDITIONS.length) {
-    const key = day && isPlayable(day, today) ? day : today
-    const p = dailyPick(key, EDITIONS), done = dayResults(store), r = done[key], run = streak(done, today)
+  // ---------- the day's throne ----------
+  pages.sheet('modes/today', (box) => {
+    const key = shared ?? today
+    shared = null // (opened again from its row: today's)
+    const p = dailyPick(key, EDITIONS), done = dayResults(store), r = done[key], run = streak(done, today), d = difficulty(p.tests)
     const going = saves.list().find((g) => g.scn?.startsWith(`${key}.`) && !g.over && !g.result)
-    const head = el('div', 'play-daily-head')
-    head.append(el('span', 'play-eyebrow', key === today ? `Today’s throne · ${dayWords(key)}` : `The throne of ${dayWords(key)}`), ...(run > 0 ? [el('span', 'play-streak', `${run} ${run === 1 ? 'day' : 'days in a row'}`)] : []))
-    daily.append(head, el('h2', 'play-title', TITLE[p.theme]), el('p', 'play-hook', hook(p)), el('p', 'play-goal-words', goalWords(p.theme, p.span, p.goal)))
-    if (r) daily.append(el('p', 'play-marks', r.marks), el('p', 'play-dim', `${r.line}${key === today ? ` Tomorrow: ${TITLE[dailyPick(nextDay(today), EDITIONS).theme]}.` : ''}`))
-    const d = difficulty(p.tests), foot = el('div', 'play-foot')
-    foot.append(button('play-go', going ? 'Go on' : r ? 'Try it again' : 'Take the throne', () => go(going ? going.link : pickLink(p, key))), el('span', 'play-dim', `${d.word}: ${d.won} of ${d.of} test reigns won`))
-    daily.append(foot)
-  }
+    sheet(box, {
+      title: TITLE[p.theme], when: key === today ? `Today’s throne, ${dayWords(key)}` : `The throne of ${dayWords(key)}`,
+      lines: [hook(p), goalWords(p.theme, p.span, p.goal)],
+      dim: [
+        `${d.word}: ${d.won} of ${d.of} test reigns won`,
+        ...(r ? [`Your result: ${r.line}${key === today ? ` Tomorrow: ${TITLE[dailyPick(nextDay(today), EDITIONS).theme]}.` : ''}`] : []),
+        ...(run > 1 ? [`${run} days in a row`] : []),
+      ],
+      button: going ? 'Go on' : r ? 'Try it again' : 'Take the throne', start: () => go(going ? going.link : pickLink(p, key)),
+    })
+  })
 
   // ---------- the thrones in trouble ----------
   const best = (p: Pick): string => {
     // (this very start under these rules: the six change with a release)
     const mine = new URLSearchParams(pickLink(p)), same = (l: string) => { const q = new URLSearchParams(l); return ['seed', 'seat', 'v'].every((k) => q.get(k) === mine.get(k)) }
     const g = saves.list().filter((x) => x.scn?.startsWith(`${p.theme}.`) && x.result && same(x.link))
-    return g.some((x) => x.result === 'won') ? 'You won this' : g.length ? `${g.length} ${g.length === 1 ? 'try' : 'tries'}` : ''
+    return g.some((x) => x.result === 'won') ? '. You won this' : g.length ? `. You tried ${g.length === 1 ? 'once' : `${g.length} times`}` : ''
   }
-  const tile = (p: Pick): Tile => {
-    const d = difficulty(p.tests), was = best(p)
-    return { title: TITLE[p.theme], line: tileLine(p), hook: hook(p), goal: goalWords(p.theme, p.span, p.goal), level: was || d.word, levelLong: `${d.word}: ${d.won} of ${d.of} test reigns won${was ? ` · ${was}` : ''}`, arms: realmArms(p.seed, p.polity, p.names.realm, 36), start: () => go(pickLink(p)) }
-  }
-  // (the theme that is the day's throne comes last: the same title is not the first thing under it)
-  const tiles: Tile[] = [...SIX.filter((p) => p.theme !== todays).map(tile), {
-    title: 'Keep an old great power alive', line: 'Uhulaun, a vassal of Glakul', hook: 'Uhulaun has stood for five centuries. Glakul, its overlord, is ready to swallow it whole.', goal: 'Keep it standing as long as you can.',
-    level: 'No end date', levelLong: 'No end date: you rule on until the realm falls', arms: realmArms(OLD_POWER_START.seed, 1, 'Uhulaun', 36), start: old,
-  }, ...SIX.filter((p) => p.theme === todays).map(tile)]
-  const strip = el('div', 'play-tiles'), sheet = el('div', 'play-tile-sheet')
-  sheet.id = 'play-tile-sheet'
-  sheet.hidden = true
-  let opened = -1
-  /** The sheet stands under the open tile's own row (in the grid), or under the whole row where it scrolls sideways. */
-  const placeSheet = () => {
-    if (opened < 0) return
-    const grid = getComputedStyle(strip).display === 'grid'
-    if (!grid) { if (strip.nextSibling !== sheet) strip.after(sheet); return }
-    const top = buttons[opened].offsetTop
-    const lastInRow = buttons.filter((b) => b.offsetTop === top).pop()!
-    if (lastInRow.nextSibling !== sheet) lastInRow.after(sheet)
-  }
-  const openTile = (i: number) => {
-    opened = opened === i ? -1 : i
-    buttons.forEach((b, k) => b.setAttribute('aria-expanded', String(k === opened)))
-    sheet.hidden = opened < 0
-    if (opened < 0) return
-    const t = tiles[opened], start = button('play-go', 'Start', t.start), foot = el('div', 'play-foot')
-    start.setAttribute('aria-label', `Start: ${t.title}`)
-    foot.append(start, el('span', 'play-dim', t.levelLong))
-    sheet.replaceChildren(el('h4', 'play-title', t.title), el('p', 'play-hook', t.hook), el('p', 'play-goal-words', t.goal), foot)
-    placeSheet()
-    sheet.scrollIntoView({ block: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
-  }
-  const buttons = tiles.map((t, i) => {
-    const b = button('play-tile', '', () => openTile(i)), words = el('span', 'play-words')
-    b.setAttribute('aria-expanded', 'false')
-    b.setAttribute('aria-controls', sheet.id)
-    words.append(el('strong', '', t.title), el('span', 'play-line', t.line), el('span', t.start === old ? 'play-dim' : 'play-dim play-level', t.level))
-    b.append(art('play-arms', t.arms), words)
-    return b
-  })
-  strip.append(...buttons)
-  places.thrones.append(el('h3', 'landing-h3', 'Thrones in trouble'), strip, sheet)
-  window.addEventListener('resize', placeSheet)
+  const old = PLAY_PATHS.find((x) => x.path === PlayPath.Old)!
+  const starts: [string, () => Start][] = [
+    ...SIX.map((p): [string, () => Start] => [p.theme, () => {
+      const d = difficulty(p.tests)
+      return { title: TITLE[p.theme], line: tileLine(p), hook: hook(p), goal: goalWords(p.theme, p.span, p.goal), level: `${d.word}: ${d.won} of ${d.of} test reigns won${best(p)}`, start: () => go(pickLink(p)) }
+    }]),
+    [old.path, () => ({
+      title: old.label, line: old.hint, hook: 'Uhulaun has stood for five centuries. Glakul, its overlord, is ready to swallow it whole.', goal: 'Keep it standing as long as you can.',
+      level: 'No end date: you rule on until the realm falls', start: () => page.go(old.path),
+    })],
+  ]
+  const trouble = page.addPage('modes/trouble', 'modes', 'Thrones in trouble')
+  trouble.append(list(...starts.map(([id, of]) => {
+    const hash = `modes/trouble/${id}`, s = of()
+    pages.sheet(hash, (box) => { const t = of(); sheet(box, { title: t.title, lines: [t.hook, t.goal], dim: [t.level], button: 'Take the throne', start: t.start }) })
+    return opens(hash, s.title, s.line)
+  })))
 
+  // ---------- the kept games ----------
+  const mine = page.addPage('modes/games', 'modes', 'Your games')
+  const games = el('div'), back = el('div')
+  mine.append(games)
+  places.about.append(el('h2', 'landing-h2', 'Kept games'), back)
+  let all = false, undo: { g: SavedGame; timer: number } | null = null, note = ''
+
+  function game(g: SavedGame): HTMLElement {
+    const row = el('div', 'landing-game'), name = `${g.realm}, ${g.year}`
+    const a = el('a', 'landing-row')
+    a.href = href(g.link)
+    const tag = g.result === 'won' ? 'Won' : g.result === 'lost' ? 'Lost' : g.over ? 'Ended' : ''
+    words(a, name, [tag && `${tag}.`, g.ruler && `${g.ruler}.`, g.line, g.drifted && 'Kept as it was before the world changed.'].filter(Boolean).join(' '))
+    const del = button('landing-link', 'Delete', () => {
+      const gone = saves.remove(g.id)
+      if (!gone) return draw()
+      if (undo) window.clearTimeout(undo.timer)
+      undo = { g: gone, timer: window.setTimeout(() => { undo = null; draw() }, 8000) }
+      draw()
+      games.querySelector<HTMLElement>('.landing-undo button')?.focus()
+    })
+    del.setAttribute('aria-label', `Delete ${name}`)
+    const share = button('landing-link', 'Share', () => void shareOut(share, `worldseed: ${name}`, window.location.origin + href(g.link)))
+    share.setAttribute('aria-label', `Share ${name}`)
+    const acts = el('div', 'landing-game-acts')
+    acts.append(share, del)
+    row.append(a, acts)
+    return row
+  }
+  const said = () => { const p = el('p', 'landing-small', note); p.setAttribute('role', 'status'); return p }
+  const bring = () => button('landing-link', 'Bring back a kept game', () => void (async () => {
+    const { platform } = await import('../../platform/index.ts')
+    const f = await platform.files.importFile(['json', 'worldseed'])
+    if (!f) return
+    const n = saves.bring(f.text)
+    note = n < 0 ? 'That file holds no worldseed games.' : n === 0 ? 'Nothing new in that copy.' : `${n} ${n === 1 ? 'game' : 'games'} brought back, under Game modes, Your games.`
+    draw()
+  })())
+  const keepCopy = (n: number) => button('landing-link', 'Keep a copy', () => void (async () => {
+    const { platform } = await import('../../platform/index.ts')
+    const r = await platform.files.exportFile({ name: `worldseed-games-${today}.json`, text: saves.copy(), mime: 'application/json' })
+    note = r === 'failed' ? 'That did not work. Share a game by its link instead.' : r === 'saved' ? `A copy of ${n === 1 ? 'your game' : `all ${n} games`} went out.` : ''
+    draw()
+  })())
+
+  function draw() {
+    const kept = saves.list(), last = saves.latest()
+    // Continue, under Start
+    places.now.replaceChildren()
+    if (last) {
+      const a = el('a', 'landing-link landing-continue', `Continue ${last.realm}, ${last.year}`)
+      a.href = href(last.link)
+      places.now.append(a)
+    }
+    // the rows of Game modes
+    rows.replaceChildren(list(
+      ...(EDITIONS.length ? [opens('modes/today', 'Today’s throne', 'One reign a day, the same for everyone')] : []),
+      way(PlayPath.Rule), way(PlayPath.Network), opens('modes/trouble', 'Thrones in trouble', 'Hard starts, each with a goal'), way(PlayPath.Realm), way(PlayPath.Explore),
+      ...(kept.length || undo ? [opens('modes/games', 'Your games', 'Go on, share or delete')] : []),
+    ))
+    // their page
+    const parts: HTMLElement[] = []
+    if (undo) {
+      const u = el('p', 'landing-small landing-undo', `${undo.g.realm}, ${undo.g.year} deleted`)
+      u.setAttribute('role', 'status')
+      u.append(button('landing-link', 'Undo', () => { if (undo) { window.clearTimeout(undo.timer); saves.put(undo.g); undo = null } draw() }))
+      parts.push(u)
+    }
+    if (kept.length) {
+      parts.push(list(...(all ? kept : kept.slice(0, SHOWN)).map(game)))
+      if (!all && kept.length > SHOWN) parts.push(button('landing-link', `Show all ${kept.length}`, () => { all = true; draw() }))
+    } else parts.push(el('p', 'landing-p', 'No kept games.'))
+    const ways = el('div', 'landing-ways')
+    ways.append(...(kept.length ? [keepCopy(kept.length)] : []), bring())
+    const where = saves.working ? KEEP : 'This browser keeps nothing between visits (a private window?). A game’s own link still opens it.'
+    parts.push(ways, ...(note ? [said()] : []), el('p', 'landing-small', where))
+    games.replaceChildren(...parts)
+    back.replaceChildren(el('p', 'landing-p', 'A copy of your games, kept as a file, comes back here.'), bring(), ...(note ? [said()] : []), ...(saves.working ? [] : [el('p', 'landing-small', where)]))
+  }
+  const rows = el('div')
+  places.modes.append(rows)
   draw()
-  places.now.append(mine, daily)
-  daily.hidden = daily.childElementCount === 0
+  pages.start(shared ? 'modes/today' : undefined)
   // (a game played in another tab, or a page the phone brought back from sleep)
   window.addEventListener('pageshow', (e) => { if (e.persisted) draw() })
 }

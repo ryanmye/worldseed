@@ -1,58 +1,15 @@
-/* lane sv: the start page's block (startBlock.ts) and the goal and ending in play (keeper.ts) */
-.play-mine, .play-daily { box-sizing: border-box; text-align: left; margin-top: 16px; }
-.play-mine[hidden], .play-daily[hidden], .play-chip[hidden], .play-tile-sheet[hidden] { display: none; }
-.landing :is(.play-mine, .play-daily, .play-past, .landing-thrones) button, .play-end button, .play-toast button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+/* lane sv: the goal and the ending in play (keeper.ts); the start page's games are landing.css's */
+.play-chip[hidden] { display: none; }
+.play-end button, .play-toast button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
 .play-arms { flex: none; display: flex; }
-.play-words { display: flex; flex-direction: column; gap: 1px; min-width: 0; text-align: left; }
 .play-dim { font-size: 13px; opacity: 0.72; }
-.play-line { font-size: 13px; line-height: 1.35; opacity: 0.85; overflow-wrap: anywhere; }
-.landing .play-mine .play-continue { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 76px; padding: 12px 16px; border: 0; border-radius: 12px; background: #f0d79a; color: #17130a; }
-.landing .play-mine .play-continue:hover { background: #f7e3b3; }
-.play-continue-word { font-size: 19px; line-height: 1.2; }
-.play-games { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.play-game { display: flex; align-items: stretch; border: 1px solid var(--landing-line); border-radius: 10px; background: var(--landing-field); overflow: hidden; }
-.play-game-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 10px 4px 10px 12px; border: 0; background: none; }
-.play-x { flex: none; width: 44px; border: 0; background: none; font-size: 18px !important; opacity: 0.7; }
-.play-x:hover, .play-game-open:hover { background: rgba(255, 255, 255, 0.06); opacity: 1; }
-.play-ways { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .play-small { min-height: 44px; padding: 0 14px; border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 10px; background: rgba(255, 255, 255, 0.06); font-size: 15px !important; }
 .play-small:hover { background: rgba(255, 255, 255, 0.13); }
 .play-go { min-height: 48px; padding: 0 18px; border: 0; border-radius: 10px; background: #f4f6fa; font-weight: 600 !important; }
 .play-end .play-go { color: #0a0d14; }
 .play-link { min-height: 44px; padding: 0 8px; border: 0; background: none; text-decoration: underline; text-underline-offset: 3px; }
-.play-undo { font-size: 15px; color: var(--landing-text-2); }
-.play-note { margin: 10px 0 0; font-size: 13px; line-height: 1.4; }
-.play-daily { padding: 12px 16px 14px; border: 1px solid rgba(240, 215, 154, 0.4); border-radius: 12px; background: rgba(28, 23, 12, 0.72); }
-.play-daily-head { display: flex; justify-content: space-between; gap: 12px; }
 .play-eyebrow { font-size: 13px; font-weight: 600; color: #f0d79a; }
-.play-streak { font-size: 13px; color: #f0d79a; }
-.play-title { display: block; margin: 2px 0 0; font-size: 19px; font-weight: 650; line-height: 1.25; }
-.play-daily p, .play-tile-sheet p { margin: 4px 0 0; }
-.play-hook { font-size: 14px; line-height: 1.4; opacity: 0.88; }
-.play-goal-words { font-size: 14px; line-height: 1.4; color: #f3e6c4; }
-.play-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; }
 .play-marks { font-size: 17px; letter-spacing: 1px; line-height: 1.5; }
-/* one filled button on the start page: the day's throne, or Continue when there is a game (.play-second); the tiles' Start is outlined */
-.landing .play-daily .play-go { background: #f0d79a; color: #17130a; }
-.landing .play-daily .play-go:hover { background: #f7e3b3; }
-.landing :is(.play-daily.play-second, .play-tile-sheet) .play-go { background: rgba(240, 215, 154, 0.08); color: #f0d79a; box-shadow: inset 0 0 0 1px rgba(240, 215, 154, 0.6); }
-.landing :is(.play-daily.play-second, .play-tile-sheet) .play-go:hover { background: rgba(240, 215, 154, 0.18); }
-/* the thrones in trouble: a grid; on a narrow page a row that scrolls sideways, the next one peeping in */
-.play-tiles { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.landing .play-tile { display: flex; align-items: flex-start; gap: 12px; min-height: 44px; padding: 12px; border: 1px solid var(--landing-line); border-radius: 10px; background: var(--landing-field); text-align: left; }
-.landing .play-tile:hover { border-color: rgba(240, 215, 154, 0.5); }
-.landing .play-tile[aria-expanded='true'] { border-color: #f0d79a; }
-.play-tile strong { font-size: 15px; font-weight: 600; line-height: 1.3; }
-.play-tile .play-dim { margin-top: 2px; }
-.play-tile .play-level { color: #f0d79a; opacity: 0.9; }
-.play-tile-sheet { grid-column: 1 / -1; padding: 12px 16px 14px; border: 1px solid rgba(240, 215, 154, 0.4); border-radius: 10px; background: rgba(28, 23, 12, 0.72); }
-.play-tile-sheet .play-title { font-size: 17px; }
-@media (max-width: 640px) {
-  .play-tiles { display: flex; margin: 0 -16px; padding: 3px 16px 8px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 0 16px; overscroll-behavior-x: contain; scrollbar-width: none; }
-  .play-tiles::-webkit-scrollbar { display: none; }
-  .landing .play-tile { flex: none; width: min(256px, 74vw); scroll-snap-align: start; }
-  .play-tile-sheet { margin-top: 4px; }
-}
 
 /* in play */
 .play-chip {
@@ -89,4 +46,4 @@ body.play-scn .seat-chip-rival::before { display: none; }
 .play-end-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; width: 100%; margin-top: 20px; }
 .play-end-row .play-go { grid-column: 1 / -1; }
 .play-end-row .play-small { padding: 0 6px; }
-.landing-main :focus-visible, .play-end :focus-visible { outline: 2px solid #7cc6e6; outline-offset: 2px; }
+.play-end :focus-visible { outline: 2px solid #7cc6e6; outline-offset: 2px; }

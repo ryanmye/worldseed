@@ -103,7 +103,8 @@ import { LINK_VERSION, NETWORK_V, presetOptionsFromParams, seatRulesOf } from '.
 
 const params = new URLSearchParams(window.location.search)
 /** The start page comes first (see intro= above). */
-const showLanding = params.get('intro') === '1' || (params.get('intro') !== '0' && [...params.keys()].every((k) => k === 'intro'))
+const wantsLanding = (p: URLSearchParams) => p.get('intro') === '1' || (p.get('intro') !== '0' && [...p.keys()].every((k) => k === 'intro'))
+const showLanding = wantsLanding(params)
 /** While the start page shows, the address the app writes is kept here and only applied at Start (the bare URL stays bare). */
 let heldUrl: URL | null = showLanding ? new URL(window.location.href) : null
 
@@ -2021,6 +2022,10 @@ function fitCompactDistance() {
   controls.update()
 }
 let landing: Landing | null = null
+// The start page's tabs are entries of the browser's history (ui/landingPages.ts): back from the app to one of them, or forward to the app again, is a load.
+if (showLanding) window.addEventListener('popstate', () => {
+  if (wantsLanding(new URLSearchParams(window.location.search)) !== (landing !== null && !landing.leaving)) window.location.reload()
+})
 /** lane N3: the player chose a preset on the start page (else Rule a kingdom goes to Dramatic). */
 let landingPresetPicked = false
 if (showLanding) {
@@ -2075,6 +2080,7 @@ if (showLanding) {
       else if (path === PlayPath.Realm) url.searchParams.set('follow', 'realm:auto')
       else url.searchParams.delete('follow')
       url.searchParams.delete('intro')
+      url.hash = '' // (the start page's tab)
       url.searchParams.set('seed', String(seed))
       if (years === 2000) url.searchParams.delete('years')
       else url.searchParams.set('years', String(years))
@@ -2119,7 +2125,7 @@ if (showLanding) {
   })
   landing.setLoading(currentWorld === null)
   landing.mountPlantBar(hearths.bar)
-  { const page = landing; mountStart(page.places, linkedDay, () => page.go(PlayPath.Old)) } // lane sv
+  { const page = landing; mountStart(page, linkedDay) } // lane sv
 }
 
 /** Planting on the start page: the globe takes the pointer (a drag turns it, no zoom), the slow turn stops, the picker starts (again, for a new world) once the world's people count is known. */

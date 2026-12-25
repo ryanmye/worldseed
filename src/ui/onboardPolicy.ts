@@ -33,19 +33,19 @@ export interface PlayPathSpec {
   path: PlayPath
   label: string
   hint: string
-  /** The page's main button (submitted by Enter in a field). */
+  /** Home's Start (and Enter in a field). */
   primary?: boolean
-  /** Where the page shows it: under Play, among the thrones in trouble (play/startBlock.ts), or under Watch. */
+  /** Where Game modes shows it (play/startBlock.ts): a row that plays, one of the thrones in trouble, or a row that watches. */
   group: 'play' | 'throne' | 'watch'
 }
 
 export const PLAY_PATHS: readonly PlayPathSpec[] = [
-  { path: PlayPath.Rule, group: 'play', label: 'Rule a kingdom', hint: 'Take a throne and decide: heirs, wars, revolts' },
-  { path: PlayPath.Network, group: 'play', label: 'Run a secret network', hint: 'Win a court’s officials one by one, and stay unseen' },
-  { path: PlayPath.Old, group: 'throne', label: 'Keep an old great power alive', hint: 'A realm of five centuries, its overlord ready to swallow it whole: can you save it?' },
-  { path: PlayPath.Watch, group: 'watch', label: 'Watch history unfold', hint: 'The camera follows the great events: some seven minutes for 2,000 years', primary: true },
-  { path: PlayPath.Realm, group: 'watch', label: 'Follow one realm', hint: 'The camera stays with the greatest realm: its rulers, towns and battles' },
-  { path: PlayPath.Explore, group: 'watch', label: 'Explore freely', hint: 'Turn the globe yourself; history plays in the background' },
+  { path: PlayPath.Rule, group: 'play', label: 'Rule a kingdom', hint: 'Decide its heirs, wars and revolts' },
+  { path: PlayPath.Network, group: 'play', label: 'Secret network', hint: 'Win over a court, one official at a time' },
+  { path: PlayPath.Old, group: 'throne', label: 'Keep an old great power alive', hint: 'Uhulaun, a vassal of Glakul' },
+  { path: PlayPath.Watch, group: 'watch', label: 'Start', hint: '', primary: true }, // (Home's button)
+  { path: PlayPath.Realm, group: 'watch', label: 'Follow one realm', hint: 'Watch history beside the greatest realm' },
+  { path: PlayPath.Explore, group: 'watch', label: 'Explore freely', hint: 'Turn the globe while history runs' },
 ]
 
 /**
