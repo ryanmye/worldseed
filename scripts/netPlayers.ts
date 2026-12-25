@@ -16,7 +16,12 @@ const L: Record<string, number[]> = {
   gambler: [K.RemoveRuler, K.PlaceInformer, K.OpenHouse, K.SellWord, K.OpenAbroad, K.Bide],
 }
 
-export function playNetwork(seed: number, seat: SeatOptions, strat: string, span: number, options: HistoryOptions): { history: History; cards: number; o: string } {
+/** The kinds of house a player can be told to found (the first card's option key); one the card does not offer is a merchant house. */
+export const NET_ORIGINS: Record<string, number> = { house: K.OriginHouse, order: K.OriginOrder, duke: K.OriginDuke }
+/** Those who answer the stories at the door: the answers they can pay for with a third of the purse left, taken in turn. The others let every story be. */
+const ANSWERS = new Set(['player', 'skilled', 'careful'])
+
+export function playNetwork(seed: number, seat: SeatOptions, strat: string, span: number, options: HistoryOptions, origin = 'order', stories = false): { history: History; cards: number; o: string } {
   const run = createHistoryRun(generateWorld(seed, { subdivisions: 48 }), { ...options, seat }), end = seat.from + span
   let h: any = null
   while (run.year < end) {
@@ -27,7 +32,17 @@ export function playNetwork(seed: number, seat: SeatOptions, strat: string, span
     for (let d = 0; d < S.count; d++) if (S.year[d] === run.year) {
       const keys: number[] = [...S.optKey.slice(S.optStart[d], S.optStart[d + 1])], c = h.seat.network.cards[d]
       let o = keys.length - 1
-      for (const k of L[strat]) { let i = keys.indexOf(k); if (i < 0) continue
+      if (S.kind[d] === C.DecisionKind.NetOrigin) o = Math.max(0, keys.indexOf(NET_ORIGINS[origin]))
+      else if (stories && ANSWERS.has(strat) && S.kind[d] === C.DecisionKind.NetDoor) {
+        const can = keys.map((_, i) => i).slice(0, -1).filter((i) => c.options[i].cost < 0.67 * c.coin && (c.options[i].odds < 0 || c.options[i].odds >= 0.5))
+        if (can.length > 0) o = h.seat.network.tales[S.info[d] >> 1].id === C.NetTaleId.Ruin ? 0 : can[(seed + 3 * d) % can.length] // (a duke with no house left begins again)
+      } else if (stories && ANSWERS.has(strat) && S.kind[d] === C.DecisionKind.NetCrackdown && (keys.includes(K.DoorDeal) || keys.includes(K.DoorBack))) o = keys.indexOf(keys.includes(K.DoorDeal) ? K.DoorDeal : K.DoorBack) // (the crown knows of a duke: the peers are spoken to)
+      else for (const k of L[strat]) { let i = keys.indexOf(k); if (i < 0) continue
+        // (those who answer stories read a season's own warning too: nobody is hired who could not be paid for nine years)
+        if (stories && ANSWERS.has(strat) && S.kind[d] === C.DecisionKind.NetPick && c.options[i].asks) {
+          const flow = c.income - c.upkeep, sound = (j: number): boolean => { const y = c.options[j], f = flow + y.yearly; return f >= -1 || (c.coin - y.cost) / -f >= 9 }
+          i = keys.findIndex((y, j) => y === k && sound(j)); if (i < 0) continue
+        }
         const x = c.options[i], net = c.income - c.upkeep
         if (k === K.LookOver && strat !== 'gambler' && net < 5) continue
         if (k === K.OpenHouse && strat === 'recipe' && c.houses >= 3) continue
@@ -52,6 +67,11 @@ export function playNetwork(seed: number, seat: SeatOptions, strat: string, span
         }
         if (k === K.BuySilence && strat === 'careful' && c.stage < 3) continue
         void x; o = i; break }
+      // (those who answer stories also know what coin is for: an evening, or something for the town, when it is under two fifths of the purse and nothing above was worth doing)
+      if (stories && ANSWERS.has(strat) && S.kind[d] === C.DecisionKind.NetVenue && (keys[o] === K.Bide || keys[o] === K.OpenAbroad)) {
+        const j = [K.GoodName, K.GreatEvening].map((k) => keys.indexOf(k)).filter((i) => i >= 0 && c.options[i].cost < 0.4 * c.coin)
+        if (j.length > 0) o = j[c.exposure >= 20 || (c.lamp ?? 100) < 60 ? 0 : j.length - 1]
+      }
 
       run.addOrders(C.decisionOrders(h, d, o))
     }

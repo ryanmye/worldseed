@@ -199,9 +199,11 @@ export function createSeatController(deps: SeatControllerDeps): SeatController {
         const go = () => { if (cards.length === 0) deps.post({ type: 'seatChoose', orders: [] }); else ask(h, cards, 0, [], first?.live && deps.pastReigns && reignsEnded(h, h.seat!.seat.from, h.years).length > 0 ? deps.pastReigns : null) }
         const ended = reignsEnded(h, prevPause, h.years).filter((r) => first === null || r.ended <= first.tellUntil)
         // lane sn0: a realm held for years from behind the throne: the network's ending, told once; play on, or watch the world it made
-        const ruled = first?.live ? null : netRuled(h, prevPause, h.years)
+        // (lane v10house: a game opened again in the year of its ending, by a link or by Continue, tells it too: whatever fell since the card before the live one)
+        const D = h.seat?.decisions, before = D ? Math.max(h.seat!.seat.from, ...Array.from(D.year).filter((y) => y < h.years)) : prevPause
+        const ruled = netRuled(h, first?.live ? before : prevPause, h.years)
         // merge v6: an ambition won: its own screen, before the year's cards (and before the next ambition is asked for)
-        const won = first?.live ? null : ambitionWon(h, prevPause, h.years)
+        const won = ambitionWon(h, first?.live ? before : prevPause, h.years) // (lane v10house: the same for a throne's ambition)
         const tell = (i: number) => {
           if (i >= ended.length) {
             if (won) {
