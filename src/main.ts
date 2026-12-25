@@ -1753,7 +1753,7 @@ function updateFlat() {
   }
   const terrain = viewMode === ViewMode.Terrain
   atmosphere.mesh.visible = t < 0.45
-  atmosphere.setStrength(atmosphereStrength * (1 - Math.min(1, t / 0.45)))
+  atmosphere.setStrength((cardMap?.open ? 0.2 : 1) * atmosphereStrength * (1 - Math.min(1, t / 0.45))) // (lane split: its blue lay over a card's quiet land)
   stars.visible = t < 0.5
   // (on the start page the page's sky shows the stars, landing.ts; the canvas's own, the same, once it is over)
   ;(stars.material as THREE.ShaderMaterial).uniforms.uFade.value = landing ? 0 : 1 - Math.min(1, t / 0.5)

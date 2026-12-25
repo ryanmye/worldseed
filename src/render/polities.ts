@@ -156,7 +156,8 @@ void main() {
   float owned = max(max(max(vP0.x, vP0.y), vP0.z), max(max(vP1.x, vP1.y), vP1.z));
   float danger = max(max(max(vD0.x, vD0.y), vD0.z), max(max(vD1.x, vD1.y), vD1.z));
   // nothing owned here (and no danger on the Danger view): nothing to draw
-  if (owned < (uCard > 0.5 ? -1.5 : -0.5) && !(uMode == 3 && danger > 0.0)) {
+  // (beside a decision card everything is drawn: the quiet land, and the sea a shade darker)
+  if (owned < -0.5 && uCard < 0.5 && !(uMode == 3 && danger > 0.0)) {
     gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
     return;
   }
@@ -405,7 +406,7 @@ void main() {
       landM *= 1.0 - smoothstep(-aaL, aaL, lakeF);
     }
   } else if (dom < -1.5) landM = 0.0;
-  if (landM < 0.003) discard;
+  if (landM < 0.003 && uCard < 0.5) discard;
 
   // lighting: the sun on the Terrain view (dim at night), the data views' flat light otherwise
   vec3 V = normalize(uCamObj - p);
@@ -478,12 +479,12 @@ void main() {
     outc = vec4(c * light * a, a);
   }
   bool ours = uCard > 0.5 && uSel >= 0.0 && abs(dom - uSel) < 0.5, foe = uCard > 0.5 && uSel2 >= 0.0 && abs(dom - uSel2) < 0.5;
-  if (uCard > 0.5 && dom > -1.5) {
+  if (uCard > 0.5) {
     // (our own colour gives way to a blue where it could be taken for the other side's)
     vec3 warm = ws_srgbToLinear(vec3(0.86, 0.40, 0.26)), us = pl_color(uSel >= 0.0 ? uSel : dom);
     if (us.r > 1.6 * us.b && us.r > 1.3 * us.g) us = ws_srgbToLinear(vec3(0.36, 0.60, 0.88));
     float rim = sec > -1.5 ? 0.25 * (1.0 - smoothstep(0.0, uBorderPx * 5.0, px)) : 0.0;
-    outc = ours ? vec4(us, 1.0) * (0.5 + rim) : foe ? vec4(warm, 1.0) * (0.55 + rim) : vec4(vec3(0.075, 0.082, 0.095), 1.0) * (dom >= -0.5 ? 0.8 : 0.66); // (land of no realm: a little of its ground)
+    outc = ours ? vec4(us, 1.0) * (0.5 + rim) : foe ? vec4(warm, 1.0) * (0.55 + rim) : vec4(vec3(0.082, 0.070, 0.056), 1.0) * (dom >= -0.5 ? 0.9 : 0.8); // (land of no realm: a little of its ground)
     outc.rgb *= light;
   }
   // the rest of the world dims while a polity is selected
@@ -565,7 +566,8 @@ void main() {
     outc = pl_over(vec4(0.0, 0.0, 0.0, halo), outc);
     outc = pl_over(vec4(lc * lineLight * core * la, core * la), outc);
   }
-  outc *= landM;
+  if (uCard > 0.5) outc = mix(vec4(vec3(0.002, 0.016, 0.045) * light, 1.0) * 0.55, outc, landM);
+  else outc *= landM;
   if (outc.a < 0.003) discard;
   ws_clipTri(); // (the flat map's edge: mapProjection.ts)
   // un-premultiply for the standard blend; tone mapping and output encoding as the planet

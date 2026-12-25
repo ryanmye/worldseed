@@ -26,7 +26,7 @@ const MEASURE = () => {
   }
   for (const b of s.querySelectorAll('button')) { // (a control may reach past its box: an ::after, lane split)
     const q = b.getBoundingClientRect(), a = getComputedStyle(b, '::after'), more = a.position === 'absolute' ? -(parseFloat(a.top) + parseFloat(a.bottom)) : 0, height = q.height + Math.max(0, more || 0)
-    if (q.width < 44 || height < 44) r.faults.push(`${b.className} ${Math.round(q.width)}x${Math.round(height)}`)
+    if (q.width > 0 && (q.width < 44 || height < 44)) r.faults.push(`${b.className} ${Math.round(q.width)}x${Math.round(height)}`)
   }
   // the last option can be brought clear of the pinned foot
   const box = s.querySelector('.seat-scroll')
