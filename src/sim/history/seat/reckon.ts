@@ -126,10 +126,10 @@ export function facts(s: HistoryState, ps: PolityState, p: number, fronts: reado
 }
 /** How many figures `facts` gives. */
 export const COUNTED = 16
-// Fitted on 1,955 cards of wars that were over (903 strikes, 223 wars on us, 829 cards of a war under way; seeds 6002-6031, both presets, the first to the fourth
-// realm, warlike bots that answer by lot; runs/v10odds/a.jsonl, tools/final.py): AUC 0.88 for more towns, 0.87 for fewer, each seed told by a fit on others.
-const WIN: readonly number[] = [-0.605, 0.844, -0.258, 0.733, -0.444, -0.287, -0.621, 0.231, 2.081, -0.393, -0.39, 0.211, -0.49, 0.174, -0.464, -0.073]
-const COST: readonly number[] = [0.437, -0.306, 1.03, -0.655, 0.375, 0.063, -0.479, -0.028, -1.234, 0.301, 1.426, -0.227, 0.28, -0.3, -0.17, -0.292]
+// Fitted on 3,394 cards of wars that were over (1,531 strikes, 381 wars on us, 1,482 cards of a war under way; seeds 6002-6031 and 8001-8018, both presets, the first
+// to the fourth realm, warlike bots that answer by lot; runs/v10odds, tools/final.py): AUC 0.88 for more towns and for fewer, each seed told by a fit on others.
+const WIN: readonly number[] = [-0.409, 0.977, -0.315, 0.646, -0.398, -0.204, -0.652, 0.189, 2.841, -0.39, -1.119, 0.097, -0.36, 0.246, -0.41, -0.035]
+const COST: readonly number[] = [0.318, -0.173, 0.725, -0.768, 0.74, 0.083, -0.567, -0.019, -2.411, -0.063, 3.012, -0.104, 0.223, -0.315, -0.241, -0.171]
 export function odds(x: readonly number[]): Outlook {
   const dot = (w: readonly number[]): number => { let z = 0; for (let i = 0; i < x.length; i++) z += w[i] * x[i]; return chance(z) }
   const a = dot(WIN), b = dot(COST), over = a + b
