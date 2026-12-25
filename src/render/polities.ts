@@ -87,8 +87,8 @@ export interface PolityLayer {
   setGlobe(globe: GlobeMesh | null): void
   setView(view: PolityView): void
   /** Selected polity (-1 none): its land highlighted, the others dimmed. */
-  /** `other`: a second realm that is not dimmed with the rest. */
-  setSelected(p: number, other?: number): void
+  /** `card` (lane split): the map beside a decision card: only `p` and `other`, the rest grey. */
+  setSelected(p: number, other?: number, card?: boolean): void
   /** Known-world mask: per cell, the year from which it is known (1e9 never); null shows all. Marks in unknown cells are hidden. */
   setKnownMask(cellYear: Float32Array | null): void
   /** Draw order for the marks: over the clouds while a known world is shown. */
@@ -195,6 +195,7 @@ uniform float uLandFrac;
 uniform float uCellFreq;
 uniform float uSel;
 uniform float uSel2;
+uniform float uCard;
 uniform vec4 uWars[${MAX_WARS}];
 uniform int uWarCount;
 uniform float uTint;
@@ -475,9 +476,18 @@ void main() {
     a = min(a, 1.0);
     outc = vec4(c * light * a, a);
   }
+  bool ours = uCard > 0.5 && uSel >= 0.0 && abs(dom - uSel) < 0.5, foe = uCard > 0.5 && uSel2 >= 0.0 && abs(dom - uSel2) < 0.5;
+  if (uCard > 0.5 && dom >= -0.5) {
+    // (our own colour gives way to a blue where it could be taken for the other side's)
+    vec3 warm = ws_srgbToLinear(vec3(0.86, 0.40, 0.26)), us = pl_color(uSel >= 0.0 ? uSel : dom);
+    if (us.r > 1.6 * us.b && us.r > 1.3 * us.g) us = ws_srgbToLinear(vec3(0.36, 0.60, 0.88));
+    float rim = sec > -1.5 ? 0.25 * (1.0 - smoothstep(0.0, uBorderPx * 5.0, px)) : 0.0;
+    outc = ours ? vec4(us, 1.0) * (0.5 + rim) : foe ? vec4(warm, 1.0) * (0.55 + rim) : vec4(vec3(0.075, 0.082, 0.095), 1.0) * 0.8;
+    outc.rgb *= light;
+  }
   // the rest of the world dims while a polity is selected
   // (owned land only: stateless land is not drawn here at all)
-  if (sel && !isSel && tint && dom >= -0.5 && !(uSel2 >= 0.0 && abs(dom - uSel2) < 0.5)) outc = pl_over(outc, vec4(0.0, 0.0, 0.0, 0.3));
+  if (sel && !isSel && tint && dom >= -0.5 && uCard < 0.5) outc = pl_over(outc, vec4(0.0, 0.0, 0.0, 0.3));
 
   // borders (land to land, at least one side owned; the coast is not a border)
   if (sec > -1.5 && dom > -1.5 && (dom >= 0.0 || sec >= 0.0)) {
@@ -539,6 +549,14 @@ void main() {
       w *= 1.3;
       if (!political && war <= 0.0 && !emb) lc = vec3(1.0);
       la = 1.0;
+    }
+    if (uCard > 0.5) {
+      // one clear line round the two, a hair between the others
+      bool a1 = ours || (uSel >= 0.0 && abs(sec - uSel) < 0.5), a2 = foe || (uSel2 >= 0.0 && abs(sec - uSel2) < 0.5);
+      w = uBorderPx * (a1 ? 1.4 : a2 ? 1.1 : 0.45);
+      lc = a1 ? vec3(1.0) : a2 ? ws_srgbToLinear(vec3(1.0, 0.80, 0.72)) : vec3(0.35);
+      la = a1 ? 1.0 : a2 ? 0.9 : 0.3;
+      war = 0.0;
     }
     float core = 1.0 - smoothstep(w * 0.5 - 0.6, w * 0.5 + 0.6, px);
     float halo = (1.0 - smoothstep(w * 0.5, w * 0.5 + 1.8, px)) * (political ? 0.0 : 0.45) * (both ? (inner ? 0.3 : 1.0) : 0.5);
@@ -839,7 +857,9 @@ export function buildPolityLayer(world: World, h: History, pd: PolitiesData): Po
     uLandFrac: { value: 0 },
     uCellFreq: { value: 1 / Math.sqrt((4 * Math.PI) / cellCount) },
     uSel: { value: -1 },
-    uSel2: { value: -1 }, // lane split: a second realm left undimmed (a card's other side)
+    // lane split: the map beside a decision card (uCard 1): realm uSel in its own colour, uSel2 in one warm colour, every other realm grey
+    uSel2: { value: -1 },
+    uCard: { value: 0 },
     uWars: { value: wars },
     uWarCount: { value: 0 },
     uTint: { value: 0.4 },
@@ -1281,6 +1301,7 @@ export function buildPolityLayer(world: World, h: History, pd: PolitiesData): Po
       overlay.frustumCulled = false
       overlay.renderOrder = 1.8 // over the planet and the town ground and shadows, under rivers (2) and roads
       overlay.name = 'polity territory'
+      overlay.userData.land = true // (lane split: main.ts keeps it on a card's map)
       seamCopy(overlay)
       object.add(overlay)
       syncVisibility()
@@ -1297,9 +1318,10 @@ export function buildPolityLayer(world: World, h: History, pd: PolitiesData): Po
       syncVisibility()
       requestRender()
     },
-    setSelected(p: number, other = -1) {
+    setSelected(p: number, other = -1, card = false) {
       selected = p
       ou.uSel2.value = other
+      ou.uCard.value = card ? 1 : 0
       ou.uSel.value = view === PolityView.Beliefs ? -1 : p
       shownYearInt = NaN
       requestRender()

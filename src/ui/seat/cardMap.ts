@@ -75,7 +75,7 @@ export function createCardMap(deps: CardMapDeps): CardMap {
   /** An option's marks lie outside the free map: the camera goes there after a moment's look. */
   let dwell = 0
   let anchors: { el: SVGElement; dir: THREE.Vector3 }[] = []
-  let path: { el: SVGElement; head: SVGElement | null; pts: THREE.Vector3[] } | null = null
+  let path: { els: SVGElement[]; head: SVGElement | null; from: THREE.Vector3; to: THREE.Vector3 } | null = null
   const dirs = new Map<number, THREE.Vector3>()
 
   // ---------- where things are ----------
@@ -169,8 +169,8 @@ export function createCardMap(deps: CardMapDeps): CardMap {
   // ---------- the marks ----------
   const RING: Record<MarkKind, number> = { place: 9, strike: 11, lost: 11, hold: 11, tie: 10, gain: 11, risk: 11 }
   function markOf(m: PlaceMark): SVGElement {
-    const r = RING[m.kind], g = svg('g', { class: `seat-mark mark-${m.kind}` }, svg('circle', { r, class: 'halo' }), svg('circle', { r }))
-    if (m.kind === 'lost') g.append(svg('path', { d: 'M-5-5L5 5M5-5L-5 5' }))
+    const r = RING[m.kind], g = svg('g', { class: `seat-mark mark-${m.kind}` }, svg('circle', { r, class: 'halo' }), svg('circle', { r }), svg('circle', { r: 3, class: 'dot' }))
+    if (m.kind === 'lost') { g.lastElementChild!.remove(); g.append(svg('path', { d: 'M-4.5-4.5L4.5 4.5M4.5-4.5L-4.5 4.5' })) }
     if (m.kind === 'hold') g.append(svg('circle', { r: r + 4 }))
     if (m.tag) { const t = svg('text', { y: r + 16, 'text-anchor': 'middle' }); t.textContent = m.tag; g.append(t) }
     return g
@@ -181,19 +181,20 @@ export function createCardMap(deps: CardMapDeps): CardMap {
     path = null
     if (!places) return
     const o = shown >= 0 ? places.options[shown] : undefined
-    if (o?.line) {
-      const a = groundOf(o.line.from), b = groundOf(o.line.to), n = 28, pts: THREE.Vector3[] = [], angle = a.angleTo(b)
-      for (let k = 0; k <= n; k++) { const t = k / n, s = Math.sin(angle) || 1; pts.push(a.clone().multiplyScalar(Math.sin((1 - t) * angle) / s).addScaledVector(b, Math.sin(t * angle) / s)) }
-      const e = svg('path', { class: `seat-line ${o.line.war ? 'war' : 'tie'}` }), head = o.line.war ? svg('path', { class: 'seat-line-head', d: 'M0 0L-11-6L-11 6Z' }) : null
-      art.append(e, ...(head ? [head] : []))
-      path = { el: e, head, pts }
+    if (o?.line && (o.line.war || inSight(o.line.from))) {
+      const cls = o.line.war ? 'war' : 'tie', halo = svg('path', { class: 'seat-line halo' }), e = svg('path', { class: `seat-line ${cls}` }), head = o.line.war ? svg('path', { class: 'seat-line war', d: 'M-9-6L0 0L-9 6' }) : null
+      art.append(halo, e, ...(head ? [head] : []))
+      path = { els: [halo, e], head, from: groundOf(o.line.from), to: groundOf(o.line.to) }
     }
     const done = new Set<number>()
     const put = (m: PlaceMark) => { if (done.has(m.town)) return; done.add(m.town); const e = markOf(m); art.append(e); anchors.push({ el: e, dir: groundOf(m.town) }) }
     for (const m of o?.marks ?? []) put(m)
     for (const m of places.marks) put(m)
-    for (const t of o?.towns ?? []) if (!done.has(t)) { done.add(t); const e = svg('g', { class: 'seat-mark mark-dot' }, svg('circle', { r: 6 })); art.append(e); anchors.push({ el: e, dir: groundOf(t) }) }
-    const named = new Set<number>([...places.names, ...places.marks.map((m) => m.town), ...(o?.marks.map((m) => m.town) ?? []), ...(o?.towns.slice(0, 5) ?? [])])
+    for (const t of o?.towns ?? []) if (!done.has(t)) { done.add(t); const e = svg('g', { class: 'seat-mark mark-dot' }, svg('circle', { r: 6 }), svg('circle', { r: 2.5, class: 'dot' })); art.append(e); anchors.push({ el: e, dir: groundOf(t) }) }
+    const dot = (t: number) => { if (done.has(t)) return; done.add(t); const e = svg('g', { class: 'seat-mark' }, svg('circle', { r: 3, class: 'dot' })); art.append(e); anchors.push({ el: e, dir: groundOf(t) }) }
+    if (o?.line) dot(o.line.from)
+    for (const t of places.names) dot(t)
+    const named = new Set<number>([...(o?.line ? [o.line.from] : []), ...places.names, ...places.marks.map((m) => m.town), ...(o?.marks.map((m) => m.town) ?? []), ...(o?.towns.slice(0, 3) ?? [])])
     deps.stage()?.light(places.us, places.them, named)
     requestRender()
     deps.wake()
@@ -208,14 +209,17 @@ export function createCardMap(deps: CardMapDeps): CardMap {
       if (at.seen) a.el.setAttribute('transform', `translate(${at.x.toFixed(1)} ${at.y.toFixed(1)})`)
     }
     if (path) {
-      let s = '', px = 0, py = 0, lx = 0, ly = 0, pen = false
-      for (const p of path.pts) { project(p); if (!at.seen) { pen = false; continue } s += `${pen ? 'L' : 'M'}${at.x.toFixed(1)} ${at.y.toFixed(1)}`; pen = true; px = lx; py = ly; lx = at.x; ly = at.y }
-      path.el.setAttribute('d', s)
-      if (path.head) {
-        // (the arrow stops short of the ring round the town)
-        const a = Math.atan2(ly - py, lx - px)
-        path.head.style.display = pen ? '' : 'none'
-        path.head.setAttribute('transform', `translate(${(lx - 13 * Math.cos(a)).toFixed(1)} ${(ly - 13 * Math.sin(a)).toFixed(1)}) rotate(${((a * 180) / Math.PI).toFixed(1)})`)
+      // a gentle bow from ring to ring, on the screen
+      project(path.from)
+      const x0 = at.x, y0 = at.y, a = at.seen
+      project(path.to)
+      const x1 = at.x, y1 = at.y, L = Math.hypot(x1 - x0, y1 - y0), on = a && at.seen && L > 34
+      for (const e of [...path.els, path.head]) if (e) e.style.display = on ? '' : 'none'
+      if (on) {
+        const up = x1 >= x0 ? 1 : -1, bow = Math.min(46, 0.16 * L), cx = (x0 + x1) / 2 + (up * (y1 - y0) * bow) / L, cy = (y0 + y1) / 2 - (up * (x1 - x0) * bow) / L
+        const a0 = Math.atan2(cy - y0, cx - x0), a1 = Math.atan2(y1 - cy, x1 - cx), ex = x1 - 18 * Math.cos(a1), ey = y1 - 18 * Math.sin(a1)
+        for (const e of path.els) e.setAttribute('d', `M${(x0 + 14 * Math.cos(a0)).toFixed(1)} ${(y0 + 14 * Math.sin(a0)).toFixed(1)}Q${cx.toFixed(1)} ${cy.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`)
+        path.head?.setAttribute('transform', `translate(${ex.toFixed(1)} ${ey.toFixed(1)}) rotate(${((a1 * 180) / Math.PI).toFixed(1)})`)
       }
     }
     sync()
@@ -255,8 +259,9 @@ export function createCardMap(deps: CardMapDeps): CardMap {
       shown = i
       draw()
       window.clearTimeout(dwell)
-      const m = places?.options[i]?.marks ?? []
-      if (m.length && !m.some((x) => inSight(x.town))) dwell = window.setTimeout(() => fly({ label: '', towns: m.map((x) => x.town), centre: m.length === 1 ? m[0].town : -1 }), 350)
+      const o = places?.options[i], line = o?.line?.war ? [o.line.from, o.line.to] : [], all = [...new Set([...(o?.marks ?? []).map((x) => x.town), ...line])]
+      const lies = line.length ? line.every(inSight) : all.some(inSight)
+      if (all.length && !lies) dwell = window.setTimeout(() => fly({ label: '', towns: all, centre: all.length === 1 ? all[0] : -1 }), 350)
     },
     hide() {
       if (!open) return

@@ -101,7 +101,7 @@ export interface PolitiesView {
   setLabelsVisible(on: boolean): void
   /** `reveal` (lane R3): scroll the panel to the faction's card (the list runs long; the card is under it). */
   select(p: number, reveal?: boolean): void
-  /** lane split: light realm `p` and `other` while a decision card stands (p -1: the selection again). */
+  /** lane split: light realm `p` and `other` alone while a decision card stands (-1 none; `p` -2: as before). */
   spotlight(p: number, other: number): void
   readonly selected: number
   /** The inspector shows settlement `id` (-1 none). */
@@ -236,7 +236,7 @@ export function createPolitiesView(deps: PolitiesViewDeps): PolitiesView {
   let selected = -1
   /** lane split: the realms a decision card is about, lit in place of the selection. */
   let spot: [number, number] | null = null
-  const showSelected = () => { if (spot) layer?.setSelected(spot[0], spot[1]); else layer?.setSelected(selected) }
+  const showSelected = () => { if (spot) layer?.setSelected(spot[0], spot[1], true); else layer?.setSelected(selected) }
   let pendingSelect = deps.initialPolity
   /** lane R3: scroll the card into sight once it is drawn (select's reveal). */
   let revealCard = false
@@ -326,6 +326,7 @@ export function createPolitiesView(deps: PolitiesViewDeps): PolitiesView {
 
   function currentView(): PolityView {
     if (!data) return PolityView.Off
+    if (spot) return PolityView.Tint // (lane split: whatever the view, a card's map is the plain one)
     if (viewMode === ViewMode.Factions) return PolityView.Political
     if (viewMode === ViewMode.Danger) return PolityView.Danger
     if (viewMode === ViewMode.Credit) return PolityView.Credit // finance:
@@ -1311,7 +1312,9 @@ export function createPolitiesView(deps: PolitiesViewDeps): PolitiesView {
       shownRegionsKey = -1
     },
     spotlight(p: number, other: number) {
-      spot = p >= 0 ? [p, other] : null
+      const was = spot !== null
+      spot = p >= -1 ? [p, other] : null
+      if (was !== (spot !== null)) applyView()
       showSelected()
       requestRender()
     },

@@ -41,10 +41,13 @@ html.card-on :is(.overlay, .story-root, .seat-msg, .seat-chip, .play-chip, .phon
   position: absolute; right: 0; bottom: 0; box-sizing: border-box; display: flex; flex-direction: column; pointer-events: auto; background: var(--seat-ground);
 }
 .seat-side .seat-panel { top: 0; width: min(460px, 54vw); border-left: 1px solid var(--seat-line); }
-.seat-top { flex: none; padding: 28px 28px 0; }
+.seat-top { flex: none; padding: 28px 28px 10px; }
 .seat-grip { display: none; }
-.seat-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px 28px 20px; display: flex; flex-direction: column; gap: 14px; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.2) transparent; }
+.seat-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 6px 28px 20px; display: flex; flex-direction: column; gap: 14px; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.2) transparent; }
 .seat-scroll > * { flex: none; }
+.seat-top { position: relative; z-index: 1; background: var(--seat-ground); }
+.seat-top::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--seat-line); opacity: 0; }
+.scrolled .seat-top::after { opacity: 1; }
 .seat-banner-title { margin: 0; font-size: 20px; line-height: 1.25; font-weight: 650; letter-spacing: -0.01em; text-wrap: balance; }
 .seat-banner-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; margin-top: 4px; font-size: 13px; color: var(--seat-dim); font-variant-numeric: tabular-nums; }
 .seat-situation { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
@@ -72,8 +75,10 @@ html.card-on :is(.overlay, .story-root, .seat-msg, .seat-chip, .play-chip, .phon
 .seat-meters .seat-authority + .seat-authority .seat-authority-why { left: auto; }
 .seat-authority:hover .seat-authority-why, .seat-authority:focus-visible .seat-authority-why, .seat-authority.open .seat-authority-why { display: block; }
 .seat-screen:not(.seat-long) .seat-detail, .seat-long .seat-short { display: none; }
-.seat-details { align-self: flex-start; min-height: 32px; margin: -8px 0; padding: 0; background: none; border: none; color: var(--seat-dim); font: inherit; font-size: 13px; cursor: pointer; }
-.seat-details:hover, .seat-screen .seat-since-more:hover .seat-since-word { color: var(--seat-ink); text-decoration: none; }
+.seat-details { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; min-height: 32px; margin: -6px 0; padding: 0; text-align: left; font-variant-numeric: tabular-nums; background: none; border: none; color: var(--seat-dim); font: inherit; font-size: 13px; cursor: pointer; }
+.seat-means.bad { color: #ff9f8f; }
+.seat-details-word { color: var(--seat-ink-2); }
+.seat-details:hover .seat-details-word { color: var(--seat-ink); }
 
 /* the options: one under the other, a hairline between; the one looked at lies on a faint fill */
 .seat-cards { display: flex; flex-direction: column; margin: 0 -14px; }
@@ -98,9 +103,11 @@ html.card-on :is(.overlay, .story-root, .seat-msg, .seat-chip, .play-chip, .phon
 .seat-opt.has-face { padding-left: 68px; }
 .seat-opt .seat-opt-frame { position: absolute; left: 14px; top: 14px; width: 42px; height: 42px; }
 /* the one filled button: it decides */
-.seat-choose { flex: none; margin: 2px 14px 14px; min-height: 48px; background: #fff; color: #000; border: 0; border-radius: 999px; font: inherit; font-weight: 600; cursor: pointer; touch-action: manipulation; }
+.seat-opt-foot { padding: 0 14px 14px; background: var(--seat-fill); border-radius: 0 0 12px 12px; }
+.seat-opt:has(+ .seat-opt-foot) { border-radius: 12px 12px 0 0; }
+.seat-choose { display: block; width: 100%; min-height: 48px; background: #fff; color: #000; border: 0; border-radius: 999px; font: inherit; font-weight: 600; cursor: pointer; touch-action: manipulation; }
 .seat-choose:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-.seat-choose + .seat-opt::before { opacity: 0; }
+.seat-opt-foot + .seat-opt::before { opacity: 0; }
 
 /* at the foot: the matter left to the deciding body (Esc) */
 .seat-actions { flex: none; display: flex; align-items: center; gap: 20px; padding: 12px 28px calc(12px + var(--safe-b, env(safe-area-inset-bottom, 0px))); border-top: 1px solid var(--seat-line); }
@@ -115,7 +122,7 @@ html.card-on :is(.overlay, .story-root, .seat-msg, .seat-chip, .play-chip, .phon
 .seat-actions .seat-skip-label { font-weight: 500; }
 .seat-actions .seat-skip.armed .seat-skip-label { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .seat-actions :is(.seat-skip, .seat-showme):hover { background: none; text-decoration: underline; text-underline-offset: 3px; }
-:is(.seat-actions .seat-skip, .seat-showme, .seat-details, .seat-since-more):focus-visible { outline: 2px solid var(--seat-ink-2); outline-offset: 2px; border-radius: 6px; }
+:is(.seat-actions .seat-skip, .seat-showme, .seat-details):focus-visible { outline: 2px solid var(--seat-ink-2); outline-offset: 2px; border-radius: 6px; }
 .seat-showme { flex: none; min-height: 44px; padding: 0; background: none; color: var(--seat-dim); border: none; font: inherit; font-size: 13px; cursor: pointer; }
 .seat-peek-back {
   position: fixed; z-index: 80; left: 50%; top: 72px; transform: translateX(-50%); min-height: 44px; padding: 0 18px;
@@ -126,6 +133,7 @@ html.card-on :is(.overlay, .story-root, .seat-msg, .seat-chip, .play-chip, .phon
 .seat-map-art { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .seat-mark { --mark: #fff; stroke: var(--mark); stroke-width: 2; }
 .seat-mark .halo { stroke: rgba(3, 4, 8, 0.65); stroke-width: 5; }
+.seat-mark .dot { fill: #fff; stroke: rgba(3, 4, 8, 0.75); stroke-width: 1.5; }
 .seat-mark text { fill: var(--mark); stroke: rgba(3, 4, 8, 0.85); stroke-width: 3.5; paint-order: stroke; font: 600 12px Inter, system-ui, sans-serif; }
 .mark-place { stroke-width: 1.5; }
 .mark-strike, .mark-lost, .mark-risk { --mark: #ff8a70; }
@@ -133,10 +141,10 @@ html.card-on :is(.overlay, .story-root, .seat-msg, .seat-chip, .play-chip, .phon
 .mark-gain { --mark: #9be3b0; }
 .mark-risk > circle:not(.halo) { stroke-dasharray: 4 4; }
 .mark-dot { --mark: #ff8a70; stroke-width: 1.5; opacity: 0.85; }
-.seat-line { stroke-width: 2.5; }
+.seat-line { stroke-width: 3; }
+.seat-line.halo { stroke: rgba(3, 4, 8, 0.55); stroke-width: 6; }
 .seat-line.war { stroke: #ff8a70; }
 .seat-line.tie { stroke: #8fd0ff; stroke-dasharray: 2 7; }
-.seat-line-head { fill: #ff8a70; }
 .seat-map-views { position: absolute; left: 24px; bottom: calc(24px + var(--safe-b, 0px)); display: flex; gap: 2px; padding: 3px; pointer-events: auto; background: rgba(8, 10, 15, 0.82); border-radius: 999px; }
 .seat-map-views:is(.away, :empty) { display: none; }
 .seat-map-view { min-height: 38px; padding: 0 16px; background: none; color: var(--seat-dim); border: 0; border-radius: 999px; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; touch-action: manipulation; }
@@ -161,23 +169,26 @@ html.card-on :is(.overlay, .story-root, .seat-msg, .seat-chip, .play-chip, .phon
 .seat-compact .seat-panel { transition: height 0.22s ease; }
 .seat-compact:not(.seat-side) .seat-panel { left: 0; border-radius: 16px 16px 0 0; }
 .seat-compact .seat-panel.pulled { transition: none; }
-.seat-compact:not(.seat-side) .seat-top { padding: 0 20px; touch-action: none; }
+.seat-compact:not(.seat-side) .seat-top { padding: 0 20px 8px; touch-action: none; }
 .seat-compact:not(.seat-side) .seat-grip { position: relative; display: block; width: 100%; height: 20px; margin: 0; padding: 0; background: none; border: 0; cursor: grab; touch-action: none; }
 .seat-grip::before { content: ''; position: absolute; left: 50%; top: 8px; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: rgba(255, 255, 255, 0.3); }
 .seat-grip::after { content: ''; position: absolute; inset: -14px 0 -10px; } /* (44 px to the finger) */
 .seat-grip:focus-visible { outline: none; }
 .seat-grip:focus-visible::before { background: #fff; }
-.seat-compact .seat-scroll { padding: 8px 20px 14px; gap: 8px; touch-action: pan-y; }
+.seat-compact .seat-scroll { padding: 2px 20px 14px; gap: 8px; touch-action: pan-y; }
 .seat-compact .seat-banner-title { font-size: 19px; }
 .seat-compact .seat-banner-sub { margin-top: 1px; }
 .seat-compact .seat-scroll > * { flex: none; }
 .seat-compact .seat-situation { gap: 6px 12px; line-height: 1.4; }
 .seat-compact .seat-war-row { padding: 2px 0; }
 .seat-screen.seat-compact .seat-since { max-width: none; }
-.seat-compact .seat-details { min-height: 44px; margin: -12px 0; }
+.seat-compact .seat-details { min-height: 44px; margin: -12px 0; gap: 0 12px; }
 .seat-compact .seat-cards { flex-direction: column; }
 .seat-compact .seat-opt { padding: 12px 14px; }
 .seat-compact .seat-opt.has-face { padding-left: 68px; }
+/* closed: the name, the price and the risk; open: what it can win and what it costs */
+.seat-compact .seat-opt[aria-expanded='false'] :is(.seat-opt-note, .seat-opt-goal, .seat-opt-odds) { display: none; }
+.seat-compact .seat-opt[aria-expanded='false'] .seat-opt-meta { margin-bottom: 0; }
 .seat-compact .seat-opt-num { display: none; } /* (the keys' numbers) */
 .seat-compact .seat-actions { gap: 16px; padding: 6px 20px calc(6px + var(--safe-b, env(safe-area-inset-bottom, 0px))); }
 .seat-compact .seat-skip { min-height: 48px; }
@@ -189,7 +200,7 @@ html.card-on :is(.overlay, .story-root, .seat-msg, .seat-chip, .play-chip, .phon
 .seat-compact .seat-map-view::after { content: ''; position: absolute; inset: -6px 0; }
 /* on its side: the map left, the card right */
 .seat-compact.seat-side .seat-panel { padding-right: var(--safe-r, 0px); }
-.seat-compact.seat-side .seat-top { padding: 12px 20px 0; }
+.seat-compact.seat-side .seat-top { padding: 12px 20px 8px; }
 .seat-compact.seat-side .seat-map-views { left: calc(var(--safe-l, 0px) + 12px); }
 .seat-msg .seat-skip-note { text-align: center; }
 /* its messages: a reign's end as a sheet that scrolls when long, its button always in reach; a status line above the timeline */
@@ -214,12 +225,8 @@ html.compact .seat-dash-ambition-pick { font-size: 13px; }
 .seat-war-end { margin-bottom: 4px; }
 .seat-war-end-title { font-weight: 600; }
 .seat-war-end-text { margin: 0; }
-/* merge r6d: the ambition's short line and More, one row to tap */
-.seat-since-more { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 28px; padding: 0; background: none; border: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.seat-compact .seat-since-more { min-height: 44px; margin: -10px 0; }
-.seat-since-word { flex: none; }
-.seat-since-rest { display: flex; flex-direction: column; gap: 4px; }
-.seat-since-rest[hidden] { display: none; }
+.seat-since-rest { display: flex; flex-direction: column; gap: 6px; font-size: 13px; line-height: 1.4; color: var(--seat-dim); }
+.seat-since-rest p { margin: 0; }
 .seat-odds strong { color: var(--seat-ink-2); font-weight: 600; }
 .trend-1 { color: #8fe08f; } .trend--1 { color: #ff8f80; }
 .seat-opt-risk.risk-high, .seat-opt-risk.risk-grave { color: #ff9f8f; }

@@ -198,8 +198,8 @@ export interface LabelLayer {
   setYear(year: number, playing?: boolean): void
   setSelected(id: number): void
   setHovered(id: number): void
-  /** lane split: these towns are named whatever the zoom, and the other names step back (null: none of it). */
-  setFocus(ids: ReadonlySet<number> | null): void
+  /** lane split: only these towns and realms are named, whatever the zoom (null: every name again). */
+  setFocus(ids: ReadonlySet<number> | null, realms?: ReadonlySet<number>): void
   /** Known-world mask: per cell, the year from which labels anchored there show (1e9 never); null shows all. */
   setKnownMask(cellYear: Float32Array | null): void
   /** Region labels (polity names across their territory), replaced whenever the regions change (null: none). */
@@ -423,6 +423,7 @@ export function createLabelLayer(container: HTMLElement, before: Node | null, wo
   let selected = -1
   let hovered = -1
   let focus: ReadonlySet<number> | null = null
+  let focusRealms: ReadonlySet<number> = new Set()
   let knownMask: Float32Array | null = null
   /** Region labels by key (kept across updates for their fades). */
   const regionLabels = new Map<number, RegionState>()
@@ -652,7 +653,7 @@ export function createLabelLayer(container: HTMLElement, before: Node | null, wo
     // features named by now
     for (const l of featureLabels) {
       const f = l.f
-      if (year < f.namedYear || (knownMask !== null && year < knownMask[f.anchorCell])) {
+      if (focus !== null || year < f.namedYear || (knownMask !== null && year < knownMask[f.anchorCell])) {
         l.alpha = 0
         l.shown = false
         continue
@@ -706,11 +707,12 @@ export function createLabelLayer(container: HTMLElement, before: Node | null, wo
 
     // regions (polities): across their territory when it is wide enough on screen for the name
     for (const l of regionLabels.values()) {
+      if (focus !== null && !focusRealms.has(l.r.key)) { l.alpha = 0; l.shown = false; continue }
       if (knownMask !== null && year < knownMask[l.r.cell]) { l.alpha = 0; l.shown = false; continue }
       if (!project(l.pos.x, l.pos.y, l.pos.z) || proj.facing < 0.05) { l.alpha = 0; l.shown = false; continue }
       const hyst = l.shown ? 0.85 : 1
       const ext = l.extent * pxPerUnit(proj.w)
-      const ok = ext >= l.text.width * 0.92 * hyst && ext < (3.5 * vmax) / hyst
+      const ok = focus !== null || (ext >= l.text.width * 0.92 * hyst && ext < (3.5 * vmax) / hyst)
       if (!ok && l.alpha <= 0) { l.shown = false; continue }
       const pl = newPlacement(l.text, l.style)
       pl.x = proj.x
@@ -738,7 +740,7 @@ export function createLabelLayer(container: HTMLElement, before: Node | null, wo
     for (let id = 0; id < history.settlements.length; id++) {
       const existing = settlementLabels[id]
       const pop = source.population(id)
-      if (pop <= 0 || (knownMask !== null && year < knownMask[history.settlements[id].cell])) {
+      if (pop <= 0 || (focus !== null && !focus.has(id)) || (knownMask !== null && year < knownMask[history.settlements[id].cell])) {
         if (existing) { existing.alpha = 0; existing.shown = false }
         continue
       }
@@ -769,7 +771,7 @@ export function createLabelLayer(container: HTMLElement, before: Node | null, wo
       // berth than a settlement's flat marker or the name sits on top of the flag
       const r = isOutpostBase
         ? 18 * sizeScale * (0.55 + 0.45 * Math.sqrt(facing)) + 6
-        : (tier === 2 ? 8 : tier === 1 ? 5.5 : 3) * sizeScale * (0.55 + 0.45 * Math.sqrt(facing)) + 3
+        : (tier === 2 ? 8 : tier === 1 ? 5.5 : 3) * sizeScale * (0.55 + 0.45 * Math.sqrt(facing)) + (focus !== null && focus.has(id) ? 11 : 3) // (a card's town has a ring round it)
       let pri = style.priority + Math.min(60, pop / (tier === 2 ? 2000 : tier === 1 ? 200 : 20))
       if (leading) pri += 40
       if (special) pri = 10000
@@ -804,7 +806,6 @@ export function createLabelLayer(container: HTMLElement, before: Node | null, wo
         if (holder.alpha !== target) animating = true
       }
       c.pl.alpha *= holder.alpha
-      if (focus !== null && !c.pl.selected) c.pl.alpha *= c.region ? 0.7 : 0.45
       if (c.pl.alpha > 0.003) placements.push(c.pl)
     }
     return animating
@@ -905,8 +906,9 @@ export function createLabelLayer(container: HTMLElement, before: Node | null, wo
     setHovered(id: number) {
       if (id !== hovered) { hovered = id; dirty = true }
     },
-    setFocus(ids: ReadonlySet<number> | null) {
+    setFocus(ids: ReadonlySet<number> | null, realms = new Set<number>()) {
       focus = ids
+      focusRealms = realms
       dirty = true
       requestRender()
     },

@@ -17,7 +17,7 @@ export interface CardPlaces {
   us: number; them: number
   /** What the card itself marks. */
   marks: PlaceMark[]
-  /** Towns named beside the marked ones. */
+  /** Towns named and dotted beside the marked ones. */
   names: number[]
   /** The first is where the card opens. */
   views: CardView[]
@@ -27,8 +27,6 @@ export interface CardPlaces {
 
 /** So many towns of a realm are named or ringed at most, the largest. */
 const MOST = 12
-/** A front farther apart than this (radians) is no front: the view holds the other side alone. */
-const FAR = 0.7
 
 /** Who holds each town at the end of year y, as far as realm p's court has seen (goalTowns.ts heldBefore, for all towns at once); -1 nobody, -2 no town. */
 export function holders(h: History, p: number, y: number): Int32Array {
@@ -96,13 +94,9 @@ export function cardPlaces(h: History, d: number, model: CardModel, at: (town: n
 
   const views: CardView[] = [], home: CardView = { label: 'Capital', towns: mine.slice(0, MOST), centre: cap }
   if (front) {
-    // the place itself (a town that fell, the enemy's seat), and where the two realms come closest
-    let a = -1, b = free ? place : -1
-    if (free) a = near(mine, place)
-    else for (let i = 0, best = Infinity; i < theirs.length; i++) { const m = near(mine, theirs[i]); if (m >= 0 && apart(m, theirs[i]) < best) { best = apart(m, theirs[i]); a = m; b = theirs[i] } }
-    const at0 = kind === K.WarOnUs || kind === K.WarChest ? theirCap : place
-    const core = [...new Set([at0, b])].filter(ok)
-    const hold = ok(a) && core.every((t) => apart(a, t) < FAR) ? [...core, a] : core
+    // the town at stake, and the nearest of the other side to it
+    const town = kind === K.WarOnUs || kind === K.WarChest ? theirCap : place, other = ok(town) ? near(who[town] === us ? theirs : mine, town) : -1
+    const hold = [town, other].filter(ok)
     if (hold.length) views.push({ label: 'Front', towns: hold, centre: -1 })
     if (ok(cap)) views.push(home)
   } else if (ok(place) && place !== cap) {
@@ -121,13 +115,14 @@ export function cardPlaces(h: History, d: number, model: CardModel, at: (town: n
 
   const options: Record<number, OptionMarks> = {}
   for (const m of model.options) options[m.option] = marksOf(m)
-  return { us, them, marks, names: [...new Set([...(views[0]?.towns ?? []), ...theirs.slice(0, 3)])].filter(ok), views, options }
+  return { us, them, marks, names: front ? views[0]?.towns ?? [] : [], views, options }
 
   function marksOf(m: CardModel['options'][number]): OptionMarks {
     const o = D.optStart[d] + m.option, out: OptionMarks = { marks: [], line: null, towns: [] }
     const said = `${m.label} ${m.note} ${m.stakes.win} ${m.stakes.price} ${m.stakes.likely} ${model.title} ${model.situation}`
     const mark = (town: number, k: MarkKind, tag = '') => { if (ok(town) && !out.marks.some((z) => z.town === town)) out.marks.push({ town, kind: k, tag }) }
-    const line = (to: number, war: boolean) => { if (ok(cap) && ok(to) && to !== cap && !out.line) out.line = { from: cap, to, war } }
+    // (an attack comes from our town nearest to it; a tie runs from court to court)
+    const line = (to: number, war: boolean) => { const from = war ? near(mine, to) : cap; if (ok(from) && ok(to) && to !== from && !out.line) out.line = { from, to, war } }
     /** War with realm p: a line to its seat, its towns ringed. */
     const war = (p: number) => { const c = seatOf(h, p, y); if (!ok(c) || p === us) return; mark(c, 'strike'); line(c, true); out.towns = townsOf(p).filter((t) => t !== c).slice(0, MOST) }
     const tie = (p: number) => { const c = seatOf(h, p, y); if (p !== us && ok(c)) { mark(c, 'tie'); line(c, false) } }

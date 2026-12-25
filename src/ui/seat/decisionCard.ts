@@ -141,7 +141,7 @@ export function createDecisionCard(parent: HTMLElement, map: CardMap | null = nu
   // ---------- the panel, or the sheet ----------
   let panel = el('div', 'seat-panel'), sheet: Sheet = 'mid', grip: HTMLButtonElement | null = null
   const beside = () => !isCompact() || isCompactLandscape()
-  const free = (): ViewportInset => (beside() ? { left: 0, right: panel.offsetWidth, top: 0, bottom: 0 } : { left: 0, right: 0, top: 0, bottom: sheetHeight(sheet === 'low' ? 'low' : 'mid') })
+  const free = (): ViewportInset => (beside() ? { left: 0, right: panel.offsetWidth, top: 0, bottom: 0 } : { left: 0, right: 0, top: 56, bottom: sheetHeight(sheet === 'low' ? 'low' : 'mid') }) // (56: the buttons over the map)
   function layout() {
     screen.classList.toggle('seat-compact', isCompact())
     screen.classList.toggle('seat-side', beside())
@@ -226,6 +226,8 @@ export function createDecisionCard(parent: HTMLElement, map: CardMap | null = nu
       const look = (i: number) => map?.option(i)
       const chooser = el('button', 'seat-choose', 'Choose')
       chooser.type = 'button'
+      const foot = el('div', 'seat-opt-foot')
+      foot.append(chooser)
       chooser.addEventListener('click', () => { if (opened >= 0 && performance.now() - openedAt > OPEN_GUARD_MS) choose(opened) })
       const buttonOf = (i: number) => row.querySelector<HTMLElement>(`button.seat-opt[data-option="${i}"]`)
       let armed = false
@@ -237,13 +239,13 @@ export function createDecisionCard(parent: HTMLElement, map: CardMap | null = nu
         opened = i
         openedAt = performance.now()
         const b = buttonOf(i)
-        if (!b) { chooser.remove(); look(i); return }
+        if (!b) { foot.remove(); look(i); return }
         b.setAttribute('aria-expanded', 'true')
         chooser.setAttribute('aria-label', `Choose: ${model.options.find((o) => o.option === i)!.label}`)
-        b.after(chooser)
+        b.after(foot)
         if (sheet !== 'mid') setSheet('mid')
         look(i)
-        const box = panel.querySelector('.seat-scroll')!, r = chooser.getBoundingClientRect(), q = box.getBoundingClientRect(), top = b.getBoundingClientRect().top - q.top
+        const box = panel.querySelector('.seat-scroll')!, r = foot.getBoundingClientRect(), q = box.getBoundingClientRect(), top = b.getBoundingClientRect().top - q.top
         if (r.bottom > q.bottom - 8) box.scrollBy({ top: Math.min(top - 4, r.bottom - q.bottom + 8), behavior: 'smooth' })
       }
       const order: number[] = []
@@ -296,10 +298,11 @@ export function createDecisionCard(parent: HTMLElement, map: CardMap | null = nu
         b.append(el('strong', 'seat-war-end-title', x.title), ...(x.text ? [el('p', 'seat-war-end-text', x.text)] : []))
         return b
       }
-      since.append(...told.now.map(draw))
-      const rest = el('div', 'seat-since-rest')
-      rest.hidden = true
-      rest.append(...told.more.map(draw))
+      // lane split: what was borrowed stands in the quiet line's Details with the rest that waits
+      const owed = (x: SinceItem) => x.text.startsWith('The court borrowed ')
+      since.append(...told.now.filter((x) => !owed(x)).map(draw))
+      const rest = el('div', 'seat-since-rest seat-detail')
+      rest.append(...told.now.filter(owed).map(draw), ...told.more.map(draw))
       if (model.rival) rest.append(el('p', 'seat-rival', model.rival)) // lane Y2
       if (model.goal && model.rivalShort) rest.append(el('p', 'seat-ambition', model.ambitionShort)) // (its name, where the row has the rival's)
       if (model.ambitionMore) rest.append(el('p', 'seat-ambition', model.ambitionMore))
@@ -309,22 +312,12 @@ export function createDecisionCard(parent: HTMLElement, map: CardMap | null = nu
         o.title = 'If things stay as they are: the chance of 50 years with no overthrow, contested succession, default, lost town or lost war (the throne panel has the hazards).'
         // lane hud9: the second figure in the same line, and what the two mean under Details
         if (model.hud.stillText) o.append(el('span', '', model.hud.oddsChange && model.hud.oddsNote ? '; ' : ', '), el('strong', '', model.hud.stillText), el('span', '', ' still standing'))
-        since.append(o)
-        since.append(el('p', 'seat-odds-is seat-detail', model.hud.stillText ? `${UNSHAKEN_IS} ${STILL_IS}` : UNSHAKEN_IS))
+        rest.append(o)
+        rest.append(el('p', 'seat-odds-is', model.hud.stillText ? `${UNSHAKEN_IS} ${STILL_IS}` : UNSHAKEN_IS))
       }
       // (merge v6: the ambition's count stands under the title (lane Y2): the row then says who the rival is and what they want)
       const lead = model.goal ? (model.rivalShort ? el('span', 'seat-rival', model.rivalShort) : compact ? el('span', 'seat-ambition', `Your ambition: ${model.goal.name}`) : null) : model.ambitionShort ? el('span', 'seat-ambition', model.ambitionShort) : null
-      // one row: the ambition as it stands, and More, which opens what it asks and the lines held back
-      if (rest.childElementCount) {
-        const more = el('button', 'seat-since-more')
-        more.type = 'button'
-        const word = el('span', 'seat-since-word'), n = told.more.length
-        const set = (open: boolean) => { rest.hidden = !open; more.setAttribute('aria-expanded', String(open)); word.textContent = open ? 'Less ▴' : n ? `More (${n}) ▾` : 'More ▾' }
-        set(false)
-        more.append(lead ?? el('span', ''), word)
-        more.addEventListener('click', () => set(rest.hidden !== false))
-        since.append(more, rest)
-      } else if (lead) { lead.classList.add('seat-detail'); since.append(lead) } // (lane v8c: the ambition’s name alone: its count is under the title)
+      if (lead) rest.prepend(lead.classList.contains('seat-rival') ? el('p', 'seat-rival', model.rivalShort) : lead)
       // lane Z1: how the war stands, in a glance
       if (model.war) {
         const w = el('div', 'seat-war')
@@ -334,17 +327,28 @@ export function createDecisionCard(parent: HTMLElement, map: CardMap | null = nu
         sit.append(w)
       }
       const meters = (m: CardModel): HTMLElement => { if (!m.chest) return authorityMeter(m.authority); const w = el('div', 'seat-meters'); w.append(chestMeter(m.chest), authorityMeter(m.authority)); return w }
+      // lane split: what the crown stands on, in one quiet line; it opens Details (the meters, the odds, the news held back, the long texts)
       const details = (): HTMLElement => {
-        const b = el('button', 'seat-details')
+        const b = el('button', 'seat-details'), n = told.more.length, word = el('span', 'seat-details-word'), t = model.hud && Number(model.hud.oddsTrend), P = model.network
         b.type = 'button'
-        const set = () => { screen.classList.toggle('seat-long', longCard); b.setAttribute('aria-expanded', String(longCard)); b.textContent = longCard ? 'Less ▴' : 'Details ▾' }
+        const bit = (text: string, bad = false) => el('span', `seat-means${bad ? ' bad' : ''}`, text)
+        if (P) b.append(bit(`Purse ${P.coin}`, P.losing), bit(`Exposure ${Math.round(P.exposure)}${P.stage > 0 ? `, ${P.stageText}` : ''}`, P.stage > 0), ...(P.own?.bad ? [bit(`${P.own.label} ${P.own.value}`, true)] : []))
+        else {
+          if (model.chest) b.append(bit(`Chest ${model.chest.text}`))
+          b.append(bit(`Authority ${Math.round(model.authority.value * 100)}`))
+          if (model.hud) b.append(bit(`50 years ${model.hud.oddsText}${t ? (t > 0 ? ' ▲' : ' ▼') : ''}`))
+        }
+        b.append(word)
+        const set = () => { screen.classList.toggle('seat-long', longCard); b.setAttribute('aria-expanded', String(longCard)); word.textContent = longCard ? 'Less ▴' : n ? `More (${n}) ▾` : 'Details ▾' }
         set()
         b.addEventListener('click', () => { longCard = !longCard; set() })
         return b
       }
-      const means = model.network ? networkPanel(model.network) : meters(model), held = [sit, since, means, row].some((x) => x.querySelector('.seat-detail') !== null) // (lane v8c: Details wherever something waits under it)
+      const means = model.network ? networkPanel(model.network) : meters(model)
+      means.classList.add('seat-detail')
       const scroll = el('div', 'seat-scroll')
-      scroll.append(sit, ...(since.childElementCount ? [since] : []), means, ...(held ? [details()] : []), row)
+      scroll.append(sit, ...(since.childElementCount ? [since] : []), details(), rest, means, row)
+      scroll.addEventListener('scroll', () => panel.classList.toggle('scrolled', scroll.scrollTop > 2), { passive: true })
       // the court's own course
       const actions = el('div', 'seat-actions')
       {

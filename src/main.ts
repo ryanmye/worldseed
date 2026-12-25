@@ -338,7 +338,7 @@ function applyLayerVisibility() {
   const terrain = viewMode === ViewMode.Terrain
   if (currentRivers) currentRivers.lines.visible = showRivers && terrain
   // (on the map its own clouds toggle: see draw)
-  if (currentClouds) currentClouds.mesh.visible = (flat.t >= 0.5 ? showMapClouds : showClouds) && terrain
+  if (currentClouds) currentClouds.mesh.visible = (flat.t >= 0.5 ? showMapClouds : showClouds) && terrain && !cardMap?.open
   atmosphereStrength = terrain ? 1 : 0.35
   atmosphere.setStrength(atmosphereStrength * (1 - Math.min(1, flat.t / 0.45)))
   requestRender()
@@ -1665,7 +1665,7 @@ function turnInput(restart: boolean) {
   spinFactor = 1
   if (!restart || !turnTimedOut) return
   turnTimedOut = false
-  if (landingIdle || hearths.active || cityView.engaged || !turnAllowed()) return
+  if (landingIdle || hearths.active || cityView.engaged || cardMap?.open || !turnAllowed()) return
   // (on the map, only the night's sweep turns it)
   if (mapOn ? !showMapNight : morph > 0) return
   landingTurnOver = false
@@ -1757,7 +1757,7 @@ function updateFlat() {
   stars.visible = t < 0.5
   // (on the start page the page's sky shows the stars, landing.ts; the canvas's own, the same, once it is over)
   ;(stars.material as THREE.ShaderMaterial).uniforms.uFade.value = landing ? 0 : 1 - Math.min(1, t / 0.5)
-  if (currentClouds) currentClouds.mesh.visible = (t >= 0.5 ? showMapClouds : showClouds) && terrain
+  if (currentClouds) currentClouds.mesh.visible = (t >= 0.5 ? showMapClouds : showClouds) && terrain && !cardMap?.open // (lane split: a card's map is read, not admired)
   mapFrame.neatline.visible = t > 0.5
   mapFrame.graticule.visible = t > 0.5 && showGraticule
   mapFrame.matte.visible = t > 0.8
@@ -1768,6 +1768,16 @@ function updateFlat() {
 }
 
 /** Advance time-based state and draw one frame. */
+/** lane split: beside a decision card the globe is a plain map: the ground, its rivers and the land of the realms; all else is hidden for the frame (what was hidden). */
+function hideBusy(): THREE.Object3D[] {
+  const out: THREE.Object3D[] = [], hide = (o: THREE.Object3D) => { if (o.visible) { o.visible = false; out.push(o) } }
+  for (const o of planetGroup.children) {
+    if (o === currentGlobe?.mesh || o === currentRivers?.lines || o === mapFrame.matte || o === mapFrame.neatline) continue
+    if (o.name === 'polities') for (const x of o.children) { if (!x.userData.land) hide(x) }
+    else hide(o)
+  }
+  return out
+}
 function draw(ts: number) {
   if (sizeDirty) {
     const tr = performance.now()
@@ -1831,7 +1841,9 @@ function draw(ts: number) {
   renderer.setRenderTarget(target)
   // (layers whose freed CPU copies a lost context took with it stay hidden until rebuilt)
   hideStale()
+  const busy = cardMap?.open ? hideBusy() : null
   renderer.render(scene, camera)
+  if (busy) for (const o of busy) o.visible = true
   perf.frame(ts, performance.now() - t0, renderer)
   if (target) copyToCanvas(target)
   gpuTimer.end()
