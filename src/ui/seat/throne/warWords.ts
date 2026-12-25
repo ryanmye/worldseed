@@ -8,6 +8,7 @@ import type { History } from '../../../contract.ts'
 import { WAR } from '../../../sim/history/polity/params.ts'
 import { FoeRole } from '../../../sim/history/seat/foes.ts'
 import { otherWord, townWord } from '../seatFormat.ts'
+import { outlookAt, strikeOdds } from './outlook.ts' // lane v10b
 import { HUD, HUD_N } from '../../../sim/history/seat/hud.ts'
 
 export interface FoeRow { polity: number; role: number; strength: number; join: number; /** Its towns stand next to our capital. */ near: boolean; /** lane Y3: the chance a year that it takes our capital in this war (seat/foes.ts gateDanger; 0 before link version 6). */ gate: number; /** lane Z1: the chances that the war costs more towns than it wins, and the other way (NaN before link version 7). */ cost: number; win: number }
@@ -55,6 +56,8 @@ export function friendsWords(h: History, d: number): string {
     .map((f) => `${cap(otherWord(h, f.polity, us))}, its ${f.role === FoeRole.Overlord ? 'overlord' : 'ally'}, ${strengthWords(f.strength)}, ${comes(f.join)}.`).join(' ')
 }
 
+/** lane v10b: the risk word of a chance that a war costs more towns than it wins (costRisk's steps). */
+export const lossRisk = (c: number): string => (c >= 0.4 ? 'grave' : c >= 0.15 ? 'high' : 'some')
 /** lane Z1: the risk word of a war of our choosing by its odds ('' before link version 7): the word is the chance that it costs more than it wins. */
 export const costRisk = (rows: readonly FoeRow[]): string => { const c = rows.find((f) => f.role === FoeRole.Target)?.cost ?? NaN, g = gateOf(rows); return !Number.isFinite(c) ? '' : c >= 0.4 || g >= 0.25 ? 'grave' : c >= 0.15 || g > 0 ? 'high' : 'some' }
 /** lane Y3: the greatest danger to our capital in the war of decision d, a year (0 none told). */
@@ -87,13 +90,14 @@ export function warOptionWords(h: History, d: number): string {
   const name = cap(otherWord(h, t.polity, h.seat!.decisions.polity[d]))
   const friends = friendsWords(h, d)
   const side = sideOf(rows), g = warGravity(rows)
-  const all = friends ? `${friends} Together they would be ${strengthWords(side)}.` : 'We know of no friend of theirs who could reach us.'
+  const all = friends ? `${friends}${outlookAt(h, d) && rows.filter((f) => f.role === FoeRole.Ally || f.role === FoeRole.Overlord).length < 2 ? '' : ` Together they would be ${strengthWords(side)}.`}` : 'We know of no friend of theirs who could reach us.'
   const gate = atOurGates(rows)
   const end = gate ? ` The towns of ${otherWord(h, gate.polity, h.seat!.decisions.polity[d])} stand next to our capital: if it falls, it could be the end of the realm.` : g === 'grave' ? ' Such a war could be the end of the realm.' : g === 'hard' ? ' Such a war could be lost, and towns with it.' : ''
   // (lane Y3: the rest of the army is elsewhere, and what stands across from our own gate: seed 2718, 1493)
   const D = h.seat!.decisions, wars = D.hud && D.hud.length >= (d + 1) * HUD_N ? D.hud[d * HUD_N + HUD.Wars] : 0
   const busy = h.seat!.goals !== undefined && wars > 0
-  const odds = Number.isFinite(t.cost) ? ` The captains, who have counted both borders, give it ${chanceWords(t.win)} that we win more towns than we lose, and ${chanceWords(t.cost).replace('about ', '')} that we lose more than we win${evenWords(t.win, t.cost)}.` : '' // lane Z1
+  const all10 = outlookAt(h, d) // lane v10b
+  const odds = all10 ? ` ${strikeOdds(h, all10)}` : Number.isFinite(t.cost) ? ` The captains, who have counted both borders, give it ${chanceWords(t.win)} that we win more towns than we lose, and ${chanceWords(t.cost).replace('about ', '')} that we lose more than we win${evenWords(t.win, t.cost)}.` : '' // lane Z1
   return `${name} is ${strengthWords(t.strength)}${busy ? `, counting only the men we can spare from the war we are in` : ''}. ${all}${odds}${odds ? '' : end}${gateWords(h, d)}`
 }
 

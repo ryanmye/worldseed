@@ -17,5 +17,5 @@ export const NET_OPTION_LABEL: Record<number, string> = {
   // lane z3 (the card's own words name the person and the matter)
   [K.DoorKind]: 'Do them a kindness', [K.DoorKeep]: 'Keep what we learned', [K.DoorSell]: 'Turn it into coin', [K.DoorDeal]: 'Make a bargain', [K.DoorTakeIn]: 'Take them in', [K.DoorAgainst]: 'Act against them',
   [K.PullAlly]: 'Call an ally into the war', [K.PullBuild]: 'Have the crown build',
-  [K.DoorBack]: 'Back the first in line', [K.DoorBackOther]: 'Back the other one', [K.GreatEvening]: 'Give a great evening', [K.GoodName]: 'Pay for something for the town', [K.OriginHouse]: 'A merchant house', [K.OriginOrder]: 'A hidden order',
+  [K.DoorBack]: 'Back the first in line', [K.DoorBackOther]: 'Back the other one', [K.GreatEvening]: 'Give a great evening', [K.GoodName]: 'Pay for something for the town', [K.OriginHouse]: 'A merchant house', [K.OriginOrder]: 'A hidden order', [K.OriginDuke]: 'A great noble house',
 }

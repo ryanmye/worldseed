@@ -2,13 +2,14 @@
 // given, and what it does at give. Each is done at once, against the quote the card showed (reads.ts quote), and draws only from the network's
 // own stream. Removing a ruler is an abstract hazard: a price, odds, a chance of being traced; its one effect on the world is the end of
 // the reign (rulers' R.kill, as an epidemic or a sack does), and the succession follows the rulers' own rules.
-import { DecisionKind, NetAfterMode, NetAnswer, NetDeed, NetLog, NetMood, NetOrigin, NetPull, NetStage, NetWantKind, NetWay, NetWeakKind, OrderKind, OrderReason, OrderStatus, ReignEnd, TieEnd, VenueEnd } from '../../../contract.ts'
+import { DecisionKind, NetAfterMode, NetAnswer, NetDeed, NetLog, NetMood, NetOrigin, NobleLog, NetPull, NetStage, NetTaleId, NetWantKind, NetWay, NetWeakKind, OrderKind, OrderReason, OrderStatus, ReignEnd, TieEnd, VenueEnd } from '../../../contract.ts'
 import type { HistoryState } from '../state.ts'
 import type { OrdersState } from '../orders/state.ts'
 import type { NetworkState } from './state.ts'
-import { NET, OPEN } from './params.ts'
+import { DUKE, LAMP, NET, OPEN } from './params.ts'
+import { heirHeld, homeOf, lampBy, landed, loseLand, nobleLog, tieBack } from './noble.ts' // lane v10house
 import { EAR, doorShut, fillOffices, holderOf, makeInformer, ours, placeOwn } from './people.ts'
-import { askOf, doorGive, doorOpen, orderFaith, waysOf } from './door.ts' // lane z3
+import { askOf, dukeLoyal, dukePay, doorGive, doorOpen, orderFaith, waysOf } from './door.ts' // lane z3
 import { bestHouse, controls, fits, housesIn, lastHouse, livePolity, liveTown, officesIn, quote, realmOf, removable } from './reads.ts'
 
 const K = OrderKind
@@ -34,7 +35,8 @@ export function netCheck(s: HistoryState, kd: number, t: number): number {
   if (kd === K.NetDoor) return nx.open === null ? R.SystemOff : doorOpen(s, nx, t >> 3, lo) ? paid() : R.AlreadyDone // lane z3
   if (kd === K.NetHost) {
     if (nx.open === null) return R.SystemOff
-    if (lo === 7) return nx.open.origin >= 0 ? R.AlreadyDone : t >> 3 === NetOrigin.Order && orderFaith(s, nx) < 0 ? R.NoTarget : R.None
+    if (lo === 7) return nx.open.origin >= 0 ? R.AlreadyDone : t >> 3 === NetOrigin.Order && orderFaith(s, nx) < 0 ? R.NoTarget : t >> 3 === NetOrigin.Duke && (nx.open.deep === null || nx.open.deep.noble === null || !liveTown(s, nx.open.deep.noble.town)) ? R.NoTarget : R.None
+    if (lo === 2 || lo === 3) return landed(nx) === null || homeOf(s, nx) !== t >> 3 || nx.stage[t >> 3] !== NetStage.Known ? R.NoTarget : nx.open.deep!.plea > 0 ? R.AlreadyDone : paid() // lane v10house: before the peers
     if (!livePolity(s.pol, t >> 3) || lo > 1 || housesIn(s, nx, t >> 3).length === 0) return R.NoTarget
     return (lo === 0 ? nx.open.favour : nx.open.front)[t >> 3] >= s.year ? R.AlreadyDone : paid()
   }
@@ -134,6 +136,7 @@ export function setStage(s: HistoryState, nx: NetworkState, q: number, stage: nu
   nx.stage[q] = stage; nx.stageAt[q] = s.year
   if (stage < NetStage.Watched) nx.watched[q] = -1
   nx.known[q] = stage === NetStage.Known ? s.year : -1
+  if (stage >= NetStage.Missing && nx.open !== null && nx.open.deep !== null) heirHeld(s, nx, q) // lane v10house
 }
 /** The others see what became of one of ours. */
 export function remember(nx: NetworkState, dl: number, but: number): void {
@@ -163,9 +166,11 @@ export function netGive(s: HistoryState, ox: OrdersState, k: number): number {
     case K.NetDoor: return doorGive(s, nx, t >> 3, lo, u, d) ? DONE : refused() // lane z3
     case K.NetHost: {
       const o = nx.open!, q = t >> 3
-      if (lo === 7) { o.origin = q; o.faith = q === NetOrigin.Order ? orderFaith(s, nx) : -1; o.doorAt = s.year; return DONE }
+      if (lo === 7) { o.origin = q; o.faith = q === NetOrigin.Order ? orderFaith(s, nx) : -1; o.doorAt = s.year; if (q === NetOrigin.Duke) { nx.coin += DUKE.coin0 - NET.coin0; o.deep!.kin = DUKE.kin0; o.deep!.kinAt = s.year } return DONE }
+      if (lo === 2 || lo === 3) { o.deep!.plea = lo === 2 ? DUKE.xDine : DUKE.xLand; if (lo === 3) o.deep!.given++; nobleLog(s, nx, lo === 2 ? NobleLog.Dined : NobleLog.GaveLand, q, -1, d); return DONE } // lane v10house
       if (lo === 0) o.favour[q] = s.year + OPEN.favourYears
       else o.front[q] = s.year + OPEN.frontYears
+      lampBy(nx, lo === 0 ? LAMP.evening : LAMP.alms) // lane v10house
       nx.exp[q] = u.exposure
       netLog(s, nx, NetLog.Hosted, q, lo, nx.vTown[housesIn(s, nx, q)[0]] ?? nx.town, d)
       return DONE
@@ -207,9 +212,12 @@ export function netGive(s: HistoryState, ox: OrdersState, k: number): number {
         const way = lo > 4 ? lo - 4 : lo, together = (): number => { let n = 0; for (let j = k; j < ox.kind.length && ox.year[j] === s.year && ox.kind[j] === K.NetTie; j++) n++; return n }
         if (nx.open.asked[0] !== s.year || nx.open.asked[1] !== q) nx.open.asked = [s.year, q, officesIn(nx, q), together()]
         const a = askOf(s, nx, x, lo, nx.open.asked[3])
+        const loyal0 = x.loyal
         if (draw.next() < a.odds) {
           x.loyal = Math.min(1, Math.max(0.1, x.loyal + (way === NetWay.Want ? NET.wantLoyal : way === NetWay.Lean ? NET.leanLoyal : 0)))
           if (way === NetWay.Want) x.pay = OPEN.wantYear[x.want]
+          if (landed(nx) !== null) { x.pay = dukePay(way); x.loyal = Math.min(1, Math.max(0.1, loyal0 + dukeLoyal(way))); if (way === NetWay.Purse) { nx.open.deep!.kin--; x.kin = true; tieBack(nx, NetTaleId.Kin, x.id, s.year + DUKE.kinBack) } else if (way === NetWay.Lean && a.paper === undefined) tieBack(nx, NetTaleId.Grown, x.id, s.year + DUKE.grownBack) } // lane v10house
+          else if (way === NetWay.Lean) lampBy(nx, LAMP.lean)
           addTie(s, nx, q, x.role, x.id, 0, d)
           delete x.owes; delete x.paper
           nx.exp[q] += a.exposure
@@ -218,6 +226,7 @@ export function netGive(s: HistoryState, ox: OrdersState, k: number): number {
         nx.coin += u.cost / 2
         nx.exp[q] += a.traced
         x.refused = s.year
+        lampBy(nx, LAMP.refused + (way === NetWay.Lean ? LAMP.lean : 0)) // lane v10house
         if (way === NetWay.Lean) x.foe = s.year // (they speak against us while they are in office)
         netLog(s, nx, NetLog.Refused, q, x.id, 0, d)
         return refused()
@@ -258,6 +267,8 @@ export function netGive(s: HistoryState, ox: OrdersState, k: number): number {
       if (done) { s.rul!.kill[t] = ReignEnd.Murdered; nx.cheap[t] = s.year + NET.cheapYears } // (the reign ends at this year's rulers' step)
       else if (traced) nx.friend[t] = -1 // (no friend of ours any more)
       nx.exp[t] = traced ? u.traced : u.exposure
+      lampBy(nx, LAMP.strike) // lane v10house
+      if (traced && nx.open !== null && nx.open.deep !== null) heirHeld(s, nx, t)
       netLog(s, nx, NetLog.Struck, t, reign, (done ? 1 : 0) + (traced ? 2 : 0), d)
       matter(s, nx, DecisionKind.NetAftermath, t, traced ? (done ? NetDeed.DoneTraced : NetDeed.FailedTraced) : done ? NetDeed.DoneUnseen : NetDeed.FailedUnseen, 1)
       return done ? DONE : refused()
@@ -283,6 +294,7 @@ export function netGive(s: HistoryState, ox: OrdersState, k: number): number {
         x.mood = lo === 0 ? NetMood.Calm : NetMood.Away; x.moodAt = s.year; x.saved = s.year
         x.loyal = 1
         remember(nx, lo === 0 ? 0.12 : 0.06, x.id)
+        lampBy(nx, LAMP.saved) // lane v10house
         netLog(s, nx, NetLog.Saved, q, x.id, lo === 0 ? 1 : 2, d)
         return DONE
       }
@@ -298,6 +310,7 @@ export function netGive(s: HistoryState, ox: OrdersState, k: number): number {
       netLog(s, nx, NetLog.CutLoose, q, t, -1, d)
       losePerson(s, nx, t, TieEnd.CutLoose)
       remember(nx, -0.2, t)
+      lampBy(nx, LAMP.cut) // lane v10house
       return DONE
     }
     case K.NetWant: return answer(s, nx, nx.people[t >> 3].id, lo, u, d) ? DONE : refused()
@@ -313,6 +326,7 @@ export function netGive(s: HistoryState, ox: OrdersState, k: number): number {
       }
       const [rt, rk] = housesIn(s, nx).length === housesIn(s, nx, q).length ? refuge(s, nx, q) : [-1, -1]
       const list = housesIn(s, nx, q)
+      if (landed(nx) !== null && homeOf(s, nx) === q) loseLand(s, nx, NobleLog.LeftBehind) // lane v10house
       netLog(s, nx, NetLog.Fled, q, list.length, -1, d)
       if (rt >= 0) { nx.coin -= NET.open[rk] * NET.abroadMul; openHouse(s, nx, rt, rk, d); nx.focus = realmOf(s, rt) }
       for (const v of list) closeHouse(s, nx, v, VenueEnd.Closed)
@@ -332,6 +346,7 @@ export function netGive(s: HistoryState, ox: OrdersState, k: number): number {
       losePerson(s, nx, x.id, TieEnd.Given)
       if (v >= 0) closeHouse(s, nx, v, VenueEnd.Raided)
       remember(nx, -0.25, x.id)
+      lampBy(nx, LAMP.given) // lane v10house
       setStage(s, nx, t, NetStage.Watched)
       return DONE
     }

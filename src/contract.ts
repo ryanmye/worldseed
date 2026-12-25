@@ -3211,7 +3211,7 @@ export const OrderKind = {
   NetFocus: 87, // target polity * 8 + mode: 0 the network turns to this realm, 1 it looks over its officials, 2 it comes home from exile, 3 it looks them over with a word used (they cost less)
   NetInformer: 88, // target polity * 8 + mode 0: an informer is placed at court
   NetAssassinate: 89, // target polity: its ruler is to be removed (an abstract hazard: odds, a price, a chance of being traced)
-  NetHost: 90, // (lane z3) target polity * 8 + mode: 0 a great evening is given, 1 the town is given something with our honest name on it; 7 (target 7 + 8 x NetOrigin) what the house is
+  NetHost: 90, // (lane z3) target polity * 8 + mode: 0 a great evening is given, 1 the town is given something with our honest name on it; 2, 3 (lane v10house) a duke before its peers: they are dined, half the land is given back; 7 (target 7 + 8 x NetOrigin) what the house is
   NetBribe: 92, // target polity: silence is bought (exposure there falls)
   NetSellIntel: 96, // target polity: word from its court is sold
   NetCutLoose: 100, // target person (SeatNetwork.people): one of ours who was taken is left to it
@@ -3793,6 +3793,7 @@ export const SeatOptionKey = {
   /** The house is a faith's hidden order. */ OriginOrder: 118,
   /** From behind the throne: call an ally into the realm's war. */ PullAlly: 119,
   /** From behind the throne: a great work, with our masons. */ PullBuild: 120,
+  /** lane v10house: the house is a great noble house of the realm. */ OriginDuke: 121,
 } as const
 export type SeatOptionKey = (typeof SeatOptionKey)[keyof typeof SeatOptionKey]
 
@@ -3880,6 +3881,8 @@ export interface SeatHistory {
   rivals?: SeatRival[]
   /** lane Z1: the realm's wars as they stood each time a card asked about one (link version 7 and later; absent in older links), a row per WarTurn decision, in order. */
   steers?: SeatSteer[]
+  /** lane v10b: what the wars of a card are worth, all of the realm's together (seat/reckon.ts; absent before link version 10). */
+  outlooks?: SeatOutlook[]
   /** Merge v8: the link version whose throne rules the run used (link version 8 and later; absent in older links): some words depend on it. */
   rules?: number
   /** lane v8a: what was brought to the throne in quiet years (link version 8 and later; absent in older links). */
@@ -3982,6 +3985,24 @@ export interface SeatSteer {
   hire: number; ransom: number; captive: number
   /** The option taken (SeatOptionKey, -1 not yet), the commander chosen (-1), and whether it came off (undefined: not known yet, or nothing to fail). */
   key: number; pick: number; done?: boolean
+}
+
+/** lane v10b: two chances: that when the realm is at war with nobody it holds more towns than today, and that it holds fewer (or is no more). What is left over: as many. */
+export interface Outlook { win: number; cost: number }
+/** lane v10b: what the wars of a card are worth, all those the realm is in counted together with the one the card would begin (seat/reckon.ts). */
+export interface SeatOutlook {
+  /** The decision row, the year and our realm. */
+  d: number; year: number; us: number
+  /** The enemies counted: of the wars under way, then the realm the card would strike (`target`, -1 none). */
+  foes: number[]; target: number
+  /** The odds: as the wars stand; on a card that would begin one, if none of the target's friends comes. */
+  as: Outlook
+  /** The same if one of them comes, and those who may (null: we know of none who could). */
+  joined: Outlook | null; friends: number[]
+  /** A realm that is no friend of the target's and may well use the moment, and the chance that it attacks us before we are at peace (null: none likely). */
+  third: { polity: number; chance: number; ally: boolean } | null
+  /** On the card of a war under way: the odds with an answer that changes them (`option` of the card). */
+  ways: { option: number; win: number; cost: number }[]
 }
 
 /** lane Y2: one ambition as judged from the seat's year (seat/goals.ts): what it asks of this realm, and what stands in reach. */
@@ -4154,6 +4175,9 @@ export const NetLog = {
   Hosted: 38, // a: 0 a great evening, 1 a gift to the town; b: the town
   BackedCrown: 39, // the heir we backed at the table (a: the reign, b: the tale) is crowned: a friend
   BackedLost: 40, // the other one is crowned (a: the reign, b: the tale)
+  // lane v10house
+  Noble: 42, // a ducal house: a: NobleLog
+  Lamp: 43, // a hidden order: belief fell so low that one of ours stopped believing: a: the person
   Grown: 41, // the realm is of another size, and everything in it costs otherwise: a: its size now (0 chiefdom .. 2 empire), b: marks a year more (< 0 less)
 } as const
 /** The hunt in a realm, step by step. */
@@ -4167,9 +4191,29 @@ export const NetAnswer = { Pay: 0, Promise: 1, Refuse: 2, Calm: 3, Away: 4, Hold
 /** NetAfter's modes. */
 export const NetAfterMode = { Cover: 0, FillCourt: 1, StandBehind: 2, KeepAway: 3, Spoils: 4, LeaveSpoils: 5, SendFor: 6 } as const
 /** lane z3: who comes to the door (SeatNetwork.tales id). */
-export const NetTaleId = { General: 0, Letter: 1, Heirs: 2, Name: 3, Singer: 4, Street: 5, Book: 6, Strangers: 7, Watcher: 8, /** (to a house short of coin:) */ Creditor: 9, Favour: 10, Wedding: 11 } as const
+export const NetTaleId = { General: 0, Letter: 1, Heirs: 2, Name: 3, Singer: 4, Street: 5, Book: 6, Strangers: 7, Watcher: 8, /** (to a house short of coin:) */ Creditor: 9, Favour: 10, Wedding: 11, /** lane v10house: a ducal house's own (its long table, the crown's summons, a ward, the rival at court), and a hidden order's (the lamp burns low, the full chest) */ Table: 12, Summons: 13, Ward: 14, Rival: 15, Doubt: 16, Gold: 17, /** what comes of a tie, once: the cousin we married, the child we brought up, the heir at court; and a duke whose last house is shut */ Kin: 18, Grown: 19, Heir: 20, Ruin: 21 } as const
 /** lane z3: what kind of house the network is. */
-export const NetOrigin = { House: 0, Order: 1 } as const
+export const NetOrigin = { House: 0, Order: 1, /** lane v10house */ Duke: 2 } as const
+/** lane v10house: what makes a noble house great: its forefathers wore the crown of a realm this one swallowed; they wore this very crown and were driven from it; it is the younger line of the ruling house; a general won it land. */
+export const NobleKind = { Fallen: 0, Old: 1, Cadet: 2, Captain: 3 } as const
+/** NetLog.Noble's a. */
+export const NobleLog = { TownGone: 0, LeftBehind: 1, HeirHeld: 2, HeirHome: 3, Attainted: 4, StayedAway: 5, Cousin: 6, /** the land lies in another realm now (half the rents are lost), or in ours again */ Across: 7, Back: 8, /** judged by its peers, and spared */ Spared: 9, /** before the judgement */ Dined: 10, GaveLand: 11, /** the network was given up */ Retired: 12 } as const
+/** lane v10house (link version 10): a great noble house of the founding realm (SeatNetwork.noble). */
+export interface NobleHouse {
+  /** History.dynasties id (Captain: the general, a row of History.commanders); the town its land lies about; NobleKind. */
+  house: number
+  town: number
+  kind: number
+  /** The realm whose crown its forefathers wore (Captain: whom the general served), and the last year they wore it (Captain: the general's birth). */
+  realm: number
+  year: number
+  /** Another great house of the realm (History.dynasties, -1). */
+  rival: number
+  /** The year the land was lost (-1 still theirs); the year the crown struck the house from the roll (-1); the year they gave the network up and went home (-1). */
+  lost: number
+  attainted: number
+  retired: number
+}
 /** NetAftermath's info: a removal (bit 0 done, bit 1 traced), a hold lost, a hold won, a war we started (16 + the war's id). */
 export const NetDeed = { FailedUnseen: 0, DoneUnseen: 1, FailedTraced: 2, DoneTraced: 3, HoldLost: 4, HoldWon: 5, War: 16 } as const
 /** NetTie's modes: get to know them; then a purse, what they want, or their weakness. */
@@ -4209,6 +4253,8 @@ export interface NetPerson {
   foe?: number
   /** Their yearly pay over the usual one (a share, a small stipend). */
   pay?: number
+  /** lane v10house: they are married to a cousin of ours. */
+  kin?: true
   /** The realm they were met in, when they serve us in another (their name is of it). */
   home?: number
 }
@@ -4225,6 +4271,8 @@ export interface NetAsk {
   traced: number
   /** We have what it takes to promise what they want, or to lean on where they are weak. */
   means: boolean
+  /** lane v10house: asked with a hold we already have on them. */
+  paper?: true
 }
 /** lane z3: someone who came to the door. */
 export interface NetTale {
@@ -4309,6 +4357,14 @@ export interface NetCard {
   /** The realm's size there (0 chiefdom .. 2 empire), and what our people in it cost a year. */
   size?: number
   pay?: number
+  /** lane v10house (link version 10; absent before): a hidden order's belief (0..100), and what it settles at as things stand; a ducal house's rents a year (absent once the land is lost), its cousins who could marry, and the year until which its heir lives at court (-1). */
+  lamp?: number
+  lampTo?: number
+  rents?: number
+  kin?: number
+  hostage?: number
+  /** The chance that a ducal house's peers spare it, when the crown there knows. */
+  peers?: number
   /** What we cannot do now, shown greyed: the option's key, its figures, and why: 0 the purse is too light, 1 the door is shut (until `detail`). */
   short: { asks?: NetAsk[]; key: number; why: number; cost: number; gain: number; yearly: number; odds: number; trace: number; exposure: number; traced: number; at: number; detail: number; who: number; missed: number; back: number }[]
 }
@@ -4332,6 +4388,8 @@ export interface SeatNetwork {
   telling?: number
   origin?: number
   faith?: number
+  /** lane v10house (link version 10; absent before): the great noble house that could be the network's (origin Duke: it is); null where the realm has none. */
+  noble?: NobleHouse | null
 }
 
 /** lane ts0: one throne story of the seat (sim/history/seat/stories): its cards are decisions of DecisionKind 80–85. */

@@ -346,6 +346,8 @@ html.compact .seat-chip { top: calc(var(--compact-top, 72px) + 6px); min-height:
 .seat-compact .net-panel { gap: 3px; padding: 6px 10px; font-size: 12px; line-height: 1.3; }
 .seat-compact .net-row { display: block; }
 .seat-compact .net-label { display: none; }
+/* lane v10house: the house's own line (an order's belief, a duke's land) says what it is */
+.seat-compact .net-own .net-label { display: inline; margin-right: 5px; }
 .seat-compact .net-bar { height: 5px; margin: 2px 0; }
 .seat-compact .net-off .net-office:not(.ours) { opacity: 0.75; }
 .seat-compact .net-offices { gap: 0 8px; }
