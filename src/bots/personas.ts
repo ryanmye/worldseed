@@ -283,6 +283,12 @@ function aimSense(card: CardModel, o: CardModel['options'][number]): number {
   if (!card.options.some((x) => x.key === K.StayOut && x.label === 'Let it wait')) return 0
   return o.key === K.StayOut ? -3 : o.key === K.TakeLoan || o.key === K.Levy ? 1 : 0
 }
+/** v26 (lane v11): the ambition the reign has set out for, as the row under the title names it (null: none yet, or done): it is what a sensible player plays for, whatever they had come for (a realm that is not offered The richest crown takes another, and then tended its fields for a crown it had never asked for). */
+const SET_OUT: Record<string, number> = {
+  'A house that lasts': AmbitionKind.Endure, 'Lord of the whole land': AmbitionKind.Unify, 'Keeper of the faith': AmbitionKind.Faith, 'The richest crown of all': AmbitionKind.Riches,
+  'Two crowns, one house': AmbitionKind.Union, 'A cousin on every throne': AmbitionKind.Union, 'Something that outlasts us': AmbitionKind.Monument,
+}
+const setOut = (card: CardModel): number | null => (card.goal && !card.goal.short.startsWith('done') ? SET_OUT[card.goal.name] ?? null : null)
 /** A chance as an option's words give it ("About 7 chances in 10 that they obey": 0.7), NaN not said. */
 const said = (t: string, what: RegExp): number => { const m = new RegExp(`(\\d+) chances? in (\\d+)[^.]*${what.source}`, 'i').exec(t); return m ? Number(m[1]) / Number(m[2]) : NaN }
 /** The years of revenue a badge asks ("−1¼ yr revenue"; 0 none). */
@@ -316,7 +322,7 @@ export const PERSONAS: Record<PersonaId, (ambition?: number) => Persona> = {
     (card) => {
       // (v14: a network that only waits is no network: unseen (exposure under 30) and in funds, the safest step forward; else the least risk)
       const forward = card.network !== undefined && card.network.stage === 0 && card.network.exposure < 30 && !card.network.losing
-      const b = best(card, (o) => (card.war ? WAR_RISK[o.stakes.risk] ?? 0.5 : 0) * -1 - Math.max(risk(o.key), card.network === undefined ? 0 : o.stakes.risk === 'grave' ? 0.95 : o.stakes.risk === 'high' ? 0.7 : 0) - (isWait(o) ? (forward ? 0.4 : 0.05) : 0) - (idle(o) ? 0.3 : 0) + 0.12 * bindSense(card, o))
+      const b = best(card, (o) => (card.war ? WAR_RISK[o.stakes.risk] ?? 0.5 : 0) * -1 - Math.max(risk(o.key), card.network === undefined ? 0 : o.stakes.risk === 'grave' ? 0.95 : o.stakes.risk === 'high' ? 0.7 : 0) - (isWait(o) ? (forward ? 0.4 : 0.05) : 0) - (idle(o) ? 0.3 : 0) + 0.12 * bindSense(card, o) + 0.12 * aimSense(card, o))
       const pick = card.options.find((o) => o.option === b.i)!
       if (routine(card) && card.defer.pickLabel === pick.label && authorityLeft(card) >= 0.8) return { option: DEFER_OPTIONS.defer, why: `routine; the court would also ${pick.label}`, blind: noInfo(card), lever: true }
       return { option: b.i, why: `least risky: ${pick.label}`, blind: noInfo(card), lever: true }
@@ -349,7 +355,7 @@ export const PERSONAS: Record<PersonaId, (ambition?: number) => Persona> = {
   greedy: (ambition = AmbitionKind.Unify) => make('greedy',
     `Maximises one declared ambition (${['Endure', 'Unify', 'Faith', 'Riches', 'Union', 'Monument'][ambition] ?? ambition}) from what the cards show. Takes the option that moves it most (ties: lower risk). Defers a card only when no option moves the ambition, the matter is routine and authority stays above 70; never defers when authority is below 60.`,
     (card, mem) => {
-      const st = AMBITION_STANCE[ambition] ?? AMBITION_STANCE[AmbitionKind.Unify]
+      const st = AMBITION_STANCE[setOut(card) ?? ambition] ?? AMBITION_STANCE[AmbitionKind.Unify]
       // (v12, lane W1: a war the card calls the realm's possible end is no lever for an ambition: the option's risk word, grave)
       // (v15: a network's officials are paid every year: none is bought while the purse gains under 5 marks a year; the houses come first)
       const poor = card.network !== undefined && card.network.net < 5

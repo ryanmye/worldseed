@@ -305,7 +305,7 @@ export function aimAsk(s: HistoryState, st: SeatState, ps: PolityState, p: numbe
       else {
         why = war ? Y.Strong : Y.Poor
         if (!war) {
-          put(2, K.TakeLoan, [[OrderKind.Purse, p, PurseDeed.TakeLoan]])
+          if (s.fin === null || p >= s.fin.pcap || s.fin.debt[p] <= 0.5 * s.fin.revOrd[p]) put(2, K.TakeLoan, [[OrderKind.Purse, p, PurseDeed.TakeLoan]])
           put(1.5, K.Levy, [[OrderKind.Levy, p, -1]])
         }
       }

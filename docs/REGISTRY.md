@@ -115,6 +115,15 @@ Live from link version 8 (`QUIET_V`, presets.ts; an older link has none of it). 
 | lane/v9a | TroubleWhy 0–7 (`SeatTiding.trouble`: what puts the realm in danger already) | — |
 | RNG stream | none (pure reads) | — |
 
+## Ambitions that move, a war's end (lane/v11, 2026-12-25)
+Live from link version 11 (`AIMS_V`, presets.ts; an older link has none of it). sim/history/seat/aims.ts, aimParams.ts, peace.ts, goals.ts `measured`; ui/seat/throne/aims.ts, peaceCard.ts; network/houseTales.ts `letterOf`.
+| ids | in code | free |
+|---|---|---|
+| OrderKind 168 | Cause (target: a town or a polity x 16 + a CauseDeed). `ORDER_KIND_COUNT` 169 | — |
+| SeatOptionKey 214–229 | 214 AskTown, 215 BuyTown, 216 HoldFair, 217 LowerTolls, 218 NewAim, 219 TakeSilver, 220 MendPeace, 221 PayWidows (214–216 were kept for lane Z2) | 222–229 |
+| new enums, values | TidingWhy 11 Aim, 12 WarOver; CauseDeed 0–7; AimWhy 0–10; BindWhy 19 Snubbed, 20 Gave, 21 Soft; NetTaleId 22 Debts, 23 Guest; `SeatTiding.aim`, `.peace`, `.deeds` | — |
+| RNG stream | `'history-aims'` (seated runs of link version 11 only) | — |
+
 ## Throne stories (lane/ts0, 2026-12-24)
 Live from link version 5 (`STORIES_V`, presets.ts: version 4 plus the stories). The tables' numbers for these ids are in sim/history/seat/stories/params.ts, not in seat/params.ts.
 | ids | in code | free, by story lane |

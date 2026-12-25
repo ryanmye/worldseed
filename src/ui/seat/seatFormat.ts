@@ -1078,7 +1078,7 @@ export function optionMeta(h: History, d: number, option: number): { tag: string
     if (kind === OrderKind.Placate) badge = sumBadge(paysLords(k) ? b.price : SEAT.placateR) // (merge v7: as the order takes it, seat/bind.ts bindPay: a story's price is its own)
     if (kind === OrderKind.Designate && isStoryKind(k)) badge = /Authority [−+]\d+/.exec(storyAuthority(h, d, option))?.[0] ?? m[2] // (merge v7: a story's own price; the law's is not taken there, seat/bind.ts bindChoice)
     else if (kind === OrderKind.Designate) badge = D.orderTarget[D.orderStart[o]] === D.info[d] ? sumBadge(oathOf(b.price)) : `Authority −${BIND.law}`
-    if (kind === OrderKind.Purse && D.kind[d] === DecisionKind.Tidings) badge = sumBadge(key === K.OpenChest ? BIND.open : BIND.arm) // lane v8a
+    if (kind === OrderKind.Purse && D.kind[d] === DecisionKind.Tidings) badge = key === K.TakeLoan ? sumBadge(BIND.loan, '+') : sumBadge(key === K.OpenChest ? BIND.open : BIND.arm) // lane v8a, lane v11
     if (kind === OrderKind.Fortify && key === SeatOptionKey.Grant) badge = sumBadge(BIND.charter)
   }
   if (kind === OrderKind.Cause) badge = causeBadge(h, d, option) ?? badge // lane v11

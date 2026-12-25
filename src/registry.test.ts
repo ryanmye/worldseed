@@ -63,7 +63,7 @@ describe('reserved order and decision rows (R40)', () => {
   it('ORDER_KINDS is contiguous 0..143: 0–20, 22, 136 and 143 live, 21, 23–135 and 137–142 reserved placeholders with no encode key', () => {
     const K = describeOrderKinds()
     expect(K.length).toBe(ORDER_KIND_COUNT)
-    expect(ORDER_KIND_COUNT).toBe(168)
+    expect(ORDER_KIND_COUNT).toBe(169)
     K.forEach((k, i) => expect(k.kind).toBe(i))
     expect(K.filter((k) => !k.reserved).map((k) => k.kind)).toEqual(Object.values(OrderKind))
     for (const k of K.filter((x) => x.reserved)) {

@@ -1,6 +1,6 @@
 # worldseed player primer
 
-Version: 37 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
+Version: 38 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
 this file, and nothing else, to learn how to play. Each item was checked against the code named beside it. A lane that
 changes the UI controls, the cards, the orders or the seat options updates this file and bumps the version (see
 _LANE_BRIEF.md "Bots and primer"). `src/bots/coverage.test.ts` fails when a keyboard shortcut or a decision kind is missing here.
@@ -222,6 +222,9 @@ Changelog:
   with fewer, when you are at war with nobody. A strike says the chance if the target's friends stay out and if one of them comes, and names a third realm that may well use the moment. War is declared on us counts your other wars
   too and names them ("The war with Lothitri counted too, about 3 chances in 10…"), and says so when the enemy comes for a realm you struck. In a war under way each answer that changes the fighting (a captain, hired
   men, the line) ends with what it does to the whole ("In the end: more towns 5 in 10, not 4; fewer 2"), also when that is nothing.
+- v38 (2026-12-25, lane/v11; **link version 11**; an older link keeps its own cards, goals and rules): **ambitions that move**: when the count has stood still for some eight years a card says why and offers what would move it; the goals
+  are measured against your realm and its neighbours. **No war of yours ends without a card** (what was won and lost, what it was fought for, the last thing to settle). War answers that would change nothing are not offered. A ducal house's
+  married cousin writes each time about another matter. See "An ambition that stands still" and "A war is over" below.
 
 ## 1. Starting a world
 
@@ -741,6 +744,25 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
   **Beaten at X again** comes when your army has lost three times running at one place. A civil war that takes a fifth of the realm's people or more is asked about in its first year (**The realm is torn**).
   **Borrow for the war** (Borrow) stands on the card when the chest holds under half a year: without it, or a loan of the empty chest's card, the treasury runs up no more than about a year's revenue of debt, and then
   the war is fought with what there is. Your own towns, lost in a civil war or a rising and taken back, no longer count for Lord of the whole land.
+
+### An ambition that stands still (link version 11 and later; seat/aims.ts, seat/goals.ts, ui/seat/throne/aims.ts)
+
+- What the ambitions ask from version 11 on: **A house that lasts** 100 to 140 years (ten more than the oldest house next door); **Lord of the whole land** 5 to 9 towns, half of those in reach, of which **no more than half may come from one crown**;
+  **The richest crown of all** 30 years in all, 50 if you are the richest already (a bad year stops the count and does not undo it); **A cousin on every throne** (it was Two crowns, one house): 3 to 5 of the neighbours' houses joined to yours by
+  marriage at one time (a war between you, or a new house on either throne, undoes a wedding); **Keeper of the faith** four steps (kneel 1, the holy city 2, a great temple 1); **Something that outlasts us** two great works (one for a small
+  realm), four steps each: begun, half built, roofed, finished.
+- When the count has not moved for eight years, and nobody else has asked for you in six, the card "<ambition>: ten years, and no nearer" says why (who is richer and by how much, a truce and its year, every neighbour stronger, the masons' price)
+  and offers up to three answers that would move it. Leaving it (**Let it wait**) costs nothing, and it comes back in ten years or so, later each time you leave it.
+- Orders you know (a claim, a march, a marriage, a great work, a faith, taxes, a loan), and new ones: **Tell them to give up a town** (the chance falls with their army beside yours; refused, Authority −5 and bad blood; the town counts as
+  won), **Buy a town** (1 to 3 years' revenue, paid only if they sell; likelier from an empty chest), **Found a great fair** (1½ years' revenue: your towns' trade brings a third more for 20 years), **Lower the tolls by law** (a quarter of
+  the revenue for 15 years; the towns keep it, and are calmer), and **Give it up, and choose another** (Authority −8; next year you are asked again what this reign is for): offered once nothing would move it, or nothing has for 40 years.
+- Small matters (a polite letter to a new crown, land nobody holds, a first council, a town without walls) come only where they matter: a neighbour nearly your size, an ambition they serve, little Authority. Else only to break a long silence.
+
+### A war is over (link version 11 and later; seat/peace.ts, ui/seat/throne/peaceCard.ts)
+
+- Every war of your realm that ends has a card in that year, whoever made the peace: the towns won and lost, whether it brought the town it was fought for, the bond it left, the dead. Then up to three things to settle:
+  **Tell them to give up a town** or **Buy a town** (the one it was fought for, or the largest it cost you; likelier when you came out the better), **Make them pay for the war** (silver from their chest, 8 chances in 10, and they hate you for
+  it), **Make it a friendly peace** (bad blood falls to a third, the truce ten years longer, Authority −3), **Look after the widows** (half a year's revenue: Authority +5, calmer towns), a monument to a victory. **Let it stand as it is signed** costs nothing.
 
 ### Quiet years (link version 9 and later; seat/quiet.ts)
 
