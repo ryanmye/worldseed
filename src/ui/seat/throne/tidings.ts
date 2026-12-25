@@ -57,17 +57,17 @@ function troubleWords(x: SeatTiding): string {
   return ''
 }
 export function tidingSituation(h: History, d: number): string | null {
-  const x = tidingAt(h, d)
-  if (!x) return null
+  const x = tidingAt(h, d), danger = x ? troubleWords(x) : '', told = x ? matterWords(h, d, x, danger !== '') : null
+  return told === null ? null : `${danger} ${told}`.trim()
+}
+/** The matter itself; `plain`: without its pleasantry. */
+function matterWords(h: History, d: number, x: SeatTiding, plain: boolean): string | null {
   const us = usOf(h, d), y = x.year, q = x.foe >= 0 ? otherWord(h, x.foe, us) : '', t = x.town >= 0 ? townWord(h, x.town, y) : ''
   // (the same matter does not read twice alike)
   const T = h.seat!.tidings!, nth = T.slice(0, T.indexOf(x)).filter((z) => z.why === x.why).length
-  const danger = troubleWords(x)
-  const say = (...xs: string[]) => danger ? '' : xs[nth % xs.length]
+  const say = (...xs: string[]) => plain ? '' : xs[nth % xs.length]
   const army = `Their army is ${strengthWords(x.strength)}.`
-  const told = matter()
-  return told === null ? null : `${danger} ${told}`.trim()
-  function matter(): string | null { switch (x!.why) {
+  switch (x.why) {
     case W.Truce: { // (the last war between us, by the record)
       const G = h.wars
       let w = -1
@@ -102,7 +102,7 @@ export function tidingSituation(h: History, d: number): string | null {
       : `Our maps stop not far from ${t}. ${say('The mapmaker has filled the space with a whale, and is not proud of it.', 'What lies beyond is known to three sailors, who do not agree.')}`
     case W.Walls: return `${t}, some ${num(x.n)} people, ${q ? `lies on our border with ${q} and has no wall. ${army}` : 'is the largest of our towns after the capital, and has no wall.'} ${say('The town keeps geese, which are said to be nearly as good.', 'The children there play at being besieged, and lose.', 'A pedlar walked in last week by night, and out again, to win a bet.')}`
   }
-  return null }
+  return null
 }
 /** "a day's ride from", by hops of the grid. */
 const landWords = (n: number): string => (n <= 5 ? 'not far from' : n <= 12 ? 'some days’ ride from' : 'weeks away from')

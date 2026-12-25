@@ -86,7 +86,7 @@ export function quietCard(s: HistoryState, st: SeatState, ps: PolityState, p: nu
     if (why === W.HeirGrown && x.other >= 0) x.match2 = matchChance(s, ps, p, x.other, 1)
     if (why === W.OwnReign && near.length > 0) x.match = matchChance(s, ps, p, near[0].q, 1)
     // (the same matter in living memory, and free land whichever it is; a kind brought lately gives way to one that was not)
-    if (Q.runs.some((r) => r.why === why && y - r.year < again && (why === W.Idle ? y - r.year < QUIET.late : why === W.Land ? true : why === W.Restless || why === W.Walls || why === W.Outgrown || why === W.Sickness ? r.town === x.town : why === W.OwnReign || why === W.HeirGrown ? r.born === x.born : r.foe === x.foe))) return
+    if (Q.runs.some((r) => r.why === why && y - r.year < (why === W.Land ? QUIET.again : again) && (why === W.Idle ? y - r.year < QUIET.late : why === W.Land ? true : why === W.Restless || why === W.Walls || why === W.Outgrown || why === W.Sickness ? r.town === x.town : why === W.OwnReign || why === W.HeirGrown ? r.born === x.born : r.foe === x.foe))) return
     const opts = options.filter((o): o is Option => o !== false && ok(o)).slice(0, 3)
     if (opts.length === 0) return
     const lately = Q.runs.filter((r) => r.why === why && y - r.year < QUIET.lately).length
@@ -193,8 +193,10 @@ export function quietCard(s: HistoryState, st: SeatState, ps: PolityState, p: nu
       add(W.Idle, 10, true, { foe: q, town: v >= 0 ? v : cap, n: chest, strength: strong!.m }, [wall(v), ask(q), arm, open, wed(q)])
     } else if (grave) add(W.Idle, 10, true, { n: chest }, [open, gold]) // (and here to the lords)
     else {
+      // (the levies are drilled for somebody: a claim to press, or a rival; for nobody it is a year and a half of silver thrown away, which was what the bots did with most of it)
+      const drill = (foe >= 0 || (s.rival !== null && s.rival.cur !== null)) && arm
       const press: Option | false = foe >= 0 && { key: K.Strike, orders: [[OrderKind.War, p, foe]] }, work: Option | false = kind >= 0 && { key: K.Commission, orders: [[OrderKind.Commission, p, at]] }
-      add(W.Idle, 10, true, { foe, other: kind, town: at >= 0 ? at : cap, n: chest, strength: foe >= 0 ? might(foe) : 0 }, auth < 80 ? [open, press, work, arm] : [press, work, arm, open])
+      add(W.Idle, 10, true, { foe, other: kind, town: at >= 0 ? at : cap, n: chest, strength: foe >= 0 ? might(foe) : 0 }, auth < 80 ? [open, press, work, drill] : [press, work, drill, open])
     }
   }
   let best: Found | null = null
