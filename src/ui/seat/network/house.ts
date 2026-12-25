@@ -197,6 +197,8 @@ export function nobleLogLine(h: History, l: SeatNetwork['log'][number]): string 
   switch (l.a) {
     case NobleLog.TownGone: return `the land about ${t} is lost to ${n}, and the rents with it`
     case NobleLog.LeftBehind: return `the crown has given away the land about ${t}: ${n} has a name now, and a trunk`
+    case NobleLog.Across: return `a border runs across our fields now: the land about ${t} lies ${l.polity >= 0 ? `in ${polityWord(h, l.polity)}` : 'under no crown'}, and half the rents stay there`
+    case NobleLog.Back: return `the land about ${t} lies in our own realm again, and pays in full`
     case NobleLog.HeirHeld: return 'the heir at court was taken from the dinner table to answer for us; no house will marry into ours now'
     case NobleLog.HeirHome: return 'the heir came home from court, taller, and bows to everybody'
     case NobleLog.StayedAway: return `the crown’s doctor came to ${t}, found us in good health, and wrote it down`

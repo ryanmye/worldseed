@@ -69,12 +69,12 @@ export interface OpenState {
 }
 export interface DeepState {
   /** The realm's great noble house as the network was founded (null: none); the old claim is kept warm; cousins who could marry, and the year the last one came of age; the heir lives at court until (-1). */
-  noble: NobleHouse | null; claim: boolean; kin: number; kinAt: number; hostage: number
+  noble: NobleHouse | null; /** The realm whose peers they are; the land lies in another one now. */ home: number; across: boolean; claim: boolean; kin: number; kinAt: number; hostage: number
   /** A hidden order's belief. */
   lamp: number
 }
 
-export const createDeep = (): DeepState => ({ noble: null, claim: false, kin: 0, kinAt: -1, hostage: -1, lamp: LAMP.start })
+export const createDeep = (): DeepState => ({ noble: null, home: -1, across: false, claim: false, kin: 0, kinAt: -1, hostage: -1, lamp: LAMP.start })
 export const createOpen = (): OpenState => ({ deep: null, tales: [], origin: -1, faith: -1, doorAt: -1, favour: [], front: [], seasonAt: [], size: [], trade: [], asked: [-1, -1, 0, 1], fell: -1, fellAt: -1, evAt: 0 })
 export function createNetwork(town: number, rng: Rng): NetworkState {
   return {

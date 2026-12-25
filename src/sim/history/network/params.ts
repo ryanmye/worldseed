@@ -129,8 +129,8 @@ export const HOUSE_V = 10
 export const DUKE = {
   // who counts as one: the realm's towns, the people of the town its land lies about, how long ago its forefathers wore a crown
   members: 4, landPop: 150, crownYears: 200, cadetAge: 16, captainWins: 1, captainYears: 160,
-  // rents: base x the realm's size + rate x size (as a house's takings, without a court) x the town's wealth; what living like a duke costs a year (x the realm's size); its houses are run by a steward, who keeps a part
-  coin0: 60, rentBase: 9, rent: 0.6, household: 10, steward: 0.75,
+  // rents (across: what is left of them while the land lies in another realm than the crown they bow to): base x the realm's size + rate x size (as a house's takings, without a court) x the town's wealth; what living like a duke costs a year (x the realm's size); its houses are run by a steward, who keeps a part
+  coin0: 60, rentBase: 11, rent: 0.6, across: 0.5, household: 7, steward: 0.75,
   // everyone watches a duke: exposure a year at home, less while the heir lives at court, more with the old claim kept warm; doors of a duke are not kicked in lightly
   eyes: 1.5, eyesHostage: 0.35, eyesClaim: 1.3, raid: 0.5,
   // cousins who could marry: at the founding, one more every kinYears, at most kinMax waiting
@@ -150,11 +150,11 @@ export const DUKE = {
 export const LAMP = {
   start: 66,
   // where it settles: rest, less for everyone in office who is ours, every house over one, every realm over one, and every ten marks in the chest over chestFree (x the realm's size); it moves by pace a year
-  rest: 82, office: 6, house: 3, realm: 7, chest: 1.8, chestFree: 40, chestMax: 26, pace: 0.12,
+  rest: 82, office: 5, house: 3, realm: 7, chest: 1.8, chestFree: 40, chestMax: 26, pace: 0.12,
   // what it costs: bread, candles and a back stair for everyone who serves (a year, x the realm's size), and a tenth of the chest to the poor every year
   serve: 2.5, poor: 0.1,
   // from many on people come of themselves: one more can be asked in a season; consent moves with it (a point of belief from mid); under low people talk of doubt (exposure a year a point), under out nobody can be asked, and ours stop believing (a year, each)
-  many: 55, mid: 58, odds: 0.006, low: 40, talk: 0.09, out: 20, leave: 0.05, leaveUnder: 32,
+  many: 50, mid: 58, odds: 0.006, low: 40, talk: 0.09, out: 20, leave: 0.05, leaveUnder: 32,
   // what we do to it
   strike: -14, lean: -5, refused: -2, raid: -4, cut: -10, given: -12, saved: 7, alms: 14, evening: 5,
   // its own cards: the lamp burns low (every doubtYears at most), the full chest (over gold marks x the realm's size, every goldYears)

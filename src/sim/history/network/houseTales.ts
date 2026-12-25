@@ -7,7 +7,7 @@ import type { HistoryState } from '../state.ts'
 import { DUKE, LAMP, OPEN } from './params.ts'
 import type { NetworkState } from './state.ts'
 import { doorShut, holderOf, ours, serves } from './people.ts'
-import { housesIn, livePolity, officesIn, tierMul, type Quote } from './reads.ts'
+import { housesIn, livePolity, officesIn, realmOf, tierMul, type Quote } from './reads.ts'
 import { losePerson, netLog, remember } from './acts.ts'
 import { heirAtCourt, homeOf, isDuke, knows, lampBy, lampTo, landed, lit, nobleLog, rents } from './noble.ts'
 
@@ -121,6 +121,8 @@ export function houseYear(s: HistoryState, nx: NetworkState): void {
     if (t.id === T.Summons) { nx.exp[t.polity] += DUKE.xIll; nobleLog(s, nx, NobleLog.StayedAway, t.polity) } else { lampBy(nx, LAMP.xGoldBad); netLog(s, nx, NetLog.Tale, t.polity, i, 17) }
   })
   if (landed(nx) !== null) {
+    const now = realmOf(s, landed(nx)!.town) !== homeOf(s, nx)
+    if (now !== d.across) { d.across = now; nobleLog(s, nx, now ? NobleLog.Across : NobleLog.Back, realmOf(s, landed(nx)!.town)) }
     if (d.kin >= DUKE.kinMax) d.kinAt = year
     else if (year - d.kinAt >= DUKE.kinYears) { d.kin++; d.kinAt = year; nobleLog(s, nx, NobleLog.Cousin, homeOf(s, nx), d.kin) }
     if (d.hostage >= 0 && d.hostage < year) { d.hostage = -1; nobleLog(s, nx, NobleLog.HeirHome, homeOf(s, nx)) }

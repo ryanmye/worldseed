@@ -60,8 +60,8 @@ export function findNoble(s: HistoryState, q: number, home: number): NobleHouse 
 export const isDuke = (nx: NetworkState): boolean => nx.open !== null && nx.open.origin === NetOrigin.Duke
 /** The ducal house while it has its land (null else). */
 export const landed = (nx: NetworkState): NobleHouse | null => (isDuke(nx) && nx.open!.deep!.noble!.lost < 0 ? nx.open!.deep!.noble : null)
-/** The realm a ducal house is a house of (-1). */
-export const homeOf = (s: HistoryState, nx: NetworkState): number => { const x = landed(nx); return x === null ? -1 : realmOf(s, x.town) }
+/** The realm a ducal house is a house of (-1): the one it was founded in, though a border may come to run across its land; when that realm is gone, the one the land lies in. */
+export const homeOf = (s: HistoryState, nx: NetworkState): number => { const x = landed(nx); return x === null ? -1 : livePolity(s.pol, nx.open!.deep!.home) ? nx.open!.deep!.home : realmOf(s, x.town) }
 /** We know the officials of q: from an informer, or because we dine with them. */
 export const knows = (s: HistoryState, nx: NetworkState, q: number): boolean => nx.ear[q] >= 0 || (q >= 0 && homeOf(s, nx) === q)
 /** The heir lives at court this year. */
@@ -73,7 +73,7 @@ export function rents(s: HistoryState, nx: NetworkState): number {
   if (x === null || !liveTown(s, x.town)) return 0
   const k = s.pop[x.town] / 100, mean = worldWealth(s), rich = mean > 0 && s.pop[x.town] > 0 ? clamp(s.wealth[x.town] / s.pop[x.town] / mean, NET.richMin, NET.richMax) : 1
   const q = homeOf(s, nx)
-  return DUKE.rentBase * (livePolity(s.pol, q) ? tierMul(s.pol, q) : 1) + DUKE.rent * (k / (1 + k / NET.sizeHalf)) * rich
+  return (DUKE.rentBase * (livePolity(s.pol, q) ? tierMul(s.pol, q) : 1) + DUKE.rent * (k / (1 + k / NET.sizeHalf)) * rich) * (realmOf(s, x.town) === q ? 1 : DUKE.across)
 }
 /** What living as a duke must costs a year. */
 export const household = (s: HistoryState, nx: NetworkState): number => { const q = homeOf(s, nx); return landed(nx) === null ? 0 : DUKE.household * (livePolity(s.pol, q) ? tierMul(s.pol, q) : 1) }

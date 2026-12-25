@@ -4177,7 +4177,7 @@ export const NetOrigin = { House: 0, Order: 1, /** lane v10house */ Duke: 2 } as
 /** lane v10house: what makes a noble house great: its forefathers wore the crown of a realm this one swallowed; they wore this very crown and were driven from it; it is the younger line of the ruling house; a general won it land. */
 export const NobleKind = { Fallen: 0, Old: 1, Cadet: 2, Captain: 3 } as const
 /** NetLog.Noble's a. */
-export const NobleLog = { TownGone: 0, LeftBehind: 1, HeirHeld: 2, HeirHome: 3, Attainted: 4, StayedAway: 5, Cousin: 6 } as const
+export const NobleLog = { TownGone: 0, LeftBehind: 1, HeirHeld: 2, HeirHome: 3, Attainted: 4, StayedAway: 5, Cousin: 6, /** the land lies in another realm now (half the rents are lost), or in ours again */ Across: 7, Back: 8 } as const
 /** lane v10house (link version 10): a great noble house of the founding realm (SeatNetwork.noble). */
 export interface NobleHouse {
   /** History.dynasties id (Captain: the general, a row of History.commanders); the town its land lies about; NobleKind. */

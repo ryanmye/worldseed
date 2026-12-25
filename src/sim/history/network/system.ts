@@ -28,7 +28,7 @@ function found(s: HistoryState, nx: NetworkState): void {
   openHouse(s, nx, nx.town, kind)
   const home = realmOf(s, nx.town)
   if (home >= 0) fillOffices(s, nx, home)
-  if (nx.open !== null && nx.open.deep !== null) nx.open.deep.noble = findNoble(s, home, nx.town) // lane v10house
+  if (nx.open !== null && nx.open.deep !== null) { nx.open.deep.noble = findNoble(s, home, nx.town); nx.open.deep.home = home } // lane v10house
   if (s.rul !== null) for (let q = 0; q < nx.reign.length && q < s.rul.pcap; q++) nx.reign[q] = s.rul.cur[q]
   nx.evSeen = s.events.length
 }
@@ -62,7 +62,7 @@ function yearOf(s: HistoryState, nx: NetworkState, people: number, lastCard: num
     for (const x of ours(nx, q)) losePerson(s, nx, x.id, TieEnd.RealmGone)
     nx.exp[q] = 0; nx.known[q] = -1; nx.stage[q] = 0; nx.watched[q] = -1; nx.owed[q] = 0; nx.exile[q] = -1
   }
-  if (landed(nx) !== null) { const x = landed(nx)!, r = realmOf(s, x.town); if (!liveTown(s, x.town) || (r >= 0 && nx.exile[r] >= 0)) loseLand(s, nx, NobleLog.TownGone) } // lane v10house
+  if (landed(nx) !== null) { if (!liveTown(s, landed(nx)!.town)) loseLand(s, nx, NobleLog.TownGone) } // lane v10house
   // the books; those unpaid grow colder, those paid closer
   const b = books(s, nx)
   nx.coin += b.income - b.upkeep
