@@ -132,9 +132,9 @@ export const DUKE = {
   // rents (across: what is left of them while the land lies in another realm than the crown they bow to): base x the realm's size + rate x size (as a house's takings, without a court) x the town's wealth; what living like a duke costs a year (x the realm's size); its houses are run by a steward, who keeps a part
   coin0: 60, rentBase: 19, rent: 0.5, across: 0.5, household: 7, steward: 0.75,
   // everyone watches a duke: exposure a year at home, less while the heir lives at court, more with the old claim kept warm; doors of a duke are not kicked in lightly
-  eyes: 0.8, eyesHostage: 0.35, eyesClaim: 1.3, raid: 0.5,
+  eyes: 1, eyesHostage: 0.35, eyesClaim: 1.3, raid: 0.5,
   // when the crown knows, a duke is judged by the peers of the realm: the chance they spare the house (more for each great office that is ours); spared, it pays a fine and is still watched
-  peers: 0.36, peersOffice: 0.08, peersMax: 0.76, fine: 0.4, sparedAt: 44,
+  peers: 0.3, peersOffice: 0.08, peersMax: 0.76, fine: 0.4, sparedAt: 44,
   // cousins who could marry: at the founding, one more every kinYears, at most kinMax waiting
   kin0: 1, kinYears: 7, kinMax: 4,
   // a marriage, a place in our gift, a child brought up in our hall: by what they want or where they are weak; prices, yearly costs, loyalty, exposure
