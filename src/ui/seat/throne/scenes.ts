@@ -210,6 +210,8 @@ export function sceneFall(h: History, s: WarScene): { ours: boolean; name: strin
   return own >= 0 ? { ours: true, name: rulerTitle(h.rulers![own]), line: '' } : null
 }
 
+/** lane words10: years for which a captain gone is still asked after. */
+const RECENT = 3
 export interface SceneRow { label: string; text: string }
 export interface SceneWords {
   /** Before the turning point: nothing here says how it ends. */
@@ -284,9 +286,9 @@ export function sceneWords(h: History, s: WarScene, to: number): SceneWords {
   if (b >= 0) {
     const mine = usAtt ? B.cmdA[b] : B.cmdD[b]
     let was = -1
-    for (let i = 0; i < b; i++) if (B.war[i] === w && B.year[i] <= year) { const c = B.attacker[i] === p ? B.cmdA[i] : B.defender[i] === p ? B.cmdD[i] : -1; if (c >= 0) was = c }
-    const nm = was >= 0 && was !== mine && C.reign[was] < 0 ? C.name[was] : '', f = was >= 0 ? C.fateBattle[was] : -1
-    if (nm && f !== b && C.fateYear[was] >= 0 && C.fateYear[was] <= year) { const at = f >= 0 && f < B.count ? ` at ${townWord(h, B.target[f], C.fateYear[was])}` : '', how = C.fate[was] === CommanderFate.Slain ? `was killed${at}` : C.fate[was] === CommanderFate.Taken ? `was taken${at}` : C.fate[was] === CommanderFate.Dismissed ? 'was sent home' : C.fate[was] === CommanderFate.Retired ? 'left the army' : ''; if (how) before += ` ${nm}, who led them before, ${how} in ${C.fateYear[was]}.` }
+    for (let i = 0; i < b; i++) if (B.war[i] === w && B.year[i] <= year) { const c = B.attacker[i] === p ? B.cmdA[i] : B.defender[i] === p ? B.cmdD[i] : -1; if (c >= 0 && c !== mine) was = c }
+    const nm = was >= 0 && C.reign[was] < 0 ? C.name[was] : '', f = was >= 0 ? C.fateBattle[was] : -1
+    if (nm && f !== b && C.fateYear[was] > year - RECENT && C.fateYear[was] <= year) { const at = f >= 0 && f < B.count ? ` at ${townWord(h, B.target[f], C.fateYear[was])}` : '', how = C.fate[was] === CommanderFate.Slain ? `was killed${at}` : C.fate[was] === CommanderFate.Taken ? `was taken${at}` : C.fate[was] === CommanderFate.Dismissed ? 'was sent home' : C.fate[was] === CommanderFate.Retired ? 'left the army' : ''; if (how) before += ` ${nm}, who led them before, ${how} in ${C.fateYear[was]}.` }
   }
   // (what is at stake, when it is a throne's own town)
   if (b < 0 || B.kind[b] !== BattleKind.Relief) { if (capitalBefore(h, p, year) === s.place) before += ` ${place} is our capital.`; else if (capitalBefore(h, foe, year) === s.place) before += ` ${place} is their capital.` }
