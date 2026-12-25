@@ -14,10 +14,10 @@ const chances = (n: number) => `about ${n} chance${n === 1 ? '' : 's'} in 10`
 /** "about 4 chances in 10 that we end with more towns than today, and 3 that we end with fewer". */
 export const bothWords = (o: Outlook): string => `${chances(tenths(o.win))} that we end with more towns than today, and ${tenths(o.cost)} that we end with fewer`
 
-/** "with the war with Vosk counted too, " when there are others than the one the card is about ('' none): the card names one enemy, the chances are of them all. */
+/** "the war with Vosk counted too, " when there are others than the one the card is about ('' none): the card names one enemy, the chances are of them all. */
 export function countedWords(h: History, x: SeatOutlook, about: number): string {
   const others = x.foes.filter((q) => q !== about)
-  return others.length ? `with ${others.length === 1 ? 'the war' : 'the wars'} with ${list(others.map((q) => otherWord(h, q, x.us)))} counted too, ` : ''
+  return others.length ? `${others.length === 1 ? 'the war' : 'the wars'} with ${list(others.map((q) => otherWord(h, q, x.us)))} counted too, ` : ''
 }
 /** Who else may use the moment ('' none likely). */
 export const thirdWords = (h: History, x: SeatOutlook): string => (x.third ? `${cap(otherWord(h, x.third.polity, x.us))}, ${x.third.ally ? 'our own ally' : 'no friend of theirs'}, may use the moment: ${chances(tenths(x.third.chance))} that it attacks us too.` : '')
@@ -27,7 +27,7 @@ export function strikeOdds(h: History, x: SeatOutlook): string {
   const also = countedWords(h, x, x.target), third = thirdWords(h, x), tail = third ? ` ${third}` : ''
   const a = x.as, b = x.joined
   if (!b || (tenths(a.win) === tenths(b.win) && tenths(a.cost) === tenths(b.cost))) return `${cap(`${also}${bothWords(a)}`)}${b ? ', whether a friend of theirs comes or not' : ''}.${tail}`
-  return `${cap(`${also}${chances(tenths(a.win))} that we end with more towns than today`)}; ${tenths(b.win) === tenths(a.win) ? 'as many' : `${tenths(b.win)} in 10`} if ${x.friends.length === 1 ? otherWord(h, x.friends[0], x.us) : 'a friend of theirs'} comes.${tail} That we end with fewer: ${tenths(a.cost)} in 10, or ${tenths(b.cost)}.`
+  return `${cap(`${also}${chances(tenths(a.win))} that we end with more towns than today`)}; ${tenths(b.win) === tenths(a.win) ? 'as many' : `${tenths(b.win)} in 10`} if ${x.friends.length === 1 ? otherWord(h, x.friends[0], x.us) : 'a friend of theirs'} comes.${tail} That we end with fewer: ${tenths(a.cost)} in 10${tenths(a.cost) === tenths(b.cost) ? ' either way' : `, or ${tenths(b.cost)}`}.`
 }
 
 /** A war under way or declared on us, as it stands: what fighting on may win, and what it may cost (both '' without a reckoning). */

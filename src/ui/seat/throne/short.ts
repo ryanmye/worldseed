@@ -8,6 +8,7 @@ export const PHRASES: readonly (readonly [from: RegExp, to: string])[] = [
   [/The captains, who have counted both borders, give it about /g, 'About '],
   [/ that we lose more than we win(?=[;.])/g, ' that we lose more'],
   [/(, its (?:ally|overlord), [^,]+, (?:may|will likely) come) to its aid\./g, '$1.'], // lane v8d
+  [/ The next battle: [^.]*\.(?=.* In the end: )/, ''], // lane v10b: one figure of what an answer does, the whole war's
   [/; in the other (?:one|\d) neither side gains/g, ''],
   [/^War this year, on a day we choose and they do not: every town we take is a town of ours\./, 'War this year: every town we take is ours.'],
   [/^No terms, no tribute: what we hold at the end is ours, theirs included\. (?=About \d)/, ''],

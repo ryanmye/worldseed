@@ -88,7 +88,7 @@ export function warOptionWords(h: History, d: number): string {
   const name = cap(otherWord(h, t.polity, h.seat!.decisions.polity[d]))
   const friends = friendsWords(h, d)
   const side = sideOf(rows), g = warGravity(rows)
-  const all = friends ? `${friends} Together they would be ${strengthWords(side)}.` : 'We know of no friend of theirs who could reach us.'
+  const all = friends ? `${friends}${outlookAt(h, d) && rows.filter((f) => f.role === FoeRole.Ally || f.role === FoeRole.Overlord).length < 2 ? '' : ` Together they would be ${strengthWords(side)}.`}` : 'We know of no friend of theirs who could reach us.'
   const gate = atOurGates(rows)
   const end = gate ? ` The towns of ${otherWord(h, gate.polity, h.seat!.decisions.polity[d])} stand next to our capital: if it falls, it could be the end of the realm.` : g === 'grave' ? ' Such a war could be the end of the realm.' : g === 'hard' ? ' Such a war could be lost, and towns with it.' : ''
   // (lane Y3: the rest of the army is elsewhere, and what stands across from our own gate: seed 2718, 1493)
