@@ -11,7 +11,7 @@ html.landing-mode {
   --landing-field: rgba(10, 14, 22, 0.72);
   --landing-accent: #7cc6e6;
   /* the planet's disc: the slot reserved for it, so nothing moves when it appears */
-  --disc: min(92vw, 94vh, 1080px);
+  --disc: min(72vw, 42vh, 420px);
   /* the app's dark (its canvas's clear colour, main.ts SPACE_BG) */
   background: #010205;
   height: auto;
@@ -95,10 +95,13 @@ html.landing-leaving .landing {
 .landing-header {
   position: absolute;
   top: 0;
-  left: 0;
-  padding: 18px 24px;
+  right: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + 12px) 16px 0;
 }
 .landing-site {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   color: var(--landing-faint);
   font-size: 14px;
   text-decoration: none;
@@ -108,123 +111,91 @@ html.landing-leaving .landing {
   text-decoration: underline;
 }
 
-.landing-hero {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  /* the disc's top 40 % shows at the bottom of the first screen */
-  min-height: calc(100vh - 0.4 * var(--disc));
-  padding: 64px 16px 28px;
-  text-align: center;
+/* one column; on a wide window the planet stands beside the title and the day's throne, and Watch beside Play */
+.landing-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px;
+  box-sizing: border-box;
+  width: min(560px, 100%);
+  margin: 0 auto;
+  padding: calc(env(safe-area-inset-top, 0px) + 12px) 16px calc(env(safe-area-inset-bottom, 0px) + 48px);
 }
 .landing-title {
   margin: 0;
-  font-size: clamp(40px, 7vw, 68px);
+  font-size: clamp(27px, 8.6vw, 36px);
   font-weight: 650;
   letter-spacing: -0.03em;
-  line-height: 1.05;
+  line-height: 44px;
 }
 .landing-subtitle {
-  margin: 12px 0 0;
+  margin: 2px 0 0;
   max-width: 34em;
   color: var(--landing-text-2);
-  font-size: clamp(15px, 2.2vw, 18px);
+  font-size: 15px;
+  line-height: 1.4;
 }
-
-.landing-form {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  width: min(460px, 100%);
-  margin-top: 32px;
-}
-.landing-fields {
+.landing-form,
+.landing-group {
   display: grid;
-  grid-template-columns: 1fr 140px;
-  gap: 12px;
-  text-align: left;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
 }
-.landing-field {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  min-width: 0;
+.landing-form {
+  gap: 32px;
 }
-.landing-label {
-  font-size: 12px;
+.landing-group {
+  gap: 10px;
+}
+.landing-h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+.landing-h3 {
+  margin: 14px 0 8px;
+  font-size: 16px;
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--landing-faint);
 }
-.landing-input-row {
-  display: flex;
+/* the ways to start: gold for a throne, blue for watching */
+.landing-play {
+  --way: 240, 215, 154;
+}
+.landing-watch {
+  --way: 124, 198, 230;
+}
+.landing-play > .landing-h2 {
+  color: #f0d79a;
+}
+.landing-watch > .landing-h2 {
+  color: var(--landing-accent);
+}
+.landing-paths {
+  display: grid;
   gap: 8px;
 }
-.landing-input-row .landing-input {
-  flex: 1;
-}
-.landing-input {
-  min-width: 0;
-  height: 44px;
-  padding: 0 12px;
+.landing-path {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  min-height: 64px;
+  padding: 10px 16px;
   border: 1px solid var(--landing-line);
-  border-radius: 8px;
+  border-radius: 10px;
   background: var(--landing-field);
   color: var(--landing-text);
   font: inherit;
-  font-size: 17px;
-  font-variant-numeric: tabular-nums;
-}
-.landing-input:hover {
-  border-color: var(--landing-line-hover);
-}
-.landing-input:focus {
-  outline: none;
-  border-color: var(--landing-accent);
-  box-shadow: 0 0 0 3px rgba(124, 198, 230, 0.3);
-}
-.landing-input[aria-invalid='true'] {
-  border-color: #e0785f;
-}
-.landing-dice {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--landing-line);
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.06);
-  color: var(--landing-text);
-  font: inherit;
-  font-size: 14px;
+  text-align: left;
   cursor: pointer;
 }
-.landing-dice:hover {
-  border-color: var(--landing-line-hover);
-  background: rgba(255, 255, 255, 0.12);
-}
-.landing-start {
-  height: 50px;
-  border: 0;
-  border-radius: 8px;
-  background: #f4f6fa;
-  color: #0a0d14;
-  font: inherit;
-  font-size: 17px;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  cursor: pointer;
-}
-.landing-start:hover {
-  background: #fff;
-  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.1);
-}
-.landing-plant {
-  align-self: center;
-  height: 36px;
+.landing-play .landing-path,
+.landing-path.landing-plant {
+  justify-self: start;
+  min-height: 44px;
   padding: 0 16px;
   border: 1px solid var(--landing-line);
   border-radius: 8px;
@@ -256,8 +227,22 @@ html.landing-planting .landing {
 }
 html.landing-planting .landing-header,
 html.landing-planting .landing-hero,
-html.landing-planting .landing-about {
+html.landing-planting .landing-form,
+html.landing-planting .landing-foot {
   pointer-events: auto;
+}
+/* (a small planet grows while places are picked on it; its bar's buttons for a thumb) */
+html.landing-planting {
+  --disc: min(92vw, 80vh, 640px);
+}
+html.landing-planting .landing-globe {
+  margin: 0 -16px;
+}
+.landing .hearth-bar .hearth-note {
+  font-size: 13px;
+}
+.landing .hearth-bar .hearth-btn {
+  height: 44px;
 }
 .landing :focus-visible {
   outline: 2px solid var(--landing-accent);
@@ -278,8 +263,8 @@ html.landing-planting .landing-about {
 /* ---------- the planet's slot ---------- */
 .landing-globe {
   display: flex;
+  align-items: center;
   justify-content: center;
-  padding-bottom: 56px;
 }
 .landing-disc {
   position: relative;
@@ -305,36 +290,90 @@ html.landing-planting .landing-about {
   to { background-position: 0 0; }
 }
 
-/* ---------- about ---------- */
-.landing-about {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 48px;
-  max-width: 980px;
-  margin: 0 auto;
-  padding: 8px 24px 96px;
+/* ---------- the foot: folds ---------- */
+.landing-foot {
+  border-top: 1px solid var(--landing-line);
 }
-.landing-h2 {
-  margin: 0 0 10px;
-  font-size: 20px;
-  font-weight: 650;
-  letter-spacing: -0.01em;
+.landing-fold {
+  border-bottom: 1px solid var(--landing-line);
+}
+.landing-fold[open] {
+  padding-bottom: 16px;
+}
+.landing-fold > summary {
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  color: var(--landing-text-2);
+  list-style: none;
+  cursor: pointer;
+}
+.landing-fold > summary::-webkit-details-marker {
+  display: none;
+}
+.landing-fold > summary::before {
+  content: '▸';
+  width: 22px;
+}
+.landing-fold[open] > summary::before {
+  content: '▾';
+}
+.landing-fold > summary:hover,
+.landing-world-line:hover {
+  color: var(--landing-text);
+}
+.landing-fold > summary h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
 }
 .landing-p {
   margin: 0 0 12px;
+  max-width: 68ch;
   color: var(--landing-text-2);
 }
-@media (max-width: 640px) {
+.landing button,
+.landing label,
+.landing summary {
+  touch-action: manipulation;
+}
+
+@media (min-width: 960px) {
+  html.landing-mode {
+    --disc: min(46vw, 78vh, 640px);
+  }
   .landing-header {
-    padding: 14px 16px;
+    padding: 14px 32px 0;
   }
-  .landing-fields {
-    grid-template-columns: 1fr;
+  .landing-main {
+    grid-template-columns: minmax(0, 1fr) var(--disc);
+    column-gap: 56px;
+    row-gap: 40px;
+    align-items: center;
+    width: min(1240px, 100%);
+    padding: 56px 40px 72px;
   }
-  .landing-about {
-    grid-template-columns: 1fr;
-    gap: 28px;
-    padding: 0 16px 64px;
+  .landing-title {
+    font-size: 60px;
+    line-height: 1.05;
+  }
+  .landing-subtitle {
+    margin-top: 10px;
+    font-size: 18px;
+  }
+  .landing-now {
+    margin-top: 28px;
+  }
+  .landing-form {
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: 56px;
+  }
+  .landing-play > .landing-paths {
+    grid-template-columns: 1fr 1fr;
+  }
+  .landing-foot {
+    grid-column: 1 / -1;
   }
 }
 
@@ -348,7 +387,7 @@ html.landing-planting .landing-about {
   }
 }
 
-/* the Realistic / Dramatic toggle (landing.ts; presets.ts) and the throne link */
+/* the Realistic / Dramatic toggle (landing.ts; presets.ts) */
 .landing-preset {
   margin: 0;
   padding: 0;
@@ -401,74 +440,4 @@ html.landing-planting .landing-about {
   margin: 5px 0 0;
   color: var(--landing-faint);
   font-size: 13px;
-}
-.landing-throne {
-  align-self: center;
-  padding: 8px 12px;
-  color: var(--landing-text-2);
-  font-size: 15px;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.landing-throne:hover {
-  color: var(--landing-text);
-}
-
-/* lane W7: the start page on a phone. The ways to play come first, the seed, the years and the preset under them; every
-   control at least 44 px; the first screen measured without the browser's bars (svh), clear of the notch and the home bar */
-@media (max-width: 640px) {
-  .landing-header {
-    padding: calc(env(safe-area-inset-top, 0px) + 4px) 16px 0;
-  }
-  .landing-site {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-  }
-  .landing-hero {
-    min-height: calc(100svh - 0.4 * var(--disc));
-    padding: calc(env(safe-area-inset-top, 0px) + 56px) 16px 24px;
-  }
-  .landing-form {
-    margin-top: 24px;
-  }
-  .landing-form > .landing-paths {
-    order: -1;
-    margin-bottom: 14px;
-  }
-  .landing-paths > .landing-start {
-    min-height: 64px;
-    font-size: 19px;
-  }
-  .landing-path[value='network'],
-  .landing-path[value='explore'] {
-    grid-column: 1 / -1;
-  }
-  .landing-paths > .landing-path-or {
-    grid-column: 1 / -1;
-    justify-self: center;
-    min-height: 44px;
-    margin: -4px 0 0;
-    padding: 0 16px;
-    border: 0;
-    background: none;
-    color: var(--landing-text-2);
-    font: inherit;
-    font-size: 15px;
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-  .landing-fields {
-    grid-template-columns: minmax(0, 1fr) 92px;
-  }
-  .landing-plant {
-    height: 44px;
-  }
-  .landing-throne {
-    padding: 12px;
-  }
-  .landing button,
-  .landing label {
-    touch-action: manipulation;
-  }
 }

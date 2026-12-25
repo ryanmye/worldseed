@@ -1,10 +1,11 @@
-// The start page's reasons to come back (lane sv): Continue and the past reigns, the day's challenge, and six thrones in trouble. It is put into
-// the page (ui/landing.ts) beside its own controls; every button here leaves for a link, so the page's world and form are not touched.
+// The start page's games (lane sv): Continue, the day's throne, the thrones in trouble, and the kept games. They go into the places
+// ui/landing.ts keeps for them; every button here leaves for a link, so the page's world and form are not touched.
 import { createSaves, deviceStore, type SavedGame } from '../../save/saves.ts'
 import { dailyPick, dayKey, dayResults, dayWords, isPlayable, nextDay, streak } from '../../scenario/daily.ts'
 import { EDITIONS, SIX } from '../../scenario/picks.ts'
 import { difficulty, goalWords, hook, pickLink, TITLE, type Pick } from '../../scenario/scenarios.ts'
 import { realmArms } from '../seat/throne/heraldry.ts'
+import { OLD_POWER_START } from '../onboardPolicy.ts'
 import { art, button, el, shareOut } from './el.ts'
 import './play.css'
 
@@ -12,13 +13,28 @@ const go = (link: string) => window.location.assign(window.location.pathname + l
 /** How many past reigns show before "All". */
 const SHOWN = 6
 
-/** `day`: the date of a shared daily link (else today). */
-export function mountStart(hero: HTMLElement, form: HTMLElement, day: string | null): void {
+/** A throne's tile in one line: the realm, and what is wrong there. */
+function tileLine(p: Pick): string {
+  const f = p.facts, N = p.names
+  switch (p.theme) {
+    case 'child': return `${N.realm}: the ruler is ${f.age}`
+    case 'debt': return `${N.realm}: ${Math.round(f.debt)} ${Math.round(f.debt) === 1 ? 'year' : 'years'} of income owed`
+    case 'giant': return `${N.realm}: ${N.foe} is far bigger`
+    case 'last': return `${N.realm}: ${f.towns} of ${f.peak} towns left`
+    case 'yoke': return `${N.realm}: ${N.foe} rules over it`
+    case 'strings': return `${N.realm}: you own a tavern`
+    case 'lion': return `${N.realm}: the ruler is ${f.age}`
+  }
+}
+interface Tile { title: string; line: string; hook: string; goal: string; level: string; levelLong: string; arms: string; start(): void }
+
+/** `day`: the date of a shared daily link (else today); `old`: starts "Keep an old great power alive" (main.ts knows its link). */
+export function mountStart(places: { now: HTMLElement; thrones: HTMLElement; back: HTMLElement }, day: string | null, old: () => void): void {
   const store = deviceStore(), saves = createSaves(store), today = dayKey(new Date())
 
   // ---------- Continue, and the past reigns ----------
   const mine = el('section', 'play-mine')
-  mine.setAttribute('aria-label', 'Your games')
+  mine.setAttribute('aria-label', 'Your last game')
   let open = false, all = false, undo: { g: SavedGame; timer: number } | null = null, note = ''
   function row(g: SavedGame): HTMLElement {
     const li = el('li', 'play-game')
@@ -33,6 +49,7 @@ export function mountStart(hero: HTMLElement, form: HTMLElement, day: string | n
       if (undo) window.clearTimeout(undo.timer)
       undo = { g: gone, timer: window.setTimeout(() => { undo = null; draw() }, 8000) }
       draw()
+      places.back.querySelector<HTMLElement>('.play-undo button')?.focus()
     })
     del.setAttribute('aria-label', `Delete the game of ${g.realm}, ${g.year}`)
     const share = button('play-x', '↗', () => void shareOut(share, `worldseed: ${g.realm}, ${g.year}`, window.location.origin + window.location.pathname + g.link))
@@ -50,16 +67,18 @@ export function mountStart(hero: HTMLElement, form: HTMLElement, day: string | n
       c.append(art('play-arms', realmArms(last.seed, last.polity, last.realm, 52)), words)
       mine.append(c)
     }
+    const fold = el('details', 'landing-fold play-past')
+    fold.open = open
+    fold.addEventListener('toggle', () => (open = fold.open))
+    const line = el('summary')
+    line.append(el('h2', '', games.length ? `Your reigns (${games.length})` : 'Bring back a kept game'))
+    fold.append(line)
     if (undo) {
       const u = el('div', 'play-undo', `${undo.g.realm}, ${undo.g.year}: deleted. `)
       u.setAttribute('role', 'status')
       u.append(button('play-link', 'Undo', () => { if (undo) { window.clearTimeout(undo.timer); saves.put(undo.g); undo = null } draw() }))
-      mine.append(u)
+      fold.append(u)
     }
-    const fold = el('details', 'play-past')
-    fold.open = open
-    fold.addEventListener('toggle', () => (open = fold.open))
-    fold.append(el('summary', '', games.length ? `Your reigns (${games.length})` : 'Bring back a kept game'))
     if (games.length) {
       const ul = el('ul', 'play-games')
       for (const g of all ? games : games.slice(0, SHOWN)) ul.append(row(g))
@@ -85,52 +104,83 @@ export function mountStart(hero: HTMLElement, form: HTMLElement, day: string | n
     fold.append(ways)
     if (note) { const p = el('p', 'play-note', note); p.setAttribute('role', 'status'); fold.append(p) }
     fold.append(el('p', 'play-note play-dim', saves.working ? KEEP : 'This browser keeps nothing between visits (a private window?). A game’s own link still opens it.'))
-    // (nothing kept yet: no empty box at the top; the way back in waits at the foot of the six)
-    if (games.length || undo || note) mine.append(fold)
-    else foot.replaceChildren(fold)
-    mine.hidden = mine.childElementCount === 0
-    if (mine.contains(fold)) foot.replaceChildren()
+    places.back.replaceChildren(fold)
+    mine.hidden = !last
+    // one filled button at the top: Continue, or without a game the day's throne
+    daily.classList.toggle('play-second', last !== null)
   }
 
   // ---------- the day's challenge ----------
-  const daily = el('section', 'play-daily')
+  const daily = el('section', 'play-daily'), todays = EDITIONS.length ? dailyPick(day && isPlayable(day, today) ? day : today, EDITIONS).theme : null
+  daily.setAttribute('aria-label', 'Today’s throne')
   if (EDITIONS.length) {
     const key = day && isPlayable(day, today) ? day : today
     const p = dailyPick(key, EDITIONS), done = dayResults(store), r = done[key], run = streak(done, today)
     const going = saves.list().find((g) => g.scn?.startsWith(`${key}.`) && !g.over && !g.result)
     const head = el('div', 'play-daily-head')
     head.append(el('span', 'play-eyebrow', key === today ? `Today’s throne · ${dayWords(key)}` : `The throne of ${dayWords(key)}`), ...(run > 0 ? [el('span', 'play-streak', `${run} ${run === 1 ? 'day' : 'days in a row'}`)] : []))
-    daily.append(head, el('strong', 'play-title', TITLE[p.theme]), el('p', 'play-hook', hook(p)), el('p', 'play-goal-words', goalWords(p.theme, p.span, p.goal)))
+    daily.append(head, el('h2', 'play-title', TITLE[p.theme]), el('p', 'play-hook', hook(p)), el('p', 'play-goal-words', goalWords(p.theme, p.span, p.goal)))
     if (r) daily.append(el('p', 'play-marks', r.marks), el('p', 'play-dim', `${r.line}${key === today ? ` Tomorrow: ${TITLE[dailyPick(nextDay(today), EDITIONS).theme]}.` : ''}`))
     const d = difficulty(p.tests), foot = el('div', 'play-foot')
-    foot.append(button(r ? 'play-small' : 'play-go', going ? 'Go on' : r ? 'Try it again' : 'Take the throne', () => go(going ? going.link : pickLink(p, key))), el('span', 'play-dim', `${d.word}: ${d.won} of ${d.of} test reigns won`))
+    foot.append(button('play-go', going ? 'Go on' : r ? 'Try it again' : 'Take the throne', () => go(going ? going.link : pickLink(p, key))), el('span', 'play-dim', `${d.word}: ${d.won} of ${d.of} test reigns won`))
     daily.append(foot)
   }
 
-  // ---------- six thrones ----------
-  const six = el('section', 'play-six'), foot = el('div', 'play-back')
-  if (SIX.length) six.append(el('h2', 'landing-label', 'Thrones in trouble'))
-  const list = el('ul', 'play-cards')
+  // ---------- the thrones in trouble ----------
   const best = (p: Pick): string => {
     // (this very start under these rules: the six change with a release)
     const mine = new URLSearchParams(pickLink(p)), same = (l: string) => { const q = new URLSearchParams(l); return ['seed', 'seat', 'v'].every((k) => q.get(k) === mine.get(k)) }
     const g = saves.list().filter((x) => x.scn?.startsWith(`${p.theme}.`) && x.result && same(x.link))
     return g.some((x) => x.result === 'won') ? 'You won this' : g.length ? `${g.length} ${g.length === 1 ? 'try' : 'tries'}` : ''
   }
-  for (const p of SIX) {
-    const li = el('li'), d = difficulty(p.tests), b = button('play-card', '', () => go(pickLink(p)))
-    const words = el('span', 'play-words'), was = best(p)
-    words.append(el('strong', '', TITLE[p.theme]), el('span', 'play-hook', hook(p)), el('span', 'play-goal-words', goalWords(p.theme, p.span, p.goal)), el('span', 'play-dim', `${d.word}: ${d.won} of ${d.of} test reigns won${was ? ` · ${was}` : ''}`))
-    b.append(art('play-arms', realmArms(p.seed, p.polity, p.names.realm, 40)), words)
-    li.append(b)
-    list.append(li)
+  const tile = (p: Pick): Tile => {
+    const d = difficulty(p.tests), was = best(p)
+    return { title: TITLE[p.theme], line: tileLine(p), hook: hook(p), goal: goalWords(p.theme, p.span, p.goal), level: was || d.word, levelLong: `${d.word}: ${d.won} of ${d.of} test reigns won${was ? ` · ${was}` : ''}`, arms: realmArms(p.seed, p.polity, p.names.realm, 36), start: () => go(pickLink(p)) }
   }
-  six.append(list, foot)
+  // (the theme that is the day's throne comes last: the same title is not the first thing under it)
+  const tiles: Tile[] = [...SIX.filter((p) => p.theme !== todays).map(tile), {
+    title: 'Keep an old great power alive', line: 'Uhulaun: Glakul wants it whole', hook: 'Uhulaun has stood for five centuries. Glakul, its overlord, is ready to swallow it whole.', goal: 'Keep it standing as long as you can.',
+    level: 'No end date', levelLong: 'No end date: you rule on until the realm falls', arms: realmArms(OLD_POWER_START.seed, 1, 'Uhulaun', 36), start: old,
+  }, ...SIX.filter((p) => p.theme === todays).map(tile)]
+  const strip = el('div', 'play-tiles'), sheet = el('div', 'play-tile-sheet')
+  sheet.id = 'play-tile-sheet'
+  sheet.hidden = true
+  let opened = -1
+  /** The sheet stands under the open tile's own row (in the grid), or under the whole row where it scrolls sideways. */
+  const placeSheet = () => {
+    if (opened < 0) return
+    const grid = getComputedStyle(strip).display === 'grid'
+    if (!grid) { if (strip.nextSibling !== sheet) strip.after(sheet); return }
+    const top = buttons[opened].offsetTop
+    const lastInRow = buttons.filter((b) => b.offsetTop === top).pop()!
+    if (lastInRow.nextSibling !== sheet) lastInRow.after(sheet)
+  }
+  const openTile = (i: number) => {
+    opened = opened === i ? -1 : i
+    buttons.forEach((b, k) => b.setAttribute('aria-expanded', String(k === opened)))
+    sheet.hidden = opened < 0
+    if (opened < 0) return
+    const t = tiles[opened], start = button('play-go', 'Start', t.start), foot = el('div', 'play-foot')
+    start.setAttribute('aria-label', `Start: ${t.title}`)
+    foot.append(start, el('span', 'play-dim', t.levelLong))
+    sheet.replaceChildren(el('h4', 'play-title', t.title), el('p', 'play-hook', t.hook), el('p', 'play-goal-words', t.goal), foot)
+    placeSheet()
+    sheet.scrollIntoView({ block: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+  }
+  const buttons = tiles.map((t, i) => {
+    const b = button('play-tile', '', () => openTile(i)), words = el('span', 'play-words')
+    b.setAttribute('aria-expanded', 'false')
+    b.setAttribute('aria-controls', sheet.id)
+    words.append(el('strong', '', t.title), el('span', 'play-line', t.line), el('span', 'play-dim', t.level))
+    b.append(art('play-arms', t.arms), words)
+    return b
+  })
+  strip.append(...buttons)
+  places.thrones.append(el('h3', 'landing-h3', 'Thrones in trouble'), strip, sheet)
+  window.addEventListener('resize', placeSheet)
 
   draw()
-  hero.insertBefore(mine, form)
-  hero.insertBefore(daily, form)
-  form.insertBefore(six, form.querySelector('.landing-paths')?.nextSibling ?? null)
+  places.now.append(mine, daily)
   daily.hidden = daily.childElementCount === 0
   // (a game played in another tab, or a page the phone brought back from sleep)
   window.addEventListener('pageshow', (e) => { if (e.persisted) draw() })

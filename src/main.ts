@@ -2032,7 +2032,6 @@ if (showLanding) {
     years: Math.min(YEARS_MAX, Math.max(YEARS_MIN, numParam('years', 2000))),
     preset: landingPreset(), // (the start page starts new worlds: v=2)
     onPreset: (p) => { landingPresetPicked = true; setPreset(p) },
-    throneHref: (p) => throneHrefFor(p),
     paths: PLAY_PATHS, // onboarding: watch, rule, explore (ui/onboard.ts)
     onPath(path) {
       if (path === PlayPath.Old) {
@@ -2120,7 +2119,7 @@ if (showLanding) {
   })
   landing.setLoading(currentWorld === null)
   landing.mountPlantBar(hearths.bar)
-  mountStart(document.querySelector<HTMLElement>('.landing-hero')!, document.querySelector<HTMLElement>('.landing-form')!, linkedDay) // lane sv
+  { const page = landing; mountStart(page.places, linkedDay, () => page.go(PlayPath.Old)) } // lane sv
 }
 
 /** Planting on the start page: the globe takes the pointer (a drag turns it, no zoom), the slow turn stops, the picker starts (again, for a new world) once the world's people count is known. */

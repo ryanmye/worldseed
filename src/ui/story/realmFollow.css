@@ -81,19 +81,6 @@ html.compact .tl-realm-x {
 .chr-realm.hidden {
   display: none;
 }
-.landing-path-or {
-  display: block;
-  grid-column: 1 / -1;
-  justify-self: center;
-  margin: -4px 0 2px;
-  font-size: 12px;
-  background: none;
-  border: 0;
-  padding: 2px 0;
-  color: var(--text-dim, #aab);
-  text-decoration: underline;
-  cursor: pointer;
-}
 /* lane Y4: beside Take this throne, not against it */
 .seat-take + .realm-follow {
   margin-left: 8px;
