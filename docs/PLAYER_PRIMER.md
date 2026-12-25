@@ -1,6 +1,6 @@
 # worldseed player primer
 
-Version: 33 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
+Version: 34 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
 this file, and nothing else, to learn how to play. Each item was checked against the code named beside it. A lane that
 changes the UI controls, the cards, the orders or the seat options updates this file and bumps the version (see
 _LANE_BRIEF.md "Bots and primer"). `src/bots/coverage.test.ts` fails when a keyboard shortcut or a decision kind is missing here.
@@ -213,6 +213,7 @@ Changelog:
   its own while it runs; past a year of revenue the treasury borrows for a war only on your word (**Borrow** on the war's card); a rival asks for one town twice at most, then looks at another or arms; your own towns taken back are no conquest; a realm ruled from behind the throne asks **other things** as
   its state changes (section 6b); the stories at the door are worded by the world and the kind of house; a cold war's crisis starts no war of yours unasked while Authority is 60 or more. All links:
   leaving in a year with two matters keeps the first answer, and Continue comes back to the second.
+- v34 (2026-12-25, lane/hud9, display only): the odds say two things, on the card and in Your throne: **"50 years: 41% unshaken, 95% still standing"**: unshaken is no blow at all (section 6's list); **still standing** is that you hold the throne at the end, whatever shook it (it is lost when the realm ends with no throne left to your house, or the lords' league takes it). An option's "Unshaken: 42% → 36%" moves the first.
 
 ## 1. Starting a world
 
@@ -440,8 +441,7 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
     number the cards shown). Each has a corner badge (what it costs or risks: War, Terms, Tribute, Heir, −15% gold, Debt, Unrest,
     Walls, Ports, Settlers…), a name, a type tag (War, Diplomacy, Court, Coin, Faith, Works, Discovery), a line of
     consequence (the order's effect and what likely follows; it wraps in full, lane R4: no "…"), **Risk: low / some / high / grave** (the court's risk table),
-    and, where the option scales a hazard by a known factor (Placate, Purge, naming an heir, suing for peace), **"Odds of
-    50 years unshaken: 42% → 47%"**. On the succession card the risk words are one scale (lane N3d): naming the law's own
+    and, where the option scales a hazard by a known factor (Placate, Purge, naming an heir, suing for peace), **"Unshaken: 42% → 47%"**. On the succession card the risk words are one scale (lane N3d): naming the law's own
     heir is low (fewer contest it), "Let the law decide" is some ("Odds …: 46%, unchanged"), naming another is high.
   - On a phone the cards are rows, one under the other (two by two on its side): scroll for the rest, tap one to choose; a tap
     in the first half second after the screen comes up is ignored (lane W7).
@@ -609,9 +609,9 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
   realm's arms and age, the ruler's and heirs' medallions, the ambition and its picker, the **odds of 50 years
   unshaken** (no overthrow, contested succession, default, a quarter of the realm lost to risings, or a war lost badly: a
   quarter of it taken, bowed as a vassal, or its end). Lane W2: read the figure as a forecast that has been checked against the
-  sim's own histories: of realms shown 40%, about 40% had no such blow in 50 years. It is not the chance of losing the
-  seat: about nine great realms in ten still stand 50 years on, seven in ten when at war with a foe twice their strength or
-  more. A war's yearly risk is shown under the hazards and holds while the war lasts (some 5 more years), the meters (Treasury, Debt, Legitimacy, Unrest, Authority, War) with ▲/▼ since the last
+  sim's own histories: of realms shown 40%, about 40% had no such blow in 50 years. The chance of keeping the
+  seat is the second figure, **still standing** (v34): mostly above 90%, lower at war with a much stronger foe, with little
+  Authority, and lowest while a lords' league stands. A war's yearly risk is shown under the hazards and holds while the war lasts (some 5 more years), the meters (Treasury, Debt, Legitimacy, Unrest, Authority, War) with ▲/▼ since the last
   card, the **yearly hazards** each with **Why?** (its factors: an unpaid army, magnates, a famous general, your orders,
   deference; "A town breaks away" names the likeliest towns and the levers: gold for the restive, a garrison, and taxes
   that stir them), the realm's age (not a risk: states do not die of old age), **Your realm** (successions, coups, rulers

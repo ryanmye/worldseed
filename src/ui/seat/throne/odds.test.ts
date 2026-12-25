@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest'
 import { HUD, HUD_N, warLossYearly } from '../../../sim/history/seat/hud.ts'
 import { oddsOfRow, oddsWhy } from './hudModel.ts'
-import { ODDS, oddsParts } from './odds.ts'
+import { ODDS, oddsParts, stillOfRow } from './odds.ts'
 
 /** A great realm at peace under a ruler of about 45. */
 const row = (o: Partial<Record<number, number>> = {}): number[] => {
@@ -48,6 +48,29 @@ describe('lane W2: the 50-year odds', () => {
     const o = oddsOfRow(new Array<number>(HUD_N).fill(NaN))
     expect(o).toBeGreaterThan(0)
     expect(o).toBeLessThanOrEqual(1)
+  })
+})
+
+describe('lane hud9: still standing', () => {
+  const lords = (authority: number, league = -1, peril = 0) => ({ authority, league, peril })
+  it('is never below the unshaken odds, and never certain', () => {
+    for (const ratio of [0, 0.5, 1, 3, 12]) for (const towns of [1, 5, 12, 60]) for (const sub of [0, 1]) for (const unrest of [0, 0.5, 1.2]) for (const contest of [0, 0.4]) for (const l of [null, lords(100), lords(40), lords(0), lords(5, 900, 0.3), lords(0, 900, 1)]) {
+      const r = row({ [HUD.EnemyRatio]: ratio, [HUD.Towns]: towns, [HUD.Subject]: sub, [HUD.Unrest]: unrest, [HUD.Contest]: contest, [HUD.ContestCalm]: contest })
+      const still = stillOfRow(r, l)
+      expect(still).toBeGreaterThanOrEqual(oddsOfRow(r))
+      expect(still).toBeLessThan(1)
+    }
+    expect(stillOfRow(new Array<number>(HUD_N).fill(NaN), null)).toBeLessThanOrEqual(1)
+  })
+  it('falls with what ends a reign (a stronger foe, a league, lost Authority), not with what only shakes it', () => {
+    const calm = stillOfRow(row(), lords(80))
+    expect(calm).toBeGreaterThan(0.9)
+    expect(stillOfRow(row({ [HUD.EnemyRatio]: 4 }), lords(80))).toBeLessThan(calm - 0.1)
+    expect(stillOfRow(row(), lords(20))).toBeLessThan(calm)
+    expect(stillOfRow(row(), lords(20, 900, 0.12))).toBeLessThan(stillOfRow(row(), lords(20)) - 0.1)
+    // (before link version 7 no league takes the throne)
+    expect(stillOfRow(row(), null)).toBeGreaterThan(calm)
+    expect(stillOfRow(row({ [HUD.Contest]: 0.7, [HUD.ContestCalm]: 0.7, [HUD.DebtService]: 0.5 }), lords(80))).toBe(calm)
   })
 })
 

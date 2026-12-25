@@ -58,7 +58,7 @@ describe('the short card', () => {
   it('the ambition’s count, the odds and the chest', () => {
     expect(goalShortly('If the town falls, that makes 4 of 8 towns.')).toBe('If it falls: 4 of 8 towns.')
     expect(goalShortly('Towns taken in this war count too: 1 of 5 so far.')).toBe('Towns taken count: 1 of 5.')
-    expect(oddsShortly('Odds of 50 years unshaken: 42% → 36%')).toBe('50-year odds: 42% → 36%')
+    expect(oddsShortly('Odds of 50 years unshaken: 42% → 36%')).toBe('Unshaken: 42% → 36%')
     expect(movedShortly('five years’ tolls in one +5.5, war −0.8, the court’s feasts −0.6')).toBe('five years’ tolls in one +5.5')
     expect(movedShortly('the court’s feasts −0.5')).toBe('')
     expect(smallMove({ oddsText: '37%', oddsChange: '▼ from 39%', oddsNote: '' })).toBe(true)

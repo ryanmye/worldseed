@@ -17,6 +17,7 @@ import { sinceOf, type SinceItem, type Watched } from './throne/since.ts' // mer
 import { portrait } from './throne/heraldry.ts' // lane sn0
 import { networkPanel } from './network/panel.ts' // lane sn0
 import { goalShortly, movedShortly, oddsShortly, smallMove } from './throne/short.ts' // lane v8c
+import { STILL_IS, UNSHAKEN_IS } from './throne/hudModel.ts' // lane hud9
 import './seat.css'
 
 export interface DecisionCard {
@@ -221,9 +222,12 @@ export function createDecisionCard(parent: HTMLElement): DecisionCard {
       if (model.ambitionMore) rest.append(el('p', 'seat-ambition', model.ambitionMore))
       if (model.hud) {
         const o = el('p', 'seat-odds')
-        o.append(el('span', 'seat-odds-label', 'Odds of 50 years unshaken: '), el('strong', '', model.hud.oddsText), el('span', `seat-odds-change trend-${model.hud.oddsTrend}${smallMove(model.hud) ? ' seat-detail' : ''}`, model.hud.oddsChange ? ` ${model.hud.oddsChange}` : ''), ...(model.hud.oddsChange && model.hud.oddsNote ? [el('span', `seat-odds-note${model.hud.oddsTrend > 0 && !model.hud.oddsNote.includes('in spite of') ? ' seat-detail' : ''}`, `: ${model.hud.oddsNote}`)] : []))
+        o.append(el('span', 'seat-odds-label', '50 years: '), el('strong', '', model.hud.oddsText), el('span', '', ' unshaken'), el('span', `seat-odds-change trend-${model.hud.oddsTrend}${smallMove(model.hud) ? ' seat-detail' : ''}`, model.hud.oddsChange ? ` ${model.hud.oddsChange}` : ''), ...(model.hud.oddsChange && model.hud.oddsNote ? [el('span', `seat-odds-note${model.hud.oddsTrend > 0 && !model.hud.oddsNote.includes('in spite of') ? ' seat-detail' : ''}`, `: ${model.hud.oddsNote}`)] : []))
         o.title = 'If things stay as they are: the chance of 50 years with no overthrow, contested succession, default, lost town or lost war (the throne panel has the hazards).'
+        // lane hud9: the second figure in the same line, and what the two mean under Details
+        if (model.hud.stillText) o.append(el('span', '', model.hud.oddsChange && model.hud.oddsNote ? '; ' : ', '), el('strong', '', model.hud.stillText), el('span', '', ' still standing'))
         since.append(o)
+        since.append(el('p', 'seat-odds-is seat-detail', model.hud.stillText ? `${UNSHAKEN_IS} ${STILL_IS}` : UNSHAKEN_IS))
       }
       // (merge v6: the ambition's count stands under the title (lane Y2): the row then says who the rival is and what they want)
       const lead = model.goal ? (model.rivalShort ? el('span', 'seat-rival', model.rivalShort) : compact ? el('span', 'seat-ambition', `Your ambition: ${model.goal.name}`) : null) : model.ambitionShort ? el('span', 'seat-ambition', model.ambitionShort) : null

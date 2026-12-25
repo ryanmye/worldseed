@@ -76,6 +76,7 @@ describe('throne slice (lane N3)', () => {
         expect(o.label).not.toBe('Crush it')
       }
       expect(m.hud).not.toBeNull()
+      expect(m.hud!.still).toBeGreaterThanOrEqual(m.hud!.odds) // lane hud9
     }
   })
   it('callbacks, news and reign summaries name what happened', () => {

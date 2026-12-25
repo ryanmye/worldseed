@@ -69,7 +69,7 @@ export function goalShortly(t: string): string {
     .replace(/^Every town we take and hold counts: (.*) so far\.$/, 'Towns we take and hold count: $1.').replace(/^Towns taken in this war count too: (.*) so far\.$/, 'Towns taken count: $1.')
 }
 /** An option's odds: the line above the options says what they are the odds of. */
-export const oddsShortly = (t: string): string => t.replace(/^Odds of 50 years unshaken: /, '50-year odds: ').replace(/;.*\)$/, ')')
+export const oddsShortly = (t: string): string => t.replace(/^Odds of 50 years unshaken: /, 'Unshaken: ').replace(/;.*\)$/, ')')
 /** What moved the chest: the greatest, if it is a year's revenue or more ('' else); the rest is under Details. */
 export function movedShortly(t: string): string { const x = t.split(', ')[0], n = /[+−]([\d.]+)$/.exec(x); return n && Number(n[1]) >= 1 ? x : '' }
 /** The odds moved by less than three points since the last card, and no reason is given: under Details. */
