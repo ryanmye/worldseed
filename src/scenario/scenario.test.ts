@@ -7,7 +7,7 @@ import { dailyPick, dayKey, dayResults, isPlayable, keepDay, marks, nextDay, res
 import { judge, type Goal, type Start } from './goals.ts'
 import { BEFORE, EDITIONS, SIX } from './picks.ts'
 const POOL = [...BEFORE, ...EDITIONS.flatMap((e) => e.pool)]
-import { against, attemptOf, difficulty, ending, goalWords, hook, pickLink, progress, TITLE } from './scenarios.ts'
+import { against, attemptOf, difficulty, ending, goalFor, goalWords, hook, pickLink, progress, TITLE } from './scenarios.ts'
 
 /** Realm 0 (house 1) and realm 1, three towns, years 0-100, a snapshot every 5. */
 function world(x: { towns?: (y: number) => number[]; events?: unknown[]; house?: (y: number) => number; bond?: [number, number]; ended?: number; war?: [number, number] }, years = 100): History {
@@ -51,6 +51,16 @@ describe('the goals', () => {
     // (lane v8d: before the first count the realm has the towns it has)
     for (const y of [10, 12]) expect(judge(world({}), start({ kind: 'regrow', need: 3 }), y)).toMatchObject({ state: 'open', value: 2 })
   })
+  it('crown: the family’s throne for the span, and the towns at its end', () => {
+    const g = (need: number) => start({ kind: 'crown', need })
+    expect(judge(world({}), g(2))).toMatchObject({ state: 'won', year: 60, value: 50, need: 50 })
+    expect(judge(world({}), g(3))).toMatchObject({ state: 'lost', why: 'time', year: 60, score: 90 })
+    expect(judge(world({ house: (y) => (y < 35 ? 1 : 2) }), g(2))).toMatchObject({ state: 'lost', why: 'house', year: 35 })
+    expect(judge(world({}), g(3), 30)).toMatchObject({ state: 'open', value: 20 })
+    // (a link says which of the two it is by its need: the span itself, or towns)
+    const at = (scn: string) => attemptOf(`?seed=1&seat=polity:0:700&scn=${scn}`)!.goal
+    expect([at('child.child.60.60'), at('child.child.40.12')]).toEqual([{ kind: 'house', need: 60 }, { kind: 'crown', need: 12 }])
+  })
   it('never reads past the year judged: a longer history gives the same answer', () => {
     const h = world({ house: (y) => (y < 35 ? 1 : 2), bond: [48, -1] })
     for (const g of [start({ kind: 'house', need: 50 }), start({ kind: 'stand', need: 2 })]) expect(judge(h, g, 30).state).toBe('open')
@@ -90,6 +100,7 @@ describe('the words', () => {
       for (const t of [hook(p), goalWords(p.theme, p.span, p.goal), TITLE[p.theme]]) { expect(t).not.toMatch(/undefined|NaN|null/); expect(t.length).toBeLessThan(170) }
     }
     for (const theme of THEMES) for (const v of [{ state: 'won' }, { state: 'open' }, ...(['seat', 'house', 'default', 'bowed', 'time'] as const).map((why) => ({ state: 'lost' as const, why }))]) {
+      for (const need of [40, 6]) expect(goalWords(theme, 40, goalFor(theme, 40, need))).not.toMatch(/undefined|NaN/)
       const V = { year: 40, value: v.state === 'won' ? 6 : 1, need: 6, score: 40, ...v } as Parameters<typeof ending>[2]
       for (const t of [progress(theme, start({ kind: 'house', need: 6 }), V), Object.values(ending(theme, start({ kind: 'house', need: 6 }), V)).join(' ')]) expect(t).not.toMatch(/undefined|NaN|\b1 (years|towns)\b/)
     }
@@ -134,8 +145,15 @@ describe('the daily', () => {
       for (const p of e.pool) expect(had.has(`${p.seed}:${p.polity}:${p.from}`)).toBe(false)
     }
   })
-  it('keeps 29 December to 1 January as published, and has no start that opens away from its title on 2 and 3 January', () => {
-    expect([0, 1, 2, 3, 4, 5].map((i) => { const p = dailyPick(nextDay('2026-12-29', i), EDITIONS); return `${p.v}:${p.seed}:${p.polity}:${p.from}` })).toEqual(['7:14:2:800', '7:23:11:600', '7:401:1:981', '7:63:3:550', '7:65:7:960', '7:7:4:660'])
+  it('keeps 29 December to 1 January as published', () => {
+    expect([0, 1, 2, 3].map((i) => { const p = dailyPick(nextDay('2026-12-29', i), EDITIONS); return `${p.v}:${p.seed}:${p.polity}:${p.from}` })).toEqual(['7:14:2:800', '7:23:11:600', '7:401:1:981', '7:63:3:550'])
+  })
+  it('has a month of different thrones from January 2027 on, by the rules of version 9, each played by five test reigns', () => {
+    const e = EDITIONS.at(-1)!
+    expect(e.from >= '2027-01-02').toBe(true)
+    expect(e.pool.length).toBeGreaterThanOrEqual(30)
+    expect(new Set(e.pool.map((p) => `${p.seed}:${p.polity}`)).size).toBe(e.pool.length)
+    for (const p of e.pool) { expect(p.v).toBe(9); expect(p.tests.length).toBeGreaterThanOrEqual(5) }
   })
   it('takes the player’s own calendar day, and opens no day before its time', () => {
     expect(dayKey(new Date(2026, 11, 24, 0, 1))).toBe('2026-12-24')
