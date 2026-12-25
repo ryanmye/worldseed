@@ -462,6 +462,16 @@ html.landing-planting .landing-globe {
   touch-action: manipulation;
 }
 
+/* (on a phone the bar would hide a third of the planet: it stands under it) */
+@media (max-width: 640px) {
+  html.landing-planting .landing-globe {
+    padding-bottom: 164px;
+  }
+  .landing .hearth-bar.in-landing {
+    top: calc(100% + 10px);
+  }
+}
+
 @media (min-width: 960px) {
   html.landing-mode {
     --disc: min(46vw, 78vh, 640px);

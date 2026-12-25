@@ -367,7 +367,7 @@ export function createLanding(deps: LandingDeps): Landing {
   function syncWorld() {
     const parts = [`World ${parseSeed() ?? shownSeed}`, `${years().toLocaleString('en-US')} years`, UI.presets.find((x) => x.value === preset)?.label ?? '', ...(planted > 0 ? [`${planted} ${planted === 1 ? 'hearth' : 'hearths'}`] : [])]
     // (a narrow page breaks between the parts, never inside one)
-    worldWords.replaceChildren(...parts.map((x, i) => el('span', '', i ? ` · ${x}` : x)))
+    worldWords.replaceChildren(...parts.map((x, i) => el('span', '', i < parts.length - 1 ? `${x} · ` : x)))
   }
   // Enter in a field watches (without a submitter: the primary path; the form's own default button would be the first, Rule)
   form.addEventListener('keydown', (e) => {
