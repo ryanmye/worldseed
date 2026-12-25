@@ -44,7 +44,7 @@ export function seasonShort(h: History, c: NetCard, d: number, year: number): st
   const knows = c.informer || c.peers !== undefined
   const said = all.filter((t) => /^(?:Belief is|(?:One|Two|Three|Four|Five) of our cousins|We have no cousin| ?People still talk)/.test(t))
   const list = who.map((x) => `${personName(h, x)}, ${OFFICE_WORD[x.role]}${knows ? `: ${[WANTS[x.want], WEAK[x.weak], x.owes !== undefined ? 'owes us' : '', x.paper !== undefined ? 'we have a hold' : '', x.foe !== undefined ? 'speaks against us' : ''].filter(Boolean).join(', ')}` : `, ${ageOf(x, year)}`}`)
-  return [all[0], ...said, knows ? 'What they want, and where they are weak:' : 'We do not know what they want.', `${list.join('. ')}.`].join(' ')
+  return [all[0], ...said, knows ? 'Wants, then weakness:' : 'We only know their names.', `${list.join('. ')}.`].join(' ')
 }
 export function seasonOptionShort(h: History, c: NetCard, o: NetCard['options'][number], key: number): string {
   const asks = o.asks!, one = asks.length === 1, x = one ? personOf(h, asks[0].who) : null, r = (v: number): string => String(Math.round(Math.min(NET.known, Math.max(0, v))))

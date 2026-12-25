@@ -2,7 +2,7 @@
 // panel the decision screen, the dashboard and the bots read. DOM-free, from History.seat.network (NetCard: the figures the watcher recorded).
 // Register (the owner's, binding; network.test.ts checks it): the houses are places to drink, play, trade talk and hear music; a ruler's removal is told
 // only as a sudden death and the talk of a plot, never how.
-import { DecisionKind as D, EventType, NET_OFFICE_COUNT, NetAnswer, NetDeed, NetLog, NetMood, NetPull, NetStage, NetTemper, NetWordKind, OrderKind, SeatOptionKey as K, TieEnd, VenueEnd } from '../../../contract.ts'
+import { DecisionKind as D, EventType, NET_OFFICE_COUNT, NetAnswer, NetDeed, NetLog, NetMood, NetPull, NetStage, NetTaleId, NetTemper, NetWordKind, OrderKind, SeatOptionKey as K, TieEnd, VenueEnd } from '../../../contract.ts'
 import type { History, NetCard, NetPerson, SeatDecisions, SeatNetwork } from '../../../contract.ts'
 import { DUKE, NET, NET_RISK, OPEN, isNetKind } from '../../../sim/history/network/params.ts'
 import { doorOptions } from '../../../sim/history/network/answers.ts' // lane v10house
@@ -495,6 +495,7 @@ const RISK = ['low', 'some', 'high', 'grave']
 export function netRiskWord(h: History, d: number, option: number): string {
   const S = h.seat!.decisions, c = netCardAt(h, d)!, { key, o: found } = optOf(h, c, d, option), o = found!, kind = S.kind[d], info = S.info?.[d] ?? -1
   if (o.traced >= NET.known || o.exposure >= NET.known) return 'grave'
+  if (kind === D.NetDoor && key === K.DoorKind && taleAt(h, info)?.id === NetTaleId.Ruin) return 'grave' // lane v10house: it ends the game
   const r = NET_RISK[key] ?? 0.5
   let g = r < 0.25 ? 0 : r < 0.55 ? 1 : r < 0.85 ? 2 : 3
   const up = (x: number): void => { if (x > g) g = x }
