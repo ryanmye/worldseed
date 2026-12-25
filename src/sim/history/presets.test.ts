@@ -61,16 +61,16 @@ describe('presets', () => {
     expect(expandPreset(e)).toEqual(e)
   })
 
-  it('URL: a link without v is version 1 (preset off); v=9 without preset is the default (written as none); v=2 to v=8 keep their version', () => {
+  it('URL: a link without v is version 1 (preset off); v=10 without preset is the default (written as none); v=2 to v=9 keep their version', () => {
     const P = (q: string) => presetOptionsFromParams(new URLSearchParams(q))
     expect(LINK_VERSION).toBe(10)
     expect(P('seed=7')).toEqual({ preset: 'off' })
     expect(P('seed=7&seat=polity:0:700&o=1000:explore:5:12345')).toEqual({ preset: 'off' })
-    expect(P('seed=7&v=9')).toEqual({})
-    expect(P('seed=7&v=9&preset=realistic')).toEqual({})
+    expect(P('seed=7&v=10')).toEqual({})
+    expect(P('seed=7&v=10&preset=realistic')).toEqual({})
     expect(P('seed=7&preset=realistic')).toEqual({})
-    expect(P('seed=7&v=9&preset=dramatic&battles=0&causes=1')).toEqual({ preset: 'dramatic', battles: false, causes: true })
-    expect(P('seed=7&v=9&preset=off')).toEqual({ preset: 'off' })
+    expect(P('seed=7&v=10&preset=dramatic&battles=0&causes=1')).toEqual({ preset: 'dramatic', battles: false, causes: true })
+    expect(P('seed=7&v=10&preset=off')).toEqual({ preset: 'off' })
     // lane R5: a v=2 link (deployed) replays link version 2's expansion
     expect(P('seed=7&v=2')).toEqual({ presetVersion: 2 })
     expect(P('seed=7&v=2&preset=dramatic&battles=0')).toEqual({ preset: 'dramatic', battles: false, presetVersion: 2 })
@@ -95,21 +95,25 @@ describe('presets', () => {
     // lane v8a: v=8 is version 7 with a card in every long war
     expect(P('seed=7&v=8')).toEqual({ presetVersion: 8 })
     expect(P('seed=7&v=8&preset=dramatic')).toEqual({ preset: 'dramatic', presetVersion: 8 })
-    // lane v9a: v=9 is version 8 without the long silences; later versions are unknown
-    expect(P('seed=7&v=10')).toEqual({})
+    // lane v9a: v=9 is version 8 without the long silences
+    expect(P('seed=7&v=9')).toEqual({ presetVersion: 9 })
+    expect(P('seed=7&v=9&preset=dramatic')).toEqual({ preset: 'dramatic', presetVersion: 9 })
+    // v=10: a network's great noble house, and its order's belief; later versions are unknown
+    expect(P('seed=7&v=11')).toEqual({})
+    for (const preset of ['realistic', 'dramatic'] as const) expect(presetParams({ preset, presetVersion: 9 })).toEqual(presetParams({ preset }))
     for (const preset of ['realistic', 'dramatic'] as const) expect(presetParams({ preset, presetVersion: 8 })).toEqual(presetParams({ preset }))
     for (const preset of ['realistic', 'dramatic'] as const) expect(presetParams({ preset, presetVersion: 7 })).toEqual(presetParams({ preset }))
     for (const preset of ['realistic', 'dramatic'] as const) expect(presetParams({ preset, presetVersion: 6 })).toEqual(presetParams({ preset }))
     for (const preset of ['realistic', 'dramatic'] as const) expect(presetParams({ preset, presetVersion: 5 })).toEqual(presetParams({ preset, presetVersion: 4 }))
     for (const preset of ['realistic', 'dramatic'] as const) expect(presetParams({ preset, presetVersion: 6 })).toEqual(presetParams({ preset, presetVersion: 4 }))
     expect(P('seed=7&causes=1')).toEqual({ preset: 'off', causes: true }) // (an old causal-explorer link)
-    expect(P('v=9&preset=chaos&finance=yes')).toEqual({})
+    expect(P('v=10&preset=chaos&finance=yes')).toEqual({})
     expect(P('v=2&preset=chaos&finance=yes')).toEqual({ presetVersion: 2 })
     expect(PRESET_URL_KEYS).toContain('v')
   })
 
   it('URL round trip: a share or seat link built from the page address keeps v and the preset keys', () => {
-    for (const q of ['seed=61343&v=2&preset=dramatic&disasters=0&lang=1', 'seed=61343', 'seed=61343&v=2', 'seed=61343&v=3', 'seed=61343&v=4', 'seed=61343&v=5', 'seed=61343&v=6', 'seed=61343&v=7', 'seed=61343&v=8', 'seed=61343&v=9']) {
+    for (const q of ['seed=61343&v=2&preset=dramatic&disasters=0&lang=1', 'seed=61343', 'seed=61343&v=2', 'seed=61343&v=3', 'seed=61343&v=4', 'seed=61343&v=5', 'seed=61343&v=6', 'seed=61343&v=7', 'seed=61343&v=8', 'seed=61343&v=9', 'seed=61343&v=10']) {
       const page = new URL('https://x.test/?' + q)
       const seatLink = new URL(page.href)
       seatLink.searchParams.set('seat', 'polity:0:700') // (what the seat controller and the share buttons do)
