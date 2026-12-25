@@ -1,7 +1,6 @@
 // lane v10b (link version 10): what a war is worth, in words: all the wars of the realm counted together (sim/history/seat/reckon.ts). AI play-test #9:
 // "4 in 10 to win when you strike, 1 in 10 a year later" was two counts of two different wars, and neither card said of which. Now every card of a war
 // gives the same two chances: when we are at peace again, more towns than today, and fewer. DOM-free.
-import { SeatOptionKey } from '../../../contract.ts'
 import type { History, Outlook, SeatOutlook } from '../../../contract.ts'
 import { otherWord } from '../seatFormat.ts'
 
@@ -15,7 +14,7 @@ const chances = (n: number) => `about ${n} chance${n === 1 ? '' : 's'} in 10`
 /** "about 4 chances in 10 that we end with more towns than today, and 3 that we end with fewer". */
 export const bothWords = (o: Outlook): string => `${chances(tenths(o.win))} that we end with more towns than today, and ${tenths(o.cost)} that we end with fewer`
 
-/** "All our wars counted (Vosk and Rise too), " when there are others than the one the card is about ('' none). */
+/** "with the war with Vosk counted too, " when there are others than the one the card is about ('' none): the card names one enemy, the chances are of them all. */
 export function countedWords(h: History, x: SeatOutlook, about: number): string {
   const others = x.foes.filter((q) => q !== about)
   return others.length ? `with ${others.length === 1 ? 'the war' : 'the wars'} with ${list(others.map((q) => otherWord(h, q, x.us)))} counted too, ` : ''
@@ -31,12 +30,28 @@ export function strikeOdds(h: History, x: SeatOutlook): string {
   return `${cap(`${also}${chances(tenths(a.win))} that we end with more towns than today`)}; ${tenths(b.win) === tenths(a.win) ? 'as many' : `${tenths(b.win)} in 10`} if ${x.friends.length === 1 ? otherWord(h, x.friends[0], x.us) : 'a friend of theirs'} comes.${tail} That we end with fewer: ${tenths(a.cost)} in 10, or ${tenths(b.cost)}.`
 }
 
-/** What an answer does to the whole war: "In the end: more towns 5 in 10, not 4." ('' not counted). */
+/** A war under way or declared on us, as it stands: what fighting on may win, and what it may cost (both '' without a reckoning). */
+export function standWords(h: History, d: number, about: number): { win: string; cost: string } {
+  const x = outlookAt(h, d)
+  if (!x) return { win: '', cost: '' }
+  return { win: `${cap(`${countedWords(h, x, about)}${chances(tenths(x.as.win))} that we end with more towns than today`)}.`, cost: `${cap(chances(tenths(x.as.cost)))} that we end with fewer.` }
+}
+/** What an answer does to the whole war: "In the end: more towns 5 in 10, not 4; fewer 2." ('' not counted). */
 export function wayWords(x: SeatOutlook, option: number): string {
   const y = x.ways.find((z) => z.option === option)
   if (!y) return ''
   const w = tenths(y.win), w0 = tenths(x.as.win), c = tenths(y.cost), c0 = tenths(x.as.cost)
-  if (w === w0 && c === c0) return ` The end of it all: still ${w} in 10 for more towns than today, ${c} for fewer.`
-  return ` The end of it all: ${w === w0 ? `still ${w} in 10` : `${w} in 10, not ${w0},`} for more towns than today, ${c === c0 ? c : `${c}, not ${c0},`} for fewer.`
+  if (w === w0 && c === c0) return ` In the end: more towns ${w} in 10, fewer ${c}, as without.`
+  return ` In the end: more towns ${w} in 10${w === w0 ? '' : `, not ${w0}`}; fewer ${c}${c === c0 ? '' : `, not ${c0}`}.`
 }
-void SeatOptionKey
+
+/** War is declared on us by a friend of the realm we struck: the war it grew out of ('' it did not). */
+export function cameFor(h: History, d: number): string {
+  const D = h.seat!.decisions, W = h.wars, p = D.polity[d], q = D.subject[d], y = D.year[d]
+  for (let w = 0; w < W.count; w++) {
+    if (W.attacker[w] !== q || W.defender[w] !== p || W.startYear[w] !== y) continue
+    const of = W.ally?.[w] ?? -1
+    return of >= 0 && W.attacker[of] === p ? `It comes to the aid of ${otherWord(h, W.defender[of], p)}, on whom we made war${W.startYear[of] === y ? ' this year' : ` in ${W.startYear[of]}`}.` : ''
+  }
+  return ''
+}

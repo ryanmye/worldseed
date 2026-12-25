@@ -26,7 +26,8 @@ const AIM = /any two towns of ours/
  * aid and what they are together, a march beaten, what sends the enemy home, and a chance that this answer changes.
  */
 const BEARS: readonly RegExp[] = [
-  /we win more towns than we lose|we lose more\b/, /^[^.]+, its (?:ally|overlord), /, /^Together they would be /, /^But its whole army is /, GRAVE, /could be lost/, /^Beaten, /, /loses Authority \d/, /chances? in \d+ that they go home/, /^With its word, /, /chances? in \d+[^.]*, not (?:less than )?\d/,
+  /we win more towns than we lose|we lose more\b/, /\d that we end with (?:more|fewer)|chances? in 10 that we end with/, /^(?:If they do, i|I)n the end: /, / may use the moment: /, // (lane v10b: the last two lines)
+   /^[^.]+, its (?:ally|overlord), /, /^Together they would be /, /^But its whole army is /, GRAVE, /could be lost/, /^Beaten, /, /loses Authority \d/, /chances? in \d+ that they go home/, /^With its word, /, /chances? in \d+[^.]*, not (?:less than )?\d/,
 ]
 /** lane v9a: what puts the realm in danger already, on a card of quiet years (tidings.ts troubleWords). */
 const DANGER = /^(?:We are at war, with little|The lords have sworn a league against|The crown is in debt already|The quarrel at court is not over|The chest is nearly empty|The lords obey when it suits)/

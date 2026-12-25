@@ -8,6 +8,7 @@ import type { History } from '../../../contract.ts'
 import { WAR } from '../../../sim/history/polity/params.ts'
 import { FoeRole } from '../../../sim/history/seat/foes.ts'
 import { otherWord, townWord } from '../seatFormat.ts'
+import { outlookAt, strikeOdds } from './outlook.ts' // lane v10b
 import { HUD, HUD_N } from '../../../sim/history/seat/hud.ts'
 
 export interface FoeRow { polity: number; role: number; strength: number; join: number; /** Its towns stand next to our capital. */ near: boolean; /** lane Y3: the chance a year that it takes our capital in this war (seat/foes.ts gateDanger; 0 before link version 6). */ gate: number; /** lane Z1: the chances that the war costs more towns than it wins, and the other way (NaN before link version 7). */ cost: number; win: number }
@@ -93,7 +94,8 @@ export function warOptionWords(h: History, d: number): string {
   // (lane Y3: the rest of the army is elsewhere, and what stands across from our own gate: seed 2718, 1493)
   const D = h.seat!.decisions, wars = D.hud && D.hud.length >= (d + 1) * HUD_N ? D.hud[d * HUD_N + HUD.Wars] : 0
   const busy = h.seat!.goals !== undefined && wars > 0
-  const odds = Number.isFinite(t.cost) ? ` The captains, who have counted both borders, give it ${chanceWords(t.win)} that we win more towns than we lose, and ${chanceWords(t.cost).replace('about ', '')} that we lose more than we win${evenWords(t.win, t.cost)}.` : '' // lane Z1
+  const all10 = outlookAt(h, d) // lane v10b
+  const odds = all10 ? ` ${strikeOdds(h, all10)}` : Number.isFinite(t.cost) ? ` The captains, who have counted both borders, give it ${chanceWords(t.win)} that we win more towns than we lose, and ${chanceWords(t.cost).replace('about ', '')} that we lose more than we win${evenWords(t.win, t.cost)}.` : '' // lane Z1
   return `${name} is ${strengthWords(t.strength)}${busy ? `, counting only the men we can spare from the war we are in` : ''}. ${all}${odds}${odds ? '' : end}${gateWords(h, d)}`
 }
 
