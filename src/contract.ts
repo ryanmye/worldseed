@@ -3933,8 +3933,8 @@ export interface SeatTiding {
 /** lane v11: what a Cause order does (seat/aims.ts). */
 export const CauseDeed = { Ask: 0, Buy: 1, Fair: 2, Tolls: 3, NewAim: 4, Silver: 5, Mend: 6, Widows: 7 } as const
 export type CauseDeed = (typeof CauseDeed)[keyof typeof CauseDeed]
-/** lane v11: why the ambition does not move: `foe` is richer; every neighbour is under truce, or a friend; every neighbour is stronger; nobody lies next to us; nobody has asked or fought (it could move at once); the masons are at work, or are not paid; no house to marry into; a holy city that is not ours, or a crown that prays elsewhere. */
-export const AimWhy = { Richer: 0, Truce: 1, Strong: 2, Nobody: 3, Asleep: 4, Building: 5, Poor: 6, NoHouse: 7, NoCity: 8, OtherFaith: 9 } as const
+/** lane v11: why the ambition does not move: `foe` is richer; every neighbour is under truce, or a friend; every neighbour is stronger; nobody lies next to us; nobody has asked or fought (it could move at once); the masons are at work, or are not paid; no house to marry into; a holy city that is not ours, or a crown that prays elsewhere; `foe` has given as many towns as count from one crown. */
+export const AimWhy = { Richer: 0, Truce: 1, Strong: 2, Nobody: 3, Asleep: 4, Building: 5, Poor: 6, NoHouse: 7, NoCity: 8, OtherFaith: 9, Spent: 10 } as const
 export type AimWhy = (typeof AimWhy)[keyof typeof AimWhy]
 export interface AimMatter {
   /** AmbitionKind; how far it has come, of how many, and the years it has stood there. */

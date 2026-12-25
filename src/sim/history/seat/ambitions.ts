@@ -15,7 +15,8 @@ import type { SeatState } from './state.ts'
 import { SEAT } from './params.ts'
 import { houseOf } from './system.ts'
 import { overlordOf } from '../polity/bonds.ts'
-import { goalCount, wonThisYear } from './goals.ts' // lane Y2
+import { commissionOf } from '../orders/commission.ts' // lane v11
+import { GOAL, goalCount, wonThisYear } from './goals.ts' // lane Y2
 import { aimYear } from './aims.ts' // lane v11
 
 /**
@@ -63,6 +64,17 @@ export function commissioned(s: HistoryState, st: SeatState, id: number): boolea
   return k !== undefined && seatOrdered(s, OrderKind.Commission, ox.actor[k], ox.target[k], st.opts.from + 1, lm.lBegun[id])
 }
 
+/** lane v11: the steps of the great works of the seat's doing since the ambition was taken: GOAL.steps for one that stands, and for the one under way as far as it has come. */
+function workSteps(s: HistoryState, st: SeatState, p: number): number {
+  const lm = st.lm, ox = s.orders
+  if (!lm) return 0
+  let n = 0
+  for (let j = 0; j < lm.lDone.length; j++) if (lm.lDone[j] >= st.goalFrom && lm.lPol[j] === p && lm.lRank[j] === LandmarkRank.Great && lm.lBegun[j] > st.opts.from && lm.lKind[j] !== LandmarkKind.Castle && lm.lKind[j] !== LandmarkKind.Palace && (commissioned(s, st, j) || drivenBy(s, st, lm.lKind[j], lm.lBegun[j]))) n += GOAL.steps
+  const k = commissionOf(s, p), id = k >= 0 ? ox!.product[k] : -1
+  if (id >= 0 && lm.lDone[id] < 0) { const part = 1 - (lm.lDue[id] - s.year) / Math.max(1, ox!.reach[k]); n += part >= 0.8 ? 3 : part >= 0.5 ? 2 : 1 }
+  return n
+}
+
 /** lane N3b: the options that lead the realm to war (Unify asks for one chosen by the player). */
 const WAR_KEYS: readonly number[] = [SeatOptionKey.Strike, SeatOptionKey.FightOn, SeatOptionKey.JoinWar, SeatOptionKey.Avenge, SeatOptionKey.CallBluff, SeatOptionKey.MarchOn, SeatOptionKey.PressOn]
 
@@ -82,7 +94,8 @@ export function seatAmbitions(s: HistoryState, st: SeatState): void {
       const met = st.ambitionYear[i] >= 0
       if (!met && i > 0 && s.aims !== null) continue // lane v11: given up
       let n = met ? st.goals[amb[i]].need : goalCount(s, st, ps, p, amb[i], st.ambitionRun[i])
-      if (!met && amb[i] === AmbitionKind.Monument && n > 0) { const lm = st.lm!; n = 0; for (let j = 0; j < lm.lDone.length; j++) if (lm.lDone[j] === s.year && lm.lPol[j] === p && lm.lRank[j] === LandmarkRank.Great && (commissioned(s, st, j) || drivenBy(s, st, lm.lKind[j], lm.lBegun[j]))) n = 1 }
+      if (!met && amb[i] === AmbitionKind.Monument && s.aims !== null) n = workSteps(s, st, p) // lane v11
+      else if (!met && amb[i] === AmbitionKind.Monument && n > 0) { const lm = st.lm!; n = 0; for (let j = 0; j < lm.lDone.length; j++) if (lm.lDone[j] === s.year && lm.lPol[j] === p && lm.lRank[j] === LandmarkRank.Great && (commissioned(s, st, j) || drivenBy(s, st, lm.lKind[j], lm.lBegun[j]))) n = 1 }
       st.ambitionRun[i] = n
       if (i === 0 && st.ambitionAt !== null) st.ambitionAt[s.year - st.opts.from] = n
       if (met || n < st.goals[amb[i]].need) continue

@@ -4,7 +4,8 @@
 import { AmbitionKind, DecisionKind, SeatOptionKey as K, TermsKind } from '../../../contract.ts'
 import type { History, SeatGoal } from '../../../contract.ts'
 import { SEAT } from '../../../sim/history/seat/params.ts'
-import { AIM_KEYS } from '../../../sim/history/seat/goals.ts' // lane Y2
+import { AIM_KEYS, GOAL, oneCrown } from '../../../sim/history/seat/goals.ts' // lane Y2
+import { AIMS_V } from '../../../sim/history/presets.ts' // lane v11
 import { spokenNameAt } from '../../../sim/names/spoken.ts'
 import { otherWord } from '../seatFormat.ts'
 import { steerAt } from './steer.ts' // lane Z1
@@ -73,17 +74,44 @@ const GOALS: Record<number, { name: string; takes: (h: History, g: SeatGoal, yea
   },
 }
 const cap = (t: string) => (t ? t[0].toUpperCase() + t.slice(1) : t)
+type Words = (typeof GOALS)[number]
+const NUM = ['no', 'one', 'two', 'three', 'four', 'five', 'six']
+const num = (n: number): string => NUM[n] ?? String(n)
+/** lane v11 (link version 11; sim/history/seat/goals.ts `measured`): what the ambitions ask when they are measured against the realm and its neighbours. */
+const GOALS11: Record<number, Partial<Words>> = {
+  [AmbitionKind.Endure]: { takes: (h, g, _y, us) => `Keep one house on the throne for ${g.need} years.${g.who >= 0 && g.n > 0 ? ` The house of ${otherWord(h, g.who, us)} next door has sat for ${g.n}.` : ''} A coup or a usurper of another blood starts the count again.` },
+  [AmbitionKind.Unify]: { takes: (_h, g) => `Win ${g.need} towns and hold them: by war or march, by word or silver. No more than ${oneCrown(g.need)} of any one crown’s towns count, so it takes more than one neighbour. ${g.n} towns of this land answer to someone else.` },
+  [AmbitionKind.Riches]: {
+    takes: (h, g, _y, us) => `Be the richest realm for ${g.need} years in all; a bad year stops the count, and does not undo it. ${g.n === 1 ? `We are the richest today, but ${otherWord(h, g.who, us)} is close behind.` : `We are number ${g.n} today; the richest is ${otherWord(h, g.who, us)}.`} Fairs, low tolls, new crafts, and somebody else’s rich towns.`,
+    count: (n, need) => `the richest realm for ${n} of ${need} years`,
+  },
+  [AmbitionKind.Faith]: {
+    takes: (h, g) => `Hold the holy city of ${h.faiths?.[g.who]?.name ?? 'a great faith'}, kneel to that faith, and raise a great temple to it. The city counts for two of the ${g.need} steps.`,
+    count: (n, need) => `${n} of ${need} steps to keep the faith`, short: (n, need) => `${n} of ${need} steps`,
+  },
+  [AmbitionKind.Union]: {
+    name: 'A cousin on every throne',
+    takes: (_h, g) => `Join ${g.need} of our neighbours’ houses to ours by marriage, all at one time.${g.n > 0 ? ` ${cap(num(g.n))} ${g.n === 1 ? 'is' : 'are'} already.` : ''} It takes dowries and patience. A war between us, or a new house on either throne, undoes a wedding.`,
+    count: (n, need) => `${n} of ${need} houses joined to ours`, short: (n, need) => `${n} of ${need} houses`,
+  },
+  [AmbitionKind.Monument]: {
+    takes: (h, g, y) => `Raise ${g.n > 1 ? `${num(g.n)} great works` : 'one great work'}: temples, libraries, market halls, or a monument to a victory, the first most likely at ${spokenNameAt(h, g.who, y)}. Each is four steps: begun, half built, roofed, finished. It takes a full chest, and years without war.`,
+    count: (n, need) => (n >= need ? 'the great works stand' : `${n} of ${need} steps of our great works`), short: (n, need) => (n >= need ? 'the great works stand' : `${n} of ${need} steps`),
+  },
+}
+/** The words of ambition `kind` in this game. */
+const wordsIn = (h: History | null, kind: number): Words => ((h?.seat?.rules ?? 0) >= AIMS_V ? { ...GOALS[kind], ...GOALS11[kind] } : GOALS[kind])
 /** An ambition's name ("Lord of the whole land"). */
-export const goalName = (kind: number): string => GOALS[kind]?.name ?? 'Your ambition'
+export const goalName = (kind: number, h: History | null = null): string => wordsIn(h, kind)?.name ?? 'Your ambition'
 
 /** lane v11: a count in words, by itself ("3 of 5 towns won and held"). */
-export const goalCountWords = (kind: number, n: number, need: number): string => GOALS[kind]?.count(n, need) ?? `${n} of ${need}`
+export const goalCountWords = (h: History, kind: number, n: number, need: number): string => wordsIn(h, kind)?.count(n, need) ?? `${n} of ${need}`
 
 /** The ambition the seat pursues at `year` in a link of version 6 (null: none, or an older link): its count now, at the last card, and whether it is met. */
 export function goalNow(h: History, year: number): { kind: number; name: string; n: number; need: number; count: string; short: string; met: number } | null {
   const S = h.seat, a = S?.seat.ambitions?.[0]
   if (!S?.goals || a === undefined || !S.goals[a]) return null
-  const g = S.goals[a], G = GOALS[a], met = S.ambitionYear?.[0] ?? -1
+  const g = S.goals[a], G = wordsIn(h, a), met = S.ambitionYear?.[0] ?? -1
   const i = year - S.seat.from, n = Math.min(g.need, S.ambitionAt?.[Math.max(0, Math.min(S.ambitionAt.length - 1, i))] ?? 0)
   return { kind: a, name: G.name, n, need: g.need, count: G.count(n, g.need), short: G.short(n, g.need), met: met >= 0 && met <= year ? met : -1 }
 }
@@ -92,14 +120,15 @@ const BADGE: Record<number, (need: number) => string> = {
   [AmbitionKind.Endure]: (n) => `${n} years`, [AmbitionKind.Unify]: (n) => `${n} towns`, [AmbitionKind.Riches]: (n) => `${n} years`,
   [AmbitionKind.Faith]: () => 'A holy city', [AmbitionKind.Union]: () => '2 thrones', [AmbitionKind.Monument]: () => '1 great work',
 }
+const badgeOf = (h: History, kind: number, need: number): string => ((h.seat?.rules ?? 0) >= AIMS_V && (kind === AmbitionKind.Faith || kind === AmbitionKind.Monument || kind === AmbitionKind.Union) ? (kind === AmbitionKind.Union ? `${need} houses` : kind === AmbitionKind.Faith ? 'A holy city' : need > GOAL.steps ? `${need / GOAL.steps} great works` : '1 great work') : BADGE[kind](need)) // lane v11
 /** An ambition's line in the dashboard's list ("Lord of the whole land: 8 towns"; '' in links before version 6). */
-export const aimLabel = (h: History, kind: number): string => { const g = h.seat?.goals?.[kind]; return g ? `${GOALS[kind].name}: ${BADGE[kind](g.need)}` : '' }
+export const aimLabel = (h: History, kind: number): string => { const g = h.seat?.goals?.[kind]; return g ? `${goalName(kind, h)}: ${badgeOf(h, kind, g.need)}` : '' }
 /** The option of the Ambition card that takes ambition `kind`: its button and what it takes. */
 export function aimOption(h: History, d: number, option: number): { label: string; note: string; kind: number; badge: string } | null {
   const S = h.seat!, D = S.decisions
   const kind = AIM_KEYS.indexOf(D.optKey[D.optStart[d] + option])
   const g = S.goals?.[kind]
-  return D.kind[d] === DecisionKind.Ambition && g ? { label: GOALS[kind].name, note: GOALS[kind].takes(h, g, D.year[d], D.polity[d]), kind, badge: BADGE[kind](g.need) } : null
+  return D.kind[d] === DecisionKind.Ambition && g ? { label: goalName(kind, h), note: wordsIn(h, kind).takes(h, g, D.year[d], D.polity[d]), kind, badge: badgeOf(h, kind, g.need) } : null
 }
 
 const WARS: ReadonlySet<number> = new Set([K.Strike, K.JoinWar, K.Avenge, K.CallBluff])
@@ -136,7 +165,7 @@ export function goalMove(h: History, d: number, option: number): string {
       return ''
     case AmbitionKind.Faith: if (key === K.AskTown || key === K.BuyTown || key === K.MarchOn || WARS.has(key)) return D.kind[d] === DecisionKind.Tidings ? 'The holy city is half of it.' : '' // lane v11
       return key === K.Embrace ? 'A crown must kneel to a faith before it can keep it.' : ''
-    case AmbitionKind.Union: return key === K.OfferMatch || key === K.Arrange || key === K.StoryWed ? 'Every wedding is a road to a second throne.' : ''
+    case AmbitionKind.Union: return key === K.OfferMatch || key === K.Arrange || key === K.StoryWed ? ((h.seat?.rules ?? 0) >= AIMS_V ? `If they say yes, that makes ${next} houses.` : 'Every wedding is a road to a second throne.') : ''
     case AmbitionKind.Monument:
       if (key === K.Commission) return masons && (D.info?.[d] ?? -1) >= 16 ? 'Unpaid, the masons go home, and the ambition with them.' : 'This is the work your reign was meant for.'
       if (WARS.has(key) || key === K.FightOn || key === K.PressOn) return 'War halts masons, and may scatter them.'

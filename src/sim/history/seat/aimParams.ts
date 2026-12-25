@@ -1,8 +1,8 @@
 // seat: lane v11, the numbers of what moves an ambition and of a war's end (link version 11; seat/aims.ts, seat/peace.ts), apart so that the cards' words read them
 // without the systems behind the rules. Design defaults, tuned on the bots (runs/v11). Prices are in years of the crown's ordinary revenue.
 export const AIM = {
-  /** The card comes when the count has stood still this long, and so many years after the last (`Late`: when the quiet has lasted). */
-  still: 8, again: 12, againLate: 8,
+  /** The card comes when the count has stood still this long, and so many years after the last (`Late`: when the quiet has lasted; `shrug`: more for each that was left alone). */
+  still: 8, again: 10, againLate: 7, shrug: 5,
   /** The ambition may be given up when nothing moves it, or when nothing has for a generation; what that costs in Authority. */
   dropFrom: 16, dropLate: 40, drop: 8,
   /** A town worth asking for (people); a realm that has fewer towns than `leave` is not asked; what stays in the chest after a town is bought. */

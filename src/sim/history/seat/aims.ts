@@ -12,7 +12,7 @@
 //
 // Every chance a card tells is the one the order draws against (AimState.told). Draws only from a stream of its own ('history-aims'), in seated runs of link version
 // 11 or later: unseated histories and older links never come here (HistoryState.aims null).
-import { AimWhy as Y, AmbitionKind as Am, BindWhy, CauseDeed as D, LandmarkState, OrderKind, OrderReason, OrderStatus, PurseDeed, SeatOptionKey as K, TidingWhy } from '../../../contract.ts'
+import { AimWhy as Y, AmbitionKind as Am, BindWhy, CauseDeed as D, LandmarkKind, LandmarkState, OrderKind, OrderReason, OrderStatus, PurseDeed, SeatOptionKey as K, TidingWhy } from '../../../contract.ts'
 import type { AimMatter, SeatTiding } from '../../../contract.ts'
 import type { Rng } from '../../rng.ts'
 import type { HistoryState } from '../state.ts'
@@ -36,6 +36,7 @@ import { chestOf, shift } from './bind.ts'
 import { SEAT } from './params.ts'
 import { doomed, foesOf } from './foes.ts'
 import { matchChance } from './rival.ts'
+import { joinedHouses, oneCrown } from './goals.ts'
 import type { SeatState } from './state.ts'
 import { borderAdvantage, contacted, type Option } from './watch.ts'
 
@@ -57,10 +58,13 @@ export interface AimState {
   asked: number
   /** The ambition is given up: another is asked for at once. */
   dropped: boolean
-  /** Towns that came this year by word or silver: they count as won (seat/goals.ts wonThisYear takes them). */
-  came: number[]
+  /** Cards of it left alone, one after the other. */
+  shrugs: number
+  /** Towns that came this year by word or silver, and from whom: they count as won (seat/goals.ts wonThisYear takes them); and whose every town won was. */
+  came: [number, number][]
+  from: Map<number, number>
 }
-export const createAims = (rng: Rng, from: number): AimState => ({ rng, told: new Map(), toldYear: -1, fair: -1, fairUntil: -1, tollsUntil: -1, n: 0, moved: from, asked: from, dropped: false, came: [] })
+export const createAims = (rng: Rng, from: number): AimState => ({ rng, told: new Map(), toldYear: -1, fair: -1, fairUntil: -1, tollsUntil: -1, n: 0, moved: from, asked: from, dropped: false, shrugs: 0, came: [], from: new Map() })
 
 const clamp = (x: number, a: number, b: number): number => (x < a ? a : x > b ? b : x)
 const quarter = (x: number): number => Math.round(x * 4) / 4
@@ -122,6 +126,7 @@ export function causeCheck(s: HistoryState, a: number, t: number): number {
 export function causeGive(s: HistoryState, ox: OrdersState, ps: PolityState, k: number): number {
   const T = s.aims!, p = ox.actor[k], t = ox.target[k], deed = t % 16, x = Math.floor(t / 16), told = T.toldYear === s.year - 1 ? T.told.get(t) : undefined, R0 = finRevOrd(s, p)
   ox.acted[k] = s.year
+  T.shrugs = 0
   const no = (): number => { ox.reason[k] = OrderReason.Refused; return OrderStatus.Failed }
   const spend = (y: number): boolean => R0 <= 0 || finSpend(s, p, y * R0, 'other')
   switch (deed) {
@@ -135,7 +140,7 @@ export function causeGive(s: HistoryState, ox: OrdersState, ps: PolityState, k: 
       }
       if (r >= 0) ps.relR[r] = Math.min(2, ps.relR[r] + AIM.askSore)
       cedeTowns(s, ps, q, p, [x])
-      won(s, x)
+      won(s, x, q)
       return OrderStatus.Fulfilled
     }
     case D.Buy: {
@@ -145,7 +150,7 @@ export function causeGive(s: HistoryState, ox: OrdersState, ps: PolityState, k: 
       if (!spend(y.price)) return no()
       finCredit(s, q, y.price * R0, 'subsidy')
       cedeTowns(s, ps, q, p, [x], 0.1)
-      won(s, x)
+      won(s, x, q)
       return OrderStatus.Fulfilled
     }
     case D.Fair: {
@@ -164,7 +169,7 @@ export function causeGive(s: HistoryState, ox: OrdersState, ps: PolityState, k: 
   }
   return no()
 }
-const won = (s: HistoryState, v: number): void => { s.aims!.came.push(v) }
+const won = (s: HistoryState, v: number, q: number): void => { s.aims!.came.push([v, q]) }
 
 // --- The card ------------------------------------------------------------------------------------------------------------------------
 
@@ -173,20 +178,20 @@ export function aimYear(s: HistoryState, st: SeatState): void {
   const T = s.aims
   if (T === null || (st.opts.ambitions ?? []).length === 0) return
   const n = st.ambitionRun[0] ?? 0
-  if (n !== T.n) { T.n = n; T.moved = s.year }
+  if (n !== T.n) { T.n = n; T.moved = s.year; T.shrugs = 0 }
 }
 /** The ambition stands still, and it is time to say so (`late`: the quiet has lasted). */
 export function aimStill(s: HistoryState, st: SeatState, late: boolean): number {
   const T = s.aims, a = st.opts.ambitions?.[0]
   if (T === null || st.goals === null || a === undefined || a === Am.Endure || st.ambitionYear[0] >= 0 || !st.goals[a]) return -1
   const still = s.year - T.moved
-  return still >= AIM.still && s.year - T.asked >= (late ? AIM.againLate : AIM.again) ? still : -1
+  return still >= AIM.still && s.year - T.asked >= (late ? AIM.againLate : AIM.again) + AIM.shrug * T.shrugs ? still : -1
 }
 
 export interface AimAsk { row: Partial<SeatTiding>; options: Option[]; own: number }
 /** The card of an ambition that stands still: why, and what would move it. null: it has nothing to offer. */
 export function aimAsk(s: HistoryState, st: SeatState, ps: PolityState, p: number, still: number): AimAsk | null {
-  const a = st.opts.ambitions![0], g = st.goals![a], y = s.year, k = st.people, cap = ps.pCapital[p], chest = chestOf(s, p), R = s.rul
+  const T = s.aims!, a = st.opts.ambitions![0], g = st.goals![a], y = s.year, k = st.people, cap = ps.pCapital[p], chest = chestOf(s, p), R = s.rul
   const xs: { o: Option; v: number }[] = [], deeds: NonNullable<SeatTiding['deeds']> = []
   const war = ps.pWars[p] > 0, can = (x: number, left: number): boolean => (s.fin === null || !(finRevOrd(s, p) > 0) || chest >= x + left)
   const ok = (o: Option): boolean => o.orders.every(([kd, x, t]) => orderCheck(s, kd, x, t) === OrderReason.None)
@@ -216,15 +221,16 @@ export function aimAsk(s: HistoryState, st: SeatState, ps: PolityState, p: numbe
   const arm = (): void => { if (s.bind !== null && s.bind.armed < y && can(BIND.arm, AIM.leave1)) put(0.3, K.ArmLevies, [[OrderKind.Purse, p, PurseDeed.ArmLevies]]) }
   switch (a) {
     case Am.Unify: {
-      const free = near.filter((n) => open(ps, p, n.q))
+      const most = oneCrown(g.need), had = (q: number): number => { let n = 0; for (const [v, by] of T.from) if (by === q && ps.polity[v] === p) n++; return n }
+      const all = near.filter((n) => open(ps, p, n.q)), free = all.filter((n) => had(n.q) < most) // (a crown that has given all that counts is no way on)
       let truce = Infinity
       for (const n of free) { if (y < ps.relTruce[n.r]) truce = Math.min(truce, ps.relTruce[n.r]); reach(n.q, -1, 1); if (strikes(n.q)) put(1.2, K.Strike, [[OrderKind.War, p, n.q]]) }
       let best = -1, bw = 0
       for (const u of s.living) if (ps.polity[u] === p) for (const v of ps.gNb[u] ?? []) if (freeTown(s, ps, v) && s.pop[v] >= SEAT.marchPop / 2 && s.know.known[k * s.terrain.cellCount + s.cell[v]] >= 0) { const w = marchChance(marchFront(s, ps, p, v)[0]) * s.pop[v]; if (w > bw) { bw = w; best = v } }
       if (best >= 0 && !war && marchFront(s, ps, p, best)[0] >= SEAT.marchMin) { town = best; put(1.5, K.MarchOn, [[OrderKind.March, p, best]]) }
-      why = near.length === 0 ? (best >= 0 ? Y.Asleep : Y.Nobody) : free.length === 0 ? Y.Truce : free.every((n) => y < ps.relTruce[n.r]) ? Y.Truce : free.every((n) => n.m >= 1) ? Y.Strong : Y.Asleep
+      why = all.length > 0 && free.length === 0 ? Y.Spent : near.length === 0 ? (best >= 0 ? Y.Asleep : Y.Nobody) : free.length === 0 ? Y.Truce : free.every((n) => y < ps.relTruce[n.r]) ? Y.Truce : free.every((n) => n.m >= 1) ? Y.Strong : Y.Asleep
       if (why === Y.Truce) x = Number.isFinite(truce) ? truce : 0
-      foe = (why === Y.Strong ? [...free].sort((m, n) => m.m - n.m) : why === Y.Truce ? free.filter((n) => ps.relTruce[n.r] === truce) : free)[0]?.q ?? near[0]?.q ?? -1
+      foe = (why === Y.Strong ? [...free].sort((m, n) => m.m - n.m) : why === Y.Truce ? free.filter((n) => ps.relTruce[n.r] === truce) : why === Y.Spent ? all : free)[0]?.q ?? near[0]?.q ?? -1
       arm()
       break
     }
@@ -244,7 +250,8 @@ export function aimAsk(s: HistoryState, st: SeatState, ps: PolityState, p: numbe
       break
     }
     case Am.Union: {
-      const courts = near.filter((n) => !atWar(ps, p, n.q) && R !== null && n.q < R.pcap && !tied(R, p, n.q)).map((n) => ({ ...n, c: matchChance(s, ps, p, n.q, 1) })).filter((n) => n.c >= AIM.matchFrom).sort((m, n) => n.c - m.c || m.q - n.q)
+      const joined = joinedHouses(s, ps, p)
+      const courts = near.filter((n) => !atWar(ps, p, n.q) && !joined.includes(n.q) && R !== null && n.q < R.pcap && !tied(R, p, n.q)).map((n) => ({ ...n, c: matchChance(s, ps, p, n.q, 1) })).filter((n) => n.c >= AIM.matchFrom).sort((m, n) => n.c - m.c || m.q - n.q)
       if (can(BARGAIN.dowry, 0.25)) for (const n of courts.slice(0, 3)) put(1 + n.c, K.OfferMatch, [[OrderKind.Marry, p, n.q]], n.c)
       foe = courts[0]?.q ?? near[0]?.q ?? -1
       why = near.length === 0 ? Y.Nobody : xs.length === 0 ? Y.NoHouse : Y.Asleep
@@ -259,6 +266,7 @@ export function aimAsk(s: HistoryState, st: SeatState, ps: PolityState, p: numbe
       if (rel.state[p] !== f) put(1.5, K.Embrace, [[OrderKind.Faith, p, f]])
       if (q >= 0 && q !== p) { reach(q, at, 2); if (strikes(q)) put(1.3, K.Strike, [[OrderKind.War, p, q]]) }
       else if (q < 0 && !war && freeTown(s, ps, at) && marchFront(s, ps, p, at)[0] >= SEAT.marchMin) put(2, K.MarchOn, [[OrderKind.March, p, at]])
+      { const v = q === p && rel.state[p] === f && s.lm !== null && !war ? commissionTown(s, ps, p) : -1; if (v >= 0 && commissionPick(s, p, v) === LandmarkKind.GreatTemple) { put(2, K.Commission, [[OrderKind.Commission, p, v]]); other = LandmarkKind.GreatTemple; town = v } }
       arm()
       break
     }
@@ -296,5 +304,5 @@ export function aimShown(s: HistoryState, x: SeatTiding): void {
   const T = s.aims
   if (T === null) return
   if (x.deeds) { T.told = new Map(x.deeds.map((d) => [d.target, { odds: d.odds, price: d.price }])); T.toldYear = s.year }
-  if (x.why === TidingWhy.Aim) T.asked = s.year
+  if (x.why === TidingWhy.Aim) { T.asked = s.year; T.shrugs = Math.min(3, T.shrugs + 1) }
 }

@@ -2,7 +2,7 @@
 // just taken"). One sentence or two for the place, the realm or the captain a card is about, from the record alone: when we took it and lost
 // it, the last war with them and how it ended, what they answered when we last asked, what the captain has won for us. DOM-free. The free
 // towns (freeTown.ts), the stories and the rival keep their own memory.
-import { CommanderFate, DecisionKind as DK, EventType, OrderKind, OrderStatus, SeatOptionKey as K } from '../../../contract.ts'
+import { CauseDeed, CommanderFate, DecisionKind as DK, EventType, OrderKind, OrderStatus, SeatOptionKey as K } from '../../../contract.ts'
 import type { History } from '../../../contract.ts'
 import { ordersOfDecisions, reignAtTitle } from './callbacks.ts'
 import { warResult } from './warEnd.ts'
@@ -59,6 +59,8 @@ export function charters(h: History): { d: number; town: number; year: number; y
     const year = D.year[d] + 1, town = D.subject[d]
     out.push({ d, town, year, yes: h.events.some((e) => e.type === EventType.Joined && e.year === year && e.settlement === town && e.value === D.polity[d]) })
   }
+  // lane v11: a town that a neighbour gave up or sold comes as one by charter does: by word, and for good
+  ;(h.orders ?? []).forEach((o, k) => { const r = h.orderOutcomes?.[k], t = o.target ?? -1; if (o.kind === OrderKind.Cause && t % 16 <= CauseDeed.Buy && r && r.year <= h.years) out.push({ d: -1, town: Math.floor(t / 16), year: r.year, yes: r.status === OrderStatus.Fulfilled }) })
   return out
 }
 

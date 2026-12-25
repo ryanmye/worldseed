@@ -17,7 +17,7 @@ export const num = (n: number): string => NUM[n] ?? String(n)
 const nthOf = (h: History, x: SeatTiding): number => { const T = h.seat!.tidings!; return T.slice(0, T.indexOf(x)).filter((z) => z.why === x.why).length }
 
 export function aimTitle(h: History, x: SeatTiding): string {
-  const a = x.aim!, name = goalName(a.kind)
+  const a = x.aim!, name = goalName(a.kind, h)
   return [`${name}: ${num(a.still)} years, and no nearer`, `${name}: still ${a.n} of ${a.need}`][nthOf(h, x) % 2]
 }
 
@@ -32,6 +32,7 @@ function whyWords(h: History, x: SeatTiding, us: number): string {
     case Y.Poor: return `The masons ask ${revenueWords(a.y)} before the first stone, and the chest holds ${a.x.toFixed(1)}.`
     case Y.NoHouse: return `No court near us would have a wedding now.`
     case Y.NoCity: return q ? `The holy city, ${t}, belongs to ${q}.` : `The holy city, ${t}, answers to nobody.`
+    case Y.Spent: return `${cap(q)} has given us all of its towns that count; the rest must come from another crown.`
     case Y.OtherFaith: return `The holy city, ${t}, is ours, and the crown prays elsewhere.`
   }
   return a.kind === Am.Union ? 'There are courts that could be asked, and nobody has asked them.' : a.kind === Am.Monument ? `The chest holds ${a.x.toFixed(1)} years of revenue: enough to begin.` : 'Nothing stands in the way but our own peace and quiet.'
@@ -42,7 +43,7 @@ export function aimSituation(h: History, d: number, x: SeatTiding): string {
     'The old chronicler has left a page free for it, and dusts the page.', 'A young lord asked at dinner what this reign is for, and was told to eat.', 'The council has it on the list, between the drains and the choir.',
     'There is a song about it already, which has had to be sung slowly.',
   ][nthOf(h, x) % 4]
-  return `This reign set out for one thing: ${goalName(a.kind).toLowerCase()}. ${cap(goalCountWords(a.kind, a.n, a.need))}, and nothing has moved for ${num(a.still)} years. ${whyWords(h, x, us)} ${say}`
+  return `${whyWords(h, x, us)} ${cap(goalCountWords(h, a.kind, a.n, a.need))}, and nothing has moved for ${num(a.still)} years. ${say}`
 }
 
 const deedOf = (x: SeatTiding, target: number) => x.deeds?.find((y) => y.target === target) ?? null

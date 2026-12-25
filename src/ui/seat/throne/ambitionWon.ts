@@ -1,6 +1,7 @@
 // Merge v6 (AI play-test #6: "won the ambition after 40 years: told as the third line on a routine card"): an ambition fulfilled has a
 // screen of its own at the next pause, before its cards: what was done, and what it took. DOM-free; link version 6 and later (the
 // ambitions counted by sim/history/seat/goals.ts). Every figure is the record's.
+import { AIMS_V } from '../../../sim/history/presets.ts' // lane v11
 import { AmbitionKind, DecisionKind, EventType, OrderKind, OrderStatus, WarKind } from '../../../contract.ts'
 import type { History } from '../../../contract.ts'
 import { landmarkNameSaid } from '../../languageData.ts'
@@ -77,7 +78,12 @@ export function ambitionWon(h: History, since: number, year: number): { title: s
   // lane v8b (AI play-test #8: "Eight towns won, and held", when they were our own, taken back from rebels in a war nobody had ordered): the count is the rule's, the words are the record's
   const home = v8 ? [] : won.filter((t) => ownFirst(h, p, t, from))
   const work = kind === AmbitionKind.Monument ? Array.from({ length: L?.count ?? 0 }, (_, k) => k).find((k) => L.completedYear[k] === at && townPolity(h, L.settlement[k], at) === p) ?? -1 : -1
-  const done = kind === AmbitionKind.Unify && home.length > 0 && won.length - home.length < g.need ? ownWords(h, home, won, g.need, at)
+  const v11 = (S.rules ?? 0) >= AIMS_V // lane v11: what the ambitions ask from link version 11 on
+  const done = v11 && kind === AmbitionKind.Riches ? `For ${g.need} years, all told, no crown has been richer.`
+    : v11 && kind === AmbitionKind.Faith ? `The holy city of ${h.faiths?.[g.who]?.name ?? 'the faith'} is ours, the crown kneels to its faith, and a great temple stands to it.`
+    : v11 && kind === AmbitionKind.Union ? `${cap(num(g.need))} of the houses next door are joined to ours, and every wedding there has a cousin of ours at the table.`
+    : v11 && kind === AmbitionKind.Monument && g.n > 1 ? `${work >= 0 ? `${cap(landmarkNameSaid(h, work, at))} is finished: ` : ''}${num(g.n)} great works stand, and all of them are yours.`
+    : kind === AmbitionKind.Unify && home.length > 0 && won.length - home.length < g.need ? ownWords(h, home, won, g.need, at)
     : kind === AmbitionKind.Unify ? `${cap(many(g.need, 'town'))} won, and held${won.length > 0 ? `${won.length >= g.need ? ': ' : ', among them '}${list(won.slice(0, 9).map((t) => townWord(h, t, at)))}${won.length > 9 ? ', and more' : ''}` : ''}.`
     : kind === AmbitionKind.Endure ? `One house has kept the throne for ${g.need} years.`
     : kind === AmbitionKind.Riches ? `For ${g.need} years running, no crown has been richer.`
@@ -104,5 +110,5 @@ export function ambitionWon(h: History, since: number, year: number): { title: s
     best ? `The best moment. ${best}` : '',
     `${took}${fell.length > 0 ? ` ${list(fell)} did not live to see it.` : ''} Whatever is asked of you next, this stands in the chronicle.`,
   ].filter(Boolean)
-  return { year: at, title: `${goalName(kind)}: done`, lines, text: lines.join(' ') }
+  return { year: at, title: `${goalName(kind, h)}: done`, lines, text: lines.join(' ') }
 }
