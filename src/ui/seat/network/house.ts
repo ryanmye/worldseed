@@ -45,11 +45,12 @@ export const dukeNote = (h: History): string => `${nobleStory(h)} Rents, cousins
 
 // ---------- the stories ----------
 
-interface Cast { years: number; n: string; t: string; q: string; x: string; age: number; o: string; r: string; ruler: string; coin: string; lamp: number }
+interface Cast { years: number; n: string; t: string; q: string; x: string; age: number; o: string; r: string; ruler: string; coin: string; lamp: number; /** lane v11: the other one, and what they are. */ z: string; zo: string }
 function cast(h: History, t: NetTale, year: number, c?: NetCard): Cast {
   const p = personOf(h, t.who), r = c && c.reign >= 0 ? h.rulers?.[c.reign] : undefined, rival = nameOf(h, nobleOf(h)?.rival ?? -1)
   const other = t.id === T.Rival && p ? `the house of ${personName(h, p)}` : 'another great house'
-  return { n: nobleOf(h) ? nobleName(h) : '', t: townWord(h, t.town, year), q: polityWord(h, t.polity), x: p ? personName(h, p) : 'someone', age: p ? ageOf(p, year) : 40, o: p ? OFFICE_WORD[p.role] ?? '' : '', r: rival && !onThrone(h, nobleOf(h)!.rival, year) ? `House ${rival}` : other, years: 0, ruler: r ? rulerTitle(r) : 'the crown', coin: marks(c?.coin ?? 0), lamp: Math.round(c?.lamp ?? 0) }
+  const p2 = t.who2 >= 0 ? personOf(h, t.who2) : null
+  return { z: p2 ? personName(h, p2) : 'someone', zo: p2 ? OFFICE_WORD[p2.role] ?? '' : '', n: nobleOf(h) ? nobleName(h) : '', t: townWord(h, t.town, year), q: polityWord(h, t.polity), x: p ? personName(h, p) : 'someone', age: p ? ageOf(p, year) : 40, o: p ? OFFICE_WORD[p.role] ?? '' : '', r: rival && !onThrone(h, nobleOf(h)!.rival, year) ? `House ${rival}` : other, years: 0, ruler: r ? rulerTitle(r) : 'the crown', coin: marks(c?.coin ?? 0), lamp: Math.round(c?.lamp ?? 0) }
 }
 /** The house reigns somewhere in year y (it is no rival at court then: it is a court). */
 const onThrone = (h: History, house: number, y: number): boolean => (h.rulers ?? []).some((r) => r.dynasty === house && r.acceded <= y && (r.ended < 0 || r.ended > y))
@@ -64,6 +65,8 @@ export function houseTaleTitle(h: History, t: NetTale, year: number): string {
     case T.Rival: return `${cap(c.r)} dines with the crown`
     case T.Doubt: return 'The lamp burns low'
     case T.Kin: return `A letter from the house of ${c.x}`
+    case T.Debts: return `What ${c.x} owes` // lane v11
+    case T.Guest: return `A guest at our cousin’s table`
     case T.Grown: return 'The child is grown'
     case T.Heir: return 'The heir likes it at court'
     case T.Ruin: return 'The steward hands in his keys'
@@ -95,6 +98,14 @@ const OPENINGS: Record<number, readonly ((c: Cast) => string)[]> = {
     (c) => `Our cousin, whom we married to ${c.x}, the ${c.o} of ${c.q}, writes that all is well. The letter is nine pages long. People to whom all is well do not write nine pages. On the seventh is a list of who comes to dinner, and what is said when the plates are gone.`,
     (c) => `The cousin we gave to ${c.x}, the ${c.o} of ${c.q}, has come home for a week, with two trunks. One is for a week. It seems that the ${c.o} snores, talks, and keeps the letters in the piano. The coachman would like to know how long to wait.`,
     (c) => `There is a child in the house of ${c.x}, the ${c.o} of ${c.q}, and it has our nose. Our cousin writes to ask who will hold it at the font, what is to be done about the ${c.o}’s temper, and whether we know how much is said in that house at breakfast.`,
+  ],
+  [T.Debts]: [ // lane v11
+    (c) => `Our cousin, whom we married to ${c.x}, the ${c.o} of ${c.q}, writes that the silver has gone to be cleaned. All of it. It has been gone since spring. ${c.x} plays cards, and is not good at it, and the man who holds the paper has begun to call before breakfast.`,
+    (c) => `It is a short letter this time. ${c.x}, the ${c.o} of ${c.q} and our cousin’s other half, owes money, and has told our cousin how much. Then ${c.x} remembered the rest. There is a lender in the hall, sitting on the good chair.`,
+  ],
+  [T.Guest]: [
+    (c) => `Our cousin in the house of ${c.x} gives dinners now, and people come. Last week it was ${c.z}, the ${c.zo} of ${c.q}, who stayed until two, praised the goose, and asked what sort of people we are. “I said the best,” writes our cousin. “Was that right?”`,
+    (c) => `“You will never guess who was here,” writes our cousin from the house of ${c.x}, and then tells us at once: ${c.z}, the ${c.zo} of ${c.q}, who has a bad knee, a good laugh, and nobody to talk to at court. There is a second page. It is about the knee.`,
   ],
   [T.Grown]: [
     (c) => `The child of ${c.x}, the ${c.o} of ${c.q}, who came to us with one box, is taller than the door now, rides our horses, and says “we” and means us. ${c.x} has written to ask when it is coming home. It has read the letter, and has gone out to the horses.`,
@@ -149,6 +160,11 @@ export function houseTaleLabel(h: History, t: NetTale, n: number, year: number, 
     case T.Kin * 8: return 'Have our cousin write more often'
     case T.Kin * 8 + 1: return 'Stand godparent to their first child'
     case T.Kin * 8 + 2: return 'Call our cousin home'
+    case T.Debts * 8: return `Pay it all, and say nothing` // lane v11
+    case T.Debts * 8 + 1: return 'Buy the paper, and keep it'
+    case T.Debts * 8 + 2: return 'Let the lender have the chairs'
+    case T.Guest * 8: return `Send ${c.z} something for the knee`
+    case T.Guest * 8 + 1: return 'Pay for a whole winter of dinners'
     case T.Grown * 8: return 'Keep it: it is one of us now'
     case T.Grown * 8 + 1: return `Send it back to ${c.x}, with a good post`
     case T.Grown * 8 + 2: return `Marry it well, and take the dowry`
@@ -186,6 +202,11 @@ export function houseTaleNote(h: History, t: NetTale, n: number, o: Opt, c0: Net
     case T.Kin * 8: return `Our cousin tells us what ${c.x} hears about us. ${p(o.odds)} that nobody notices: exposure ${exp(c0.exposure)} → ${exp(o.exposure)}. If ${c.x} finds the letters, they are much colder to us.`
     case T.Kin * 8 + 1: return `A silver cup, and a speech. ${c.x} is far more ours for it, and asks for nothing more for ${num(DUKE.godYears)} years.`
     case T.Kin * 8 + 2: return `Most of the dowry comes back, and the cousin may marry again. ${c.x} is much colder, and a new reign may dismiss them like anybody else.`
+    case T.Debts * 8: return `Nobody hears of it. ${c.x} is far more ours, and cannot say so without blushing.` // lane v11
+    case T.Debts * 8 + 1: return `For about half of the sum. From now on ${c.x} serves for half the pay, and knows why. They are a little colder, and would not dare to leave.`
+    case T.Debts * 8 + 2: return j(`It costs nothing, and the town laughs at ${c.x} instead of wondering about us. ${c.x} is much colder.`, move)
+    case T.Guest * 8: return `A small present, and a friend in the making: asked for something one day, ${c.z} says yes more often (${n0(100 * OPEN.owes)} points) and for about half the price.`
+    case T.Guest * 8 + 1: return j(`Everybody who matters eats at our cousin’s: for ${num(OPEN.favourYears)} years officials are ${n0(100 * OPEN.favour)} points likelier to say yes, and three can be asked in a season.`, move)
     case T.Grown * 8: return `One more of our name who can marry. ${c.x} is a little colder, and does not say why.`
     case T.Grown * 8 + 1: return `${c.x} has somebody at home who says “we” and means us: more ours if they serve us; if not, they owe us, and say yes more often, for half the price.`
     case T.Grown * 8 + 2: return `Coin today. ${c.x} had other plans for their child, and is much colder.`
@@ -221,6 +242,11 @@ export function houseTaleDone(h: History, t: NetTale, code: number, year: number
     case T.Kin * 8: return well ? `our cousin writes every week now, and ${c.x} is pleased that somebody in the house does` : `${c.x} found one of the letters, read it twice, and has moved to the other end of the table`
     case T.Kin * 8 + 1: return `the child of ${c.x} was held at the font by a duke, and bit the duke`
     case T.Kin * 8 + 2: return `our cousin is home, and ${c.x} has sent the trunks after, unpacked`
+    case T.Debts * 8: return `what ${c.x} owed is paid, and nobody has said a word about it, several times` // lane v11
+    case T.Debts * 8 + 1: return `the paper with the name of ${c.x} on it lies in our second drawer`
+    case T.Debts * 8 + 2: return `the lender drove away with the chairs of ${c.x}, and sat on one`
+    case T.Guest * 8: return `${c.z} has the ointment, and walks past our cousin’s window every day to show it`
+    case T.Guest * 8 + 1: return 'our cousin’s cook has asked for a second cook'
     case T.Grown * 8: return `the child of ${c.x} has a chair at our table, and has quarrelled with an aunt, so it is official`
     case T.Grown * 8 + 1: return `the child of ${c.x} went home with a post, two horses and our way of holding a fork`
     case T.Grown * 8 + 2: return `there was a fine wedding, and ${c.x} sat through it with their hat on`
@@ -235,7 +261,7 @@ export function houseTaleDone(h: History, t: NetTale, code: number, year: number
   return ''
 }
 export const houseTaleWait = (t: NetTale): string => t.id === T.Table ? 'We pass the soup.' : t.id === T.Summons ? `We write that it is the chest. The crown sends a doctor, and draws its own conclusions: exposure +${DUKE.xIll}.` : t.id === T.Ward ? 'We regret that the roof is being mended.' : t.id === T.Rival ? 'We send back a basket of our own. It is a better basket.'
-  : t.id === T.Kin ? 'We send a blanket, and love to everybody.' : t.id === T.Grown ? 'It stays where it is, and grows. Nobody decides anything.' : t.id === T.Heir ? 'We send the good boots.' : t.id === T.Ruin ? 'We put the keys in a drawer, and say nothing for a while.'
+  : t.id === T.Debts ? 'We write back about the weather.' : t.id === T.Guest ? 'We are glad that everybody is eating.' : t.id === T.Kin ? 'We send a blanket, and love to everybody.' : t.id === T.Grown ? 'It stays where it is, and grows. Nobody decides anything.' : t.id === T.Heir ? 'We send the good boots.' : t.id === T.Ruin ? 'We put the keys in a drawer, and say nothing for a while.'
   : t.id === T.Doubt ? 'We trim the wick, and count the oil.' : `We say that it is the money for the oil. ${belief(LAMP.xGoldBad)}`
 
 /** What a duke adds to a common story: the houses are the steward's, as far as anybody knows ('' else). */

@@ -35,7 +35,7 @@ export const GOAL = {
   again: 4,
   // ---- lane v11 (link version 11): measured against the realm and its neighbours, so that a goal takes most of a reign and no single blow does it ----
   /** Endure: as long as the oldest house next door has sat, and `outlast` years more, within these limits. */
-  outlast: 10, endureMin: 80, endureMax: 120,
+  outlast: 10, endureMin: 100, endureMax: 140,
   /** Unify: half of the towns in reach, within these limits, from `reach11` of them on; the towns of one crown count for this share of it at most. */
   share11: 0.5, min11: 5, max11: 9, reach11: 8, oneCrown: 0.5,
   /** Riches: years in all, none of them lost by a break; more for a crown that is the richest already; offered to another from this much of the richest's wealth. */

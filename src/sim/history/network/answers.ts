@@ -35,6 +35,8 @@ function houseOptions(id: number): [number, number][] {
     case T.Kin: return [[K.DoorKeep, 0], [K.DoorKind, 1], [K.DoorSell, 2]]
     case T.Grown: return [[K.DoorTakeIn, 0], [K.DoorKind, 1], [K.DoorSell, 2]]
     case T.Heir: return [[K.DoorAgainst, 0], [K.DoorTakeIn, 1], [K.DoorDeal, 2]]
+    case T.Debts: return [[K.DoorDeal, 0], [K.DoorKeep, 1], [K.DoorAgainst, 2]] // lane v11
+    case T.Guest: return [[K.DoorKind, 0], [K.DoorTakeIn, 1]]
     case T.Ruin: return [[K.DoorTakeIn, 0], [K.DoorKind, 1]]
   }
   return []

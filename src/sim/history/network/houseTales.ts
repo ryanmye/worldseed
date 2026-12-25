@@ -5,6 +5,7 @@ import { DecisionKind, NetLog, NetMood, NetStage, NetTaleId as T, NetWeakKind as
 import type { NetPerson, NetTale } from '../../../contract.ts'
 import type { HistoryState } from '../state.ts'
 import { DUKE, LAMP, NET, OPEN } from './params.ts'
+import { AIMS_V } from '../presets.ts' // lane v11
 import type { NetworkState } from './state.ts'
 import { doorShut, holderOf, makeInformer, ours, serves } from './people.ts'
 import { fits, housesIn, livePolity, officesIn, realmOf, tierMul, type Quote } from './reads.ts'
@@ -24,7 +25,7 @@ export function houseCaller(s: HistoryState, nx: NetworkState, q: number): [numb
     // (what comes of a tie: once, when its years are over, while it still holds)
     d.ties = d.ties.filter((x) => year < x.due || holds(nx, x))
     const back = d.ties.filter((x) => year >= x.due).sort((a, b) => a.due - b.due || a.id - b.id || a.who - b.who)[0]
-    if (back !== undefined && year > o.doorAt && nx.stage[home] < NetStage.Known) { d.ties = d.ties.filter((x) => x !== back); d.cast = back.who; return [back.id, home] }
+    if (back !== undefined && year > o.doorAt && nx.stage[home] < NetStage.Known) { d.ties = d.ties.filter((x) => x !== back); d.cast = back.who; const id = letterOf(s, nx, back.id, back.who); if (id >= 0) return [id, home] }
     if (livePolity(s.pol, home) && housesIn(s, nx).length === 0 && year - lastOf(nx, T.Ruin) >= DUKE.ruinYears && year > o.doorAt) return [T.Ruin, home]
     const last = Math.max(lastOf(nx, T.Summons), o.tales[0].year + DUKE.summonsFirst - DUKE.summonsYears)
     if (livePolity(s.pol, home) && nx.exile[home] < 0 && s.rul !== null && s.rul.cur[home] >= 0 && nx.stage[home] < NetStage.Known && !heirAtCourt(s, nx) && year - last >= DUKE.summonsYears && year - o.doorAt >= 2) return [T.Summons, home]
@@ -36,6 +37,18 @@ export function houseCaller(s: HistoryState, nx: NetworkState, q: number): [numb
   }
   return [-1, q]
 }
+/**
+ * lane v11 (link version 11; AI play-test #11: the wedding letter came three times with the same three answers, twice in two years): each time a house we married
+ * into writes it is about another matter, in an order that is the house's own; when there is none left, no letter comes (-1).
+ */
+function letterOf(s: HistoryState, nx: NetworkState, id: number, who: number): number {
+  if (id !== T.Kin || s.seatRules < AIMS_V) return id
+  const all = [T.Kin, T.Debts, T.Guest] as const, o = nx.open!, first = Math.max(0, o.deep!.noble!.house) % all.length
+  for (let i = 0; i < all.length; i++) { const x = all[(first + i) % all.length]; if (!o.tales.some((t) => t.id === x) && (x !== T.Guest || guest(nx, nx.people[who].polity) >= 0)) return x }
+  return -1
+}
+/** Someone in office in realm q who has nothing to do with us yet: whom our cousin could have to dinner. */
+const guest = (nx: NetworkState, q: number): number => [0, 1, 2, 3, 4].map((k) => holderOf(nx, q, k)).find((h) => h >= 0 && !(officesIn(nx, q) & (1 << nx.people[h].role)) && nx.people[h].owes === undefined && nx.people[h].paper === undefined && nx.people[h].foe === undefined) ?? -1
 /** The two it is about still have to do with each other. */
 function holds(nx: NetworkState, x: { id: number; who: number }): boolean {
   if (x.id === T.Heir) return nx.open!.deep!.hostage >= 0
@@ -58,7 +71,8 @@ export function houseCallers(s: HistoryState, nx: NetworkState, q: number): [num
 export function castHouse(s: HistoryState, nx: NetworkState, t: NetTale, stranger: () => number): void {
   if (t.id === T.Ward) t.who = parent(s, nx, t.polity)
   else if (t.id === T.Rival || t.id === T.Doubt || t.id === T.Gold) t.who = stranger()
-  else if (t.id === T.Kin || t.id === T.Grown) { t.who = nx.open!.deep!.cast; t.polity = nx.people[t.who].polity }
+  else if (t.id === T.Kin || t.id === T.Grown || t.id === T.Debts || t.id === T.Guest) { t.who = nx.open!.deep!.cast; t.polity = nx.people[t.who].polity }
+  if (t.id === T.Guest) t.who2 = guest(nx, t.polity) // lane v11
   const x = nx.open!.deep!.noble
   if (isDuke(nx) && x !== null) { t.town = x.town; t.house = t.id === T.Rival ? x.rival : x.house }
 }
@@ -73,7 +87,8 @@ export function doubter(nx: NetworkState, t: NetTale | null = null): NetPerson |
 }
 export function houseOpen(nx: NetworkState, t: NetTale, opt: number): boolean {
   if ((t.id <= T.Rival || t.id >= T.Kin) && landed(nx) === null) return false
-  if (t.id === T.Kin || t.id === T.Grown || t.id === T.Heir) return holds(nx, t) && (t.id !== T.Heir || opt !== 0 || nx.stage[t.polity] < NetStage.Known)
+  if (t.id === T.Guest && (t.who2 < 0 || holderOf(nx, t.polity, nx.people[t.who2].role) !== t.who2)) return false // lane v11
+  if (t.id === T.Kin || t.id === T.Grown || t.id === T.Heir || t.id === T.Debts || t.id === T.Guest) return holds(nx, t) && (t.id !== T.Heir || opt !== 0 || nx.stage[t.polity] < NetStage.Known)
   if (t.id === T.Rival && opt === 0) return nx.open!.deep!.kin > 0
   if (t.id === T.Doubt && opt === 2) return ours(nx).length > 1 && doubter(nx) !== null
   if (t.id === T.Ward) { const x = nx.people[t.who]; return x !== undefined && !(x.from >= 0 && x.to < 0) && holderOf(nx, t.polity, x.role) === x.id }
@@ -103,6 +118,11 @@ export function houseQuote(s: HistoryState, nx: NetworkState, t: NetTale, opt: n
     case T.Kin * 8: o.odds = C.letters; o.exposure = at(-C.xLetters); o.traced = x; break
     case T.Kin * 8 + 1: o.cost = C.godparent * m; break
     case T.Kin * 8 + 2: o.gain = C.homeGain * m; break
+    case T.Debts * 8: o.cost = C.debts * m; break // lane v11
+    case T.Debts * 8 + 1: o.cost = C.debts * C.debtsNote * m; break
+    case T.Debts * 8 + 2: o.exposure = at(-C.xDebts); break
+    case T.Guest * 8: o.cost = C.present * m; break
+    case T.Guest * 8 + 1: o.cost = C.winter * m; o.exposure = at(C.xWinter); break
     case T.Grown * 8 + 2: o.gain = C.matchGain * m; break
     case T.Heir * 8: o.odds = C.listen; o.exposure = x; o.traced = at(C.xListen); break
     case T.Heir * 8 + 1: o.exposure = at(C.heirHome); break
@@ -135,6 +155,11 @@ export function houseGive(s: HistoryState, nx: NetworkState, t: NetTale, opt: nu
     case T.Kin * 8: if (!well) loyal(x, DUKE.lettersCold); break
     case T.Kin * 8 + 1: loyal(x, DUKE.godLoyal); if (x !== null) { x.moodAt = Math.max(x.moodAt, year + DUKE.godYears - NET.restYears); if (x.mood === NetMood.Wants) x.mood = NetMood.Calm } break
     case T.Kin * 8 + 2: loyal(x, DUKE.homeCold); if (x !== null) delete x.kin; d.kin = Math.min(DUKE.kinMax, d.kin + 1); break
+    case T.Debts * 8: loyal(x, DUKE.debtsPaid); break // lane v11
+    case T.Debts * 8 + 1: loyal(x, DUKE.debtsHeld); if (x !== null) { x.paper = year; x.pay = (x.pay ?? 1) * DUKE.debtsPay; keep(x) } break
+    case T.Debts * 8 + 2: loyal(x, DUKE.debtsLeft); break
+    case T.Guest * 8: { const z = nx.people[t.who2]; if (z) { z.owes = year; keep(z); z.loyal = Math.min(1, z.loyal + 0.1) } break }
+    case T.Guest * 8 + 1: o.favour[q] = Math.max(o.favour[q], year + OPEN.favourYears); break
     case T.Grown * 8: loyal(x, DUKE.stayCold); d.kin = Math.min(DUKE.kinMax, d.kin + 1); break
     case T.Grown * 8 + 1: loyal(x, DUKE.postLoyal); if (x !== null) { keep(x); x.owes = year } break
     case T.Grown * 8 + 2: loyal(x, DUKE.matchCold); break

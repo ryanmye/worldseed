@@ -154,6 +154,8 @@ export const DUKE = {
   go: 0.84, goStage: 0.12, xGo: 18, heldYears: 3, heldShare: 0.7, xHeir: 9, heirYears: 8, ride: 40, xRide: 5, xIll: 5,
   wardIn: 9, pony: 5, wardSold: 32, match: 24, xMatch: 14, mill: 4, millYears: 10, xMill: 12, books: 0.56, xBooks: 16, xBooksBad: 11,
   // a tie comes back once: a marriage, a child brought up, an heir at court, so many years on
+  // lane v11 (link version 11): the in-law's debts: paid, bought up at this share of them, or left; what holding the paper takes off their pay; a guest at our cousin's table: a present, or a whole winter of dinners, and who is seen at them
+  debts: 18, debtsNote: 0.55, debtsPaid: 0.25, debtsHeld: -0.1, debtsLeft: -0.25, debtsPay: 0.5, xDebts: 4, present: 6, winter: 20, xWinter: 5,
   kinBack: 6, grownBack: 8, heirBack: 3,
   letters: 0.7, xLetters: 14, lettersCold: -0.25, godparent: 14, godLoyal: 0.3, godYears: 14, homeGain: 22, homeCold: -0.35,
   stayCold: -0.15, postLoyal: 0.25, matchGain: 34, matchCold: -0.3,
