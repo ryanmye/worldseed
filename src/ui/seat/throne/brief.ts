@@ -26,8 +26,9 @@ const AIM = /any two towns of ours/
  * aid and what they are together, a march beaten, what sends the enemy home, and a chance that this answer changes.
  */
 const BEARS: readonly RegExp[] = [
+  /^(?:For|Against) [^.:]+: /, / won so far\.$/, /^(?:It had fallen to them|We had taken it|We had held it) (?:in|since|earlier)/, / our sworn ally(?: since \d+)?(?:, .*(?:stands with us|has not come|two wars of its own|no border with them|bound to them too))?\.$/, // (lane words10: why the chances are what they are; where our ally is)
   /we win more towns than we lose|we lose more\b/, /\d that we end with (?:more|fewer)|chances? in 10 that we end with/, /^(?:If they do, i|I)n the end: /, / may use the moment and attack us too/, /chances? in 10 that [^.]* falls next year\.$/, // (lane v10b: the last two lines)
-   /^[^.]+, its (?:ally|overlord), /, /^Together they would be /, /^But its whole army is /, GRAVE, /could be lost/, /^Beaten, /, /loses Authority \d/, /chances? in \d+ that they go home/, /^With its word, /, /chances? in \d+[^.]*, not (?:less than )?\d/,
+   /^[^.]+, its (?:ally|overlord)(?: and our sworn ally since \d+)?, /, /^Together they would be /, /^But its whole army is /, GRAVE, /could be lost/, /^Beaten, /, /loses Authority \d/, /chances? in \d+ that they go home/, /^With its word, /, /chances? in \d+[^.]*, not (?:less than )?\d/,
 ]
 /** lane v9a: what puts the realm in danger already, on a card of quiet years (tidings.ts troubleWords). */
 const DANGER = /^(?:We are at war, with little|The lords have sworn a league against|The crown is in debt already|The quarrel at court is not over|The chest is nearly empty|The lords obey when it suits)/
@@ -53,7 +54,7 @@ function brief(t: string, said: string, most: number, alone = false): Cut {
   return said === t ? c : { now: c.now, more: c.more || t, all: t }
 }
 /** lane v8c: a rival's chance to march stands on the answer that waits for it: once is enough. */
-const FRIEND = /^[^.]+, its (?:ally|overlord), /, HOLDS = /\d+ chances? in \d+ (?:of holding|that [^,.]+ holds)/, THEY = /^They are [^.]*(?:\d× )?(?:our strength|as we are)/
+const FRIEND = /^[^.]+, its (?:ally|overlord)(?: and our sworn ally since \d+)?, /, HOLDS = /\d+ chances? in \d+ (?:of holding|that [^,.]+ holds)/, THEY = /^They are [^.]*(?:\d× )?(?:our strength|as we are)/
 const MARCH = /\d+ chances? in \d+ that [^,.;]+ (?:march|marches|rises)/
 export function briefOf(kind: number, situation: string, options: readonly { win: string; price: string; note: string; badge?: string; court?: boolean }[]): Brief {
   const whole = (t: string, said = t): Cut => ({ now: said, more: said === t ? '' : t, all: t })

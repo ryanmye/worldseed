@@ -7,6 +7,8 @@ function fnvBytes(h: number, b: Uint8Array): number {
   return h
 }
 const enc = new TextEncoder()
+/** lane words10: fields that hold nothing but grounds for the cards' words, read back by no rule: left out of every hash (as historyCache.ts hashValue does), so that a link's hash is that of its history. */
+export const UNHASHED: ReadonlySet<string> = new Set(['warWhys'])
 /** Hash of any value: typed arrays by bytes, arrays and objects key by key (sorted), numbers as float64. */
 export function hv(h: number, v: unknown): number {
   if (v === null || v === undefined) return fnvBytes(h, enc.encode(String(v)))
@@ -14,7 +16,7 @@ export function hv(h: number, v: unknown): number {
   if (typeof v === 'number') return fnvBytes(h, new Uint8Array(new Float64Array([v]).buffer))
   if (typeof v === 'string' || typeof v === 'boolean') return fnvBytes(h, enc.encode(typeof v + String(v)))
   if (Array.isArray(v)) { h = fnvBytes(h, enc.encode('[' + v.length)); for (const x of v) h = hv(h, x); return h }
-  if (typeof v === 'object') { for (const k of Object.keys(v as object).sort()) { h = fnvBytes(h, enc.encode(k)); h = hv(h, (v as Record<string, unknown>)[k]) } return h }
+  if (typeof v === 'object') { for (const k of Object.keys(v as object).sort()) { if (UNHASHED.has(k)) continue; h = fnvBytes(h, enc.encode(k)); h = hv(h, (v as Record<string, unknown>)[k]) } return h }
   return h
 }
 

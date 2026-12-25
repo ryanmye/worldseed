@@ -3883,6 +3883,8 @@ export interface SeatHistory {
   steers?: SeatSteer[]
   /** lane v10b: what the wars of a card are worth, all of the realm's together (seat/reckon.ts; absent before link version 10). */
   outlooks?: SeatOutlook[]
+  /** lane words10: why those odds are what they are (seat/warWhy.ts; link version 7 and later). For the words only: left out of every hash. */
+  warWhys?: SeatWarWhy[]
   /** Merge v8: the link version whose throne rules the run used (link version 8 and later; absent in older links): some words depend on it. */
   rules?: number
   /** lane v8a: what was brought to the throne in quiet years (link version 8 and later; absent in older links). */
@@ -4004,6 +4006,28 @@ export interface SeatOutlook {
   /** On the card of a war under way: the odds with an answer that changes them (`option` of the card). */
   ways: { option: number; win: number; cost: number }[]
 }
+
+/** lane words10: a thing that weighs in the odds of a war (seat/warWhy.ts): ours or theirs. */
+export const WarCause = {
+  Strength: 0, TheirWalls: 1, OurWalls: 2, OurRoad: 3, TheirRoad: 4, OurWars: 5, TheirWars: 6, OurWear: 7, TheirWear: 8, OurPay: 9, TheirPay: 10, OurGround: 11, TheirGround: 12, Capital: 13, OtherWars: 14,
+} as const
+export type WarCause = (typeof WarCause)[keyof typeof WarCause]
+/** lane words10: what the odds on the card of a war rest on, the heaviest first: `weight` how much better (or, below 0, worse) our odds are for it, `at` the town and `foe` the enemy it is about (-1 none). For the words only: no hash holds it. */
+export interface SeatWarWhy {
+  /** The decision, its year, and the enemy the card is about. */
+  d: number; year: number; foe: number
+  causes: { cause: WarCause; weight: number; at: number; foe: number }[]
+  /** Our spies, whose word the card's strength of the enemy is, count too few of them (-1) or too many (1) beside the armies the odds read. */
+  spies: number
+  /** The same of a march the card offers, and of the town of ours the rival wants. */
+  march?: SeatWarWhy['causes']
+  hold?: SeatWarWhy['causes']
+  /** Our strongest sworn ally, its strength beside ours, and where it is in the war of the card. */
+  ally?: { polity: number; strength: number; stays: AllyStays }
+}
+/** lane words10: an ally in our war: it fights beside us; it has no border with the enemy; as many wars as a realm can have; it is bound to the enemy; the war is of our making; it could have come. */
+export const AllyStays = { Here: 0, NoBorder: 1, TwoWars: 2, Bound: 3, Ours: 4, NotCome: 5 } as const
+export type AllyStays = (typeof AllyStays)[keyof typeof AllyStays]
 
 /** lane Y2: one ambition as judged from the seat's year (seat/goals.ts): what it asks of this realm, and what stands in reach. */
 export interface SeatGoal {

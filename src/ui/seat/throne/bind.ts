@@ -45,10 +45,12 @@ const COIN: Record<Cw, [string, string]> = { // (what fills it, what empties it)
 }
 /** "war −2.1, interest −0.4": what moved the chest since the last card, the greatest first, from a fifth of a year's revenue on ('' nothing). */
 export function spentWords(x: SeatBind, since = NaN, year = NaN): string {
-  const xs = x.spent.filter(([, n]) => Math.abs(n) >= 0.2).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 3)
+  // lane words10 (AI play-test #11: "five years’ tolls in one +41.2" beside a chest that went from 5.2 to 6.8): what the court ate of them is taken off at once: the figure is what stayed
+  const eaten = x.spent.find(([w]) => w === Cw.Eaten)?.[1] ?? 0, tolls = x.spent.find(([w]) => w === Cw.Taxes)?.[1] ?? 0, one = eaten < 0 && tollYear(year) > since && tolls >= 1.5 * (year - since)
+  const xs = x.spent.filter(([w]) => !one || w !== Cw.Eaten).map(([w, n]): [Cw, number] => [w, one && w === Cw.Taxes ? n + eaten : n]).filter(([, n]) => Math.abs(n) >= 0.2).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 3)
   // lane v8b (AI play-test #8: "taxes +5.6" in one year, on a meter of years of revenue): the tolls of five years come in one
-  const five = (w: Cw, n: number) => w === Cw.Taxes && tollYear(year) > since && n >= 1.5 * (year - since)
-  return xs.map(([w, n]) => `${five(w, n) ? 'five years’ tolls in one' : COIN[w][n > 0 ? 0 : 1]} ${n > 0 ? '+' : '−'}${Math.abs(n).toFixed(1)}`).join(', ')
+  const five = (w: Cw) => w === Cw.Taxes && tollYear(year) > since && tolls >= 1.5 * (year - since)
+  return xs.map(([w, n]) => `${five(w) ? (one ? 'what the court left of five years’ tolls' : 'five years’ tolls in one') : COIN[w][n > 0 ? 0 : 1]} ${n > 0 ? '+' : '−'}${Math.abs(n).toFixed(1)}`).join(', ')
 }
 /** Years between two countings of the tolls and duties (sim/history/polity/outlaw.ts ACCOUNTS; bind.test.ts holds them together): paid to the crown at once, in the last year of each. */
 export const TOLLS = 5

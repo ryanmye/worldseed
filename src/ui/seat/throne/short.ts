@@ -7,12 +7,12 @@ export const PHRASES: readonly (readonly [from: RegExp, to: string])[] = [
   // wars (warWords.ts, bargain.ts, steer.ts)
   [/The captains, who have counted both borders, give it about /g, 'About '],
   [/ that we lose more than we win(?=[;.])/g, ' that we lose more'],
-  [/(, its (?:ally|overlord), [^,]+, (?:may|will likely) come) to its aid\./g, '$1.'], // lane v8d
+  [/(, its (?:ally|overlord)(?: and our sworn ally since \d+)?, [^,]+, (?:may|will likely) come) to its aid\./g, '$1.'], // lane v8d
   // (lane v10b: of what an answer does, the whole war's figures, and the year's where it changes)
   [/ The next battle: [^.]*\.(?=.* In the end: )/, ''],
   [/ The year with \w+: (?:(?!, not )[^.])*\.(?=.* In the end: )/, ''],
   [/ In the end: more towns \d in 10, fewer \d, as without\./, ' In the end: the same as without.'],
-  [/^No terms, no (?:tribute|silver): what we hold at the end is ours(?:, theirs included)?\. (?=About \d|The wars? with )/, ''],
+  [/^No terms, no (?:tribute|silver): what we hold at the end is ours(?:, theirs included)?\. (?=About \d|The wars? with |[^.]+ won so far\.)/, ''],
   [/; in the other (?:one|\d) neither side gains/g, ''],
   [/^War this year, on a day we choose and they do not: every town we take is a town of ours\./, 'War this year: every town we take is ours.'],
   [/^No terms, no tribute: what we hold at the end is ours, theirs included\. (?=About \d)/, ''],

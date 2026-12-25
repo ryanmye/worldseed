@@ -80,6 +80,8 @@ export function choiceClause(h: History, d: number): string {
   return verb
 }
 
+/** Years from which a court's answer to a match says how long it took. */
+const LATE = 4
 /** Years after which lenders who have not lent are not going to. */
 const LENDERS = 2
 /** The line for order k of decision d, if it is resolved by `year` (null otherwise). */
@@ -101,7 +103,10 @@ function outcomeLine(h: History, d: number, k: number, year: number): { year: nu
   const ok = st === OrderStatus.Fulfilled
   const why = r.reason ? reasonWords(r.reason, o.kind) : ''
   switch (o.kind) {
-    case OrderKind.Marry: return { year: y, text: ok ? `the match was made: our house and ${them}'s are joined (${y})` : `${them}'s court refused the match (${y}${why ? `: ${why}` : ''})` }
+    case OrderKind.Marry: { // lane words10 (AI play-test #11: a match of 738 answered in 754, and no word on the sixteen years)
+      const wait = y - D.year[d], late = wait >= LATE ? `after ${wait} years of letters, ` : ''
+      return { year: y, text: ok ? `${late}the match was made: our house and ${them}'s are joined (${y})` : `${late}${them}'s court refused the match (${y}${why ? `: ${why}` : ''})` }
+    }
     case OrderKind.Ally: { // (lane W1: called to a war under way, it took the field)
       const W = h.wars, us = D.polity[d]
       if (ok) for (let w = 0; w < W.count; w++) if (W.attacker[w] === o.target && W.startYear[w] === y) for (let v = 0; v < W.count; v++) {

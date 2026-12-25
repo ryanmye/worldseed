@@ -275,7 +275,29 @@ export const doorWait = (t: NetTale | null, second: boolean): string => {
 
 const alsoOf = (x: NetPerson): string => (x.owes !== undefined ? ', and owes us a kindness' : x.paper !== undefined ? ', and we have a paper on them' : x.foe !== undefined ? ', and speaks against us' : '')
 const WANT_IS = ['wants coin', 'wants to rise', 'wants safety', 'hates the throne', 'wants peace and quiet'], WEAK_IS = ['gambles', 'talks', 'is proud', 'has a family', 'has poor nerves', 'has no weakness we know of']
-export function seasonWords(h: History, c: NetCard, year: number, q: string): string {
+/**
+ * lane words10 (AI play-test #11: the spymaster at 95% one season and 60% the next, and no word why): whoever of those asked here is far less likely to say yes than
+ * the last time they could be asked, and what has changed: the way of asking, our offices, the questions people ask ('' nobody).
+ */
+export function coolerWords(h: History, c: NetCard, year: number): string {
+  const best = (x: NetCard): Map<number, NetAsk> => { const m = new Map<number, NetAsk>(); for (const o of x.options) for (const a of o.asks ?? []) if (!(m.get(a.who)!?.odds >= a.odds)) m.set(a.who, a); return m }
+  const D = h.seat!.decisions, was = h.seat!.network!.cards.filter((x) => x.d < c.d && x.asks !== undefined && x.polity === c.polity).pop()
+  if (!was) return ''
+  const now = best(c), then = best(was)
+  let who = -1, drop = COOLER
+  for (const [id, a] of now) { const b = then.get(id), z = b ? b.odds - a.odds : 0; if (z >= drop) { drop = z; who = id } }
+  const x = personOf(h, who), a = now.get(who), b = then.get(who)
+  if (!x || !a || !b) return ''
+  const n = (z: number) => [0, 1, 2, 3, 4].filter((i) => z & (1 << i)).length, why = [
+    b.paper && !a.paper ? 'that was by our hold on them, and no other way is as sure' : b.way !== a.way ? 'that was another way of asking' : '',
+    n(c.offices) > n(was.offices) ? `${n(c.offices)} offices are ours now, and the rest are warier` : '', c.stage > was.stage ? 'people ask questions about us' : '', (was.favour ?? -1) >= D.year[was.d] && (c.favour ?? -1) < year ? 'our great evening is forgotten' : '',
+  ].filter(Boolean).slice(0, 2)
+  return why.length ? `${personName(h, x)} was at ${oddsPct(b.odds)} in ${D.year[was.d]}, and is at ${oddsPct(a.odds)}: ${why.join('; ')}.` : ''
+}
+/** A fall of the chance worth a word. */
+const COOLER = 0.2
+export const seasonWords = (h: History, c: NetCard, year: number, q: string): string => [seasonNow(h, c, year, q), coolerWords(h, c, year)].filter(Boolean).join(' ')
+function seasonNow(h: History, c: NetCard, year: number, q: string): string {
   const S = h.seat!.decisions, again = Array.from(S.kind).some((k, i) => i < c.d && k === DecisionKind.NetPick)
   const duke = landAt(h, year) !== null // lane v10house
   const who = [...new Set((c.asks ?? []).map((a) => a.who))].map((id) => personOf(h, id)!).filter(Boolean)
