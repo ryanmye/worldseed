@@ -25,10 +25,6 @@ jobs:
 
       - run: npm run typecheck
 
-      # Some simulation tests run a full 2000-year history and can exceed vitest's
-      # default 5s per-test timeout on a loaded CI runner; raise it for this job only.
-      - run: npx vitest run --testTimeout=300000
-
       - run: npm run build
 
       # The site is served from https://<owner>.github.io/worldseed/, so the published
@@ -41,10 +37,31 @@ jobs:
         with:
           path: dist
 
-  # Publish to GitHub Pages only after typecheck, tests and build have passed.
+  # The whole suite in four parts side by side: vitest gives every test file to exactly one shard.
+  tests:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 25
+          cache: npm
+
+      - run: npm ci
+
+      # Some simulation tests run a full 2000-year history and can exceed vitest's
+      # default 5s per-test timeout on a loaded CI runner; raise it for this job only.
+      - run: npx vitest run --shard=${{ matrix.shard }}/4 --testTimeout=300000
+
+  # Publish to GitHub Pages only after typecheck, build and all four test shards have passed.
   deploy:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: build
+    needs: [build, tests]
     runs-on: ubuntu-latest
     permissions:
       pages: write

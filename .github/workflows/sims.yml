@@ -1,0 +1,115 @@
+name: Simulations
+
+# Bots' reigns on GitHub's machines, started by hand only: see docs/SIMULATIONS.md.
+on:
+  workflow_dispatch:
+    inputs:
+      refs:
+        description: Branches, tags or commits, split by commas
+        default: main
+        required: true
+      versions:
+        description: Link versions, one for each ref (or one for all; or several for one ref)
+        required: true
+      seed:
+        description: First seed
+        required: true
+      seeds:
+        description: Number of seeds
+        default: '16'
+        required: true
+      years:
+        description: Years of a reign
+        default: '300'
+        required: true
+      preset:
+        description: realistic, dramatic, off; or several, split by commas
+        default: realistic
+        required: true
+      players:
+        description: Bots, split by commas
+        default: cautious,greedy:0,greedy:1,greedy:5
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      jobs: ${{ steps.plan.outputs.jobs }}
+    steps:
+      # the whole history: a ref may be any branch, tag or commit of this repository
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 25
+
+      # inputs reach the script through the environment, never as text in a shell line
+      - id: plan
+        env:
+          REFS: ${{ inputs.refs }}
+          VERSIONS: ${{ inputs.versions }}
+          SEED: ${{ inputs.seed }}
+          SEEDS: ${{ inputs.seeds }}
+          YEARS: ${{ inputs.years }}
+          PRESET: ${{ inputs.preset }}
+          PLAYERS: ${{ inputs.players }}
+        run: node --experimental-strip-types --no-warnings scripts/sims/matrix.ts
+
+  sims:
+    needs: plan
+    name: ${{ matrix.job.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        job: ${{ fromJSON(needs.plan.outputs.jobs) }}
+    steps:
+      # the run script comes from the branch the workflow was started on, the code that plays from the ref
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.job.sha }}
+          path: played
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 25
+          cache: npm
+
+      - run: npm ci
+
+      - env:
+          VERSION: ${{ matrix.job.version }}
+          PRESETS: ${{ matrix.job.presets }}
+          FIRST: ${{ matrix.job.first }}
+          COUNT: ${{ matrix.job.count }}
+          FILE: ${{ matrix.job.file }}
+          PLAYERS: ${{ matrix.job.players }}
+          YEARS: ${{ matrix.job.years }}
+        run: |
+          mkdir -p out
+          node --import ./scripts/css-register.mjs --experimental-strip-types --no-warnings scripts/sims/run.ts \
+            "$PWD/played" "$VERSION" "$PRESETS" "$FIRST" "$COUNT" "out/$FILE.jsonl" "$PLAYERS" "$YEARS"
+
+      # also after a failure or a timeout: the reigns played until then are kept
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sims-${{ matrix.job.name }}
+          path: out
+          retention-days: 14
+          if-no-files-found: warn
