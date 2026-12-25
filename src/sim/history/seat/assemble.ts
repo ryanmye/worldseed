@@ -52,6 +52,7 @@ export function assembleSeat(st: SeatState, orders: readonly Order[], years: num
     ...(st.rival !== null ? { rivals: copyRivals(st.rival) } : {}), // lane Y2
     ...(steer !== null ? { steers: copySteers(steer) } : {}), // lane Z1 (absent before link version 7)
     ...(st.outlooks !== null ? { outlooks: st.outlooks.map((x) => ({ ...x, foes: x.foes.slice(), friends: x.friends.slice(), as: { ...x.as }, joined: x.joined && { ...x.joined }, third: x.third && { ...x.third }, ways: x.ways.map((y) => ({ ...y })) })) } : {}), // lane v10b (absent before link version 10)
+    ...(st.warWhys.length > 0 ? { warWhys: st.warWhys.map((x) => ({ ...x, causes: x.causes.map((y) => ({ ...y })), ...(x.march ? { march: x.march.map((y) => ({ ...y })) } : {}), ...(x.ally ? { ally: { ...x.ally } } : {}), ...(x.hold ? { hold: x.hold.map((y) => ({ ...y })) } : {}) })) } : {}), // lane words10 (in no hash: hashing.ts UNHASHED)
     ...(st.rules >= QUIET_V ? { rules: st.rules } : {}), // merge v8 (absent before link version 8)
     ...(st.quiet !== null ? { tidings: copyTidings(st.quiet) } : {}), // lane v8a (absent before link version 8)
     ...(bind !== null ? { binds: copyBinds(bind) } : {}), // lane Z2 (absent before link version 7)

@@ -3,12 +3,13 @@
 // could ask. AI play-test #4: "A neighbour is weak: East Gufal", whose unnamed ally took the realm two years after Strike; "A
 // neighbour is weak: Kiwuna", 6.3 times our strength. DOM-free; the rows are what the court knew at the decision
 // (History.seat.decisions foe*, sim/history/seat/foes.ts); a decision without them says what it said before.
-import { BondEnd, BondKind, DecisionKind, OrderKind, SeatOptionKey, StructureType } from '../../../contract.ts'
+import { BondKind, DecisionKind, OrderKind, SeatOptionKey, StructureType } from '../../../contract.ts'
 import type { History } from '../../../contract.ts'
 import { WAR } from '../../../sim/history/polity/params.ts'
 import { FoeRole } from '../../../sim/history/seat/foes.ts'
 import { otherWord, townWord } from '../seatFormat.ts'
 import { outlookAt, strikeOdds } from './outlook.ts' // lane v10b
+import { allyToo, allyWords, marchReason, oathSince, reasonWords } from './warReasons.ts' // lane words10
 import { HUD, HUD_N } from '../../../sim/history/seat/hud.ts'
 
 export interface FoeRow { polity: number; role: number; strength: number; join: number; /** Its towns stand next to our capital. */ near: boolean; /** lane Y3: the chance a year that it takes our capital in this war (seat/foes.ts gateDanger; 0 before link version 6). */ gate: number; /** lane Z1: the chances that the war costs more towns than it wins, and the other way (NaN before link version 7). */ cost: number; win: number }
@@ -53,7 +54,7 @@ export function warGravity(rows: readonly FoeRow[]): '' | 'light' | 'even' | 'ha
 export function friendsWords(h: History, d: number): string {
   const us = h.seat!.decisions.polity[d]
   return foeRows(h, d).filter((f) => f.role === FoeRole.Overlord || f.role === FoeRole.Ally)
-    .map((f) => `${cap(otherWord(h, f.polity, us))}, its ${f.role === FoeRole.Overlord ? 'overlord' : 'ally'}, ${strengthWords(f.strength)}, ${comes(f.join)}.`).join(' ')
+    .map((f) => `${cap(otherWord(h, f.polity, us))}, its ${f.role === FoeRole.Overlord ? 'overlord' : 'ally'}${allyToo(h, us, f.polity, h.seat!.decisions.year[d])}, ${strengthWords(f.strength)}, ${comes(f.join)}.`).join(' ')
 }
 
 /** lane v10b: the risk word of a chance that a war costs more towns than it wins (costRisk's steps). */
@@ -87,7 +88,7 @@ export function warOptionWords(h: History, d: number): string {
   const rows = foeRows(h, d)
   const t = rows.find((f) => f.role === FoeRole.Target)
   if (!t || h.seat!.decisions.kind[d] === DecisionKind.WarOnUs) return ''
-  const name = cap(otherWord(h, t.polity, h.seat!.decisions.polity[d]))
+  const us = h.seat!.decisions.polity[d], oath = oathSince(h, us, t.polity, h.seat!.decisions.year[d]), name = cap(otherWord(h, t.polity, us)) + (oath >= 0 ? `, our sworn ally since ${oath},` : '') // lane words10: our own oath first
   const friends = friendsWords(h, d)
   const side = sideOf(rows), g = warGravity(rows)
   const all = friends ? `${friends}${outlookAt(h, d) && rows.filter((f) => f.role === FoeRole.Ally || f.role === FoeRole.Overlord).length < 2 ? '' : ` Together they would be ${strengthWords(side)}.`}` : 'We know of no friend of theirs who could reach us.'
@@ -98,7 +99,9 @@ export function warOptionWords(h: History, d: number): string {
   const busy = h.seat!.goals !== undefined && wars > 0
   const all10 = outlookAt(h, d) // lane v10b
   const odds = all10 ? ` ${strikeOdds(h, all10)}` : Number.isFinite(t.cost) ? ` The captains, who have counted both borders, give it ${chanceWords(t.win)} that we win more towns than we lose, and ${chanceWords(t.cost).replace('about ', '')} that we lose more than we win${evenWords(t.win, t.cost)}.` : '' // lane Z1
-  return `${name} is ${strengthWords(t.strength)}${busy ? `, counting only the men we can spare from the war we are in` : ''}. ${all}${odds}${odds ? '' : end}${gateWords(h, d)}`
+  // lane words10: why (reasonWords; the strength alone is the sentence this begins with), and our ally, who does not come to a war of our making
+  const chance = all10 ? all10.as : { win: t.win, cost: t.cost }, said = Number.isFinite(chance.cost) ? reasonWords(h, d, chance.win >= chance.cost, t.strength) : '', why = said === 'For us: our greater strength.' && t.strength < 0.85 && h.seat!.decisions.kind[d] !== DecisionKind.Rival ? '' : said, ours = allyWords(h, d, strengthWords)
+  return `${name} is ${strengthWords(t.strength)}${busy ? `, counting only the men we can spare from the war we are in` : ''}. ${all}${odds}${why && ` ${why}`}${odds ? '' : end}${gateWords(h, d)}${ours && ` ${ours}`}`
 }
 
 /** The Opening's kind by the armies: a weak neighbour; one we overmatch at the border whose friends, or whose own army, are the stronger. */
@@ -168,7 +171,7 @@ export const fightRisk = (x: number, gates: boolean): string => (gates || x >= 2
 /** The march on a free town (OrderKind.March) on decision d: the captains' reckoning ('' without the row). */
 export function marchWords(h: History, d: number): string {
   const t = foeRows(h, d).find((f) => f.role === FoeRole.Town)
-  return t ? `The levies march at once. The captains give it ${chanceWords(t.join)}: if the town falls it is ours, and no realm stands behind it; if not, the levies come home beaten and the realm is worn by it.` : ''
+  return t ? `The levies march at once. The captains give it ${chanceWords(t.join)}: if the town falls it is ours, and no realm stands behind it; if not, the levies come home beaten and the realm is worn by it.${marchReason(h, d) && ` ${marchReason(h, d)}`}` : ''
 }
 
 /** War is declared on us: the enemy's strength, and the ally we could ask ('' without rows). */
@@ -179,7 +182,12 @@ export function warOnUsWords(h: History, d: number): string {
   if (!t) return ''
   const a = rows.find((f) => f.role === FoeRole.OurAlly)
   const ask = a ? ` ${cap(otherWord(h, a.polity, D.polity[d]))}, ${strengthWords(a.strength)}, has its own quarrel with them and could be asked for help.` : ''
-  return `They are ${strengthWords(t.strength)}.${D.foeCost ? gateWords(h, d).replace(/^ But /, ' ').replace(/^ (.)/, (m) => m.toUpperCase()).replace(', and the country round it,', '') : ''}${ask}` // (lane Z1: and what they could do to our capital)
+  // lane words10: the attacker's overlord, if he is our own ally; and where our strongest ally is
+  const p = D.polity[d], y = D.year[d], B = h.bonds
+  let lord = ''
+  if (B) for (let i = 0; i < B.count; i++) if (B.kind[i] === BondKind.Vassal && B.a[i] === t.polity && B.startYear[i] <= y && (B.endYear[i] < 0 || B.endYear[i] > y) && oathSince(h, p, B.b[i], y) >= 0) lord = ` ${cap(otherWord(h, B.b[i], p))}, its overlord, is our sworn ally since ${oathSince(h, p, B.b[i], y)}.`
+  const ours = lord ? '' : allyWords(h, d, strengthWords)
+  return `They are ${strengthWords(t.strength)}.${lord}${ours && ` ${ours}`}${D.foeCost ? gateWords(h, d).replace(/^ But /, ' ').replace(/^ (.)/, (m) => m.toUpperCase()).replace(', and the country round it,', '') : ''}${ask}` // (lane Z1: and what they could do to our capital)
 }
 
 /** Merge v7: ", eight years into a truce of thirty": the enemy of War is declared on us breaks the peace it swore ('' none; before link version 7 the card said nothing of it). */
@@ -193,10 +201,8 @@ export function truceBroken(h: History, d: number): string {
 
 /** lane v8d (AI play-test #9: an ally of four years attacks, and the card says nothing of the oath): the year of the alliance the enemy of War is declared on us breaks by it (-1: none stood). */
 export function allySince(h: History, d: number): number {
-  const D = h.seat!.decisions, p = D.polity[d], q = D.subject[d], y = D.year[d], B = h.bonds
-  let since = -1
-  if (B) for (let i = 0; i < B.count; i++) if (B.kind[i] === BondKind.Alliance && ((B.a[i] === p && B.b[i] === q) || (B.a[i] === q && B.b[i] === p)) && B.startYear[i] < y && (B.endYear[i] < 0 || B.endYear[i] > y || (B.endYear[i] === y && B.end[i] === BondEnd.Betrayed))) since = Math.max(since, B.startYear[i])
-  return since
+  const D = h.seat!.decisions
+  return oathSince(h, D.polity[d], D.subject[d], D.year[d])
 }
 
 /** The ally an option asks for by name: "Seek an ally: Rise" (null: not one). */

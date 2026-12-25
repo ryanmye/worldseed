@@ -68,7 +68,7 @@ describe('merge v6: said as it is', () => {
 
   it('a scene says what its cost counts', async () => {
     let n = 0
-    for (const [seed, who] of each) { const h = (await bot(seed, who, 300)).history; for (const s of scenesOf(h, h.years)) { const c = sceneWords(h, s, h.years).rows.find((r) => r.label === 'The cost'); if (c) { n++; expect(c.text).toMatch(/^(Killed, wounded, taken or scattered|Sunk, taken or scattered): (none|some [\d,]+) of our [\d,]+ (men|ships), (none|some [\d,]+) of their [\d,]+\.$/) } } }
+    for (const [seed, who] of each) { const h = (await bot(seed, who, 300)).history; for (const s of scenesOf(h, h.years)) { const c = sceneWords(h, s, h.years).rows.find((r) => r.label === 'The cost'); if (c) { n++; expect(c.text).toMatch(/^(Killed, wounded, taken or scattered|Sunk, taken or scattered): (none|fewer than 10|some [\d,]+) of our [\d,]+ (men|ships), (none|fewer than 10|some [\d,]+) of their [\d,]+\.$/) } } }
     expect(n).toBeGreaterThan(2)
   }, 900000)
 })

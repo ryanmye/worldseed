@@ -18,7 +18,7 @@ describe('the chest', () => {
     expect(TOLLS).toBe(ACCOUNTS)
     expect([1004, 1008, 1009, 1034].map(tollYear)).toEqual([1004, 1004, 1009, 1034])
     const z = bind({ spent: [[CoinWhy.Taxes, 5.6], [CoinWhy.Eaten, -1.7]] })
-    expect(spentWords(z, 1033, 1034)).toBe('five years’ tolls in one +5.6, the court’s feasts −1.7')
+    expect(spentWords(z, 1033, 1034)).toBe('what the court left of five years’ tolls +3.9') // (lane words10: the figure is what stayed)
     expect(spentWords(z, 1020, 1034)).toMatch(/^taxes \+5\.6/)
     expect(chestWhy(z, 0, 1034)).toMatch(/last in 1034, next in 1039/)
   })

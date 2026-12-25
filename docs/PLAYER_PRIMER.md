@@ -1,6 +1,6 @@
 # worldseed player primer
 
-Version: 38 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
+Version: 39 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
 this file, and nothing else, to learn how to play. Each item was checked against the code named beside it. A lane that
 changes the UI controls, the cards, the orders or the seat options updates this file and bumps the version (see
 _LANE_BRIEF.md "Bots and primer"). `src/bots/coverage.test.ts` fails when a keyboard shortcut or a decision kind is missing here.
@@ -222,7 +222,11 @@ Changelog:
   with fewer, when you are at war with nobody. A strike says the chance if the target's friends stay out and if one of them comes, and names a third realm that may well use the moment. War is declared on us counts your other wars
   too and names them ("The war with Lothitri counted too, about 3 chances in 10…"), and says so when the enemy comes for a realm you struck. In a war under way each answer that changes the fighting (a captain, hired
   men, the line) ends with what it does to the whole ("In the end: more towns 5 in 10, not 4; fewer 2"), also when that is nothing.
-- v38 (2026-12-25, lane/v11; **link version 11**; an older link keeps its own cards, goals and rules): **ambitions that move**: when the count has stood still for some eight years a card says why and offers what would move it; the goals
+- v38 (2026-12-25, lane/words10): words only. Beside every chance of a war stands why ("For us: ... Against us: ..."): the walls, the road, the other wars,
+  the wear, the armies. The strength of an enemy is what our spies say; the chances know the true armies, and the card says so where the two part. In a war
+  that has won towns the chances count from now, not from its first day. A friend of the enemy who is also our sworn ally is named so, and our strongest
+  ally is mentioned when a war is declared on us. The figure for five years' tolls is what the court left of them.
+- v39 (2026-12-25, lane/v11; **link version 11**; an older link keeps its own cards, goals and rules): **ambitions that move**: when the count has stood still for some eight years a card says why and offers what would move it; the goals
   are measured against your realm and its neighbours. **No war of yours ends without a card** (what was won and lost, what it was fought for, the last thing to settle). War answers that would change nothing are not offered. A ducal house's
   married cousin writes each time about another matter. See "An ambition that stands still" and "A war is over" below.
 
@@ -892,7 +896,7 @@ The stories in play (written by `scripts/story-primer.ts --write` from each stor
 
 You are the unseen head of an old merchant house. Start it with **Run a secret network from its capital** on a realm's detail in
 Factions, or with `seat=network:<town id>:<year>` in the address. It uses the throne's decision screen (section 6), one card a
-year at most; `Esc` or "Do nothing — let the elders of the house decide" takes the safest option and costs nothing.
+year at most; `Esc` or "Do nothing — let the elders decide" takes the safest option and costs nothing.
 
 - **The first years** (`v=7` or later):
   - **What is this house for?** is the first card. *A merchant house*: officials can be bought and are paid every year. *A hidden order* of the town's faith: nobody is paid, ever,

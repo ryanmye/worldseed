@@ -1,6 +1,7 @@
 // Throne slice (lane N3): the reign's end in words (EVALUATION §4 Lane 3: "a reign-end summary card: what you decided, what
 // came of it, your epithet and a share link"). DOM-free: the controller shows it as a message, the bots log it.
-import { DecisionKind, LandmarkRank, OrderKind, OrderStatus, SeatOptionKey, decodeOrders, encodeOrders } from '../../../contract.ts'
+import { AIM_KEYS } from '../../../sim/history/seat/goals.ts' // lane words10
+import { DecisionKind, EventType, LandmarkRank, OrderKind, OrderStatus, SeatOptionKey, decodeOrders, encodeOrders } from '../../../contract.ts'
 import type { History, Ruler } from '../../../contract.ts'
 import { Ctx } from '../../sagas/facts.ts'
 import { reignFacts, rulerEpithet } from '../../sagas/epithets.ts'
@@ -137,6 +138,13 @@ export function reignSummary(h: History, r: Ruler, year: number): ReignSummary {
     const war = wars.find((w) => w.d === d)
     if (war) return [`${war.verdict} (${war.year})`, 10 + war.lost.length + war.gained.length]
     if (D.kind[d] === DecisionKind.Ambition) { // lane Y2: what the reign was for, and how far it came
+      // lane words10 (AI play-test #11: the first ambition's row told how the second stood): one won is told by its own year, one put aside for another says so
+      const kind = AIM_KEYS.indexOf(D.optKey[D.optStart[d] + D.chosen[d]])
+      let next = -1
+      for (let e = d + 1; e < D.count && next < 0; e++) if (D.kind[e] === DecisionKind.Ambition && D.chosen[e] >= 0 && D.year[e] > D.year[d]) next = D.year[e]
+      const won = h.events.find((e) => e.type === EventType.AmbitionFulfilled && e.value === kind && e.year >= D.year[d] && e.year <= (next >= 0 ? next : end))
+      if (won) return [`done in ${won.year}`, 11]
+      if (next >= 0 && next <= end) return [`put aside in ${next} for another`, 6]
       const g = goalNow(h, end)
       return [g ? (g.met >= 0 ? `done in ${g.met}` : `${g.count} when the reign ended`) : 'open when the reign ended', g && g.met >= r.acceded ? 11 : 6]
     }

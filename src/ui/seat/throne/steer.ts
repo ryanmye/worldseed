@@ -9,7 +9,8 @@ import { HUD, hudRowOf } from './hudModel.ts'
 import { commanderName, traitWord } from '../../battleFormat.ts'
 import { otherWord, townWord } from '../seatFormat.ts'
 import type { OptionTint } from '../seatFormat.ts'
-import { chanceWords, dangerWords, lossRisk } from './warWords.ts'
+import { chanceWords, dangerWords, lossRisk, strengthWords } from './warWords.ts'
+import { allyWords, reasonWords } from './warReasons.ts' // lane words10
 import { outlookAt, standWords, wayWords } from './outlook.ts' // lane v10b
 import { revenueWords } from './bargain.ts'
 import { rulerTitle } from './callbacks.ts'
@@ -114,6 +115,8 @@ export function steerSituation(h: History, d: number): string | null {
     }
     case Y.Worn: say(`Every town has buried someone. ${x.worn >= 1 ? 'The realm cannot carry this another year.' : 'The levies come in late now, and fewer.'}`, 'The last levy was boys and their grandfathers. The captains sent the grandfathers home.'); break
   }
+  // lane words10 (AI play-test #11: "Truluk is ours again", and nobody had said it was lost): it fell and came back between two cards
+  if (at) { const y = turnedBefore(h, x); if (y >= 0) out.push(x.why === Y.TownWon ? y === x.year ? 'It had fallen to them earlier in the year.' : `It had fallen to them in ${y}.` : y === x.year ? 'We had taken it earlier in the year.' : `We had held it since ${y}.`) }
   // (what the captain believes, and what came of the last thing he believed)
   if (x.captain >= 0) {
     const w = who(h, x.captain, x.year), t = traitWord(h, x.captain)
@@ -128,7 +131,14 @@ export function steerSituation(h: History, d: number): string | null {
   if (other.length) out.push(`We fight ${list(other.map((q) => otherWord(h, q, x.us)))} as well, with the same ${x.men > 0 ? num(x.men) : ''} men.`.replace(/ {2}/, ' '))
   if (x.peril >= 0.45 && x.men > 1.15 * x.foeMen) out.push('We have more men, but ours have far to march, and theirs are already there.')
   if (x.gate >= 0.1 && x.next !== capital(h, x.us, x.year)) out.push(`They hold towns next to our capital: ${dangerWords(x.gate)} that they take it before the war is over.`)
+  const ally = allyWords(h, d, strengthWords)
+  if (ally) out.push(ally)
   return out.join(' ')
+}
+/** The year in which the town of card x had last changed hands before this turn of the same war (-1: this is the first). */
+function turnedBefore(h: History, x: SeatSteer): number {
+  const ys = h.events.filter((e) => e.type === EventType.Conquered && e.value === x.war && e.settlement === x.at && e.year <= x.year).map((e) => e.year)
+  return ys.length > 1 ? ys[ys.length - 2] : -1
 }
 function capital(h: History, p: number, y: number): number {
   const P = h.polities?.[p]
@@ -138,20 +148,22 @@ function capital(h: History, p: number, y: number): number {
 }
 
 /** How the war stands, a row each: the label, ours, theirs (cardModel.ts CardModel.war; the screen draws it as a small table). */
-export interface WarStand { title: string; us: string; them: string; rows: { label: string; us: string; them: string }[] }
+export interface WarStand { title: string; us: string; them: string; rows: { label: string; us: string; them: string; /** lane words10: nothing to tell yet, or told beside the odds: under Details. */ quiet?: true }[] }
 /** Debts, in years of revenue, from which the table of a war says what it is fought with. */
 const CREDIT = 0.5
+/** Wear from which it is worth a row at first sight. */
+const WORN = 0.2
 export function steerStand(h: History, d: number): WarStand | null {
   const x = steerAt(h, d)
   if (!x) return null
   const debt = debtAt(h, d), n = x.year - h.wars.startYear[x.war], towns = (ids: readonly number[]) => (ids.length === 0 ? 'none' : ids.length <= 2 ? list(ids.map((t) => townWord(h, t, x.year))) : `${ids.length} towns`)
   return {
-    title: `Year ${n + 1}${x.dead >= 10 ? `, ${num(x.dead)} dead` : ''}`, us: 'We', them: cap(otherWord(h, x.foe, x.us)),
+    title: `Year ${n + 1}${x.dead >= 10 ? `, ${num(x.dead)} dead${x.men > 0 && x.dead > 0.4 * (x.men + x.foeMen) ? ', townsfolk too' : ''}` : ''}`, us: 'We', them: cap(otherWord(h, x.foe, x.us)),
     rows: [
-      { label: 'Have taken', us: towns(x.won), them: towns(x.lost) },
+      { label: 'Have taken', us: towns(x.won), them: towns(x.lost), ...(x.won.length + x.lost.length === 0 ? { quiet: true as const } : {}) },
       ...(x.men > 0 ? [{ label: 'Can field', us: `${num(x.men)} men`, them: `perhaps ${num(x.foeMen)}` }] : []),
-      ...(also(h, x).length ? [{ label: 'Also at war', us: list(also(h, x).map((q) => cap(otherWord(h, q, x.us)))), them: '' }] : []), // lane v8b (AI play-test #8: 140 men against 54, six towns lost, and no word of the second war)
-      { label: 'Are worn', us: pc(x.worn), them: pc(x.foeWorn) },
+      ...(also(h, x).length ? [{ label: 'Also at war', us: list(also(h, x).map((q) => cap(otherWord(h, q, x.us)))), them: '', ...(outlookAt(h, d) ? { quiet: true as const } : {}) }] : []), // lane v8b (AI play-test #8: 140 men against 54, six towns lost, and no word of the second war)
+      { label: 'Are worn', us: pc(x.worn), them: pc(x.foeWorn), ...(Math.max(x.worn, x.foeWorn) < WORN ? { quiet: true as const } : {}) },
       ...(debt >= CREDIT ? [{ label: 'Owe', us: `${debt.toFixed(1)} yr revenue`, them: 'not known' }] : []), // (merge v7: a war fought on credit says so)
     ],
   }
@@ -204,7 +216,8 @@ export function steerOption(h: History, d: number, option: number): SteerOption 
   const r = hudRowOf(h, d), T = r ? r[HUD.Treasury] : NaN
   const debt = debtAt(h, d)
   const chest = Number.isFinite(T) ? ` The treasury holds ${T.toFixed(1)}${debt >= 0.1 ? `, and we owe ${debt.toFixed(1)} already` : ''}.` : ''
-  const all = outlookAt(h, d), end = all ? wayWords(all, option) : '', stand = standWords(h, d, x.foe) // lane v10b
+  const all = outlookAt(h, d), end = all ? wayWords(all, option) : '', stand = standWords(h, d, x.foe, x.won.length ? (x.won.length <= 2 ? list(x.won.map((t) => townWord(h, t, x.year))) : `${x.won.length} towns`) : '') // lane v10b; lane words10
+  const why = reasonWords(h, d, all ? all.as.win >= all.as.cost : x.take >= x.falls, x.men > 0 ? x.foeMen / x.men : NaN) // lane words10
   const target = D.orderStart[o] < D.orderStart[o + 1] ? D.orderTarget[D.orderStart[o]] : -1
   const kept = x.won.filter((t) => !(key === K.SeekTerms && x.terms?.town === t)) // (a town given up in the terms does not stay ours)
   const lost = list(x.lost.slice(0, 3).map((t) => townWord(h, t, y))) + (x.lost.length > 3 ? ` and ${x.lost.length - 3} more` : ''), won = list(kept.slice(0, 3).map((t) => townWord(h, t, y))) + (kept.length > 3 ? ` and ${kept.length - 3} more` : '')
@@ -215,8 +228,8 @@ export function steerOption(h: History, d: number, option: number): SteerOption 
       const credit = creditWords(bindAt(h, d), h.wars.attacker[x.war] === x.us, debt, (h.seat!.rules ?? 0) >= 8 && !lent) // lane v8b; merge v8: the limit of link version 8, while no order to borrow stands
       const falls = x.next >= 0 && x.falls >= 0.1 ? `${cap((x.next === capital(h, x.us, y) ? dangerWords : chanceWords)(x.falls))} that ${townWord(h, x.next, y)} falls next year.` : 'Another year of dead.'
       const spent = (credit ? ` ${credit}` : '') + (x.worn >= 0.5 ? ` We are ${pc(x.worn)} worn; at 100% the war ends as it stands that day.` : '')
-      if (x.line) return { label: 'Keep to the line', win: `The line stands until ${x.line} at the latest, and each quiet year there are ${chanceWords(x.quits).replace('about ', '')} that they go home.${stand.win && ` ${stand.win}`}`, price: (stand.cost && `${stand.cost} `) + falls + spent, risk: worse(danger(Math.max(x.falls, x.gate * 0.75)), all ? lossRisk(all.as.cost) : 'low'), badge: 'Wait', tag: 'War', tint: 'works' }
-      return { label: 'Press on', win: (x.foeWorn >= 0.5 && x.foeWorn > x.worn ? `They are ${pc(x.foeWorn)} worn, more than we are: they may break first.` : `${x.captain < 0 ? 'The lords will find the army a captain. ' : ''}No terms, no silver: what we hold at the end is ours.`) + (stand.win && ` ${stand.win}`), price: (stand.cost && falls !== 'Another year of dead.' ? stand.cost : stand.cost ? `${stand.cost} ${falls}` : falls) + spent, risk: worse(danger(Math.max(x.falls, x.gate * 0.75)), all ? lossRisk(all.as.cost) : 'low'), badge: warCostBadge(h.wars.attacker[x.war] === x.us), tag: 'War', tint: 'war' }
+      if (x.line) return { label: 'Keep to the line', win: `The line stands until ${x.line} at the latest, and each quiet year there are ${chanceWords(x.quits).replace('about ', '')} that they go home.${stand.win && ` ${stand.win}`}`, price: [stand.cost, stand.cost && why, falls, stand.cost ? '' : why].filter(Boolean).join(' ') + spent, risk: worse(danger(Math.max(x.falls, x.gate * 0.75)), all ? lossRisk(all.as.cost) : 'low'), badge: 'Wait', tag: 'War', tint: 'works' }
+      return { label: 'Press on', win: (x.foeWorn >= 0.5 && x.foeWorn > x.worn ? `They are ${pc(x.foeWorn)} worn, more than we are: they may break first.` : `${x.captain < 0 ? 'The lords will find the army a captain. ' : ''}No terms, no silver: what we hold at the end is ours.`) + (stand.win && ` ${stand.win}`), price: [stand.cost, stand.cost && why, stand.cost && falls !== 'Another year of dead.' ? '' : falls, stand.cost ? '' : why].filter(Boolean).join(' ') + spent, risk: worse(danger(Math.max(x.falls, x.gate * 0.75)), all ? lossRisk(all.as.cost) : 'low'), badge: warCostBadge(h.wars.attacker[x.war] === x.us), tag: 'War', tint: 'war' }
     }
     case K.SeekTerms: {
       const t = x.terms

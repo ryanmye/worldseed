@@ -240,7 +240,7 @@ Act like a sensible player before judging anything (in the browser: **after the 
 - v25 (2026-12-25, lane/v10house, primer v36; link version 10): one new key, the great noble house as a network's third origin (A great noble house): aggressive, Unify and Union found it
   where the realm has one. Its own stories and the hidden order's two use the keys of the door, and its weddings, places and wards those of the season (Offer them a purse, Offer them what they want, Lean on
   their weakness), so the old stances hold. The network's rule players (scripts/netPlayers.ts) are told which house to found and may answer the stories.
-- v26 (2026-12-25, lane/v11, primer v38; link version 11): eight new keys (SeatOptionKey 214-221). Unify and aggressive ask for towns (Unify buys them too), Riches founds fairs, lowers the tolls and takes silver from the beaten,
+- v26 (2026-12-25, lane/v11, primer v39; link version 11): eight new keys (SeatOptionKey 214-221). Unify and aggressive ask for towns (Unify buys them too), Riches founds fairs, lowers the tolls and takes silver from the beaten,
   Endure, Union and Monument make a friendly peace. On the card of an ambition that stands still greedy and cautious do not let it wait while an answer would move it. **Greedy now plays for the ambition the reign has set out for**, as
   the row under the title names it, and for its own only until one is taken and after it is done: before, a greedy player whose goal was not offered took another and then tended its own all the same. This moves its numbers in every
   version: compare versions only on runs with the same persona version.

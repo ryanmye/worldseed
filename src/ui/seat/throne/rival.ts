@@ -11,6 +11,7 @@ import { otherWord, townWord } from '../seatFormat.ts'
 import { warTowns } from './warEnd.ts' // merge v7
 import { strangerName } from '../stories.ts'
 import { hash } from './heirs.ts'
+import { holdReason } from './warReasons.ts' // lane words10
 import { costRisk, chanceWords, foeRows, marchRisk, warGravity, warOptionWords, marchWords } from './warWords.ts'
 import { FoeRole } from '../../../sim/history/seat/foes.ts'
 
@@ -64,7 +65,8 @@ export const rivalWho = (h: History, x: SeatRival, year: number): Who => whoOf(h
 /** lane v8d (AI play-test #9: "At war with King Lumofo", whose death the scene had just shown): the rival as they stand at the end of `year`: whoever reigns after a ruler who died in it. */
 function rivalLiving(h: History, x: SeatRival, year: number): Who {
   const l = leaderAt(h, x, year), r = l.kind === Kd.Realm && l.ruler >= 0 ? h.rulers?.[l.ruler] : undefined
-  const n = r && r.ended >= 0 && r.ended <= year ? h.rulers!.findIndex((z) => z.polity === r.polity && z.acceded <= year && (z.ended < 0 || z.ended > year)) : -1
+  let n = r && r.ended >= 0 && r.ended <= year ? h.rulers!.findIndex((z) => z.polity === r.polity && z.acceded <= year && (z.ended < 0 || z.ended > year)) : -1
+  if (n < 0 && r && r.ended >= 0 && r.ended <= year) for (let i = 0; i < h.rulers!.length; i++) if (h.rulers![i].polity === r.polity && h.rulers![i].acceded <= year && h.rulers![i].acceded >= r.ended && (n < 0 || h.rulers![i].acceded >= h.rulers![n].acceded)) n = i // lane words10: (the last to reign, of a realm that ended with them)
   return n >= 0 ? whoOf(h, x, { ...l, ruler: n, born: h.rulers![n].born, female: h.rulers![n].female }, year) : whoOf(h, x, l, year)
 }
 
@@ -179,7 +181,8 @@ function wonOther(h: History, x: SeatRival, w: Who, want: string): string {
 
 /** How the rivalry ended, whole. */
 export function rivalEnding(h: History, x: SeatRival): string {
-  const w = rivalWho(h, x, x.end), last = x.log[x.log.length - 1], want = x.want >= 0 ? townWord(h, x.want, x.end) : ''
+  // lane words10 (AI play-test #11: "King Pore V of Chomi is beaten", a year after the war with King Pore VI): who reigned at the end of it
+  const w = (x.outcome === E.Beaten || x.outcome === E.Won || x.outcome === E.Gone) && x.kind === Kd.Realm ? rivalLiving(h, x, x.end) : rivalWho(h, x, x.end), last = x.log[x.log.length - 1], want = x.want >= 0 ? townWord(h, x.want, x.end) : ''
   const n = x.end - x.start, span = n >= 2 ? `${n} years of it` : 'It was short'
   switch (x.outcome) {
     case E.Beaten: return x.kind === Kd.Town ? `${w.place} is ours, and ${w.full} rules nothing now. That quarrel is over.` : `${cap(w.full)} is beaten. ${span}, and ${w.he} will not trouble us again.`
@@ -292,17 +295,19 @@ export function rivalSituation(h: History, d: number): string | null {
   const past = memory(h, x, y, 2)
   if (c.stage === St.Eve) {
     const done = lastPrep(h, x, c)
-    return `${cap(w.short)}’s army is still there. ${done} There is time for one thing more before it moves. The captains now give it ${chanceWords(c.chance)} that ${w.he} ${w.plural ? 'march' : 'marches'}${c.hold.length ? `, and if ${w.he} ${w.plural ? 'do' : 'does'}, ${chanceWords(c.hold[0]).replace('about ', '')} that ${want} holds` : ''}.`
+    return `${cap(w.short)}’s army is still there. ${done} There is time for one thing more before it moves. The captains now give it ${chanceWords(c.chance)} that ${w.he} ${w.plural ? 'march' : 'marches'}${c.hold.length ? `, and if ${w.he} ${w.plural ? 'do' : 'does'}, ${chanceWords(c.hold[0]).replace('about ', '')} that ${want} holds` : ''}.${holdWords(h, d, c, want)}`
   }
   if (c.stage === St.Muster) {
     const n = chanceWords(c.chance)
     const lead = c.kind === Kd.Realm ? `${pick(x, c.year, [`The roads to our border are full of ${w.place}’s spears, and they are not there to trade.`, `Merchants home from ${w.place} say there is not a cart, a mule or a cook to be hired there: the army has them all.`, `At night you can count the fires across the border from the walls of ${want || 'our last town'}. Last week there were six.`])} ${want ? `${cap(w.short)} still wants ${want}.` : ''}` : c.kind === Kd.Town ? `Riders from ${w.place} read ${w.short}’s letter aloud in the market of ${want}: throw out the tax men, and we will come.` : `${cap(w.short)} is counting spears in the yard, and no one in ${want} asks what for.`
-    return `${lead} ${past} Our captains give it ${n} that ${c.kind === Kd.Realm ? `${w.he} ${w.plural ? 'march' : 'marches'} within two years` : `${want} rises within two years`}, if we do nothing.${c.hold.length ? ` If ${w.he} ${w.plural ? 'come' : 'comes'}, ${want} as it stands has ${chanceWords(c.hold[0])} of holding for two summers, and then ${w.he} must go home without it.` : ''}`.replace(/\s+/g, ' ')
+    return `${lead} ${past} Our captains give it ${n} that ${c.kind === Kd.Realm ? `${w.he} ${w.plural ? 'march' : 'marches'} within two years` : `${want} rises within two years`}, if we do nothing.${c.hold.length ? ` If ${w.he} ${w.plural ? 'come' : 'comes'}, ${want} as it stands has ${chanceWords(c.hold[0])} of holding for two summers, and then ${w.he} must go home without it.${holdWords(h, d, c, want)}` : ''}`.replace(/\s+/g, ' ')
   }
   if (c.stage === St.Heir) return `${cap(w.short)}${w.plural ? '' : `, ${age},`} has the ${c.kind === Kd.Realm ? 'crown' : 'keys'} of ${w.place} now, and the quarrel with us came with ${c.kind === Kd.Realm ? 'it' : 'them'}. ${past} But a new ruler has other worries, and may be glad to be rid of an old one. It will never be cheaper to end this.`.replace(/\s+/g, ' ')
   const paid = x.log.some((l) => l.act === A.Paid && l.year < y)
   return `${cap(w.short)}’s envoys are back, with less courtesy${paid ? ` and a longer bill` : ''}. ${past} ${want ? `${cap(w.he)} still ${w.plural ? 'want' : 'wants'} ${want}` : `${cap(w.he)} still ${w.plural ? 'want' : 'wants'} our coin`}${x.log.some((l) => l.year < y && l.act === A.Refused && leaderAt(h, x, l.year).heirs === leaderAt(h, x, y).heirs) ? `, and our no has only made ${w.him} angrier` : ''}.`.replace(/\s+/g, ' ')
 }
+/** lane words10: why the town holds, or does not, in a sentence of its own (' For Lomol: ...' or ''). */
+const holdWords = (h: History, d: number, c: Card, want: string): string => { const t = c.hold.length ? holdReason(h, d, c.hold[0] >= 0.5) : ''; const u = t.replace('. Against us:', '; against it:').replace('. For us:', '; for it:'); return u && ` ${u.replace('For us:', `For ${want}:`).replace('Against us:', `Against ${want}:`)}` }
 /** Its army beside ours. */
 const armyWords = (r: number): string => (r < 0.15 ? 'a fraction of ours' : r < 0.42 ? 'a third the size of ours' : r < 0.6 ? 'half the size of ours' : r < 0.85 ? 'smaller than ours' : r < 1.2 ? 'as strong as ours' : `${r.toFixed(1)} times the strength of ours`)
 const strengthOf = (r: number): string => (r >= 5 ? 'far more than our levies could carry' : r >= 1.4 ? 'more than our levies could carry' : r >= 0.8 ? 'about a match for our levies' : 'less than our levies could carry')

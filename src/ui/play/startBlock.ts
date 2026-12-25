@@ -22,7 +22,7 @@ function tileLine(p: Pick): string {
     case 'giant': return `${N.realm}, beside mighty ${N.foe}`
     case 'last': return `${N.realm}, ${f.towns} of ${f.peak} towns left`
     case 'yoke': return `${N.realm} kneels to ${N.foe}`
-    case 'strings': return `${N.realm}, where you own a tavern`
+    case 'strings': return `${N.realm}, where you keep a few shops`
     case 'lion': return `${N.realm}’s ruler is ${f.age}`
     default: return N.foe ? `${N.realm}, against ${N.foe}` : N.realm // (the daily's own themes: no tile has one)
   }
@@ -123,7 +123,7 @@ export function mountStart(places: { now: HTMLElement; thrones: HTMLElement; bac
     daily.append(head, el('h2', 'play-title', TITLE[p.theme]), el('p', 'play-hook', hook(p)), el('p', 'play-goal-words', goalWords(p.theme, p.span, p.goal)))
     if (r) daily.append(el('p', 'play-marks', r.marks), el('p', 'play-dim', `${r.line}${key === today ? ` Tomorrow: ${TITLE[dailyPick(nextDay(today), EDITIONS).theme]}.` : ''}`))
     const d = difficulty(p.tests), foot = el('div', 'play-foot')
-    foot.append(button('play-go', going ? 'Go on' : r ? 'Try it again' : 'Take the throne', () => go(going ? going.link : pickLink(p, key))), el('span', 'play-dim', `${d.word}: ${d.won} of ${d.of} test reigns won`))
+    foot.append(button('play-go', going ? 'Go on' : r ? 'Try it again' : p.theme === 'strings' ? 'Open the back door' : 'Take the throne', () => go(going ? going.link : pickLink(p, key))), el('span', 'play-dim', `${d.word}: ${d.won} of ${d.of} test reigns won`))
     daily.append(foot)
   }
 

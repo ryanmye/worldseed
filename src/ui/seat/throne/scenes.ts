@@ -210,6 +210,8 @@ export function sceneFall(h: History, s: WarScene): { ours: boolean; name: strin
   return own >= 0 ? { ours: true, name: rulerTitle(h.rulers![own]), line: '' } : null
 }
 
+/** lane words10: years for which a captain gone is still asked after. */
+const RECENT = 3
 export interface SceneRow { label: string; text: string }
 export interface SceneWords {
   /** Before the turning point: nothing here says how it ends. */
@@ -280,6 +282,14 @@ export function sceneWords(h: History, s: WarScene, to: number): SceneWords {
     const n = `${roundMen(ours)}${ships ? ' of our ships' : ' of our men'}`, m = `perhaps ${roundMen(theirs)}${ships ? '' : ` of ${other}`}`
     before = cr ? `${cap(cr)} leads some ${n} against ${m}${ships ? ` of ${other}` : ''}.` : `Some ${n} stand against ${m}${ships ? ` of ${other}` : ''}.`
   }
+  // lane words10 (AI play-test #11: the army was given to Arit, Losi leads it, and no word of Arit): what became of the captain who led us in the battle before this one
+  if (b >= 0) {
+    const mine = usAtt ? B.cmdA[b] : B.cmdD[b]
+    let was = -1
+    for (let i = 0; i < b; i++) if (B.war[i] === w && B.year[i] <= year) { const c = B.attacker[i] === p ? B.cmdA[i] : B.defender[i] === p ? B.cmdD[i] : -1; if (c >= 0 && c !== mine) was = c }
+    const nm = was >= 0 && C.reign[was] < 0 ? C.name[was] : '', f = was >= 0 ? C.fateBattle[was] : -1
+    if (nm && f !== b && C.fateYear[was] > year - RECENT && C.fateYear[was] <= year) { const at = f >= 0 && f < B.count ? ` at ${townWord(h, B.target[f], C.fateYear[was])}` : '', how = C.fate[was] === CommanderFate.Slain ? `was killed${at}` : C.fate[was] === CommanderFate.Taken ? `was taken${at}` : C.fate[was] === CommanderFate.Dismissed ? 'was sent home' : C.fate[was] === CommanderFate.Retired ? 'left the army' : ''; if (how) before += ` ${nm}, who led them before, ${how} in ${C.fateYear[was]}.` }
+  }
   // (what is at stake, when it is a throne's own town)
   if (b < 0 || B.kind[b] !== BattleKind.Relief) { if (capitalBefore(h, p, year) === s.place) before += ` ${place} is our capital.`; else if (capitalBefore(h, foe, year) === s.place) before += ` ${place} is their capital.` }
   // ---- the result ----
@@ -295,7 +305,7 @@ export function sceneWords(h: History, s: WarScene, to: number): SceneWords {
     const name = battleTitle(h, b), said = whyWords(h, b, usAtt, wonDay, `the men of ${other}`)
     rows.push({ label: 'The battle', text: stop(`${cap(name)} is ${wonDay ? 'won' : 'lost'}${said}`) })
     // (merge v6, AI play-test #6: these are the chroniclers' casualties, not the dead alone, whom the war's report counts)
-    const lost = (x: number, of: number, whose: string, what = '') => `${x < 1 ? 'none' : `some ${roundMen(x)}`} of ${whose} ${roundMen(of)}${what}`
+    const lost = (x: number, of: number, whose: string, what = '') => `${x < 0.5 ? 'none' : x < 10 ? 'fewer than 10' : `some ${roundMen(x)}`} of ${whose} ${roundMen(of)}${what}`
     const [la, ma, ld, md] = [B.lossA[b], B.menA[b], B.lossD[b], B.menD[b]]
     rows.push({ label: 'The cost', text: `${ships ? 'Sunk, taken or scattered' : 'Killed, wounded, taken or scattered'}: ${usAtt ? lost(la, ma, 'our', ships ? ' ships' : ' men') : lost(ld, md, 'our', ships ? ' ships' : ' men')}, ${usAtt ? lost(ld, md, 'their') : lost(la, ma, 'their')}.` })
   }
