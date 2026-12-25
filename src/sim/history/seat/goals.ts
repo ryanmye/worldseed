@@ -109,7 +109,7 @@ export function ambitionCard(s: HistoryState, st: SeatState, ps: PolityState, p:
   if (st.goals === null || s.rul === null) return null
   const amb = st.opts.ambitions ?? []
   if (amb.length > 0) {
-    if (st.goalAsked < 0 || st.ambitionYear[0] < 0 || s.year - st.ambitionYear[0] < GOAL.again) return null
+    if (s.aims?.dropped !== true && (st.goalAsked < 0 || st.ambitionYear[0] < 0 || s.year - st.ambitionYear[0] < GOAL.again)) return null // (lane v11: or it was given up)
     st.goals = goalsOf(s, ps, p).map((g, k) => (amb.includes(k as SeatGoal['kind']) ? { ...st.goals![k], reach: false } : g))
   } else if (st.goalAsked >= 0 && s.year - st.goalAsked < SEAT.minGap) return null
   const kinds = OFFER.filter((k) => st.goals![k].reach).slice(0, 3)
@@ -129,6 +129,7 @@ export function goalChoice(s: HistoryState, st: SeatState, d: number, option: nu
   st.wonTowns = new Set()
   st.homeTowns = new Set()
   st.goalFrom = s.year
+  if (s.aims !== null) { s.aims.dropped = false; s.aims.n = 0; s.aims.moved = s.year; s.aims.asked = s.year } // lane v11
 }
 /** The option a Choice record names (a deferral: the court's pick). */
 export const answered = (st: SeatState, d: number, o: number): number => (o === DEFER_OPTIONS.defer ? st.dCourt[d] : o)
@@ -143,6 +144,7 @@ export function wonThisYear(s: HistoryState, st: SeatState, ps: PolityState, p: 
   }
   const ox = s.orders
   if (ox !== null) for (let i = 0; i < ox.n; i++) if (ox.kind[i] === OrderKind.March && ox.actor[i] === p && ox.acted[i] === s.year && ox.status[i] === OrderStatus.Fulfilled && !(s.seatRules >= QUIET_V && st.homeTowns.has(ox.target[i]))) st.wonTowns.add(ox.target[i])
+  if (s.aims !== null) { for (const v of s.aims.came) if (held(ps, v, p) && !st.homeTowns.has(v)) st.wonTowns.add(v); s.aims.came = [] } // lane v11: towns that came by word or silver
   // lane v8a (link version 8): the realm's own towns, lost to a civil war or a rising and taken back, are no conquest
   if (s.seatRules >= QUIET_V) for (const id of s.living) if (held(ps, id, p) && !st.wonTowns.has(id)) st.homeTowns.add(id)
 }

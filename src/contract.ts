@@ -3249,14 +3249,16 @@ export const OrderKind = {
   Command: 165, // seat: a polity's ruler orders the quarrelling lords home (no target); they obey or they do not, this year
   Purse: 166, // seat: a polity's crown does something with its chest or its debts (target: a PurseDeed)
   Rights: 167, // seat: a polity's crown signs away rights to its sworn lords (no target)
+  // lane v11 (its id 168): a crown's own means to what it is after (seat/aims.ts)
+  Cause: 168, // seat: target = a town or a polity (0 none) * 16 + a CauseDeed
 } as const
 export type OrderKind = (typeof OrderKind)[keyof typeof OrderKind]
 /**
- * Rows in the order-kind table (describeOrderKinds), live and reserved: 0–20, 22, 136, 143, 155 (lane W1; 144–154 placeholders) 156–159 (lane Y2) and 160–164 (lane Z1) and 165–167 (lane Z2) live (10–22 and 143 seat-mode's, given by
+ * Rows in the order-kind table (describeOrderKinds), live and reserved: 0–20, 22, 136, 143, 155 (lane W1; 144–154 placeholders) 156–159 (lane Y2) and 160–164 (lane Z1) and 165–167 (lane Z2) and 168 (lane v11) live (10–22 and 143 seat-mode's, given by
  * decision cards only), 21 and 23–142 reserved placeholders that later plans replace in place (MASTER-PLAN §3.2, R40; 84–142 the
  * registry's later claims). The table is array-indexed by kind, so it stays contiguous.
  */
-export const ORDER_KIND_COUNT = 168
+export const ORDER_KIND_COUNT = 169
 
 /** One nudge. `year` >= 1 (earlier years act at year 1); `target` per kind (describeOrderKinds), absent or -1 when the kind takes none. */
 export interface Order {
@@ -3516,6 +3518,8 @@ const ORDER_KINDS: readonly OrderKindInfo[] = [
   { kind: OrderKind.Command, key: 'command', label: 'Order the lords home', actor: OrderRole.Polity, target: OrderRole.None, years: 1, effect: 'The lords obey, or they see that they need not.', seatOnly: true },
   { kind: OrderKind.Purse, key: 'purse', label: 'Spend or raise coin', actor: OrderRole.Polity, target: OrderRole.Settlement, years: 1, effect: 'The crown opens its chest, or finds a way to fill it.', seatOnly: true },
   { kind: OrderKind.Rights, key: 'rights', label: 'Sign the lords’ charter', actor: OrderRole.Polity, target: OrderRole.None, years: 1, effect: 'The lords have it in writing, and go home.', seatOnly: true },
+  // lane v11: what a crown does for its ambition, and at a war's end (168)
+  { kind: OrderKind.Cause, key: 'cause', label: 'Further the ambition', actor: OrderRole.Polity, target: OrderRole.Settlement, years: 1, effect: 'The crown asks for a town, pays for one, holds a fair, or settles what a war has left.', seatOnly: true },
 ]
 
 /** The order kinds with their labels, the roles of actor and target, and how long each stays in force (a fresh copy; reserved rows included, flagged). */
@@ -3730,6 +3734,15 @@ export const SeatOptionKey = {
   /** Pay the lenders what is due. */ PayLenders: 211,
   /** Give the lenders the customs instead. */ GiveCustoms: 212,
   /** Sign the lords' charter of rights. */ GrantRights: 213,
+  // lane v11 (its block 214–229; link version 11 and later): what moves the reign's ambition in quiet years, and what is settled when a war is over
+  AskTown: 214, // a neighbour is told to give up a town, and gives it or does not
+  BuyTown: 215, // silver for a neighbour's town
+  HoldFair: 216, // a yearly fair at a town of ours: the towns grow richer
+  LowerTolls: 217, // the crown takes less, and the towns keep more
+  NewAim: 218, // the ambition is given up for another
+  TakeSilver: 219, // the beaten pay for the war
+  MendPeace: 220, // the peace is made a friendly one
+  PayWidows: 221, // the crown looks after those the war left behind
   // lane sn0 (shadow-network's 60–127): the options of a Network seat's cards
   /** Open a house in the realm the card is about. */ OpenHouse: 60,
   /** Open a house in another realm. */ OpenAbroad: 61,
@@ -3894,7 +3907,7 @@ export interface SeatHistory {
 }
 
 /** lane v8a: what a Tidings card is about (SeatTiding.why; seat/quiet.ts). */
-export const TidingWhy = { Truce: 0, TheirWar: 1, NewCrown: 2, HeirGrown: 3, OwnReign: 4, Outgrown: 5, Restless: 6, Sickness: 7, Walls: 8, Land: 9, Idle: 10 } as const
+export const TidingWhy = { Truce: 0, TheirWar: 1, NewCrown: 2, HeirGrown: 3, OwnReign: 4, Outgrown: 5, Restless: 6, Sickness: 7, Walls: 8, Land: 9, Idle: 10, /** lane v11 (link version 11): the reign's ambition stands still (SeatTiding.aim); a war of ours is over (SeatTiding.peace) */ Aim: 11, WarOver: 12 } as const
 export type TidingWhy = (typeof TidingWhy)[keyof typeof TidingWhy]
 /** lane v8a: a matter of quiet years, as the court knew it when the card was dealt. */
 export interface SeatTiding {
@@ -3911,6 +3924,32 @@ export interface SeatTiding {
   match: number; match2: number
   /** lane v9a: what puts the realm in danger already (TroubleWhy), as the card tells; the answers that would weaken it are not offered. */
   trouble: TroubleWhy
+  /** lane v11: absent on every other card. */
+  aim?: AimMatter
+  peace?: PeaceMatter
+  /** lane v11: the Cause orders the card offers: their target (a match: the realm), the chance that they come to something, and their price (years of revenue). */
+  deeds?: { target: number; odds: number; price: number }[]
+}
+/** lane v11: what a Cause order does (seat/aims.ts). */
+export const CauseDeed = { Ask: 0, Buy: 1, Fair: 2, Tolls: 3, NewAim: 4, Silver: 5, Mend: 6, Widows: 7 } as const
+export type CauseDeed = (typeof CauseDeed)[keyof typeof CauseDeed]
+/** lane v11: why the ambition does not move: `foe` is richer; every neighbour is under truce, or a friend; every neighbour is stronger; nobody lies next to us; nobody has asked or fought (it could move at once); the masons are at work, or are not paid; no house to marry into; a holy city that is not ours, or a crown that prays elsewhere. */
+export const AimWhy = { Richer: 0, Truce: 1, Strong: 2, Nobody: 3, Asleep: 4, Building: 5, Poor: 6, NoHouse: 7, NoCity: 8, OtherFaith: 9 } as const
+export type AimWhy = (typeof AimWhy)[keyof typeof AimWhy]
+export interface AimMatter {
+  /** AmbitionKind; how far it has come, of how many, and the years it has stood there. */
+  kind: number; n: number; need: number; still: number
+  why: AimWhy
+  /** Richer: our wealth beside theirs (0..1); Truce: the year the first ends; Building: the year the work is due; Poor: the chest, and what the work asks (years of revenue). */
+  x: number; y: number
+}
+/** lane v11: a war that is over, for its card. `also`: other wars of ours that ended the same year with it. */
+export interface PeaceMatter {
+  war: number; also: number[]
+  /** 1 we came out the better, -1 they did, 0 nobody (seat/bind.ts townsSay). */
+  won: number
+  /** The town it was fought for (-1), and who holds it now (-1 nobody). */
+  goal: number; holder: number
 }
 /** lane v9a: why a realm is in no state to spend or to dare: none; a war on; the lords' league; a debt; an empty chest; little Authority; a quarrel at court; a neighbour much stronger than we are (`foe`). */
 export const TroubleWhy = { None: 0, War: 1, League: 2, Debt: 3, Chest: 4, Authority: 5, Court: 6, Neighbour: 7 } as const
@@ -3943,7 +3982,7 @@ export interface SeatBind {
   promise: number[]
 }
 /** lane Z2: what moved Authority. */
-export const BindWhy = { NewRuler: 0, WarWon: 1, WarLost: 2, Default: 3, Paid: 4, Waited: 5, Faced: 6, Defied: 7, Tax: 8, Purge: 9, Law: 10, Work: 11, Gift: 12, Rights: 13, Capital: 14, Bowed: 15, Unpaid: 16, Beaten: 17, Left: 18 } as const
+export const BindWhy = { NewRuler: 0, WarWon: 1, WarLost: 2, Default: 3, Paid: 4, Waited: 5, Faced: 6, Defied: 7, Tax: 8, Purge: 9, Law: 10, Work: 11, Gift: 12, Rights: 13, Capital: 14, Bowed: 15, Unpaid: 16, Beaten: 17, Left: 18, /** lane v11 */ Snubbed: 19, Gave: 20 } as const
 export type BindWhy = (typeof BindWhy)[keyof typeof BindWhy]
 /** Merge v7: what moved the chest: the year's taxes less court, garrisons and works; the wars; interest; what the court eats of a full chest; old debts repaid, new ones made without a card; paid out or taken in between; the lenders' loan; a default. */
 export const CoinWhy = { Taxes: 0, War: 1, Interest: 2, Eaten: 3, Repaid: 4, Credit: 5, Paid: 6, Loan: 7 } as const
@@ -4706,6 +4745,7 @@ export function orderFeasible(h: History, order: Order, year: number): OrderReas
     case OrderKind.Repudiate: case OrderKind.Defy: case OrderKind.Submit: case OrderKind.Ally: case OrderKind.Marry: case OrderKind.Betray:
     case OrderKind.Terms: case OrderKind.HoldLine: case OrderKind.HireMen: case OrderKind.Captain: case OrderKind.Captive: // lane Z1
     case OrderKind.Command: case OrderKind.Purse: case OrderKind.Rights: // lane Z2
+    case OrderKind.Cause: // lane v11
     case OrderKind.Designate: case OrderKind.Placate: case OrderKind.Purge: case OrderKind.Borrow: case OrderKind.Levy: case OrderKind.Recall: case OrderKind.ExileRises: case OrderKind.ExileHome: {
       if (h.polities.length === 0) return OrderReason.SystemOff
       if (!polAlive(a)) return OrderReason.NoActor

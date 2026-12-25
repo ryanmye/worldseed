@@ -16,6 +16,7 @@ import { SEAT } from './params.ts'
 import { houseOf } from './system.ts'
 import { overlordOf } from '../polity/bonds.ts'
 import { goalCount, wonThisYear } from './goals.ts' // lane Y2
+import { aimYear } from './aims.ts' // lane v11
 
 /**
  * lane N3b: the seat itself gave an order of `kind` by `actor` (at `target`, -1 any) acting from a year in [y0, y1]: one chosen on a
@@ -79,6 +80,7 @@ export function seatAmbitions(s: HistoryState, st: SeatState): void {
     st.ambSeen = s.events.length
     for (let i = 0; i < amb.length; i++) {
       const met = st.ambitionYear[i] >= 0
+      if (!met && i > 0 && s.aims !== null) continue // lane v11: given up
       let n = met ? st.goals[amb[i]].need : goalCount(s, st, ps, p, amb[i], st.ambitionRun[i])
       if (!met && amb[i] === AmbitionKind.Monument && n > 0) { const lm = st.lm!; n = 0; for (let j = 0; j < lm.lDone.length; j++) if (lm.lDone[j] === s.year && lm.lPol[j] === p && lm.lRank[j] === LandmarkRank.Great && (commissioned(s, st, j) || drivenBy(s, st, lm.lKind[j], lm.lBegun[j]))) n = 1 }
       st.ambitionRun[i] = n
@@ -87,6 +89,7 @@ export function seatAmbitions(s: HistoryState, st: SeatState): void {
       st.ambitionYear[i] = s.year
       s.events.push({ year: s.year, type: EventType.AmbitionFulfilled, settlement: cap, other: -1, value: amb[i], extra: s.year - st.opts.from })
     }
+    aimYear(s, st) // lane v11
     return
   }
   // (lane N3b: towns the realm took in war this year: Conquered events whose town is now the realm's)

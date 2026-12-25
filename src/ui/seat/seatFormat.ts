@@ -19,6 +19,7 @@ import { reignAt } from './throne/heirs.ts'
 import { hiddenLabel, hiddenSituation, hiddenTitle, oldCourt } from './throne/hiddenText.ts' // lane R1
 import { freeTownWords } from './throne/freeTown.ts' // merge r5
 import { rivalDeed, rivalOption, rivalSituation, rivalTitle, rivalWarWords, rivalWho } from './throne/rival.ts' // lane Y2
+import { causeBadge } from './throne/aims.ts' // lane v11
 import { tidingLabel, tidingSituation, tidingTitle } from './throne/tidings.ts' // lane v8a
 import { steerOption, steerSituation, steerTitle } from './throne/steer.ts' // lane Z1
 import { bindAt, reckonOption, reckonSituation, reckonTitle, sumBadge, warCostBadge } from './throne/bind.ts' // lane Z2
@@ -84,6 +85,8 @@ export const OPTION_LABEL: Record<number, string> = {
   [SeatOptionKey.PressOn]: 'Press on', [SeatOptionKey.SeekTerms]: 'Seek terms', [SeatOptionKey.ChangeCaptain]: 'Change the captain', [SeatOptionKey.HoldLine]: 'Hold the line', [SeatOptionKey.HireMen]: 'Hire soldiers', [SeatOptionKey.RansomOurs]: 'Buy our captain back', [SeatOptionKey.SellTheirs]: 'Sell their captain back', // lane Z1
   // lane Z2 (the cards say more: throne/bind.ts)
   [SeatOptionKey.FaceDown]: 'Order them home', [SeatOptionKey.OpenChest]: 'Open the chest to the lords', [SeatOptionKey.ArmLevies]: 'Arm and drill the levies', [SeatOptionKey.TakeLoan]: 'Borrow from the lenders', [SeatOptionKey.PayLenders]: 'Pay them', [SeatOptionKey.GiveCustoms]: 'Give them the customs', [SeatOptionKey.GrantRights]: 'Sign their charter',
+  [SeatOptionKey.AskTown]: 'Tell them to give up a town', [SeatOptionKey.BuyTown]: 'Buy a town', [SeatOptionKey.HoldFair]: 'Found a great fair', [SeatOptionKey.LowerTolls]: 'Lower the tolls by law', [SeatOptionKey.NewAim]: 'Give it up, and choose another', // lane v11
+  [SeatOptionKey.TakeSilver]: 'Make them pay for the war', [SeatOptionKey.MendPeace]: 'Make it a friendly peace', [SeatOptionKey.PayWidows]: 'Look after the widows', // lane v11
   [SeatOptionKey.PayRival]: 'Buy them off', [SeatOptionKey.YieldTown]: 'Give up the town', [SeatOptionKey.Reprisal]: 'Burn their town',
   // lane ts0: throne stories (a card's buttons are its story's own words: stories.ts storyOption)
   [SeatOptionKey.StoryEntrust]: 'Give the power whole', [SeatOptionKey.StoryShare]: 'Divide the power', [SeatOptionKey.StoryGuard]: 'Keep the means in hand',
@@ -872,7 +875,7 @@ Object.assign(CHOICE_PHRASES, {
   [DecisionKind.Ambition]: Object.fromEntries([K.AimEndure, K.AimUnify, K.AimFaith, K.AimRiches, K.AimUnion, K.AimMonument].map((k) => [k, ['{year}: the court of {us} is said to have set itself one great aim.', '{us} chose what it would be remembered for.']])),
   [DecisionKind.Reckoning]: Object.fromEntries([K.OpenChest, K.ArmLevies, K.Commission, K.TakeLoan, K.Levy, K.PayLenders, K.GiveCustoms, K.RepudiateDebts, K.GrantRights, K.Placate, K.FaceDown, K.Purge, K.Endure, K.Retrench].map((k) => [k, RECKON_PHRASE[k]])), // lane Z2
   [DecisionKind.WarTurn]: Object.fromEntries([K.PressOn, K.SeekTerms, K.ChangeCaptain, K.HoldLine, K.HireMen, K.Borrow, K.RansomOurs, K.SellTheirs].map((k) => [k, ['{year}: the court of {us} is recorded giving orders for its war with {them}.', '{us} took its war with {them} in hand.']])), // lane Z1
-  [DecisionKind.Tidings]: Object.fromEntries([K.OfferMatch, K.SeekAlly, K.Strike, K.Commission, K.ArmLevies, K.OpenChest, K.Crush, K.Fortify, K.Placate, K.Levy, K.MoveCourt, K.Quarantine, K.Settle, K.ExploreOn, K.Stay, K.StayOut, K.Ignore].map((k) => [k, ['{year}: in a quiet year the court of {us} is recorded giving an order.', '{us} used a quiet year.']])), // lane v8a
+  [DecisionKind.Tidings]: Object.fromEntries([K.OfferMatch, K.SeekAlly, K.Strike, K.Commission, K.ArmLevies, K.OpenChest, K.Crush, K.Fortify, K.Placate, K.Levy, K.MoveCourt, K.Quarantine, K.Settle, K.ExploreOn, K.Stay, K.StayOut, K.Ignore, K.AskTown, K.BuyTown, K.HoldFair, K.LowerTolls, K.NewAim, K.TakeSilver, K.MendPeace, K.PayWidows, K.MarchOn, K.Embrace, K.TakeLoan].map((k) => [k, ['{year}: in a quiet year the court of {us} is recorded giving an order.', '{us} used a quiet year.']])), // lane v8a
   [DecisionKind.Rival]: Object.fromEntries([K.YieldTown, K.PayRival, K.OfferMatch, K.Refuse, K.Reprisal, K.Fortify, K.Crush, K.Levy, K.SeekAlly, K.Strike, K.MarchOn, K.Placate, K.Endure].map((k) => [k, ['{year}: the court of {us} is recorded giving its rival an answer.', '{us} answered its rival.']])),
 })
 
@@ -1044,6 +1047,7 @@ const OPTION_KIND: Record<number, readonly [string, OptionTint, string]> = {
   [OrderKind.March]: ['War', 'war', 'March'], // lane W1
   [OrderKind.ExileRises]: ['War', 'war', 'Risk'], // lane tsB
   [OrderKind.ExileHome]: ['Court', 'court', 'Heir'], // lane tsB
+  [OrderKind.Cause]: ['Ambition', 'court', ''], // lane v11
   [OrderKind.Command]: ['Command', 'court', 'Authority'], [OrderKind.Purse]: ['Coin', 'coin', 'Revenue'], [OrderKind.Rights]: ['Court', 'court', 'Rights'], // lane Z2
   [OrderKind.Terms]: ['Diplomacy', 'diplomacy', 'Peace'], [OrderKind.Captain]: ['War', 'war', 'New captain'], [OrderKind.HoldLine]: ['War', 'works', 'Line'], [OrderKind.HireMen]: ['Coin', 'coin', 'Revenue'], [OrderKind.Captive]: ['Coin', 'coin', 'Ransom'], // lane Z1
   [OrderKind.BuyPeace]: ['Coin', 'coin', 'Revenue'], [OrderKind.CedeTown]: ['Diplomacy', 'court', '−1 town'], [OrderKind.Dowry]: ['Diplomacy', 'diplomacy', 'Dowry'], [OrderKind.Reprisal]: ['War', 'war', 'Raid'], // lane Y2
@@ -1077,5 +1081,6 @@ export function optionMeta(h: History, d: number, option: number): { tag: string
     if (kind === OrderKind.Purse && D.kind[d] === DecisionKind.Tidings) badge = sumBadge(key === K.OpenChest ? BIND.open : BIND.arm) // lane v8a
     if (kind === OrderKind.Fortify && key === SeatOptionKey.Grant) badge = sumBadge(BIND.charter)
   }
+  if (kind === OrderKind.Cause) badge = causeBadge(h, d, option) ?? badge // lane v11
   return { tag: m[0], tint: m[1], badge, key, court: false }
 }

@@ -842,7 +842,7 @@ export function seatWatch(s: HistoryState, st: SeatState): void {
   if (c === null) return
   const d = st.dYear.length
   record(s, st, s.year, c, c.options)
-  quietShown(st, d)
+  quietShown(s, st, d)
   st.newRows = 1
   st.lastCard = s.year
 }

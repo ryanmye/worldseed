@@ -70,6 +70,7 @@ export function reasonWords(reason: number, kind: number): string {
       if (kind === OrderKind.Terms) return 'the enemy would not sign' // lane Z1
       if (kind === OrderKind.Command) return 'the lords did not go' // lane Z2
       if (kind === OrderKind.Purse) return 'the treasury could not pay for it'
+      if (kind === OrderKind.Cause) return 'they would not hear of it' // lane v11
       if (kind === OrderKind.Rights) return 'too few of the lords would sign'
       if (kind === OrderKind.HireMen || kind === OrderKind.Captive) return 'the treasury could not pay for it'
       if (kind === OrderKind.March) return 'the town held' // lane W1
@@ -237,6 +238,7 @@ function doneWords(h: History, o: Order, r: OrderOutcome): string {
     case OrderKind.Terms: return 'makes peace on its terms' // lane Z1
     case OrderKind.Command: return 'sends the lords home' // lane Z2
     case OrderKind.Purse: return 'has done with its silver as it was told'
+    case OrderKind.Cause: return 'has done what it set out to do' // lane v11
     case OrderKind.Rights: return 'signs the lords’ charter'
     case OrderKind.Captain: return 'has a new captain'
     case OrderKind.HoldLine: return 'holds its line'

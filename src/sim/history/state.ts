@@ -206,6 +206,8 @@ export interface HistoryState {
   steer: import('./seat/steer.ts').SteerState | null
   /** lane Z2: what binds the seat's crown (seat/bind.ts; null without a seat, and before link version 7). */
   bind: import('./seat/bind.ts').BindState | null
+  /** lane v11: what moves the seat's ambition, and its peaces (seat/aims.ts; null without a seat, and before link version 11). */
+  aims: import('./seat/aims.ts').AimState | null
   defer: DeferenceState | null
   // network (lane sn0): a Network seat's shadow network (network/state.ts), or null for every other run (every hook is then a no-op).
   net: NetworkState | null
@@ -323,6 +325,7 @@ export function createState(world: World, terrain: Terrain, weatherRegion: Uint1
     rival: null, // lane Y2 (index.ts sets it)
     steer: null, // lane Z1 (index.ts sets it)
     bind: null, // lane Z2 (index.ts sets it)
+    aims: null, // lane v11 (index.ts sets it)
     defer: null, // rulers: deference (created when first fed)
     net: null, // network (lane sn0)
     why: null, // causes: (set by index.ts when HistoryOptions.causes is on)

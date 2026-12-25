@@ -6,6 +6,7 @@ import { otherWord, polityWord, townWord, workWord } from '../seatFormat.ts'
 import { rulerTitle } from './callbacks.ts'
 import { heirName, reignAt } from './heirs.ts'
 import { strengthWords } from './warWords.ts'
+import { aimLeft, aimSituation, aimTitle, causeCame, causeLabel } from './aims.ts' // lane v11
 
 const cap = (t: string) => (t ? t[0].toUpperCase() + t.slice(1) : t)
 const num = (x: number) => (x >= 1000 ? Math.round(x / 100) * 100 : Math.round(x / 10) * 10).toLocaleString('en-US')
@@ -26,6 +27,7 @@ const people = (h: History, t: number, y: number): number => { const S = h.settl
 export function tidingTitle(h: History, d: number): string | null {
   const x = tidingAt(h, d)
   if (!x) return null
+  if (x.aim) return aimTitle(h, x) // lane v11
   const us = usOf(h, d), y = x.year, q = x.foe >= 0 ? otherWord(h, x.foe, us) : '', t = x.town >= 0 ? townWord(h, x.town, y) : ''
   switch (x.why) {
     case W.Truce: return x.n > y ? `The truce with ${q} ends in ${x.n}` : `The truce with ${q} is over`
@@ -57,7 +59,9 @@ function troubleWords(x: SeatTiding): string {
   return ''
 }
 export function tidingSituation(h: History, d: number): string | null {
-  const x = tidingAt(h, d), danger = x ? troubleWords(x) : '', told = x ? matterWords(h, d, x, danger !== '') : null
+  const x0 = tidingAt(h, d)
+  if (x0?.aim) return `${aimSituation(h, d, x0)} ${troubleWords(x0)}`.trim() // lane v11
+  const x = x0, danger = x ? troubleWords(x) : '', told = x ? matterWords(h, d, x, danger !== '') : null
   return told === null ? null : `${told.trim()} ${danger}`.trim()
 }
 /** The matter itself; `plain`: without its pleasantry. */
@@ -117,6 +121,9 @@ function capitalOf(h: History, p: number, y: number): number {
 export function tidingLabel(h: History, d: number, key: number, target: number): string | null {
   const x = tidingAt(h, d)
   if (!x) return null
+  const own = causeLabel(h, d, key, target) // lane v11
+  if (own !== null) return own
+  if (x.aim) { if (key === K.StayOut) return 'Let it wait'; if (key === K.MarchOn) return `March on ${townWord(h, target, x.year)}`; if (key === K.Embrace) return `Kneel to ${h.faiths?.[target]?.name ?? 'the faith'}`; if (key === K.TakeLoan) return 'Borrow from the lenders'; if (key === K.Levy) return 'Raise taxes for it' }
   const us = usOf(h, d), t = townWord(h, x.town, x.year), q = target >= 0 ? otherWord(h, target, us) : ''
   switch (key) {
     case K.OfferMatch: return x.why === W.HeirGrown ? `Offer the match to ${q}` : `Offer ${q} a marriage`
@@ -140,6 +147,7 @@ export function tidingLabel(h: History, d: number, key: number, target: number):
 /** What leaving it be costs, by the matter. */
 export function tidingLeft(h: History, d: number): string {
   const x = tidingAt(h, d)!, us = usOf(h, d), t = townWord(h, x.town, x.year), q = x.foe >= 0 ? otherWord(h, x.foe, us) : ''
+  if (x.aim) return aimLeft(x) // lane v11
   switch (x.why) {
     case W.Truce: return `From ${Math.max(x.n, x.year)} on, ${q} may march on us, and we on them.`
     case W.TheirWar: return `Whoever wins owes us nothing.`
@@ -159,6 +167,7 @@ export function tidingLeft(h: History, d: number): string {
 export function tidingCame(h: History, d: number, year: number): string {
   const x = tidingAt(h, d), D = h.seat!.decisions
   if (!x || D.chosen[d] < 0) return ''
+  if (x.aim || x.peace) return causeCame(h, d, year) // lane v11
   const key = D.optKey[D.optStart[d] + D.chosen[d]], us = usOf(h, d)
   if (x.why === W.Truce && key === K.StayOut) for (let i = 0; i < h.wars.count; i++) if (h.wars.startYear[i] > x.year && h.wars.startYear[i] <= year && h.wars.attacker[i] === x.foe && h.wars.defender[i] === us) return `${polityWord(h, x.foe)} marched on us in ${h.wars.startYear[i]}`
   if (x.why === W.Restless && key === K.Ignore) for (const e of h.events) if (e.type === EventType.Revolt && e.settlement === x.town && e.year > x.year && e.year <= Math.min(year, x.year + 12)) return `${townWord(h, x.town, e.year)} rose in ${e.year}`

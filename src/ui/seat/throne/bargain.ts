@@ -20,6 +20,7 @@ import { townBeside } from './freeTown.ts'
 import { townPolity } from './callbacks.ts'
 import { isStoryKind } from '../stories.ts'
 import { tidingAt, tidingLeft } from './tidings.ts' // lane v8a
+import { causeBargain } from './aims.ts' // lane v11
 import { bindAt, paidBefore, promiseWords } from './bind.ts' // lane Z2
 import { BIND, oathOf, overLawOf } from '../../../sim/history/seat/bindParams.ts' // lane Z2
 
@@ -52,6 +53,9 @@ function coups(r: ArrayLike<number>): { now: number; gold: number; held: boolean
   const held = r[HUD.OvOrders] <= SEAT.placateMul
   return { now, gold: held ? calm : calm * SEAT.placateMul, held }
 }
+
+/** lane v11: the chance an ambition's card told of a match (its option's deed row; SeatTiding.deeds). */
+function matchAt(h: History, d: number, option: number): number { const D = h.seat!.decisions, q = D.orderTarget[D.orderStart[D.optStart[d] + option]]; return tidingAt(h, d)?.deeds?.find((x) => x.target === q)?.odds ?? 0 }
 
 export function bargain(h: History, d: number, option: number): Bargain | null {
   const D = h.seat!.decisions
@@ -185,6 +189,15 @@ export function bargain(h: History, d: number, option: number): Bargain | null {
       if (!x) return null
       const stays = (sum: number): string => (Number.isFinite(T) ? `Leaves ${Math.max(0, T - sum).toFixed(1)} years of revenue in the chest.` : `${Cap(revenueWords(sum))}.`) // lane v9a: what is left, as the badge says the sum
       if (own) return { win: `${unspent}.`, price: tidingLeft(h, d) }
+      const cause = causeBargain(h, d, option) // lane v11
+      if (cause) return cause
+      if (x.aim) {
+        if (key === K.OfferMatch) { const q = target(OrderKind.Marry), m = matchAt(h, d, option); return { win: `${Cap(chanceWords(m))} that ${name(q)} agrees, and the two houses are joined.`, price: `A dowry, ${revenueWords(BARGAIN.dowry)}, whether or not they say yes. It gives their line the same claim on ours.` } }
+        if (key === K.MarchOn) return { win: `${townWord(h, target(OrderKind.March), y)}, and its taxes, ours within the year if it falls.`, price: `Men die on both sides. Beaten, the levies come home worn, and Authority −${BIND.beaten}.` }
+        if (key === K.Embrace) return { win: 'Ruler and people at one altar, and the temples stand open to the crown.', price: 'Those who keep the old gods lose their king to the new one, and their priests lead them.' }
+        if (key === K.TakeLoan) return { win: `${Cap(revenueWords(BIND.loan))} in the chest this year.`, price: `${Cap(revenueWords(BIND.owed))} to pay back in ${BIND.loanYears} years, on a day with a date.` }
+        if (key === K.Levy) return { win: `Taxes up to ${FIN.taxMax}× the usual, for ten years: the chest fills.`, price: `Authority −${BIND.tax}, and every town is angrier for it.` }
+      }
       if (key === K.SeekAlly) return askAlly(target(OrderKind.Ally))
       if (key === K.OfferMatch) {
         const q = target(OrderKind.Marry), two = q === x.other && x.why === TidingWhy.HeirGrown, m = two ? x.match2 : x.match, st = two ? x.strength2 : x.why === TidingWhy.HeirGrown ? x.strength : 0

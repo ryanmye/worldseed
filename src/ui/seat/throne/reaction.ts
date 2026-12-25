@@ -122,6 +122,15 @@ const ANY: Partial<Record<number, Lines>> = {
   // the rival (his cards tell the rest themselves)
   // lane Z1: a war in the middle of it
   // lane Z2: coin and command
+  // lane v11: what moves an ambition, and what a war leaves
+  [K.AskTown]: ['The letter is one line long. The scribe asks whether to add a greeting, and you think about it.', 'The envoy is chosen for his voice.'],
+  [K.BuyTown]: ['The chests are weighed twice, and the carts go out before it is light.', 'A price is written on a very small piece of paper, folded, and passed along.'],
+  [K.HoldFair]: ['Forty carpenters and a man who says he has seen a fair are sent for.', 'The field is measured. The cow on it is asked to leave.'],
+  [K.LowerTolls]: ['The law is read at the gates, and the toll-keeper is asked to read it again, slower.'],
+  [K.NewAim]: ['You say it at dinner, and go on eating. By the second course they have all agreed that it was a silly idea.'],
+  [K.TakeSilver]: ['The bill is made out by a clerk who lost an uncle, and he has a fine clear hand.'],
+  [K.MendPeace]: ['Their prisoners are sent home on our horses, with a cheese.'],
+  [K.PayWidows]: ['A list is read in every town. It takes longer in some than in others.'],
   [K.FaceDown]: ['You say it once, standing. Then you go in to dinner, and listen for horses.', 'Go home, you write, and nothing else, and sign it with the whole name.', 'The order is read out in the yard. Several lords look at the gate, and then at each other.'],
   [K.OpenChest]: ['The tables are laid in the street, because the hall is not long enough.', 'Every lord goes home with a deed, a horse, and a headache.'],
   [K.ArmLevies]: ['Eleven hundred spears arrive in carts, tied like asparagus.', 'The levies learn left and right. It takes until harvest.'],

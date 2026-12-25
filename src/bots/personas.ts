@@ -12,7 +12,7 @@ import { NET_RISK } from '../sim/history/network/params.ts' // lane sn0
 import { WAR_KEYS } from './strikes.ts'
 import type { CardModel } from '../ui/seat/cardModel.ts'
 
-export const PERSONA_VERSION = 25
+export const PERSONA_VERSION = 26
 
 const K = SeatOptionKey
 export type PersonaId = 'cautious' | 'aggressive' | 'always-defer' | 'random' | 'greedy'
@@ -81,11 +81,13 @@ export const AGGRESSIVE: Stance = stance({
   // (the network's second round: people, the hunt, aftermath)
   [K.Approach]: 3, [K.OfferWant]: 1, [K.LeanOn]: 3, [K.LookOver]: 3, [K.FillCourt]: 3, [K.HoldThem]: 2, [K.TakeSpoils]: 3, [K.CoverTraces]: 1, [K.CutLoose]: 1, [K.GiveMaster]: 1, [K.SaveThem]: 1, [K.PullHeir]: 1, [K.RefuseThem]: 1, [K.GoHome]: 2, [K.SendForThem]: 1, [K.EmptyRooms]: 1, [K.Flee]: -3, [K.KeepAway]: -2, [K.SendAway]: -1, [K.MindFamily]: 0, [K.PromiseThem]: 1, [K.NoOne]: -3, [K.MakeLife]: 0, [K.LeaveSpoils]: -2, [K.StandBehind]: -1, [K.TurnTo]: 0,
   [K.PullAlly]: 3, [K.PullBuild]: -1, [K.DoorKind]: -1, [K.DoorKeep]: 3, [K.DoorSell]: 2, [K.DoorDeal]: 1, [K.DoorTakeIn]: 1, [K.DoorAgainst]: 4, [K.DoorBack]: 0, [K.DoorBackOther]: 3, [K.GreatEvening]: 1, [K.GoodName]: -1, [K.OriginHouse]: 1, [K.OriginDuke]: 2, // (v20, lane z3: the network's first act)
+  [K.AskTown]: 3.5, [K.BuyTown]: 1, [K.LowerTolls]: -1, [K.NewAim]: -2, [K.TakeSilver]: 2, [K.MendPeace]: -2, // (v26, lane v11: the ambition's own means, and a war's end)
 })
 
 /** Greedy's stance per ambition (AmbitionKind). */
 export const AMBITION_STANCE: Record<number, Stance> = {
   [AmbitionKind.Endure]: stance({
+    [K.AskTown]: -1, [K.LowerTolls]: 1, [K.NewAim]: -2, [K.MendPeace]: 3, [K.PayWidows]: 2, [K.TakeSilver]: -1, // (v26, lane v11)
     [K.SeekTerms]: 3, [K.HoldLine]: 2, [K.RansomOurs]: 1, [K.ChangeCaptain]: 1, [K.PressOn]: -1, // (v19: a war under way)
     [K.FaceDown]: 1, [K.OpenChest]: 3, [K.ArmLevies]: 1, [K.TakeLoan]: -1, [K.PayLenders]: 4, [K.GiveCustoms]: 2, [K.GrantRights]: 3, // (v20: what binds a crown)
     [K.AimEndure]: 9, [K.PayRival]: 2, [K.Reprisal]: -2, [K.YieldTown]: -1, // (lane Y2)
@@ -106,6 +108,7 @@ export const AMBITION_STANCE: Record<number, Stance> = {
     [K.PullBuild]: -1, [K.PullAlly]: 1, [K.DoorKind]: 2, [K.DoorKeep]: 1, [K.DoorDeal]: 2, [K.DoorTakeIn]: 1, [K.DoorAgainst]: -2, [K.DoorBack]: 2, [K.DoorBackOther]: -1, [K.GoodName]: 3, [K.OriginOrder]: 1, // (v20, lane z3: the network's first act)
   }),
   [AmbitionKind.Unify]: stance({
+    [K.AskTown]: 4, [K.BuyTown]: 4, [K.LowerTolls]: -1, [K.NewAim]: -1, [K.TakeSilver]: 1, [K.PayWidows]: 1, // (v26, lane v11)
     [K.PressOn]: 2, [K.HireMen]: 3, [K.RansomOurs]: 2.5, [K.ChangeCaptain]: 2.5, [K.HoldLine]: -3, [K.SellTheirs]: -1, // (v19: a war under way)
     [K.FaceDown]: 2, [K.ArmLevies]: 4, [K.OpenChest]: 2, [K.TakeLoan]: 2, [K.PayLenders]: 2, [K.GiveCustoms]: 2, [K.GrantRights]: 2, [K.Grant]: 3, // (v20: what binds a crown; a charter counts)
     [K.AimUnify]: 9, [K.Reprisal]: 1, [K.YieldTown]: -4, [K.PayRival]: -1, // (lane Y2)
@@ -123,6 +126,7 @@ export const AMBITION_STANCE: Record<number, Stance> = {
     [K.PullAlly]: 2, [K.PullBuild]: 1, [K.DoorKind]: 3, [K.DoorKeep]: 3, [K.DoorSell]: -1, [K.DoorDeal]: 3, [K.DoorTakeIn]: 3, [K.DoorAgainst]: 1, [K.DoorBack]: 2, [K.DoorBackOther]: 1, [K.GreatEvening]: 4, [K.GoodName]: 2, [K.OriginHouse]: 1, [K.OriginDuke]: 2, // (v20, lane z3: the network's first act)
   }),
   [AmbitionKind.Faith]: stance({
+    [K.AskTown]: 3, [K.BuyTown]: 3, [K.NewAim]: 0, [K.MendPeace]: 1, [K.PayWidows]: 1, // (v26, lane v11)
     [K.SeekTerms]: 2, [K.HoldLine]: 1, [K.ChangeCaptain]: 1, // (v19: a war under way)
     [K.FaceDown]: 1, [K.OpenChest]: 2, [K.PayLenders]: 3, [K.GiveCustoms]: 1, [K.GrantRights]: 2, // (v20)
     [K.AimFaith]: 9, [K.YieldTown]: -1, // (lane Y2)
@@ -136,6 +140,7 @@ export const AMBITION_STANCE: Record<number, Stance> = {
     [K.DoorKind]: 2, [K.DoorAgainst]: -1, [K.OriginOrder]: 4, // (v20, lane z3: the network's first act)
   }),
   [AmbitionKind.Riches]: stance({
+    [K.HoldFair]: 5, [K.LowerTolls]: 4, [K.BuyTown]: 3, [K.AskTown]: 3, [K.NewAim]: -1, [K.TakeSilver]: 3, [K.MendPeace]: 1, // (v26, lane v11)
     [K.SeekTerms]: 3, [K.SellTheirs]: 2, [K.ChangeCaptain]: 1, [K.HireMen]: -1, [K.PressOn]: -1, // (v19: a war under way)
     [K.FaceDown]: 2, [K.OpenChest]: 1, [K.PayLenders]: 3, [K.GiveCustoms]: -2, [K.GrantRights]: 1, [K.TakeLoan]: -1, // (v20)
     [K.AimRiches]: 9, [K.PayRival]: 1, [K.Reprisal]: 1, [K.YieldTown]: -3, // (lane Y2)
@@ -154,6 +159,7 @@ export const AMBITION_STANCE: Record<number, Stance> = {
     [K.PullBuild]: 4, [K.DoorSell]: 4, [K.DoorDeal]: 1, [K.DoorTakeIn]: 2, [K.GreatEvening]: -2, [K.GoodName]: -1, [K.OriginHouse]: 3, // (v20, lane z3: the network's first act)
   }),
   [AmbitionKind.Union]: stance({
+    [K.NewAim]: 0, [K.MendPeace]: 3, [K.PayWidows]: 1, // (v26, lane v11)
     [K.SeekTerms]: 2, [K.HoldLine]: 1, [K.ChangeCaptain]: 1, // (v19: a war under way)
     [K.FaceDown]: 1, [K.OpenChest]: 2, [K.PayLenders]: 3, [K.GiveCustoms]: 1, [K.GrantRights]: 2, // (v20)
     [K.AimUnion]: 9, [K.YieldTown]: -1, // (lane Y2)
@@ -168,6 +174,7 @@ export const AMBITION_STANCE: Record<number, Stance> = {
     [K.DoorBack]: 3, [K.DoorBackOther]: 1, [K.GreatEvening]: 1, // (v20, lane z3: the network's first act)
   }),
   [AmbitionKind.Monument]: stance({
+    [K.NewAim]: -1, [K.TakeSilver]: 2, [K.MendPeace]: 2, [K.PayWidows]: 1, // (v26, lane v11)
     [K.SeekTerms]: 3, [K.HoldLine]: 1, [K.ChangeCaptain]: 1, [K.HireMen]: -1, [K.PressOn]: -1, // (v19: a war under way: peace for the masons)
     [K.FaceDown]: 1, [K.OpenChest]: 1, [K.PayLenders]: 3, [K.GiveCustoms]: 1, [K.GrantRights]: 2, [K.TakeLoan]: 1, // (v20)
     [K.AimMonument]: 9, [K.PayRival]: 1, [K.Reprisal]: -2, [K.YieldTown]: -1, // (lane Y2)
@@ -271,6 +278,11 @@ function warSense(card: CardModel, o: CardModel['options'][number]): number {
   return 0
 }
 
+/** v26 (lane v11): on the card of an ambition that stands still, who has set out for something does not let it wait while an answer would move it and the chest can bear it. */
+function aimSense(card: CardModel, o: CardModel['options'][number]): number {
+  if (!card.options.some((x) => x.key === K.StayOut && x.label === 'Let it wait')) return 0
+  return o.key === K.StayOut ? -3 : o.key === K.TakeLoan || o.key === K.Levy ? 1 : 0
+}
 /** A chance as an option's words give it ("About 7 chances in 10 that they obey": 0.7), NaN not said. */
 const said = (t: string, what: RegExp): number => { const m = new RegExp(`(\\d+) chances? in (\\d+)[^.]*${what.source}`, 'i').exec(t); return m ? Number(m[1]) / Number(m[2]) : NaN }
 /** The years of revenue a badge asks ("−1¼ yr revenue"; 0 none). */
@@ -341,7 +353,7 @@ export const PERSONAS: Record<PersonaId, (ambition?: number) => Persona> = {
       // (v12, lane W1: a war the card calls the realm's possible end is no lever for an ambition: the option's risk word, grave)
       // (v15: a network's officials are paid every year: none is bought while the purse gains under 5 marks a year; the houses come first)
       const poor = card.network !== undefined && card.network.net < 5
-      const want = (o: CardModel['options'][number]) => ((poor && (o.key === K.Approach || o.key === K.UseWord || o.key === K.LookOver || o.key === K.GreatEvening || o.key === K.GoodName)) || drains(o) ? -1 : st[o.key] > 0 && WAR_KEYS.has(o.key) && o.stakes.risk === 'grave' ? -1 : idle(o) ? 0 : st[o.key] + warSense(card, o) + bindSense(card, o))
+      const want = (o: CardModel['options'][number]) => ((poor && (o.key === K.Approach || o.key === K.UseWord || o.key === K.LookOver || o.key === K.GreatEvening || o.key === K.GoodName)) || drains(o) ? -1 : st[o.key] > 0 && WAR_KEYS.has(o.key) && o.stakes.risk === 'grave' ? -1 : idle(o) ? 0 : st[o.key] + warSense(card, o) + bindSense(card, o) + aimSense(card, o))
       // (among a court's officials, the one likeliest to say yes)
       const b = best(card, (o) => want(o) * 10 - risk(o.key) - (isWait(o) ? 0.5 : 0) - authorityCost(o) + (card.network !== undefined && (o.key === K.Approach || o.key === K.BuyOfficial || o.key === K.OfferWant || o.key === K.LeanOn) ? takes(o) : 0))
       const pick = card.options.find((o) => o.option === b.i)!

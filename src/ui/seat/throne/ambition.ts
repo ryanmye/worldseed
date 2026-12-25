@@ -76,6 +76,9 @@ const cap = (t: string) => (t ? t[0].toUpperCase() + t.slice(1) : t)
 /** An ambition's name ("Lord of the whole land"). */
 export const goalName = (kind: number): string => GOALS[kind]?.name ?? 'Your ambition'
 
+/** lane v11: a count in words, by itself ("3 of 5 towns won and held"). */
+export const goalCountWords = (kind: number, n: number, need: number): string => GOALS[kind]?.count(n, need) ?? `${n} of ${need}`
+
 /** The ambition the seat pursues at `year` in a link of version 6 (null: none, or an older link): its count now, at the last card, and whether it is met. */
 export function goalNow(h: History, year: number): { kind: number; name: string; n: number; need: number; count: string; short: string; met: number } | null {
   const S = h.seat, a = S?.seat.ambitions?.[0]
@@ -109,6 +112,7 @@ export function goalMove(h: History, d: number, option: number): string {
   switch (g.kind) {
     case AmbitionKind.Unify:
       if (key === K.MarchOn) return `If the town falls, that makes ${next} towns.`
+      if (key === K.AskTown || key === K.BuyTown) return `If they agree, that makes ${next} towns.` // lane v11
       if (key === K.Grant && D.kind[d] === DecisionKind.FreeTown && bindAt(h, d)) return `If it signs, it counts too: ${next} towns.` // lane v8b (choices6.ts: by treaty as by war, from link version 7; before it the price says that it does not)
       if (WARS.has(key)) return `Every town we take and hold counts: ${at} so far.`
       if (key === K.SeekTerms) { const k = steerAt(h, d)?.terms?.kind; return k === TermsKind.TheyCede ? `If they sign, that makes ${next} towns.` : k === TermsKind.WeCede ? 'A town given away is one more to win back.' : '' } // lane Z1
@@ -124,11 +128,14 @@ export function goalMove(h: History, d: number, option: number): string {
       return ''
     case AmbitionKind.Riches:
       if (key === K.TakeUp || key === K.Seek || key === K.Settle) return 'What we learn and plant makes the towns richer.'
+      if (key === K.HoldFair || key === K.LowerTolls) return 'Richer towns are the whole of it.' // lane v11
+      if (key === K.AskTown || key === K.BuyTown) return 'The town brings its wealth with it.'
       if (key === K.Reprisal) return 'What our riders carry off, they lose and we gain.'
       if (key === K.YieldTown) return 'The town’s wealth goes with it.'
       if (WARS.has(key)) return 'Rich towns could be won, and ours burned.'
       return ''
-    case AmbitionKind.Faith: return key === K.Embrace ? 'A crown must kneel to a faith before it can keep it.' : ''
+    case AmbitionKind.Faith: if (key === K.AskTown || key === K.BuyTown || key === K.MarchOn || WARS.has(key)) return D.kind[d] === DecisionKind.Tidings ? 'The holy city is half of it.' : '' // lane v11
+      return key === K.Embrace ? 'A crown must kneel to a faith before it can keep it.' : ''
     case AmbitionKind.Union: return key === K.OfferMatch || key === K.Arrange || key === K.StoryWed ? 'Every wedding is a road to a second throne.' : ''
     case AmbitionKind.Monument:
       if (key === K.Commission) return masons && (D.info?.[d] ?? -1) >= 16 ? 'Unpaid, the masons go home, and the ambition with them.' : 'This is the work your reign was meant for.'

@@ -332,5 +332,6 @@ export const OPTION_RISK: Record<number, number> = {
   [SeatOptionKey.PressOn]: 0.55, [SeatOptionKey.SeekTerms]: 0.22, [SeatOptionKey.ChangeCaptain]: 0.4, [SeatOptionKey.HoldLine]: 0.35, [SeatOptionKey.HireMen]: 0.42, [SeatOptionKey.RansomOurs]: 0.3, [SeatOptionKey.SellTheirs]: 0.3,
   // lane Z2: what binds a crown
   [SeatOptionKey.FaceDown]: 0.5, [SeatOptionKey.OpenChest]: 0.25, [SeatOptionKey.ArmLevies]: 0.3, [SeatOptionKey.TakeLoan]: 0.5, [SeatOptionKey.PayLenders]: 0.1, [SeatOptionKey.GiveCustoms]: 0.35, [SeatOptionKey.GrantRights]: 0.3,
+  [SeatOptionKey.AskTown]: 0.45, [SeatOptionKey.BuyTown]: 0.3, [SeatOptionKey.HoldFair]: 0.25, [SeatOptionKey.LowerTolls]: 0.3, [SeatOptionKey.NewAim]: 0.5, [SeatOptionKey.TakeSilver]: 0.35, [SeatOptionKey.MendPeace]: 0.15, [SeatOptionKey.PayWidows]: 0.2, // lane v11
   [SeatOptionKey.PayRival]: 0.32, [SeatOptionKey.YieldTown]: 0.4, [SeatOptionKey.Reprisal]: 0.7,
 }

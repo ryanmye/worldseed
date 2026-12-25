@@ -35,6 +35,7 @@ import { chestOf, authorityNow } from './bind.ts'
 import { doomed, foesOf } from './foes.ts'
 import { strikeBlocked } from '../orders/strike.ts'
 import { commissionAfford, commissionOf, commissionPick, commissionTown } from '../orders/commission.ts'
+import { aimAsk, aimShown, aimStill } from './aims.ts' // lane v11
 import { borderAdvantage, contacted, frontierBeyond, type Card, type Option } from './watch.ts'
 
 export const QUIET = {
@@ -48,6 +49,8 @@ export const QUIET = {
   poor: 1, weak: 55, debt: 0.5, strong: 1.5,
   /** lane v9a: envoys are sent for an oath from this chance on; the chest is opened to the lords where there is this much Authority to win; a claim is pressed at Authority where the lords carry the order out. */
   ask: 0.2, gain: 10, press: 70,
+  /** lane v11: a neighbour whose army is this much of ours is no small matter; a new ruler's first council matters below this Authority. */
+  equal: 0.8, council: 70,
   /** Years a routine card keeps from the last one (SEAT.minGap before link version 8). */
   gap: 7,
   /** After this many, no routine matter is left to the court to make room for another (watch.ts, `owed`). */
@@ -68,7 +71,7 @@ export const QUIET = {
 /** `owed`: a matter of quiet years stands in for the next routine ones, if they come soon after (watch.ts). */
 export interface QuietState { runs: SeatTiding[]; ask: SeatTiding | null; owed: number }
 export const createQuiet = (): QuietState => ({ runs: [], ask: null, owed: 0 })
-export const copyTidings = (Q: QuietState): SeatTiding[] => Q.runs.map((x) => ({ ...x }))
+export const copyTidings = (Q: QuietState): SeatTiding[] => Q.runs.map((x) => ({ ...x, ...(x.aim ? { aim: { ...x.aim } } : {}), ...(x.peace ? { peace: { ...x.peace, also: x.peace.also.slice() } } : {}), ...(x.deeds ? { deeds: x.deeds.map((y) => ({ ...y })) } : {}) }))
 
 interface Found { x: SeatTiding; score: number; fresh: boolean; options: Option[] }
 
@@ -77,16 +80,36 @@ export function quietCard(s: HistoryState, st: SeatState, ps: PolityState, p: nu
   const Q = st.quiet, since = s.year - (st.dYear.length > 0 ? st.dYear[st.dYear.length - 1] : st.opts.from)
   if (Q === null || since < QUIET.idle || ps.pEnded[p] >= 0) return null
   Q.ask = null
+  if (s.aims !== null) return aimedCard(s, st, ps, p, Q, since) // lane v11
   // (a first look for what is new; when there is nothing, one that is less particular)
   return look(s, st, ps, p, Q, since, false) ?? (since >= QUIET.any ? look(s, st, ps, p, Q, since, true) : null)
 }
-function look(s: HistoryState, st: SeatState, ps: PolityState, p: number, Q: QuietState, since: number, late: boolean): Card | null {
+/**
+ * lane v11 (link version 11): the ambition of the reign first, when it stands still; then what goes on, but of the small matters only those that matter: a truce
+ * with a realm that could hurt us, a crown next door worth a wedding or a wall, a first council with something to settle, land and walls where they serve the
+ * ambition or a danger. The rest only breaks a long silence. A realm in danger is asked about its danger, and its ambition waits.
+ */
+function aimedCard(s: HistoryState, st: SeatState, ps: PolityState, p: number, Q: QuietState, since: number): Card | null {
+  const late = since >= QUIET.any, tr = troubleOf(s, ps, p, chestOf(s, p), s.bind !== null ? authorityNow(s, p) : 100, false)
+  const aim = (): Card | null => {
+    const still = aimStill(s, st, late)
+    if (still < 0) return null
+    const c = aimAsk(s, st, ps, p, still)
+    if (c === null) return null
+    const cap = ps.pCapital[p]
+    Q.ask = { d: -1, year: s.year, why: W.Aim, foe: -1, other: -1, town: cap, n: 0, born: -1, female: false, strength: 0, strength2: 0, match: 0, match2: 0, trouble: tr, ...c.row }
+    return { kind: DecisionKind.Tidings, subject: Q.ask.foe >= 0 ? Q.ask.foe : Q.ask.town, place: Q.ask.town >= 0 ? Q.ask.town : cap, info: Q.runs.length, options: [...c.options, { key: c.own, orders: [] }] }
+  }
+  return (tr === Tr.None ? aim() : null) ?? look(s, st, ps, p, Q, since, false, true) ?? (late ? look(s, st, ps, p, Q, since, true, true) ?? aim() ?? look(s, st, ps, p, Q, since, true) : null)
+}
+function look(s: HistoryState, st: SeatState, ps: PolityState, p: number, Q: QuietState, since: number, late: boolean, dear = false): Card | null {
   const again = late ? QUIET.late : QUIET.again
   const k = st.people, cap = ps.pCapital[p], R = s.rul, y = s.year
   const auth = s.bind !== null ? authorityNow(s, p) : 100
   const found: Found[] = []
   const ok = (o: Option): boolean => o.orders.every(([kd, a, t]) => orderCheck(s, kd, a, t) === OrderReason.None)
   const add = (why: number, score: number, fresh: boolean, d: Partial<SeatTiding>, options: (Option | false)[], own: number = K.StayOut) => {
+    if (dear && !matters(why, d)) return
     const x: SeatTiding = { d: -1, year: y, why: why as SeatTiding['why'], foe: -1, other: -1, town: cap, n: 0, born: -1, female: false, strength: 0, strength2: 0, match: 0, match2: 0, trouble, ...d }
     if (x.foe >= 0) x.match = matchChance(s, ps, p, x.foe, 1)
     if (why === W.HeirGrown && x.other >= 0) x.match2 = matchChance(s, ps, p, x.other, 1)
@@ -97,6 +120,19 @@ function look(s: HistoryState, st: SeatState, ps: PolityState, p: number, Q: Qui
     if (opts.length === 0) return
     const lately = Q.runs.filter((r) => r.why === why && y - r.year < QUIET.lately).length
     found.push({ x, score: score - QUIET.turn * lately, fresh, options: [...opts, { key: own, orders: [] }] })
+  }
+  // lane v11: a small matter that matters
+  const goal = st.ambitionYear[0] < 0 || st.ambitionYear.length === 0 ? st.opts.ambitions?.[0] ?? -1 : -1
+  const matters = (why: number, d: Partial<SeatTiding>): boolean => {
+    const m = d.strength ?? 0
+    switch (why) {
+      case W.Truce: return m >= QUIET.equal || goal === AmbitionKind.Unify
+      case W.NewCrown: return m >= QUIET.equal || goal === AmbitionKind.Union
+      case W.OwnReign: return auth < QUIET.council || ps.pCrisisUntil[p] > y
+      case W.Land: return goal === AmbitionKind.Riches
+      case W.Walls: return m >= QUIET.equal
+    }
+    return true
   }
   const chest = chestOf(s, p), spare = (x: number, left: number): boolean => trouble !== Tr.Debt && affords(s, p, x) && (s.bind === null || chest >= x + left)
   const ask = (q: number): Option | false => answerChance(s, ps, p, q) >= QUIET.ask && { key: K.SeekAlly, orders: [[OrderKind.Ally, p, q]] }
@@ -242,9 +278,10 @@ const SEAT_TOWN = 200
 export const idleLately = (Q: QuietState | null, year: number): boolean => Q !== null && Q.runs.some((r) => r.why === W.Idle && year - r.year < QUIET.chestAgain)
 
 /** The matter was put to the throne as decision d. */
-export function quietShown(st: SeatState, d: number): void {
+export function quietShown(s: HistoryState, st: SeatState, d: number): void {
   const Q = st.quiet!
   Q.runs.push({ ...Q.ask!, d })
+  aimShown(s, Q.ask!) // lane v11
   Q.ask = null
   Q.owed = QUIET.owed
 }

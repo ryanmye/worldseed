@@ -269,6 +269,8 @@ import { seatWatch } from './seat/watch.ts'
 import { createRival, rivalYear } from './seat/rival.ts' // lane Y2
 import { createSteer, steerYear } from './seat/steer.ts' // lane Z1
 import { bindYear, createBind } from './seat/bind.ts' // lane Z2
+import { createAims } from './seat/aims.ts' // lane v11
+import { AIMS_V } from './presets.ts' // lane v11
 import { assembleSeat } from './seat/assemble.ts'
 
 /** Grows a Float32 buffer, keeping its contents. */
@@ -627,6 +629,7 @@ export function createRunner(world: World, optionsIn?: HistoryOptions, probe?: (
   s.seatRules = seatRulesOf(optionsIn) // lane W1
   if (seat && pol && s.net === null && seat.opts.kind !== SeatKind.Network && s.seatRules >= STEER_V) s.steer = createSteer(createRng(seed, 'history-steer')) // lane Z1
   if (seat && pol && s.net === null && seat.opts.kind !== SeatKind.Network && s.seatRules >= BIND_V) s.bind = createBind(seedToU32(seed), createRng(seed, 'history-bind')) // lane Z2
+  if (seat && pol && s.net === null && seat.opts.kind !== SeatKind.Network && s.seatRules >= AIMS_V) s.aims = createAims(createRng(seed, 'history-aims'), seat.opts.from) // lane v11
   if (seat && pol && s.net === null && seat.opts.kind !== SeatKind.Network && s.seatRules >= RIVAL_V) s.rival = seat.rival = createRival(createRng(seed, 'history-rival'), seat.opts.from) // lane Y2
   if (seat && lm) seat.lm = lm // (lane N3: the Monument ambition reads the landmarks' finished works)
 

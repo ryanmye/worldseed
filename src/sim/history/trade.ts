@@ -63,6 +63,7 @@
 // Everything is deterministic: fixed iteration orders, Maps used only for
 // lookup, no randomness.
 
+import { aimIncome } from './seat/aims.ts' // lane v11
 import { EventType, GOOD_COUNT, TECH_FIELD_COUNT, TechField } from '../../contract.ts'
 import { Heap } from './heap.ts'
 import { CASHCROP, GOODS, MIGRATION, ROAD, TRADE, WEALTH } from './params.ts'
@@ -1132,7 +1133,7 @@ function settle(s: HistoryState, ts: TradeState): void {
   for (let t = 0; t < living.length; t++) {
     const id = living[t]
     const p = s.pop[id]
-    const wealth = s.wealth[id] * (1 - W.decay) + ts.income[id]
+    const wealth = s.wealth[id] * (1 - W.decay) + (s.aims === null ? ts.income[id] : ts.income[id] * aimIncome(s, id)) // (lane v11: a fair in the seat's realm)
     s.wealth[id] = wealth
     s.through[id] += 0.2 * (ts.throughYear[id] - s.through[id])
     if (!ts.trader[id]) s.foodImport[id] *= 1 - W.importSmoothing
