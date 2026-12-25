@@ -35,8 +35,9 @@ export function playNetwork(seed: number, seat: SeatOptions, strat: string, span
       if (S.kind[d] === C.DecisionKind.NetOrigin) o = Math.max(0, keys.indexOf(NET_ORIGINS[origin]))
       else if (stories && ANSWERS.has(strat) && S.kind[d] === C.DecisionKind.NetDoor) {
         const can = keys.map((_, i) => i).slice(0, -1).filter((i) => c.options[i].cost < 0.67 * c.coin && (c.options[i].odds < 0 || c.options[i].odds >= 0.5))
-        if (can.length > 0) o = can[(seed + 3 * d) % can.length]
-      } else for (const k of L[strat]) { let i = keys.indexOf(k); if (i < 0) continue
+        if (can.length > 0) o = h.seat.network.tales[S.info[d] >> 1].id === C.NetTaleId.Ruin ? 0 : can[(seed + 3 * d) % can.length] // (a duke with no house left begins again)
+      } else if (stories && ANSWERS.has(strat) && S.kind[d] === C.DecisionKind.NetCrackdown && (keys.includes(K.DoorDeal) || keys.includes(K.DoorBack))) o = keys.indexOf(keys.includes(K.DoorDeal) ? K.DoorDeal : K.DoorBack) // (the crown knows of a duke: the peers are spoken to)
+      else for (const k of L[strat]) { let i = keys.indexOf(k); if (i < 0) continue
         // (those who answer stories read a season's own warning too: nobody is hired who could not be paid for nine years)
         if (stories && ANSWERS.has(strat) && S.kind[d] === C.DecisionKind.NetPick && c.options[i].asks) {
           const flow = c.income - c.upkeep, sound = (j: number): boolean => { const y = c.options[j], f = flow + y.yearly; return f >= -1 || (c.coin - y.cost) / -f >= 9 }

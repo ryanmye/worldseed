@@ -374,7 +374,7 @@ export function netOptionLabel(h: History, d: number, option: number): string | 
     case K.CloseHouse: return `Close the ${HOUSE_WORD[o.detail]} at ${townWord(h, o.at, y)}`
     case K.EmptyRooms: return `Empty the back rooms of the ${HOUSE_WORD[o.detail]} at ${townWord(h, o.at, y)}`
     case K.DropOfficial: return `Stop paying ${n}, ${office}`
-    case K.PayInformer: return isAfraid(h, d) ? `Calm ${n} with coin` : `Pay ${n} more`
+    case K.PayInformer: return c.lamp !== undefined ? (isAfraid(h, d) ? `Hide ${n} for a season` : `See to the kin of ${n}`) : isAfraid(h, d) ? `Calm ${n} with coin` : `Pay ${n} more` // (lane v10house: an order pays nobody)
     case K.PromiseThem: return `Promise ${n} what they want`
     case K.RefuseThem: return `Refuse ${n}`
     case K.SendAway: return `Send ${n} away for a while`
@@ -448,7 +448,7 @@ function optionNote(h: History, d: number, option: number): string {
     case K.Flee: return t(`Every house there closes tonight${o.gain > 0 ? `, for ${marks(o.gain)}` : ''}; everyone we have there is left behind. ${c.peers !== undefined ? 'The land stays behind too, and its rents. ' : ''}The purse and the name are saved${c.others.some((v) => v.houses > 0) ? '' : ', and one new door is opened abroad'}.`)
     case K.SellWord: return t('Coin at once, from a court that would like to know.', move)
     case K.KeepWord: return 'What we know stays with us.'
-    case K.PayInformer: return isAfraid(h, d) ? 'Coin, a locked door and a friendly face. They stay, a little steadier.' : t('They stay, and are more ours for it.', x?.want === Want.Coin ? 'It is the one thing they asked for.' : '')
+    case K.PayInformer: if (c.lamp !== undefined && !isAfraid(h, d)) return 'A roof, bread, and a doctor for those at home. They stay, and are more ours for it.'; return isAfraid(h, d) ? 'Coin, a locked door and a friendly face. They stay, a little steadier.' : t('They stay, and are more ours for it.', x?.want === Want.Coin ? 'It is the one thing they asked for.' : '')
     case K.PromiseThem: return `It costs nothing today. ${pct(o.odds)} that they believe us; if not, they are colder than before.`
     case K.RefuseThem: return x?.weak === 2 ? 'They will not forget it. They forget nothing.' : 'They stay, for now, and think less of us.'
     case K.SendAway: return `${cap(num(NET.awayYears))} years in the country. We lose what they do for us, and nobody can ask them anything.`
