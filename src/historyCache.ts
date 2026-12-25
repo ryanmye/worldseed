@@ -439,6 +439,7 @@ export function hashValue(value: unknown): string {
     mix(9)
     const o = v as Record<string, unknown>
     for (const k of Object.keys(o).sort()) {
+      if (k === 'warWhys') continue // (lane words10: grounds for the cards' words, no part of the history: sim/history/seat/hashing.ts UNHASHED)
       str(k)
       walk(o[k])
     }

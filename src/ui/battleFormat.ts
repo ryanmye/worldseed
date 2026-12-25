@@ -20,7 +20,7 @@ export const battleOtherIsSettlement = (t: number): boolean => t === EventType.B
 
 /** "some 3,000": a chronicler's round number. */
 export function roundMen(n: number): string {
-  const x = n < 100 ? Math.round(n / 10) * 10 : n < 1000 ? Math.round(n / 50) * 50 : n < 10000 ? Math.round(n / 100) * 100 : Math.round(n / 1000) * 1000
+  const x = n < 200 ? Math.round(n / 10) * 10 : n < 1000 ? Math.round(n / 50) * 50 : n < 10000 ? Math.round(n / 100) * 100 : Math.round(n / 1000) * 1000
   return Math.max(10, x).toLocaleString('en-US')
 }
 
@@ -275,6 +275,8 @@ export function rankedFactors(h: History, b: number): DecidingFactor[] {
 }
 const NUMBERS_MIN = 1.3
 
+/** lane words10 (AI play-test #11: "some 100 against 80 (about 1.6 to 1)"): the odds of the numbers as they are told. */
+const toldOdds = (a: number, d: number): string => { const n = (x: number) => Number(roundMen(x).replace(/,/g, '')); return oddsWords(n(a), n(d)) }
 /** "about 2.4 to 1" (or "15 to 1"): the larger army against the smaller. */
 export function oddsWords(a: number, d: number): string {
   const r = Math.max(a, d) / Math.max(1, Math.min(a, d))
@@ -299,8 +301,8 @@ export function factorClause(h: History, b: number, f: DecidingFactor, top = tru
   switch (f.id) {
     case NUMBERS: {
       const many = f.def ? B.menD[b] : B.menA[b], few = f.def ? B.menA[b] : B.menD[b]
-      if (!f.forWinner) return `${side} had the numbers, some ${roundMen(many)} against ${roundMen(few)} (${oddsWords(many, few)})` // (lane W5: they did not tell)
-      return `${side}' numbers told, some ${roundMen(many)} against ${roundMen(few)} (${oddsWords(many, few)})`
+      if (!f.forWinner) return `${side} had the numbers, some ${roundMen(many)} against ${roundMen(few)} (${toldOdds(many, few)})` // (lane W5: they did not tell)
+      return `${side}' numbers told, some ${roundMen(many)} against ${roundMen(few)} (${toldOdds(many, few)})`
     }
     case BattleFactor.Ground: {
       const g = groundWord(fl)
@@ -335,7 +337,7 @@ export function factorNoun(h: History, b: number, f: DecidingFactor): string {
   switch (f.id) {
     case NUMBERS: {
       const many = f.def ? B.menD[b] : B.menA[b], few = f.def ? B.menA[b] : B.menD[b]
-      return `${side}' numbers, some ${roundMen(many)} against ${roundMen(few)} (${oddsWords(many, few)})`
+      return `${side}' numbers, some ${roundMen(many)} against ${roundMen(few)} (${toldOdds(many, few)})`
     }
     case BattleFactor.Ground: {
       const g = groundWord(B.flags[b])

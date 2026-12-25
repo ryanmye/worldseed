@@ -63,7 +63,7 @@ export function hook(p: Pick): string {
     case 'giant': return `${N.foe} has ${big(f.times)} our people, and has marched on ${N.realm} before.`
     case 'last': return `In ${f.peakYear} ${N.realm} ruled ${f.peak} towns. Today it rules ${f.towns === 1 ? 'one' : 'two'}.`
     case 'yoke': return `${N.realm} has knelt to ${N.foe} since ${f.since}. Realms that kneel too long are swallowed whole.`
-    case 'strings': return `${N.realm} has a crown, ${f.towns} towns and five great officers of state. You have a tavern.`
+    case 'strings': return `${N.realm} has a crown, ${f.towns} towns and five great officers of state. You have honest shops, and a door behind them.`
     case 'lion': return `${N.ruler} is ${f.age}, newly crowned, and already bored with ${f.towns} towns.`
     case 'war': return `${N.foe} ${f.times >= 1.3 ? `has ${big(f.times)} our people, and its` : 'is a good neighbour until tomorrow. Its'} letter is at the gate of ${N.realm}. It is not an invitation.`
     case 'fallen': return `${N.ruler} of ${N.realm} is leading the army against ${N.foe} in person. The horse will come home first.`

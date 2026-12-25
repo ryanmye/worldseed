@@ -14,6 +14,7 @@ import { commissionBuild } from '../../../sim/history/orders/commission.ts'
 import { HUD, hudRowOf } from './hudModel.ts'
 import { outlookAt, standWords, wayWords } from './outlook.ts' // lane v10b
 import { chanceWords, evenWords, foeRows, sideOf, strengthWords, warOptionWords } from './warWords.ts'
+import { marchReason, reasonWords } from './warReasons.ts' // lane words10
 import { heirOf, reignAt } from './heirs.ts'
 import { otherWord, townWord } from '../seatFormat.ts'
 import { townBeside } from './freeTown.ts'
@@ -94,8 +95,8 @@ export function bargain(h: History, d: number, option: number): Bargain | null {
 
   switch (kind) {
     case DK.WarOnUs: {
-      const x = sideOf(foes), foe = foes.find((f) => f.role === FoeRole.Target), all = standWords(h, d, subj), lose = foe && !all.win && Number.isFinite(foe.cost) ? foe.cost : -1, gain = foe?.win ?? NaN // (merge v7: what the war is worth, as before one of ours)
-      if (key === K.FightOn) return { win: `No terms, no tribute: what we hold at the end is ours, theirs included.${lose >= 0 ? ` ${Cap(chanceWords(gain))} that we win more towns than we lose.` : ''}${all.win && ` ${all.win}`}`, price: `${all.cost && `${all.cost} `}${lose >= 0 ? `${Cap(chanceWords(lose))} that we lose more towns than we win${evenWords(gain, lose)}. ` : ''}${Number.isFinite(x) ? `They are ${strengthWords(x)}. ` : ''}Towns can fall every year it lasts, and the realm wears thin.` }
+      const x = sideOf(foes), foe = foes.find((f) => f.role === FoeRole.Target), all = standWords(h, d, subj), lose = foe && !all.win && Number.isFinite(foe.cost) ? foe.cost : -1, gain = foe?.win ?? NaN, as = outlookAt(h, d)?.as, why = as || lose >= 0 ? reasonWords(h, d, as ? as.win >= as.cost : gain >= lose, foe?.strength ?? NaN) : '' // (merge v7: what the war is worth, as before one of ours)
+      if (key === K.FightOn) return { win: `No terms, no tribute: what we hold at the end is ours, theirs included.${lose >= 0 ? ` ${Cap(chanceWords(gain))} that we win more towns than we lose.` : ''}${all.win && ` ${all.win}`}`, price: `${all.cost && `${all.cost} `}${lose >= 0 ? `${Cap(chanceWords(lose))} that we lose more towns than we win${evenWords(gain, lose)}. ` : ''}${why && `${why} `}${Number.isFinite(x) ? `They are ${strengthWords(x)}. ` : ''}Towns can fall every year it lasts, and the realm wears thin.` }
       if (key === K.SuePeace) return { ...peace, price: `${peace.price} It costs no coin, and they know that we asked.` }
       if (key === K.OfferTribute) return { win: `${Cap(chanceWords(six ? BARGAIN.submit : SEAT.submitChance))} each year, once the war is a year old, that they take the silver and go home.`, price: `A tenth of what our capital takes in, every year for ${VASSAL.tributeYears} years; and we bow to them.` }
       if (key === K.SeekAlly) { const q = target(OrderKind.Ally), a = foes.find((f) => f.role === FoeRole.OurAlly); if (a && a.join >= 0) return { win: `${Cap(chanceWords(a.join))} that ${name(q)}, ${strengthWords(a.strength)}, takes the field beside us this year.${outlookAt(h, d) ? wayWords(outlookAt(h, d)!, option).replace(' In the end:', ' If they do, in the end:') : ''}`, price: 'Nothing if they refuse. If they come, their next war is ours too.' } }
@@ -148,7 +149,7 @@ export function bargain(h: History, d: number, option: number): Bargain | null {
       const realm = gone && townPolity(h, subj, y + 1) >= 0
       if (key === K.Placate) return { win: `Every town still ours is a third calmer at once.${r[HUD.Revolt] >= 0.005 ? ` Another rising stands at ${yearly(r[HUD.Revolt])}.` : ''}${danger ? ` ${coupLine}.` : ''}`, price: `${pays(lords, ' in gifts and lifted dues')}${again}${gone ? ` It does not bring ${name1} back.` : ''}` }
       if (key === K.Strike) return strike(`${name1}${people} back under the crown, and the other towns see what leaving costs.`)
-      if (key === K.MarchOn) { const t = foes.find((f) => f.role === FoeRole.Town); return { win: `${t ? `${Cap(chanceWords(t.join))} that ` : ''}${name1}${people} is ours again within the year.`, price: `Men die on both sides. Beaten, the levies come home worn${z ? `, and Authority −${BIND.beaten}` : ', and the next enemy finds them so'}.` } }
+      if (key === K.MarchOn) { const t = foes.find((f) => f.role === FoeRole.Town); return { win: `${t ? `${Cap(chanceWords(t.join))} that ` : ''}${name1}${people} is ours again within the year.`, price: `Men die on both sides. ${marchReason(h, d) && `${marchReason(h, d)} `}Beaten, the levies come home worn${z ? `, and Authority −${BIND.beaten}` : ', and the next enemy finds them so'}.` } }
       if (key === K.Crush) return { win: `Walls and a garrison at ${name1}: it will not be lost easily again, to rebels or to a neighbour.`, price: 'Its people build them at spearpoint. What they rose about is still there.' }
       if (key === K.Fortify) return { win: 'Walls at the capital: harder to take, whoever comes.', price: 'It does nothing for the towns that are angry.' }
       if (key === K.Ignore && gone && six) return { win: `${realm ? 'The quarrel is buried: the bad blood between us falls to a third. ' : ''}No one is sent to die for it, and the coin stays home.`, price: `${name1}${people} is lost for good, and the lords have seen you shrug (Authority −${Math.round((BARGAIN.letGoDefer / SEAT.deferFull) * 100)}).` }
@@ -224,7 +225,7 @@ export function bargain(h: History, d: number, option: number): Bargain | null {
     case DK.FreeTown: {
       const t = foes.find((f) => f.role === FoeRole.Town), { pop } = townBeside(h, subj, us, y), n = townWord(h, subj, y)
       const people = pop >= 20 ? `${(Math.round(pop / 10) * 10).toLocaleString('en-US')} people` : 'its people'
-      if (key === K.MarchOn) return { win: `${t ? `${Cap(chanceWords(t.join))} that ${n} falls: ` : ''}${people}, and their taxes, ours within the year.`, price: `${z ? `Beaten, the levies come home worn, and Authority −${BIND.beaten}. ` : ''}One in ${Math.round(1 / WAR.battle)} dies in both towns, whoever wins, and a town taken by force is slow to forgive.${z ? '' : ' Beaten, the realm is worn by a quarter of what it can bear.'}` }
+      if (key === K.MarchOn) return { win: `${t ? `${Cap(chanceWords(t.join))} that ${n} falls: ` : ''}${people}, and their taxes, ours within the year.`, price: `${marchReason(h, d) && `${marchReason(h, d)} `}${z ? `Beaten, the levies come home worn, and Authority −${BIND.beaten}. ` : ''}One in ${Math.round(1 / WAR.battle)} dies in both towns, whoever wins, and a town taken by force is slow to forgive.${z ? '' : ' Beaten, the realm is worn by a quarter of what it can bear.'}` }
       if (key === K.Grant && t) return { win: `${Cap(chanceWords(charterChance(t.join) + (z ? (BIND.charterAuth * z.authority) / 100 : 0)))} that its council signs: we wall it, they swear to us. No dead, and a town that came by itself.`, price: `${pays(z ? BIND.charter : BARGAIN.charter)} Half of it is gone even if they say no. ${z ? '' : h.seat!.seat.ambitions?.[0] === AmbitionKind.Unify ? 'It does not count for your ambition: that asks for towns won.' : 'No poet will sing of it.'}` }
       if (key === K.StayOut) return { win: `No dead, nothing spent, and the levies at home if anyone else comes.`, price: `${n} pays us nothing, and stands open to whoever asks next.` }
       return null

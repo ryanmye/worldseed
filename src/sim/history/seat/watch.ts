@@ -21,7 +21,7 @@
 // only (mergedCards): Default and WarChest (finance), Battle (battles), Bluff and Intelligence (beliefs), Disaster, AllyCalls
 // and Betrayed (oaths), Commune (city-states), ColdWar, Houses (families); a renowned general of the realm brings General.
 // Lane N3c adds Patronage (a full treasury at peace, or a war won: Commission a great work, or Retrench).
-import { ReckonWhy } from '../../../contract.ts' // lane Z2
+import { ReckonWhy, RivalKind } from '../../../contract.ts' // lane Z2; lane words10
 import { AccessionHow, BondKind, CommanderFate, DECISION_KIND_COUNT, DecisionKind, EventType, FaithKind, OrderKind, OrderReason, ReignEnd, SeatKind, SeatOptionKey, WarOutcome } from '../../../contract.ts'
 import type { HistoryState } from '../state.ts'
 import type { PolityState } from '../polity/state.ts'
@@ -53,6 +53,7 @@ import { freeTownCard, openingCard } from './levers.ts' // lane R2, lane W1
 import { freeTown, marchChance, marchFront } from '../orders/march.ts' // lane W1
 import { OVERLORD_INFO, absorbCard, bowCard, hiddenCool, hiddenUrgent, plainOverlordInfo, risingCard, seizedCard } from './hiddenDrama.ts' // lane R1
 import { commissionAfford, commissionOf, commissionPick, commissionTown, waitingCommission, askYear } from '../orders/commission.ts' // lane N3c
+import { holdWhy, marchWhy, warWhy } from './warWhy.ts' // lane words10
 import { blended, outlookOf, type Way } from './reckon.ts' // lane v10b
 import { STEER } from './steerParams.ts' // lane v10b
 import type { Outlook } from '../../../contract.ts' // lane v10b
@@ -1017,6 +1018,22 @@ function recordFoes(s: HistoryState, st: SeatState, c: Card, opts: Option[]): vo
     if (Z && st.outlooks !== null && (w || c.kind === DecisionKind.WarOnUs || c.kind === DecisionKind.WarTurn)) {
       const x = outlookOf(s, ps, p, st.dYear.length - 1, w ? foes : [], known, c.kind === DecisionKind.WarOnUs, waysOf(s, ps, p, c, opts))
       if (x.foes.length > 0) { st.outlooks.push(x); o3 = blended(x, foes) }
+    }
+    // lane words10: what weighs in them, for the card's words (pure reads; in no hash)
+    if (Z && (w || c.kind === DecisionKind.WarOnUs || c.kind === DecisionKind.WarTurn)) {
+      const y = warWhy(s, ps, p, st.dYear.length - 1, w ? [warTarget(w)] : [], { strike: !!w, onUs: c.kind === DecisionKind.WarOnUs }, w ? -1 : c.subject)
+      if (y !== null) st.warWhys.push(y)
+    }
+    if (Z) {
+      let town = -1
+      for (const o of opts) for (const [k, , t] of o.orders) if (k === OrderKind.March) town = t
+      const x = c.kind === DecisionKind.Rival ? s.rival?.cur ?? null : null, march = town >= 0 ? marchWhy(s, ps, p, town) : [], hold = x !== null && x.kind === RivalKind.Realm && x.want >= 0 && ps.polity[x.want] === p ? holdWhy(s, ps, p, x.polity, x.want) : []
+      if (march.length + hold.length > 0) {
+        const d = st.dYear.length - 1, last = st.warWhys[st.warWhys.length - 1], y = last?.d === d ? last : { d, year: s.year, foe: -1, causes: [], spies: 0 }
+        if (y !== last) st.warWhys.push(y)
+        if (march.length) y.march = march
+        if (hold.length) y.hold = hold
+      }
     }
     for (const f of foes) { const t = f.role === FoeRole.Target; const o = o3 ?? o1 ?? o2; st.foeCost.push(o !== null && t ? o.cost : -1); st.foeWin.push(o !== null && t ? o.win : -1) }
     for (const f of foes) { st.foePolity.push(f.polity); st.foeRole.push(f.role); st.foeStrength.push(f.strength); st.foeJoin.push(f.join)

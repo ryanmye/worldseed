@@ -23,7 +23,7 @@ function tileLine(p: Pick): string {
     case 'giant': return `${N.realm}, beside mighty ${N.foe}`
     case 'last': return `${N.realm}, ${f.towns} of ${f.peak} towns left`
     case 'yoke': return `${N.realm} kneels to ${N.foe}`
-    case 'strings': return `${N.realm}, where you own a tavern`
+    case 'strings': return `${N.realm}, where you keep a few shops`
     case 'lion': return `${N.realm}’s ruler is ${f.age}`
     default: return N.foe ? `${N.realm}, against ${N.foe}` : N.realm // (the daily's own themes: no tile has one)
   }
@@ -73,7 +73,7 @@ export function mountStart(page: Landing, day: string | null): void {
         ...(r ? [`Your result: ${r.line}${key === today ? ` Tomorrow: ${TITLE[dailyPick(nextDay(today), EDITIONS).theme]}.` : ''}`] : []),
         ...(run > 1 ? [`${run} days in a row`] : []),
       ],
-      button: going ? 'Go on' : r ? 'Try it again' : 'Take the throne', start: () => go(going ? going.link : pickLink(p, key)),
+      button: going ? 'Go on' : r ? 'Try it again' : p.theme === 'strings' ? 'Open the back door' : 'Take the throne', start: () => go(going ? going.link : pickLink(p, key)),
     })
   })
 
@@ -98,7 +98,7 @@ export function mountStart(page: Landing, day: string | null): void {
   const trouble = page.addPage('modes/trouble', 'modes', 'Thrones in trouble')
   trouble.append(list(...starts.map(([id, of]) => {
     const hash = `modes/trouble/${id}`, s = of()
-    pages.sheet(hash, (box) => { const t = of(); sheet(box, { title: t.title, lines: [t.hook, t.goal], dim: [t.level], button: 'Take the throne', start: t.start }) })
+    pages.sheet(hash, (box) => { const t = of(); sheet(box, { title: t.title, lines: [t.hook, t.goal], dim: [t.level], button: id === 'strings' ? 'Open the back door' : 'Take the throne', start: t.start }) })
     return opens(hash, s.title, s.line)
   })))
 

@@ -54,7 +54,7 @@ describe('how a war ended (lane W3)', () => {
     const h = mk([{ att: 0, def: 1, from: 881, to: 888, outcome: WarOutcome.DefenderGains, dead: 1240, falls: [[1, 884], [2, 886]] }], [strike])
     const r = warReport(h, 0, 0)!
     expect(r.title).toBe('The war with Kiwuna is lost (881–888, 7 years)')
-    expect(r.text).toBe('Dengi and Laiku are lost to them. Some 1,200 died, both sides counted. It began when you chose to strike in 880.')
+    expect(r.text).toBe('Dengi and Laiku are lost to them. Some 1,200 died, soldiers and townsfolk of both sides. It began when you chose to strike in 880.')
     expect(r.d).toBe(0)
     // (and from the other side it is won)
     expect(warReport(h, 1, 0)!.title).toMatch(/^The war with Tidu is won/)

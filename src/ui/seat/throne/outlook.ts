@@ -30,10 +30,15 @@ export function strikeOdds(h: History, x: SeatOutlook): string {
   return `${cap(`${also}${chances(tenths(a.win))} that we end with more towns than today`)}; ${tenths(b.win) === tenths(a.win) ? 'as many' : `${tenths(b.win)} in 10`} if ${x.friends.length === 1 ? otherWord(h, x.friends[0], x.us) : 'a friend of theirs'} comes.${tail} That we end with fewer: ${tenths(a.cost)} in 10${tenths(a.cost) === tenths(b.cost) ? ' either way' : `, or ${tenths(b.cost)}`}.`
 }
 
-/** A war under way or declared on us, as it stands: what fighting on may win, and what it may cost (both '' without a reckoning). */
-export function standWords(h: History, d: number, about: number): { win: string; cost: string } {
+/**
+ * A war under way or declared on us, as it stands: what fighting on may win, and what it may cost (both '' without a reckoning). lane words10 (AI play-test
+ * #11: 9 chances in 10 at the strike, two towns won, and then 7 "than today": winning read as losing): `won`, the towns this war has won so far, are
+ * named, and the chances are said to count from now.
+ */
+export function standWords(h: History, d: number, about: number, won = ''): { win: string; cost: string } {
   const x = outlookAt(h, d)
   if (!x) return { win: '', cost: '' }
+  if (won) return { win: `${won} won so far. From here, ${countedWords(h, x, about)}${chances(tenths(x.as.win))} that we end with more towns still.`, cost: `${cap(chances(tenths(x.as.cost)))} that we end with fewer than now.` }
   return { win: `${cap(`${countedWords(h, x, about)}${chances(tenths(x.as.win))} that we end with more towns than today`)}.`, cost: `${cap(chances(tenths(x.as.cost)))} that we end with fewer.` }
 }
 /** What an answer does to the whole war: "In the end: more towns 5 in 10, not 4; fewer 2." ('' not counted). */

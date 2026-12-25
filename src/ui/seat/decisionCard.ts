@@ -247,7 +247,7 @@ export function createDecisionCard(parent: HTMLElement): DecisionCard {
         const w = el('div', 'seat-war')
         w.setAttribute('role', 'table'); w.setAttribute('aria-label', model.war.title)
         const line = (cls: string, xs: string[]) => { const r = el('div', `seat-war-row${cls}`); r.setAttribute('role', 'row'); xs.forEach((x, i) => { const c = el('span', i === 0 ? 'seat-war-label' : 'seat-war-cell', x); c.setAttribute('role', 'cell'); r.append(c) }); return r }
-        w.append(line(' seat-war-head', [model.war.title, model.war.us, model.war.them]), ...model.war.rows.map((x) => line(x.label === 'Owe' && model.chest?.text.includes('owes') ? ' seat-detail' : '', [x.label, x.us, x.them])))
+        w.append(line(' seat-war-head', [model.war.title, model.war.us, model.war.them]), ...model.war.rows.map((x) => line(x.quiet || (x.label === 'Owe' && model.chest?.text.includes('owes')) ? ' seat-detail' : '', [x.label, x.us, x.them])))
         sit.append(w)
       }
       const meters = (m: CardModel): HTMLElement => { if (!m.chest) return authorityMeter(m.authority); const w = el('div', 'seat-meters'); w.append(chestMeter(m.chest), authorityMeter(m.authority)); return w }
