@@ -64,6 +64,12 @@ export const TIDINGS_V = 9
  */
 export const RECKON_V = 10
 
+/**
+ * lane v10b: link version 10 counts the odds of a war over all the realm's wars together, on every card of a war (seat/reckon.ts): what the cards say
+ * differs, and nothing in the wars themselves does.
+ */
+export const RECKON_V = 10
+
 /** The boolean HistoryOptions switches a preset sets, in URL order (each is also a URL key: `<key>=1` / `<key>=0`). */
 export const PRESET_SWITCHES = [
   'oaths', 'balance', 'arms', 'families', 'finance', 'society', 'beliefs', 'barriers', 'disasters', 'battles', 'coldWars',
