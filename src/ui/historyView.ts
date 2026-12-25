@@ -604,7 +604,7 @@ export function createHistoryView(deps: HistoryViewDeps, initial: InitialHistory
     requestRender()
   }
   /** lane split: the towns a decision card names on the map (kept for the labels of a longer run). */
-  let cardTowns: ReadonlySet<number> | null = null
+  let cardTowns: ReadonlyMap<number, number> | null = null
   const story: StoryView = createStoryView({
     quiet: setQuiet,
     host: deps.bottom.parentElement ?? document.body,

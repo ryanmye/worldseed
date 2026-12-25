@@ -134,7 +134,14 @@ export function createDecisionCard(parent: HTMLElement, map: CardMap | null = nu
   const clearKeys = () => { if (keys) window.removeEventListener('keydown', keys, true); keys = null }
   /** The card's map, begun again when the card comes back from a look at the past reigns. */
   let begin: (() => void) | null = null
-  const stand = (on: boolean) => { document.documentElement.classList.toggle('card-on', on); if (on) begin?.(); else map?.hide() }
+  /** The words are drawn first, then the map sets out: its first frames cost more than the card. */
+  let turn = 0
+  const stand = (on: boolean) => {
+    document.documentElement.classList.toggle('card-on', on)
+    const mine = ++turn
+    if (on) requestAnimationFrame(() => window.setTimeout(() => { if (mine === turn) begin?.() }, 0))
+    else map?.hide()
+  }
   const setPeek = (on: boolean) => { screen.classList.toggle('peek', on); peekPill.classList.toggle('hidden', !on) }
   peekPill.addEventListener('click', () => { setPeek(false); stand(true) })
 

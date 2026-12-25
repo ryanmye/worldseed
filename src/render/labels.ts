@@ -198,8 +198,8 @@ export interface LabelLayer {
   setYear(year: number, playing?: boolean): void
   setSelected(id: number): void
   setHovered(id: number): void
-  /** lane split: only these towns are named, whatever the zoom (null: every name again). */
-  setFocus(ids: ReadonlySet<number> | null): void
+  /** lane split: only these towns are named, whatever the zoom (null: every name again); the value: the side the name takes first (0 right, 1 left). */
+  setFocus(ids: ReadonlyMap<number, number> | null): void
   /** Known-world mask: per cell, the year from which labels anchored there show (1e9 never); null shows all. */
   setKnownMask(cellYear: Float32Array | null): void
   /** Region labels (polity names across their territory), replaced whenever the regions change (null: none). */
@@ -422,7 +422,7 @@ export function createLabelLayer(container: HTMLElement, before: Node | null, wo
   let year = 0
   let selected = -1
   let hovered = -1
-  let focus: ReadonlySet<number> | null = null
+  let focus: ReadonlyMap<number, number> | null = null
   let knownMask: Float32Array | null = null
   /** Region labels by key (kept across updates for their fades). */
   const regionLabels = new Map<number, RegionState>()
@@ -788,6 +788,7 @@ export function createLabelLayer(container: HTMLElement, before: Node | null, wo
         // the side it had last time first, then right, left, above, below
         const l = c.settlement
         const bx = c.pl.x, by = c.pl.y
+        if (focus !== null) l.side = focus.get(l.id) ?? l.side
         for (let t = 0; t < 4 && !placed; t++) {
           const side = t === 0 ? l.side : t <= l.side ? t - 1 : t
           placeSide(c.pl, bx, by, c.r, side)
@@ -905,7 +906,7 @@ export function createLabelLayer(container: HTMLElement, before: Node | null, wo
     setHovered(id: number) {
       if (id !== hovered) { hovered = id; dirty = true }
     },
-    setFocus(ids: ReadonlySet<number> | null) {
+    setFocus(ids: ReadonlyMap<number, number> | null) {
       focus = ids
       dirty = true
       requestRender()

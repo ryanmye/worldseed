@@ -15,8 +15,8 @@ import { cardPlaces, type CardPlaces, type CardView, type MarkKind, type PlaceMa
 export interface CardStage {
   /** Following the story waits; `cell` >= 0: fly there (0 seconds: at once). */
   look(cell: number, dist: number, seconds: number): void
-  /** Light two realms and name these towns. */
-  light(us: number, them: number, towns: ReadonlySet<number>): void
+  /** Light two realms and name these towns (the value: the side the name takes first, labels.ts setFocus). */
+  light(us: number, them: number, towns: ReadonlyMap<number, number>): void
   /** The realm that holds each cell (null: not known yet). */
   realms(): Int16Array | null
   /** The map is the app's again. */
@@ -201,7 +201,10 @@ export function createCardMap(deps: CardMapDeps): CardMap {
     if (o?.line) dot(o.line.from)
     for (const t of places.names) dot(t)
     const named = new Set<number>([...(o?.line ? [o.line.from] : []), ...places.names, ...places.marks.map((m) => m.town), ...(o?.marks.map((m) => m.town) ?? []), ...(o?.towns.slice(0, 3) ?? [])])
-    deps.stage()?.light(places.us, places.them, named)
+    // (a name stands away from the arrow that comes to its town)
+    begin()
+    const l = o?.line && curve(o.line.from, o.line.to), left = l && l.x0 > l.x1 + 0.4 * Math.abs(l.y1 - l.y0)
+    deps.stage()?.light(places.us, places.them, new Map([...named].map((t) => [t, left && t === o!.line!.to ? 1 : 0])))
     requestRender()
     deps.wake()
     place()
