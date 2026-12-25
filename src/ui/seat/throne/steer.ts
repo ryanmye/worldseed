@@ -148,9 +148,11 @@ function capital(h: History, p: number, y: number): number {
 }
 
 /** How the war stands, a row each: the label, ours, theirs (cardModel.ts CardModel.war; the screen draws it as a small table). */
-export interface WarStand { title: string; us: string; them: string; rows: { label: string; us: string; them: string }[] }
+export interface WarStand { title: string; us: string; them: string; rows: { label: string; us: string; them: string; /** lane words10: nothing to tell yet, or told beside the odds: under Details. */ quiet?: true }[] }
 /** Debts, in years of revenue, from which the table of a war says what it is fought with. */
 const CREDIT = 0.5
+/** Wear from which it is worth a row at first sight. */
+const WORN = 0.2
 export function steerStand(h: History, d: number): WarStand | null {
   const x = steerAt(h, d)
   if (!x) return null
@@ -158,10 +160,10 @@ export function steerStand(h: History, d: number): WarStand | null {
   return {
     title: `Year ${n + 1}${x.dead >= 10 ? `, ${num(x.dead)} dead${x.men > 0 && x.dead > 0.4 * (x.men + x.foeMen) ? ', townsfolk too' : ''}` : ''}`, us: 'We', them: cap(otherWord(h, x.foe, x.us)),
     rows: [
-      { label: 'Have taken', us: towns(x.won), them: towns(x.lost) },
+      { label: 'Have taken', us: towns(x.won), them: towns(x.lost), ...(x.won.length + x.lost.length === 0 ? { quiet: true as const } : {}) },
       ...(x.men > 0 ? [{ label: 'Can field', us: `${num(x.men)} men`, them: `perhaps ${num(x.foeMen)}` }] : []),
-      ...(also(h, x).length ? [{ label: 'Also at war', us: list(also(h, x).map((q) => cap(otherWord(h, q, x.us)))), them: '' }] : []), // lane v8b (AI play-test #8: 140 men against 54, six towns lost, and no word of the second war)
-      { label: 'Are worn', us: pc(x.worn), them: pc(x.foeWorn) },
+      ...(also(h, x).length ? [{ label: 'Also at war', us: list(also(h, x).map((q) => cap(otherWord(h, q, x.us)))), them: '', ...(outlookAt(h, d) ? { quiet: true as const } : {}) }] : []), // lane v8b (AI play-test #8: 140 men against 54, six towns lost, and no word of the second war)
+      { label: 'Are worn', us: pc(x.worn), them: pc(x.foeWorn), ...(Math.max(x.worn, x.foeWorn) < WORN ? { quiet: true as const } : {}) },
       ...(debt >= CREDIT ? [{ label: 'Owe', us: `${debt.toFixed(1)} yr revenue`, them: 'not known' }] : []), // (merge v7: a war fought on credit says so)
     ],
   }

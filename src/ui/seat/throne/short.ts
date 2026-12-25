@@ -12,6 +12,25 @@ export const PHRASES: readonly (readonly [from: RegExp, to: string])[] = [
   [/ The next battle: [^.]*\.(?=.* In the end: )/, ''],
   [/ The year with \w+: (?:(?!, not )[^.])*\.(?=.* In the end: )/, ''],
   [/ In the end: more towns \d in 10, fewer \d, as without\./, ' In the end: the same as without.'],
+  // (lane words10: with the reasons on it a card of a war was 356 words. What the year and the war become with a captain, hired men or a friend, in figures)
+  [/ The year with \w+: about (\d) chances? in 10 that we take ([^;.]+) next year, not (\d)(?=.* In the end: )/, ' $2 falls next year: $1 in 10, not $3'],
+  [/ If they do, in the end: more towns \d in 10, fewer \d, as without\./, ' It would not change the end.'],
+  [/ (?:won|wons) so far\. From here, (.*about \d chances? in 10 that we end with more towns) still\./, ' won so far. From here, $1.'],
+  [/^Our men are in [^.]+, and the bells were rung here for it\. (?=\S)/, ''],
+  [/^The lords had someone else in mind\.$/, ''],
+  [/( loses the army), and tells everyone why \w+ should not have\./, '$1.'],
+  [/^The rest of what we might have taken stays theirs\.$/, 'We take no more.'], [/^What we have not taken, we will not have\.$/, 'We take no more.'],
+  [/The lords will find the army a captain\./, 'The lords name a captain.'],
+  [/^About (\d chances? in 10) each year, once the war is a year old, that /, 'From next year, about $1 a year that '],
+  [/^A tenth of what our capital takes in, every year for (\d+) years/, 'A tenth of our capital’s takings for $1 years'],
+  [/(, our sworn ally(?: since \d+)?), [^,]+, (?=has not come|stays out)/, '$1, '],
+  [/^In \d+ (?:(?! our sworn ally |truce)[^.])+ declared war on (?:(?!truce)[^.])+\. (?=Its armies gather |It comes to the aid )/, ''], [/^Its armies gather /, 'Their armies gather '],
+  [/ that ([^,.]+), ([^,.]*(?:\.\d)?[^,.]*), takes the field beside us this year\./, ' that they join us this year ($2).'],
+  [/Behind the line the next town falls with /, 'The next town falls with '], [/, and the war wears us half as much\./, ', and we wear half as fast.'],
+  [/^The oath runs both ways: when they are attacked their envoys will be at our door, and to refuse them is remembered\./, 'When they are attacked they will call on us, and a refusal is remembered.'],
+  // (the rival: a thing made ready that leaves the town's chance where it was)
+  [/ If (?:he|she|they) comes?, ([^,]+) holds with about \d chances? in 10, as it does today; and (.* less likely to come)/, ' $1 holds as it would today; but $2'],
+  [/^Merchants home from ([^,.]+) say there is not a cart, a mule or a cook to be hired there: the army has them all\./, 'In $1 the army has hired every cart, mule and cook.'],
   [/^No terms, no (?:tribute|silver): what we hold at the end is ours(?:, theirs included)?\. (?=About \d|The wars? with |[^.]+ won so far\.)/, ''],
   [/; in the other (?:one|\d) neither side gains/g, ''],
   [/^War this year, on a day we choose and they do not: every town we take is a town of ours\./, 'War this year: every town we take is ours.'],
@@ -39,7 +58,7 @@ export const PHRASES: readonly (readonly [from: RegExp, to: string])[] = [
   [/(about \d+ chances? in 10(?: a year)?, not \d+) chances? in 10/g, '$1'],
   [/^The captains give it (about \d+ chances? in 10): if ([^.;]+) falls it is ours and ([^.;]+) is finished; if not,/, '$1 that $2 falls and $3 is finished; if not,'],
   [/( has come for [^,.]+), which you would not give [^.]+ in \d+\./, '$1.'],
-  [/^In \d+ (?:(?! our sworn ally )[^.])+ declared war on [^.]+\. (?=.* has come for )/, ''],
+  [/^In \d+ (?:(?! our sworn ally )[^.])+ declared war on (?:(?!truce)[^.])+\. (?=.* has come for )/, ''],
   [/( will go home content); our capital is not what (?:he|she|they) came for\./, '$1.'],
   // the succession, the works (seatFormat.ts, bind.ts)
   [/ The lords ask whom the crown will name\./, ''],
@@ -67,6 +86,9 @@ export const saidByBadge = (price: string, badge: string): boolean => SUM.test(p
 /** The same at the start of a line that goes on: "A year and a half’s revenue, and he lets us be…". */
 const LEAD = /^[^.,]*years?(?:’s?)?(?: and (?:a quarter|a half|three quarters)(?:’s?)?)? revenue, and (?=(?:he|she|they) lets? us be)/
 export const afterBadge = (t: string, badge: string): string => (/ yr revenue$/.test(badge) ? Cap(t.replace(LEAD, '')) : t)
+
+/** lane words10: what came of a network's last answer, without the answer, which was given on the card before. */
+export const cameShortly = (t: string): string => { const m = /^You chose “[^”]*”: (.+)$/.exec(t); return m ? Cap(m[1]) : t }
 
 /** The ambition's line on an option. */
 export function goalShortly(t: string): string {

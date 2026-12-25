@@ -49,7 +49,7 @@ describe('n4c: battles told consistently', () => {
     expect(d).not.toBe('rgb(66, 218, 62)')
     expect(a).toBe('rgb(62, 218, 177)')
     expect(sideColours('rgb(220, 60, 50)', 'rgb(60, 90, 220)')).toEqual(['rgb(220, 60, 50)', 'rgb(60, 90, 220)'])
-    expect(standingWords(11364, 1 - 144 / 11364)).toBe('10,850')
+    expect(standingWords(11364, 1 - 144 / 11364)).toBe('10,860') // (lane words10: losses under 200 to the ten)
     expect(standingWords(4638, 1)).toBe('4,600')
   })
 

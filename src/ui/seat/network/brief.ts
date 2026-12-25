@@ -19,14 +19,27 @@ export const WAIT: readonly RegExp[] = [
   /^One of the faithful, and not for coin\./, /^A great work, from a full treasury, for the glory of the crown\./,
   /^More ours for it\./, /^The court comes to town again in about /,
 ]
+/** lane words10: what an evening, an honest name or an informer does, in figures; on a story's answers too. */
+const FIGURES: readonly (readonly [RegExp, string])[] = [
+  [/([Ff]or [\w-]+ years) officials are (\d+) points likelier to say yes, and (one more|two|three) can be asked in a season/, '$1 officials are $2 points likelier, and $3 can be asked in a season'],
+  [/( years our houses) in [^.]+? draw two fifths less notice/, '$1 draw two fifths less notice'],
+  [/ \(we have that until (\d+); it is only renewed\)/, ' (we have that until $1)'],
+]
 /** Phrases said shorter. */
 export const NET_PHRASES: readonly (readonly [RegExp, string])[] = [
   [/, the cost of one realm more counted\./, '.'], [/^Next year we choose whom to ask, and how: those who want coin, .*$/, 'Next year we choose whom to ask, and how.'],
   [/( of the)? five great offices of ([^:.]+) answer to us: [^.]+\./, '$1 five great offices of $2 answer to us.'], [/ and has no weakness we know of(?=[.,]|$)/g, ''],
   [/ \(we have (?:no|nobody) [^)]*\)/g, ''], [/ A realm that grows is dearer: if /, ' If '], [/( refuse: )exposure /, '$1'],
+  // (lane words10: the back room's own lines, card after card)
+  [/^We would know what the throne of [^,]+ knows, what its officials want, and could reach its ruler\. It costs about /, 'We learn what the throne knows and its officials want, and could reach its ruler. About '],
+  [/^It brings about (\d+ marks a year\.)/, 'About $1'], [/, and a little more every year\./, ', and creeping up.'], [/^The right people are paid to forget\. /, ''], [/ of it comes back within a few years\./, ' comes back within a few years.'],
+  ...FIGURES,
   [/, and the hunt steps closer(?=\. (?:Both|All|Refused).*, and the hunt steps closer)/, ''],
 ]
 const say = (t: string): string => { let s = sentences(t).filter((x) => !WAIT.some((r) => r.test(x))).join(' '); for (const [a, b] of NET_PHRASES) s = s.replace(a, b); return s || t }
+const figures = (t: string): string => { let s = t; for (const [a, b] of FIGURES) s = s.replace(a, b); return s }
+/** lane words10: an answer that changes nothing, with no figure in it: its button and badge say so (a story's own last word stays). */
+const idle = (t: string, court: boolean): string => (court && !/\d/.test(t) ? '' : t)
 const cutOf = (t: string, now: string): Cut => ({ now, more: now === t ? '' : t, all: t })
 
 /** Several asked at once: their chances in a row, and what the answers bring ("Efa 78%, Afun 52%, Loslufi 52% to accept. ..."). */
@@ -66,6 +79,6 @@ export function netBrief(h: History, d: number, notes: readonly string[]): Brief
   const tale = D.kind[d] === DecisionKind.NetDoor
   const season = D.kind[d] === DecisionKind.NetPick && c.asks !== undefined // lane v10house
   const S = tale ? cutOf(situation, situation) : cutOf(situation, season ? seasonShort(h, c, d, D.year[d]) : say(situation))
-  const O = notes.map((t, i) => { const a = c.options[i]?.asks; if (season && a) return { win: none, price: none, note: cutOf(t, seasonOptionShort(h, c, c.options[i], D.optKey[D.optStart[d] + i])) }; return { win: none, price: none, note: tale ? cutOf(t, t) : cutOf(t, a && a.length > 1 ? askedShort(h, a, t) : say(t)) } })
+  const O = notes.map((t, i) => { const a = c.options[i]?.asks, o = D.optStart[d] + i, court = D.orderStart[o] === D.orderStart[o + 1]; if (season && a) return { win: none, price: none, note: cutOf(t, seasonOptionShort(h, c, c.options[i], D.optKey[D.optStart[d] + i])) }; return { win: none, price: none, note: tale ? cutOf(t, figures(t)) : cutOf(t, a && a.length > 1 ? askedShort(h, a, t) : idle(say(t), court)) } })
   return { situation: S, options: O, whole: true, more: S.more !== '' || O.some((o) => o.note.more !== '') }
 }

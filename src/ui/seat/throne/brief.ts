@@ -26,7 +26,7 @@ const AIM = /any two towns of ours/
  * aid and what they are together, a march beaten, what sends the enemy home, and a chance that this answer changes.
  */
 const BEARS: readonly RegExp[] = [
-  /^(?:For|Against) [^.:]+: /, / won so far\.$/, /^(?:It had fallen to them|We had taken it|We had held it) (?:in|since|earlier)/, / our sworn ally(?: since \d+)?(?:, .*(?:stands with us|has not come|two wars of its own|no border with them|bound to them too))?\.$/, // (lane words10: why the chances are what they are; where our ally is)
+  /^(?:For|Against) [^.:]+: /, / falls next year: \d in 10, not \d/, / won so far\.$/, /^(?:It had fallen to them|We had taken it|We had held it) (?:in|since|earlier)/, / our sworn ally(?: since \d+)?(?:, .*(?:stands with us|has not come|two wars of its own|no border with them|bound to them too))?\.$/, // (lane words10: why the chances are what they are; where our ally is)
   /we win more towns than we lose|we lose more\b/, /\d that we end with (?:more|fewer)|chances? in 10 that we end with/, /^(?:If they do, i|I)n the end: /, / may use the moment and attack us too/, /chances? in 10 that [^.]* falls next year\.$/, // (lane v10b: the last two lines)
    /^[^.]+, its (?:ally|overlord)(?: and our sworn ally since \d+)?, /, /^Together they would be /, /^But its whole army is /, GRAVE, /could be lost/, /^Beaten, /, /loses Authority \d/, /chances? in \d+ that they go home/, /^With its word, /, /chances? in \d+[^.]*, not (?:less than )?\d/,
 ]

@@ -307,7 +307,7 @@ export function rivalSituation(h: History, d: number): string | null {
   return `${cap(w.short)}’s envoys are back, with less courtesy${paid ? ` and a longer bill` : ''}. ${past} ${want ? `${cap(w.he)} still ${w.plural ? 'want' : 'wants'} ${want}` : `${cap(w.he)} still ${w.plural ? 'want' : 'wants'} our coin`}${x.log.some((l) => l.year < y && l.act === A.Refused && leaderAt(h, x, l.year).heirs === leaderAt(h, x, y).heirs) ? `, and our no has only made ${w.him} angrier` : ''}.`.replace(/\s+/g, ' ')
 }
 /** lane words10: why the town holds, or does not, in a sentence of its own (' For Lomol: ...' or ''). */
-const holdWords = (h: History, d: number, c: Card, want: string): string => { const t = c.hold.length ? holdReason(h, d, c.hold[0] >= 0.5) : ''; return t && ` ${t.replace('For us:', `For ${want}:`).replace('Against us:', `Against ${want}:`)}` }
+const holdWords = (h: History, d: number, c: Card, want: string): string => { const t = c.hold.length ? holdReason(h, d, c.hold[0] >= 0.5) : ''; const u = t.replace('. Against us:', '; against it:').replace('. For us:', '; for it:'); return u && ` ${u.replace('For us:', `For ${want}:`).replace('Against us:', `Against ${want}:`)}` }
 /** Its army beside ours. */
 const armyWords = (r: number): string => (r < 0.15 ? 'a fraction of ours' : r < 0.42 ? 'a third the size of ours' : r < 0.6 ? 'half the size of ours' : r < 0.85 ? 'smaller than ours' : r < 1.2 ? 'as strong as ours' : `${r.toFixed(1)} times the strength of ours`)
 const strengthOf = (r: number): string => (r >= 5 ? 'far more than our levies could carry' : r >= 1.4 ? 'more than our levies could carry' : r >= 0.8 ? 'about a match for our levies' : 'less than our levies could carry')
