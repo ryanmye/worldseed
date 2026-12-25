@@ -82,7 +82,7 @@ describe('the network’s other houses (link version 10)', () => {
     expect(N.cards.some((c) => (c.rents ?? 0) > 5)).toBe(true)
     expect(N.tales![0].id).toBe(NetTaleId.Table)
     expect(N.tales!.some((t) => t.id === NetTaleId.Summons)).toBe(true)
-    expect(N.tales!.some((t) => t.id >= NetTaleId.Doubt)).toBe(false)
+    expect(N.tales!.some((t) => t.id === NetTaleId.Doubt || t.id === NetTaleId.Gold), 'an order’s stories').toBe(false)
     expect([...netCallbacks(h, FROM, h.years).map((c) => c.text), ...netNews(h, FROM, h.years)].join(' ')).not.toMatch(/undefined|NaN/)
     expect(hashAll(simulateHistory(world(), { ...opts(HOUSE_V), seat: theSeat(), years: h.years, orders: decodeOrders(encodeOrders(orders)) }))).toBe(hashAll(h))
   }, 900_000)
@@ -96,6 +96,36 @@ describe('the network’s other houses (link version 10)', () => {
     expect(N.noble!.attainted).toBe(h.seat!.lostYear)
     expect(`${netBrokenWords(h)} ${netEpilogue(h)}`).toMatch(/struck House \S+ from the roll/)
     expect(netEpilogue(h)).not.toMatch(/undefined|NaN/)
+  }, 900_000)
+  it('no duke is judged without the card before it: the chance told, and something to do about it, house or no house (AI play-test #10)', () => {
+    // (a quick hunt and a sure raid for this test, so that a duke without a house meets the peers early: numbers of params.ts, not rules)
+    const was = { steps: NET.steps, watchRaid: NET.watchRaid, stepDown: NET.stepDown }
+    let bare = 0, judged = 0
+    try {
+      Object.assign(NET, { steps: [1, 2, 3, 6], watchRaid: [0, 1, 1, 1, 1], stepDown: 100 })
+      for (const plead of [true, false]) {
+        const { h } = play(K.OriginDuke, FROM + 40, HOUSE_V, plead ? [K.DoorDeal, K.DoorBack] : [], (x, d) => { sound(x, d) }), N = h.seat!.network!, D = h.seat!.decisions
+        for (const l of N.log) if (l.kind === NetLog.Noble && (l.a === NobleLog.Attainted || l.a === NobleLog.Spared)) {
+          judged++
+          const d = Array.from(D.year).indexOf(l.year - 1), c = N.cards[d], keys = Array.from(D.optKey.subarray(D.optStart[d], D.optStart[d + 1]))
+          expect([D.kind[d], D.info![d]], `the card before the judgement of ${l.year}`).toEqual([DecisionKind.NetCrackdown, NetStage.Known])
+          expect(c.peers!).toBeGreaterThan(0)
+          expect(keys).toContain(K.DoorBack)
+          expect(c.options[keys.indexOf(K.DoorBack)].odds).toBeGreaterThan(c.peers!)
+          expect(decisionCardModel(h, d, 1, 1).situation).toMatch(/\d+% that they spare us/)
+          if (c.houses === 0) bare++
+        }
+      }
+    } finally { Object.assign(NET, was) }
+    expect(judged).toBeGreaterThan(1)
+    expect(bare, 'one of them had no house left').toBeGreaterThan(0)
+  }, 900_000)
+  it('what comes of a tie is told once, by its own card', () => {
+    const { h } = play(K.OriginDuke, FROM + 60, HOUSE_V, [K.BuyOfficial, K.LeanOn, K.OpenHouse, K.OfferWant], sound), N = h.seat!.network!
+    const back = N.tales!.filter((t) => t.id === NetTaleId.Kin || t.id === NetTaleId.Grown)
+    expect(back.length).toBeGreaterThan(0)
+    expect(new Set(back.map((t) => `${t.id}:${t.who}`)).size).toBe(back.length)
+    for (const t of back) if (t.id === NetTaleId.Kin) expect(N.ties.some((x) => x.who === t.who && x.from < t.year)).toBe(true)
   }, 900_000)
   it('an order’s belief thins as it grows and as its chest fills, and it replays', () => {
     const { h, orders } = play(K.OriginOrder, FROM + 60, HOUSE_V, STEPS, sound), N = h.seat!.network!

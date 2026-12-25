@@ -45,6 +45,25 @@ describe('the controller', () => {
     expect(log).toEqual(['Returning to your throne…', 'card, past reigns'])
     expect(keep).toBe(880)
   })
+  it('lane v10house: a network opened again in the year of its ending is told it (a link, Continue: AI play-test #10)', async () => {
+    const seat = { kind: SeatKind.Network, id: 0, from: 700 } as unknown as SeatOptions
+    const at0 = (years: number, before: number) => ({
+      years, events: [], wars: { count: 0 }, rulers: [], polities: [{ id: 0, name: 'Luta', qualifier: 0, capitals: [0], capitalYears: [600], foundedYear: 600, endedYear: -1 }], settlements: [{ id: 0, name: 'Pese' }],
+      seat: { seat, lostYear: -1, polityAt: new Int32Array(years - 699).fill(-1), decisions: { count: 3, year: [870, before, years], place: [-1, -1, -1], polity: [-1, -1, -1], chosen: [0, 0, -1] },
+        network: { town: 0, family: -1, coin: 0, venues: [], ties: [], people: [], log: [], cards: [], tales: [], origin: 0, held: [{ polity: 0, from: 868, to: -1, ruled: 880 }] } },
+    }) as unknown as History
+    const open = async (years: number, before: number): Promise<string[]> => {
+      const log: string[] = []
+      const card = { open: false, show: () => log.push('card'), message: (t: string) => log.push(t), hide() {} } as unknown as DecisionCard
+      const ctl = createSeatController({ card, post() {}, replaceHistory() {}, year: () => Infinity, getOrders: () => [at(871), at(years)], setOrders() {}, setUrlParam() {}, pastReigns() {}, flyTo() {}, watchYears: (y) => y, progress() {} })
+      ctl.start(seat); ctl.onPause(at0(years, before), 1, [2], false)
+      await new Promise((r) => setTimeout(r, 260))
+      return log
+    }
+    expect((await open(880, 879))[1]).toMatch(/^The hand behind the throne of /)
+    expect((await open(884, 879))[1]).toMatch(/^The hand behind the throne of /) // (it fell in a year without a card)
+    expect((await open(884, 882))[1]).toBe('card') // (it was told before the card of 882)
+  })
   it('merge r5: a story that ends in the year the seat is lost is told with the loss', async () => {
     const story = (start: number, end: number) => ({ id: 13, polity: 3, house: 0, reign: 3, start, end, outcome: -1, data: [2, 9, 5, 0, 0, 0, 0, 0, 870, 0, 0, 0], cards: [{ d: 0, stage: 0, key: 44, year: start, data: [2, 9, 5, 0, 0, 0, 0, 0, 870, 0, 0, 0], effects: [] }] })
     const { log } = await run([], undefined, { lostYear: 880, stories: [story(870, 880)] })
