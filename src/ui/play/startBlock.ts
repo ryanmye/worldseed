@@ -115,6 +115,7 @@ export function mountStart(page: Landing, day: string | null): void {
     const tag = g.result === 'won' ? 'Won' : g.result === 'lost' ? 'Lost' : g.over ? 'Ended' : ''
     words(a, name, [tag && `${tag}.`, g.ruler && `${g.ruler}.`, g.line, g.drifted && 'Kept as it was before the world changed.'].filter(Boolean).join(' '))
     const del = button('landing-link', 'Delete', () => {
+      note = ''
       const gone = saves.remove(g.id)
       if (!gone) return draw()
       if (undo) window.clearTimeout(undo.timer)
