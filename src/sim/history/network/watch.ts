@@ -2,7 +2,7 @@
 // throne's watcher for a Network seat. Pure reads of the world: it draws nothing and pushes no event; it records the decision row and the
 // figures the card shows (NetCard). Every option's order has passed the orders' own check, so it can be paid for and done. Fog: a realm
 // is only named when the network has a house, an official or an informer there, or its people have met it.
-import { DecisionKind as D, NetDeed, NetLog, NetMood, NetPull, NetStage, NetWay, NetWordKind, OrderKind as O, OrderReason, SeatOptionKey as K, type NetAsk, type NetCard } from '../../../contract.ts'
+import { DecisionKind as D, NetDeed, NetLog, NetMood, NetPull, NetStage, NetTaleId, NetWay, NetWordKind, OrderKind as O, OrderReason, SeatOptionKey as K, type NetAsk, type NetCard } from '../../../contract.ts'
 import type { HistoryState } from '../state.ts'
 import type { SeatState } from '../seat/state.ts'
 import { HUD_N, hudRow } from '../seat/hud.ts'
@@ -161,7 +161,7 @@ function asks(s: HistoryState, st: SeatState, nx: NetworkState): Ask[] {
       case D.NetTarget: if (s.rul !== null && s.rul.cur[q] === m.info && nx.hunter[q] === m.info) out.push({ ...m, options: [strike(q), silence(q), lieLow(q), ...(nx.stage[q] > 0 ? [flee(q)] : []), bide] }); break
       case D.NetDoor: { // lane z3
         const t = o7?.tales[m.info >> 1]
-        if (t !== undefined) out.push({ ...m, options: [...doorOptions(t, (m.info & 1) === 1).map(([key, n]): Opt => ({ key, orders: [net(O.NetDoor, (m.info >> 1) * 8 + n)], who: t.who })), bide] })
+        if (t !== undefined) out.push({ ...m, options: [...doorOptions(t, (m.info & 1) === 1).map(([key, n]): Opt => ({ key, orders: [net(O.NetDoor, (m.info >> 1) * 8 + n)], ...(t.id === NetTaleId.Doubt && n === 2 ? {} : { who: t.who }) })), bide] })
         break
       }
       case D.NetPick: {

@@ -41,7 +41,7 @@ function captainStory(h: History, x: NobleHouse, n: string, t: string): string {
   return `The first of ${n} won ${wins === 1 ? 'a battle' : `${num(wins)} battles`} for this crown, asked for coin, and was given the land about ${t}. It has not been forgotten.`
 }
 export const dukeLabel = (h: History): string => `${cap(nobleName(h))}, dukes at ${seatTown(h, h.seat!.seat.from)}`
-export const dukeNote = (h: History): string => `${nobleStory(h)} Rents, cousins and a chair at court: officials are won by a wedding, a place, or a child brought up in our hall. But everyone watches a duke, the crown can send for us, and a duke who is found out loses everything in one day.`
+export const dukeNote = (h: History): string => `${nobleStory(h)} Rents, cousins and a chair at court: officials are won by a wedding, a place, or a child brought up in our hall. But everyone watches a duke, the crown can send for us, and a duke who is found out can lose everything in one day.`
 
 // ---------- the stories ----------
 

@@ -439,7 +439,7 @@ function optionNote(h: History, d: number, option: number): string {
     case K.CloseHouse: return t('Half of what it cost comes back.', `${o.yearly < -0.5 ? `We lose about ${marks(-o.yearly)} a year.` : ''}`, move)
     case K.EmptyRooms: return t(`For ${NET.emptyYears} years it is an honest house: they find nothing, it earns less, and ${!networkOf(h)?.tales ? 'the watch goes home' : c.houses > 1 ? 'the watch crosses the street to another of ours' : 'the watch has no door of ours to stand at'}.`, move)
     case K.GiveMaster: { const g = scapegoat(h, c.polity, y); return t(`${g ? personName(h, g) : 'One of ours'} is given up as the head of it all, and one house with them, with papers to prove it. The order is torn up; the watch on our doors stays.`, move, 'Everyone else we have will remember it.') }
-    case K.Flee: return t(`Every house there closes tonight${o.gain > 0 ? `, for ${marks(o.gain)}` : ''}; everyone we have there is left behind. The purse and the name are saved${c.others.some((v) => v.houses > 0) ? '' : ', and one new door is opened abroad'}.`)
+    case K.Flee: return t(`Every house there closes tonight${o.gain > 0 ? `, for ${marks(o.gain)}` : ''}; everyone we have there is left behind. ${c.peers !== undefined ? 'The land stays behind too, and its rents. ' : ''}The purse and the name are saved${c.others.some((v) => v.houses > 0) ? '' : ', and one new door is opened abroad'}.`)
     case K.SellWord: return t('Coin at once, from a court that would like to know.', move)
     case K.KeepWord: return 'What we know stays with us.'
     case K.PayInformer: return isAfraid(h, d) ? 'Coin, a locked door and a friendly face. They stay, a little steadier.' : t('They stay, and are more ours for it.', x?.want === Want.Coin ? 'It is the one thing they asked for.' : '')
@@ -541,7 +541,7 @@ export interface NetPanel {
   officesText: string
   houses: string
   /** lane v10house: the house's own line: an order's belief, a duke's land (null: none). */
-  own: { label: string; value: string; text: string; bad: boolean } | null
+  own?: { label: string; value: string; text: string; bad: boolean }
   others: string[]
   low: string
 }
@@ -553,9 +553,9 @@ export function netPanel(h: History, d = -1): NetPanel | null {
   if (!c || !N) return null
   const y = h.seat!.decisions.year[c.d], net = Math.round(c.income - c.upkeep) || 0, n = bits(c.offices).length, left = net < 0 ? c.coin / -net : Infinity
   const held = N.held.find((x) => x.polity === c.polity && x.from <= y && (x.to < 0 || x.to > y))
-  const mine = oursAt(h, c.polity, y), ear = mine.find((x) => x.role === 5)
+  const mine = oursAt(h, c.polity, y), ear = mine.find((x) => x.role === 5), own = ownLine(h, c, y)
   return {
-    own: ownLine(h, c, y),
+    ...(own ? { own } : {}), // lane v10house
     coin: marks(c.coin),
     flow: (c.hoard ?? 0) >= 0.3 ? `${net >= 0 ? '+' : '−'}${n0(Math.abs(net))} a year, too much to hide` : net === 0 ? 'breaking even' : `${net > 0 ? '+' : '−'}${n0(Math.abs(net))} a year${left < 30 ? `, ${left < 1 ? 'under a year' : `${Math.floor(left)} year${Math.floor(left) === 1 ? '' : 's'}`} left` : ''}`,
     net, saving: c.strike > c.coin, losing: net < 0,

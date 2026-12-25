@@ -98,11 +98,18 @@ describe('the network’s other houses (link version 10)', () => {
     expect(netEpilogue(h)).not.toMatch(/undefined|NaN/)
   }, 900_000)
   it('an order’s belief thins as it grows and as its chest fills, and it replays', () => {
-    const { h, orders } = play(K.OriginOrder, FROM + 60, HOUSE_V, STEPS, sound), N = h.seat!.network!
+    // (long enough for the lamp to burn low: whoever is sent home is named, and is the one who goes)
+    let sent = 0
+    const { h, orders } = play(K.OriginOrder, FROM + 100, HOUSE_V, STEPS, (x, d) => {
+      sound(x, d)
+      const N = x.seat!.network!, D = x.seat!.decisions, t = D.kind[d] === DecisionKind.NetDoor ? N.tales![D.info![d] >> 1] : null, i = Array.from(D.optKey.subarray(D.optStart[d], D.optStart[d + 1])).indexOf(K.DoorAgainst)
+      if (t?.id === NetTaleId.Doubt && i >= 0) { sent++; const y = N.people[N.cards[d].options[i].who]; expect(y.from >= 0 && y.to < 0, 'the doubter serves us').toBe(true) }
+    }), N = h.seat!.network!
     expect(N.cards.slice(1).every((c) => c.lamp !== undefined && c.lamp >= 0 && c.lamp <= 100)).toBe(true)
     const few = N.cards.slice(1).find((c) => c.offices === 0 && c.houses === 1 && c.coin < NET.coin0 * 1.5)!, many = [...N.cards].reverse().find((c) => c.houses > 2 || c.offices > 0)!
     expect(many.lampTo!).toBeLessThan(few.lampTo!)
     expect(few.lampTo!).toBeLessThanOrEqual(LAMP.rest)
+    expect(sent, 'a lamp that burned low').toBeGreaterThan(0)
     expect(N.tales!.some((t) => t.id >= NetTaleId.Table && t.id <= NetTaleId.Rival)).toBe(false)
     expect(hashAll(simulateHistory(world(), { ...opts(HOUSE_V), seat: theSeat(), years: h.years, orders: decodeOrders(encodeOrders(orders)) }))).toBe(hashAll(h))
   }, 900_000)
