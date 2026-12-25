@@ -51,6 +51,7 @@ export function assembleSeat(st: SeatState, orders: readonly Order[], years: num
     ...(st.goals !== null ? { goals: st.goals.map((g) => ({ ...g })) } : {}), // lane Y2 (absent before link version 6)
     ...(st.rival !== null ? { rivals: copyRivals(st.rival) } : {}), // lane Y2
     ...(steer !== null ? { steers: copySteers(steer) } : {}), // lane Z1 (absent before link version 7)
+    ...(st.outlooks !== null ? { outlooks: st.outlooks.map((x) => ({ ...x, foes: x.foes.slice(), friends: x.friends.slice(), as: { ...x.as }, joined: x.joined && { ...x.joined }, third: x.third && { ...x.third }, ways: x.ways.map((y) => ({ ...y })) })) } : {}), // lane v10b (absent before link version 10)
     ...(st.rules >= QUIET_V ? { rules: st.rules } : {}), // merge v8 (absent before link version 8)
     ...(st.quiet !== null ? { tidings: copyTidings(st.quiet) } : {}), // lane v8a (absent before link version 8)
     ...(bind !== null ? { binds: copyBinds(bind) } : {}), // lane Z2 (absent before link version 7)

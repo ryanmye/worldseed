@@ -9,7 +9,8 @@ import { HUD, hudRowOf } from './hudModel.ts'
 import { commanderName, traitWord } from '../../battleFormat.ts'
 import { otherWord, townWord } from '../seatFormat.ts'
 import type { OptionTint } from '../seatFormat.ts'
-import { chanceWords, dangerWords } from './warWords.ts'
+import { chanceWords, dangerWords, lossRisk } from './warWords.ts'
+import { outlookAt, standWords, wayWords } from './outlook.ts' // lane v10b
 import { revenueWords } from './bargain.ts'
 import { rulerTitle } from './callbacks.ts'
 import { bindAt, creditWords, debtAt, warCostBadge } from './bind.ts'
@@ -193,6 +194,9 @@ export interface SteerOption { label: string; win: string; price: string; risk: 
 /** (lane Z1b: of the chance that comes true, SeatSteer.falls: the old steps, 0.6, 0.4 and 0.15 of the strike's own odds, told by the same measure) */
 const danger = (x: number) => (x >= 0.45 ? 'grave' : x >= 0.3 ? 'high' : x >= 0.13 ? 'some' : 'low')
 
+/** lane v10b: the graver of two risk words. */
+const worse = (a: string, b: string): string => { const W = ['low', 'some', 'high', 'grave']; return W.indexOf(a) >= W.indexOf(b) ? a : b }
+
 export function steerOption(h: History, d: number, option: number): SteerOption | null {
   const x = steerAt(h, d)
   if (!x) return null
@@ -200,6 +204,7 @@ export function steerOption(h: History, d: number, option: number): SteerOption 
   const r = hudRowOf(h, d), T = r ? r[HUD.Treasury] : NaN
   const debt = debtAt(h, d)
   const chest = Number.isFinite(T) ? ` The treasury holds ${T.toFixed(1)}${debt >= 0.1 ? `, and we owe ${debt.toFixed(1)} already` : ''}.` : ''
+  const all = outlookAt(h, d), end = all ? wayWords(all, option) : '', stand = standWords(h, d, x.foe) // lane v10b
   const target = D.orderStart[o] < D.orderStart[o + 1] ? D.orderTarget[D.orderStart[o]] : -1
   const kept = x.won.filter((t) => !(key === K.SeekTerms && x.terms?.town === t)) // (a town given up in the terms does not stay ours)
   const lost = list(x.lost.slice(0, 3).map((t) => townWord(h, t, y))) + (x.lost.length > 3 ? ` and ${x.lost.length - 3} more` : ''), won = list(kept.slice(0, 3).map((t) => townWord(h, t, y))) + (kept.length > 3 ? ` and ${kept.length - 3} more` : '')
@@ -210,8 +215,8 @@ export function steerOption(h: History, d: number, option: number): SteerOption 
       const credit = creditWords(bindAt(h, d), h.wars.attacker[x.war] === x.us, debt, (h.seat!.rules ?? 0) >= 8 && !lent) // lane v8b; merge v8: the limit of link version 8, while no order to borrow stands
       const falls = x.next >= 0 && x.falls >= 0.1 ? `${cap((x.next === capital(h, x.us, y) ? dangerWords : chanceWords)(x.falls))} that ${townWord(h, x.next, y)} falls next year.` : 'Another year of dead.'
       const spent = (credit ? ` ${credit}` : '') + (x.worn >= 0.5 ? ` We are ${pc(x.worn)} worn; at 100% the war ends as it stands that day.` : '')
-      if (x.line) return { label: 'Keep to the line', win: `The line stands until ${x.line} at the latest, and each quiet year there are ${chanceWords(x.quits).replace('about ', '')} that they go home.`, price: falls + spent, risk: danger(Math.max(x.falls, x.gate * 0.75)), badge: 'Wait', tag: 'War', tint: 'works' }
-      return { label: 'Press on', win: x.foeWorn >= 0.5 && x.foeWorn > x.worn ? `They are ${pc(x.foeWorn)} worn, more than we are: they may break first.` : `${x.captain < 0 ? 'The lords will find the army a captain. ' : ''}No terms, no silver: what we hold at the end is ours.`, price: falls + spent, risk: danger(Math.max(x.falls, x.gate * 0.75)), badge: warCostBadge(h.wars.attacker[x.war] === x.us), tag: 'War', tint: 'war' }
+      if (x.line) return { label: 'Keep to the line', win: `The line stands until ${x.line} at the latest, and each quiet year there are ${chanceWords(x.quits).replace('about ', '')} that they go home.${stand.win && ` ${stand.win}`}`, price: (stand.cost && `${stand.cost} `) + falls + spent, risk: worse(danger(Math.max(x.falls, x.gate * 0.75)), all ? lossRisk(all.as.cost) : 'low'), badge: 'Wait', tag: 'War', tint: 'works' }
+      return { label: 'Press on', win: (x.foeWorn >= 0.5 && x.foeWorn > x.worn ? `They are ${pc(x.foeWorn)} worn, more than we are: they may break first.` : `${x.captain < 0 ? 'The lords will find the army a captain. ' : ''}No terms, no silver: what we hold at the end is ours.`) + (stand.win && ` ${stand.win}`), price: (stand.cost && falls !== 'Another year of dead.' ? stand.cost : stand.cost ? `${stand.cost} ${falls}` : falls) + spent, risk: worse(danger(Math.max(x.falls, x.gate * 0.75)), all ? lossRisk(all.as.cost) : 'low'), badge: warCostBadge(h.wars.attacker[x.war] === x.us), tag: 'War', tint: 'war' }
     }
     case K.SeekTerms: {
       const t = x.terms
@@ -234,14 +239,14 @@ export function steerOption(h: History, d: number, option: number): SteerOption 
     case K.ChangeCaptain: {
       const w = who(h, target, y), old = x.captain >= 0 ? who(h, x.captain, y) : null
       const loved = x.captain >= 0 && trait(h, x.captain) === CommanderTrait.Beloved
-      return { label: old?.king ? `Come home, and give the army to ${w.name}` : `Give the army to ${w.name}`, win: `${w.name}, ${w.age}${traitWord(h, target) ? `, ${traitWord(h, target)}` : ', steady'}: ${record(w)}. ${TRAIT[trait(h, target)]?.(w) ?? ''}${yearWords(h, x, target, w.him)}`, price: old === null ? 'The lords had someone else in mind.' : old.king ? `${cap(old.name)} is seen to come home with the war unfinished.` : loved ? `${cap(old.name)}’s men will not like it, and they are armed.` : `${cap(old.name)} loses the army, and tells everyone why ${old.he} should not have.`, risk: w.fought === 0 ? 'some' : 'low', badge: 'New captain', tag: 'War', tint: 'war' }
+      return { label: old?.king ? `Come home, and give the army to ${w.name}` : `Give the army to ${w.name}`, win: `${w.name}, ${w.age}${traitWord(h, target) ? `, ${traitWord(h, target)}` : ', steady'}: ${record(w)}. ${TRAIT[trait(h, target)]?.(w) ?? ''}${yearWords(h, x, target, w.him)}${end}`, price: old === null ? 'The lords had someone else in mind.' : old.king ? `${cap(old.name)} is seen to come home with the war unfinished.` : loved ? `${cap(old.name)}’s men will not like it, and they are armed.` : `${cap(old.name)} loses the army, and tells everyone why ${old.he} should not have.`, risk: w.fought === 0 ? 'some' : 'low', badge: 'New captain', tag: 'War', tint: 'war' }
     }
     case K.HoldLine: {
       const away = list(x.beyond.map((t) => townWord(h, t, y) + people(t)))
-      return { label: `Hold the line, and give up ${list(x.beyond.map((t) => townWord(h, t, y)))}`, win: `Behind the line ${told(x.behind) < 0.08 ? 'nothing of ours is in much danger' : `the next town falls with ${chanceWords(told(x.behind))} a year${x.falls > told(x.behind) + 0.05 ? `, not ${chanceWords(x.falls).replace('about ', '')}` : ''}`}, and the war wears us half as much. Each quiet year there are ${chanceWords(x.quits).replace('about ', '')} that they go home.`, price: `${away} ${x.beyond.length === 1 ? 'is' : 'are'} theirs, at once. We attack no more for as long as we hold, up to ${STEER.lineYears} years.`, risk: danger(Math.max(x.gate / STEER.line, told(x.behind))), badge: `−${x.beyond.length} town${x.beyond.length === 1 ? '' : 's'}`, tag: 'War', tint: 'works' }
+      return { label: `Hold the line, and give up ${list(x.beyond.map((t) => townWord(h, t, y)))}`, win: `Behind the line ${told(x.behind) < 0.08 ? 'nothing of ours is in much danger' : `the next town falls with ${chanceWords(told(x.behind))} a year${x.falls > told(x.behind) + 0.05 ? `, not ${chanceWords(x.falls).replace('about ', '')}` : ''}`}, and the war wears us half as much. Each quiet year there are ${chanceWords(x.quits).replace('about ', '')} that they go home.${end}`, price: `${away} ${x.beyond.length === 1 ? 'is' : 'are'} theirs, at once. We attack no more for as long as we hold, up to ${STEER.lineYears} years.`, risk: danger(Math.max(x.gate / STEER.line, told(x.behind))), badge: `−${x.beyond.length} town${x.beyond.length === 1 ? '' : 's'}`, tag: 'War', tint: 'works' }
     }
     case K.Borrow: return { label: 'Borrow for the war', win: 'The soldiers are paid, whatever the taxes bring.', price: `A debt with interest: up to a year’s war at a time, for up to ten years${debt >= 0.1 ? `, beside the ${debt.toFixed(1)} years’ revenue we owe` : ''}.`, risk: 'some', badge: 'Debt', tag: 'Coin', tint: 'coin' } // lane v8a
-    case K.HireMen: return { label: 'Hire soldiers', win: `Our army is ${Math.round(100 * (STEER.hired - 1))}% stronger for ${STEER.hireYears} years.${yearWords(h, x, -1, 'them')}`, price: `${cap(revenueWords(x.hire))}.${chest} Then they go home, whoever is winning.`, risk: 'some', badge: `−${x.hire} yr revenue`, tag: 'Coin', tint: 'coin' }
+    case K.HireMen: return { label: 'Hire soldiers', win: `Our army is ${Math.round(100 * (STEER.hired - 1))}% stronger for ${STEER.hireYears} years.${yearWords(h, x, -1, 'them')}${end}`, price: `${cap(revenueWords(x.hire))}.${chest} Then they go home, whoever is winning.`, risk: 'some', badge: `−${x.hire} yr revenue`, tag: 'Coin', tint: 'coin' }
     case K.RansomOurs: { const w = who(h, x.captive, y); return { label: `Buy ${w.name} back`, win: `${cap(w.name)} has the army again by spring; ${record(w)}. ${TRAIT[trait(h, x.captive)]?.(w) ?? ''}`, price: `${cap(revenueWords(x.ransom))}, and they will spend it on the war.${chest}`, risk: 'low', badge: `−${x.ransom} yr revenue`, tag: 'Coin', tint: 'coin' } }
     case K.SellTheirs: { const w = who(h, x.captive, y); return { label: `Sell ${w.name} back to them`, win: `${cap(revenueWords(x.ransom))} for one ${w.he === 'she' ? 'woman' : 'man'}.${chest}`, price: `${cap(w.he)} will lead them again; ${record(w)}. And we have one thing fewer to bargain with.`, risk: 'some', badge: `+${x.ransom} yr revenue`, tag: 'Coin', tint: 'coin' } }
   }
