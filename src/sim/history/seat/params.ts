@@ -161,6 +161,7 @@ export const SEAT = {
   // with Unify as the first ambition, Opening's cooldown is openCoolUnify instead of cool[Opening]
   openAdvState: 1.25,
   openCoolUnify: 10,
+  openCool11: 14, // (lane v11, link version 11: as the ambition's own card asks too)
   // the free town's cooldown with Unify as the first ambition (lane W1; 10 there, raised at the round-4 merge)
   freeTownCoolUnify: 20,
   // ---- lane R2 (throne war levers; seat/levers.ts) ----

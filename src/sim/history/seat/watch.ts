@@ -58,7 +58,7 @@ import { STEER } from './steerParams.ts' // lane v10b
 import type { Outlook } from '../../../contract.ts' // lane v10b
 import { FoeRole, gateFalls, warOdds, warOddsOnUs, doomed, foesOf, gateDanger, spread, type Foe } from './foes.ts' // lane W1
 import { callChance, callableAlly } from '../orders/allyCall.ts' // lane W1
-import { QUIET_V, RIVAL_V, WAR_HONESTY_V } from '../presets.ts' // lane W1, lane Y2, lane v8a
+import { AIMS_V, QUIET_V, RIVAL_V, WAR_HONESTY_V } from '../presets.ts' // lane W1, lane Y2, lane v8a
 import { rivalCard, rivalShown } from './rival.ts' // lane Y2
 import { ambitionCard } from './goals.ts' // lane Y2
 import { due, steerCard, steerCourt, steerShown } from './steer.ts' // lane Z1, lane v8a
@@ -621,7 +621,7 @@ export function coolOf(st: SeatState, kind: number, info = -1): number {
   const hc = hiddenCool(kind, info) // lane R1
   if (hc >= 0) return hc
   if (kind === DecisionKind.WarChest && info === 1) return 0 // (lane N3d: each war the realm declares; repeats() keeps one enemy to one card)
-  if (kind === DecisionKind.Opening && a === AmbitionKind.Unify) return SEAT.openCoolUnify
+  if (kind === DecisionKind.Opening && a === AmbitionKind.Unify) return st.rules >= AIMS_V ? SEAT.openCool11 : SEAT.openCoolUnify
   if (kind === DecisionKind.FreeTown && a === AmbitionKind.Unify) return SEAT.freeTownCoolUnify
   return SEAT.cool[kind]
 }

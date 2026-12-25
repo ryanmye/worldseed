@@ -268,7 +268,7 @@ export function aimAsk(s: HistoryState, st: SeatState, ps: PolityState, p: numbe
       for (const id of s.living) if (ps.polity[id] === p && !s.outpost[id] && (fair < 0 || s.through[id] > s.through[fair])) fair = id
       town = fair
       if (can(AIM.fairCost, 0.25)) put(3, K.HoldFair, [[OrderKind.Cause, p, causeOf(D.Fair, fair)]], 1, AIM.fairCost)
-      put(2, K.LowerTolls, [[OrderKind.Cause, p, causeOf(D.Tolls)]], 1, 0)
+      if (chest >= 1) put(2, K.LowerTolls, [[OrderKind.Cause, p, causeOf(D.Tolls)]], 1, 0)
       if (foe >= 0 && strikes(foe)) put(1.6, K.Strike, [[OrderKind.War, p, foe]])
       for (const n of near) reach(n.q, -1, n.q === foe ? 1.2 : 0.8)
       break
@@ -305,7 +305,6 @@ export function aimAsk(s: HistoryState, st: SeatState, ps: PolityState, p: numbe
       else {
         why = war ? Y.Strong : Y.Poor
         if (!war) {
-          if (s.fin === null || p >= s.fin.pcap || s.fin.debt[p] <= 0.5 * s.fin.revOrd[p]) put(2, K.TakeLoan, [[OrderKind.Purse, p, PurseDeed.TakeLoan]])
           put(1.5, K.Levy, [[OrderKind.Levy, p, -1]])
         }
       }

@@ -41,9 +41,9 @@ export const GOAL = {
   /** Riches: years in all, none of them lost by a break; more for a crown that is the richest already; offered to another from this much of the richest's wealth. */
   richYears: 30, richHeld: 50, richRise11: 0.5,
   /** Union: houses of the neighbours joined to ours: this many at least, `more` than are joined already, at most. */
-  houses: 3, housesMore: 2, housesMax: 5,
+  houses: 2, housesMore: 2, housesMax: 5,
   /** Monument: the steps of a great work (begun, half built, nearly done, finished), and how many works (one for a realm of fewer towns than `small`). */
-  steps: 4, works: 2, small: 12,
+  steps: 4, works: 2, small: 30,
   /** Faith: the crown kneels 1, the holy city is ours 2, a great temple stands in a town of ours 1. */
   faith: 4,
 } as const

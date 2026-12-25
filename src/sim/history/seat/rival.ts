@@ -78,7 +78,7 @@ export const RIVAL = {
   /** Years a payment keeps it quiet; years between two cards of its asking, and after which an heir's coming is one. */
   quiet: 13, ask: 15, heir: 12,
   /** lane v9a (link version 9): the years between two cards of its asking (not many more than before: each asking is a chance to buy it off), of its heirs, and between two rivals. lane v8a (link version 8): how often one town is asked for within `memory` years before it looks at another, or stops asking and arms. */
-  askLater: 18, heirLater: 20, restLater: [20, 34], times: 2, memory: 60,
+  askLater: 18, heirLater: 20, /** lane v11: further apart still, as the ends of wars and the ambition have cards now */ ask11: 23, heir11: 25, restLater: [20, 34], times: 2, memory: 60,
   /** A free town (people) that can lead a quarrel, a lord's town. */
   town: 150, lord: 300,
   /** Unrest its men stir up; the authority a town given up costs. */
@@ -433,7 +433,7 @@ function move(s: HistoryState, st: SeatState, ps: PolityState, T: RivalState, x:
     return
   }
   T.heat++
-  const later = s.seatRules >= QUIET_V, ask = s.seatRules >= TIDINGS_V ? RIVAL.askLater : RIVAL.ask
+  const later = s.seatRules >= QUIET_V, ask = s.aims !== null ? RIVAL.ask11 : s.seatRules >= TIDINGS_V ? RIVAL.askLater : RIVAL.ask
   if (later && s.year - T.lastCard >= ask && askedFor(T, x.want, s.year) >= RIVAL.times) {
     // (lane v8a, link version 8, AI play-test #8: nine of 24 cards about one town: it has been asked for often enough: another town, or no more words and an army the sooner)
     const v = x.kind === Kd.Realm ? borderTown(s, ps, p, x.polity, x.want) : -1
@@ -523,7 +523,7 @@ function succession(s: HistoryState, T: RivalState, x: SeatRival, now: number, n
   note(s, T, A.Heir, -1, now >= 0 ? now : x.female ? -2 : -1) // (merge v6: whether a town's new leader is a woman, or the leader's name changed when told later)
   if (T.muster < 0 && T.war < 0) {
     T.next = s.year + span(T.rng, RIVAL.move)
-    if (s.year - T.lastCard >= (s.seatRules >= TIDINGS_V ? RIVAL.heirLater : RIVAL.heir)) { T.ask = St.Heir; T.askYear = s.year }
+    if (s.year - T.lastCard >= (s.aims !== null ? RIVAL.heir11 : s.seatRules >= TIDINGS_V ? RIVAL.heirLater : RIVAL.heir)) { T.ask = St.Heir; T.askYear = s.year }
   }
   return false
 }

@@ -52,7 +52,7 @@ export const QUIET = {
   /** lane v11: a neighbour whose army is this much of ours is no small matter; a new ruler's first council matters below this Authority. */
   equal: 0.8, council: 70,
   /** lane v11: the years a routine card keeps, those without a card before the court brings anything, and the routine matters the end of a war stands in for. */
-  gap11: 8, idle11: 7, over: 2,
+  gap11: 8, idle11: 8, over: 4, /** and those between two cards of a full chest, here or on the crown's reckoning, and of land that serves nothing. */ silver11: 45, land11: 90,
   /** Years a routine card keeps from the last one (SEAT.minGap before link version 8). */
   gap: 7,
   /** After this many, no routine matter is left to the court to make room for another (watch.ts, `owed`). */
@@ -103,7 +103,7 @@ function aimedCard(s: HistoryState, st: SeatState, ps: PolityState, p: number, Q
     return { kind: DecisionKind.Tidings, subject: Q.ask.foe >= 0 ? Q.ask.foe : Q.ask.town, place: Q.ask.town >= 0 ? Q.ask.town : cap, info: Q.runs.length, options: [...c.options, { key: c.own, orders: [] }] }
   }
   if (since < QUIET.idle11) return null
-  return (tr === Tr.None ? aim() : null) ?? look(s, st, ps, p, Q, since, false, true) ?? (late ? look(s, st, ps, p, Q, since, true, true) ?? aim() ?? look(s, st, ps, p, Q, since, true) : null)
+  return (tr === Tr.None || (late && tr !== Tr.War && tr !== Tr.League && tr !== Tr.Debt) ? aim() : null) ?? look(s, st, ps, p, Q, since, false, true) ?? (late ? look(s, st, ps, p, Q, since, true, true) ?? aim() ?? look(s, st, ps, p, Q, since, true) : null)
 }
 function look(s: HistoryState, st: SeatState, ps: PolityState, p: number, Q: QuietState, since: number, late: boolean, dear = false): Card | null {
   const again = late ? QUIET.late : QUIET.again
@@ -118,7 +118,7 @@ function look(s: HistoryState, st: SeatState, ps: PolityState, p: number, Q: Qui
     if (why === W.HeirGrown && x.other >= 0) x.match2 = matchChance(s, ps, p, x.other, 1)
     if (why === W.OwnReign && near.length > 0) x.match = matchChance(s, ps, p, near[0].q, 1)
     // (the same matter in living memory, and free land whichever it is; a kind brought lately gives way to one that was not)
-    if (Q.runs.some((r) => r.why === why && y - r.year < (why === W.Land ? QUIET.again : again) && (why === W.Idle ? y - r.year < QUIET.late : why === W.Land ? true : why === W.Restless || why === W.Walls || why === W.Outgrown || why === W.Sickness ? r.town === x.town : why === W.OwnReign || why === W.HeirGrown ? r.born === x.born : r.foe === x.foe))) return
+    if (Q.runs.some((r) => r.why === why && y - r.year < (why === W.Land ? (s.aims !== null ? QUIET.land11 : QUIET.again) : s.aims !== null && why === W.Idle ? QUIET.silver11 : again) && (why === W.Idle ? y - r.year < (s.aims !== null ? QUIET.silver11 : QUIET.late) : why === W.Land ? true : why === W.Restless || why === W.Walls || why === W.Outgrown || why === W.Sickness ? r.town === x.town : why === W.OwnReign || why === W.HeirGrown ? r.born === x.born : r.foe === x.foe))) return
     const opts = options.filter((o): o is Option => o !== false && ok(o)).slice(0, 3)
     if (opts.length === 0) return
     const lately = Q.runs.filter((r) => r.why === why && y - r.year < QUIET.lately).length
@@ -226,7 +226,7 @@ function look(s: HistoryState, st: SeatState, ps: PolityState, p: number, Q: Qui
   if (late && big >= 0) add(W.Walls, 3.5, false, { town: big, n: s.pop[big] }, [wall(big)])
   // silver and the lords' ear, and nothing to do with either: a claim to press, a great work, the levies drilled
   // (a reign that is for a great work has a card of its own for its silver: watch.ts patronageCard)
-  if (s.bind !== null && st.opts.ambitions?.[0] !== AmbitionKind.Monument && s.year - s.bind.last[ReckonWhy.Full] >= QUIET.late && chest >= QUIET.chest && trouble !== Tr.War && trouble !== Tr.Debt) {
+  if (s.bind !== null && st.opts.ambitions?.[0] !== AmbitionKind.Monument && s.year - s.bind.last[ReckonWhy.Full] >= (s.aims !== null ? QUIET.silver11 : QUIET.late) && chest >= QUIET.chest && trouble !== Tr.War && trouble !== Tr.Debt) {
     let foe = -1, ca = 0
     if (trouble === Tr.None && auth >= QUIET.press) for (const { q } of near) {
       const a = borderAdvantage(ps, p, q)

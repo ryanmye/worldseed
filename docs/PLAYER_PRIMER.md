@@ -748,14 +748,14 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
 ### An ambition that stands still (link version 11 and later; seat/aims.ts, seat/goals.ts, ui/seat/throne/aims.ts)
 
 - What the ambitions ask from version 11 on: **A house that lasts** 100 to 140 years (ten more than the oldest house next door); **Lord of the whole land** 5 to 8 towns, two in five of those in reach, of which **no more than half may come from one crown**;
-  **The richest crown of all** 30 years in all, 50 if you are the richest already (a bad year stops the count and does not undo it); **A cousin on every throne** (it was Two crowns, one house): 3 to 5 of the neighbours' houses joined to yours by
+  **The richest crown of all** 30 years in all, 50 if you are the richest already (a bad year stops the count and does not undo it); **A cousin on every throne** (it was Two crowns, one house): 2 to 5 of the neighbours’ houses joined to yours by
   marriage at one time (a war between you, or a new house on either throne, undoes a wedding); **Keeper of the faith** four steps (kneel 1, the holy city 2, a great temple 1); **Something that outlasts us** two great works (one for a realm of
-  fewer than twelve towns), four steps each: begun, half built, roofed, finished.
+  fewer than thirty towns), four steps each: begun, half built, roofed, finished.
 - When the count has not moved for eight years, and nobody else has asked for you in six, the card "<ambition>: ten years, and no nearer" says why (who is richer and by how much, a truce and its year, every neighbour stronger, the masons' price)
   and offers up to three answers that would move it. Leaving it (**Let it wait**) costs nothing, and it comes back in ten years or so, later each time you leave it.
-- Orders you know (a claim, a march, a marriage, a great work, a faith, taxes, a loan), and new ones: **Tell them to give up a town** (the chance falls with their army beside yours; refused, Authority −5 and bad blood; the town counts as
-  won), **Buy a town** (1 to 3 years' revenue, paid only if they sell; likelier from an empty chest), **Found a great fair** (1½ years' revenue: your towns' trade brings a third more for 20 years), **Lower the tolls by law** (a quarter of
-  the revenue for 15 years; the towns keep it, and are calmer), and **Give it up, and choose another** (Authority −8; next year you are asked again what this reign is for): offered once nothing would move it, or nothing has for 40 years.
+- Orders you know (a claim, a march, a marriage, a great work, a faith, taxes), and new ones: **Tell them to give up a town** (the chance falls with their army beside yours; refused, Authority −4 and bad blood; the town counts as
+  won), **Buy a town** (1 to 3 years' revenue, paid only if they sell; likelier from an empty chest), **Found a great fair** (1½ years' revenue: your towns' trade brings half as much again for 20 years), **Lower the tolls by law** (a quarter of
+  the revenue for 15 years; the towns keep it, and are calmer), and **Give it up, and choose another** (Authority −5; next year you are asked again what this reign is for): offered once nothing would move it, or nothing has for 40 years.
 - Small matters (a polite letter to a new crown, land nobody holds, a first council, a town without walls) come only where they matter: a neighbour nearly your size, an ambition they serve, little Authority. Else only to break a long silence.
 
 ### A war is over (link version 11 and later; seat/peace.ts, ui/seat/throne/peaceCard.ts)
