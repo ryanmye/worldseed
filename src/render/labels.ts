@@ -770,7 +770,7 @@ export function createLabelLayer(container: HTMLElement, before: Node | null, wo
       // berth than a settlement's flat marker or the name sits on top of the flag
       const r = isOutpostBase
         ? 18 * sizeScale * (0.55 + 0.45 * Math.sqrt(facing)) + 6
-        : (tier === 2 ? 8 : tier === 1 ? 5.5 : 3) * sizeScale * (0.55 + 0.45 * Math.sqrt(facing)) + (focus !== null && focus.has(id) ? 11 : 3) // (a card's town has a ring round it)
+        : (tier === 2 ? 8 : tier === 1 ? 5.5 : 3) * sizeScale * (0.55 + 0.45 * Math.sqrt(facing)) + (focus !== null && focus.has(id) ? 14 : 3) // (a card's town has a ring round it)
       let pri = style.priority + Math.min(60, pop / (tier === 2 ? 2000 : tier === 1 ? 200 : 20))
       if (leading) pri += 40
       if (special) pri = 10000

@@ -134,7 +134,7 @@ html.card-on :is(.overlay, .story-root, .seat-msg, .seat-chip, .play-chip, .phon
 .seat-mark { --mark: #fff; stroke: var(--mark); stroke-width: 2; }
 .seat-mark .halo { stroke: rgba(3, 4, 8, 0.65); stroke-width: 5; }
 .seat-mark .dot { fill: #fff; stroke: rgba(3, 4, 8, 0.75); stroke-width: 1.5; }
-.seat-mark text { fill: var(--mark); stroke: rgba(3, 4, 8, 0.85); stroke-width: 3.5; paint-order: stroke; font: 600 12px Inter, system-ui, sans-serif; }
+.seat-mark text { fill: #fff; stroke: rgba(3, 4, 8, 0.85); stroke-width: 3.5; paint-order: stroke; font: 600 12px Inter, system-ui, sans-serif; }
 .seat-realms text { font: 600 13px Georgia, 'Iowan Old Style', 'Palatino Linotype', serif; letter-spacing: 0.22em; stroke: rgba(3, 4, 8, 0.6); stroke-width: 3; paint-order: stroke; fill: #f3f6fb; }
 .seat-realms .theirs { fill: #ffd9cd; }
 .mark-place { stroke-width: 1.5; }
@@ -184,7 +184,8 @@ html.card-on :is(.overlay, .story-root, .seat-msg, .seat-chip, .play-chip, .phon
 .seat-compact .seat-situation { gap: 6px 12px; line-height: 1.4; }
 .seat-compact .seat-war-row { padding: 2px 0; }
 .seat-screen.seat-compact .seat-since { max-width: none; }
-.seat-compact .seat-details { min-height: 44px; margin: -2px 0; gap: 2px 12px; }
+.seat-compact .seat-details { position: relative; min-height: 28px; gap: 2px 12px; }
+.seat-compact .seat-details::after { content: ''; position: absolute; inset: -8px 0; } /* (44 px to the finger) */
 .seat-compact .seat-cards { flex-direction: column; }
 .seat-compact .seat-opt { padding: 12px 14px; }
 .seat-compact .seat-opt.has-face { padding-left: 68px; }

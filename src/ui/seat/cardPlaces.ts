@@ -69,7 +69,7 @@ export function cardPlaces(h: History, d: number, model: CardModel, at: (town: n
     const marks: PlaceMark[] = ok(place) ? [{ town: place, kind: 'place', tag: '' }] : []
     const home = ok(net.town) ? net.town : houses[0] ?? -1
     const views: CardView[] = []
-    if (ok(place)) views.push({ label: name(place), towns: [place, ...houses.filter((t) => apart(t, place) < 0.3)], centre: place })
+    if (ok(place)) views.push({ label: name(place), towns: [place, ...houses.filter((t) => t !== place && apart(t, place) < 0.3)], centre: place })
     if (ok(home) && home !== place) views.push({ label: name(home), towns: [home], centre: home })
     return { us, them: -1, marks: [...marks, ...houses.filter((t) => t !== place).map((town) => ({ town, kind: 'tie' as const, tag: '' }))], names: [], views, options: Object.fromEntries(model.options.map((o) => [o.option, netMarks(o)])) }
   }
@@ -101,7 +101,7 @@ export function cardPlaces(h: History, d: number, model: CardModel, at: (town: n
     if (ok(cap)) views.push(home)
   } else if (ok(place) && place !== cap) {
     const by = ok(them) && place === theirCap ? theirs.slice(0, MOST) : mine.filter((t) => t !== place && apart(t, place) < 0.25).slice(0, 4)
-    views.push({ label: name(place), towns: [place, ...by], centre: place })
+    views.push({ label: name(place), towns: [...new Set([place, ...by])], centre: place })
     if (ok(cap)) views.push({ ...home, label: name(cap) })
   } else if (ok(cap)) {
     views.push({ ...home, label: name(cap) })
@@ -115,7 +115,10 @@ export function cardPlaces(h: History, d: number, model: CardModel, at: (town: n
 
   const options: Record<number, OptionMarks> = {}
   for (const m of model.options) options[m.option] = marksOf(m)
-  return { us, them, marks, names: front ? views[0]?.towns ?? [] : [], views, options }
+  // the towns an answer would give up, or that may fall, are at stake from the start: in the first view, and named
+  const stake = [...new Set(Object.values(options).flatMap((o) => o.marks.filter((z) => z.kind === 'lost' || z.kind === 'risk' || z.kind === 'gain').map((z) => z.town)))]
+  if (views[0]) views[0].towns = [...new Set([...views[0].towns, ...stake])]
+  return { us, them, marks, names: front ? views[0]?.towns ?? [] : stake, views, options }
 
   function marksOf(m: CardModel['options'][number]): OptionMarks {
     const o = D.optStart[d] + m.option, out: OptionMarks = { marks: [], line: null, towns: [] }
@@ -132,8 +135,8 @@ export function cardPlaces(h: History, d: number, model: CardModel, at: (town: n
       const k = D.orderKind[j], t = D.orderTarget[j], a = D.orderActor[j]
       if (k === O.War) war(t)
       else if (k === O.March || k === O.Reprisal) { theirTown(t, 'strike'); if (out.marks.some((z) => z.town === t)) line(t, true); else if (ok(t) && who[t] >= 0) war(who[t]) }
-      else if (k === O.Fortify || k === O.Quarantine) mark(a, 'hold')
-      else if (k === O.Commission || k === O.Seat) theirTown(t, 'hold')
+      else if (k === O.Fortify || k === O.Quarantine) mark(a, who[a] === us ? 'hold' : 'tie')
+      else if (k === O.Commission || k === O.Seat) theirTown(t, who[t] === us ? 'hold' : 'tie')
       else if (k === O.CedeTown) mark(t, 'lost', 'given up')
       else if (k === O.BuyPeace || k === O.Dowry) { theirTown(t, 'tie'); if (out.marks.some((z) => z.town === t)) line(t, false); else if (ok(t) && who[t] >= 0) tie(who[t]) }
       else if (k === O.HoldLine && x) for (const v of x.beyond) mark(v, 'lost', 'given up')

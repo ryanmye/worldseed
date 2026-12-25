@@ -298,8 +298,9 @@ export function createDecisionCard(parent: HTMLElement, map: CardMap | null = nu
         b.append(el('strong', 'seat-war-end-title', x.title), ...(x.text ? [el('p', 'seat-war-end-text', x.text)] : []))
         return b
       }
-      // lane split: what was borrowed stands in the quiet line's Details with the rest that waits
-      const owed = (x: SinceItem) => x.text.startsWith('The court borrowed ')
+      // lane split: what was borrowed waits with the rest under the quiet line, which tells the chest and the debt
+      // (on a phone the table of a war takes the room of the news)
+      const owed = (x: SinceItem) => x.text.startsWith('The court borrowed ') || (compact && model.war !== null && x.kind === 'news')
       since.append(...told.now.filter((x) => !owed(x)).map(draw))
       const rest = el('div', 'seat-since-rest seat-detail')
       rest.append(...told.now.filter(owed).map(draw), ...told.more.map(draw))
@@ -329,7 +330,7 @@ export function createDecisionCard(parent: HTMLElement, map: CardMap | null = nu
       const meters = (m: CardModel): HTMLElement => { if (!m.chest) return authorityMeter(m.authority); const w = el('div', 'seat-meters'); w.append(chestMeter(m.chest), authorityMeter(m.authority)); return w }
       // lane split: what the crown stands on, in one quiet line; it opens Details (the meters, the odds, the news held back, the long texts)
       const details = (): HTMLElement => {
-        const b = el('button', 'seat-details'), n = told.more.length, word = el('span', 'seat-details-word'), t = model.hud && Number(model.hud.oddsTrend), P = model.network
+        const b = el('button', 'seat-details'), n = told.more.length + told.now.filter(owed).length, word = el('span', 'seat-details-word'), t = model.hud && Number(model.hud.oddsTrend), P = model.network
         b.type = 'button'
         const bit = (text: string, bad = false) => el('span', `seat-means${bad ? ' bad' : ''}`, text)
         if (P) b.append(bit(`Purse ${P.coin}`, P.losing), bit(`Exposure ${Math.round(P.exposure)}${P.stage > 0 ? `, ${P.stageText}` : ''}`, P.stage > 0), ...(P.own?.bad ? [bit(`${P.own.label} ${P.own.value}`, true)] : []))
