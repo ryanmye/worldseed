@@ -17,13 +17,13 @@ const SHOWN = 6
 function tileLine(p: Pick): string {
   const f = p.facts, N = p.names
   switch (p.theme) {
-    case 'child': return `${N.realm}: the ruler is ${f.age}`
-    case 'debt': return `${N.realm}: ${Math.round(f.debt)} ${Math.round(f.debt) === 1 ? 'year' : 'years'} of income owed`
-    case 'giant': return `${N.realm}: ${N.foe} is far bigger`
-    case 'last': return `${N.realm}: ${f.towns} of ${f.peak} towns left`
-    case 'yoke': return `${N.realm}: ${N.foe} rules over it`
-    case 'strings': return `${N.realm}: you own a tavern`
-    case 'lion': return `${N.realm}: the ruler is ${f.age}`
+    case 'child': return `${N.realm}’s ruler is ${f.age}`
+    case 'debt': return `${N.realm} owes ${Math.round(f.debt)} ${Math.round(f.debt) === 1 ? 'year’s' : 'years’'} income`
+    case 'giant': return `${N.realm}, beside mighty ${N.foe}`
+    case 'last': return `${N.realm}, ${f.towns} of ${f.peak} towns left`
+    case 'yoke': return `${N.realm} kneels to ${N.foe}`
+    case 'strings': return `${N.realm}, where you own a tavern`
+    case 'lion': return `${N.realm}’s ruler is ${f.age}`
   }
 }
 interface Tile { title: string; line: string; hook: string; goal: string; level: string; levelLong: string; arms: string; start(): void }
@@ -139,7 +139,7 @@ export function mountStart(places: { now: HTMLElement; thrones: HTMLElement; bac
   }
   // (the theme that is the day's throne comes last: the same title is not the first thing under it)
   const tiles: Tile[] = [...SIX.filter((p) => p.theme !== todays).map(tile), {
-    title: 'Keep an old great power alive', line: 'Uhulaun: Glakul wants it whole', hook: 'Uhulaun has stood for five centuries. Glakul, its overlord, is ready to swallow it whole.', goal: 'Keep it standing as long as you can.',
+    title: 'Keep an old great power alive', line: 'Uhulaun, a vassal of Glakul', hook: 'Uhulaun has stood for five centuries. Glakul, its overlord, is ready to swallow it whole.', goal: 'Keep it standing as long as you can.',
     level: 'No end date', levelLong: 'No end date: you rule on until the realm falls', arms: realmArms(OLD_POWER_START.seed, 1, 'Uhulaun', 36), start: old,
   }, ...SIX.filter((p) => p.theme === todays).map(tile)]
   const strip = el('div', 'play-tiles'), sheet = el('div', 'play-tile-sheet')
@@ -171,7 +171,7 @@ export function mountStart(places: { now: HTMLElement; thrones: HTMLElement; bac
     const b = button('play-tile', '', () => openTile(i)), words = el('span', 'play-words')
     b.setAttribute('aria-expanded', 'false')
     b.setAttribute('aria-controls', sheet.id)
-    words.append(el('strong', '', t.title), el('span', 'play-line', t.line), el('span', 'play-dim', t.level))
+    words.append(el('strong', '', t.title), el('span', 'play-line', t.line), el('span', t.start === old ? 'play-dim' : 'play-dim play-level', t.level))
     b.append(art('play-arms', t.arms), words)
     return b
   })

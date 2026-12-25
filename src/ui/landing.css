@@ -11,7 +11,7 @@ html.landing-mode {
   --landing-field: rgba(10, 14, 22, 0.72);
   --landing-accent: #7cc6e6;
   /* the planet's disc: the slot reserved for it, so nothing moves when it appears */
-  --disc: min(72vw, 42vh, 420px);
+  --disc: min(57vw, 34vh, 420px);
   /* the app's dark (its canvas's clear colour, main.ts SPACE_BG) */
   background: #010205;
   height: auto;
@@ -193,7 +193,131 @@ html.landing-leaving .landing {
   cursor: pointer;
 }
 .landing-play .landing-path,
-.landing-path.landing-plant {
+.landing-path.landing-start {
+  border-color: rgba(var(--way), 0.45);
+  background: rgba(var(--way), 0.08);
+}
+.landing-path:hover {
+  border-color: rgba(var(--way), 0.8);
+  background: rgba(var(--way), 0.15);
+}
+.landing-path-label {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.landing-path-hint {
+  color: var(--landing-text-2);
+  font-size: 13.5px;
+  line-height: 1.35;
+}
+
+/* the world to watch: one quiet line, opening to its fields */
+.landing-world {
+  margin-top: -8px;
+}
+.landing-world-line {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 44px;
+  color: var(--landing-text-2);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+  list-style: none;
+  cursor: pointer;
+}
+.landing-world-line::-webkit-details-marker {
+  display: none;
+}
+.landing-world-words > span {
+  display: inline-block;
+  white-space: pre;
+}
+.landing-world-change {
+  flex: none;
+  color: var(--landing-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.landing-world-box {
+  display: grid;
+  gap: 14px;
+  padding: 4px 0 12px;
+}
+.landing-world-note {
+  margin: 0;
+  color: var(--landing-text-2);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.landing-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 92px;
+  gap: 12px;
+  text-align: left;
+}
+.landing-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+.landing-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--landing-text-2);
+}
+.landing-input-row {
+  display: flex;
+  gap: 8px;
+}
+.landing-input-row .landing-input {
+  flex: 1;
+}
+.landing-input {
+  min-width: 0;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--landing-line);
+  border-radius: 8px;
+  background: var(--landing-field);
+  color: var(--landing-text);
+  font: inherit;
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+.landing-input:hover {
+  border-color: var(--landing-line-hover);
+}
+.landing-input:focus {
+  outline: none;
+  border-color: var(--landing-accent);
+  box-shadow: 0 0 0 3px rgba(124, 198, 230, 0.3);
+}
+.landing-input[aria-invalid='true'] {
+  border-color: #e0785f;
+}
+.landing-dice {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--landing-line);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--landing-text);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.landing-dice:hover {
+  border-color: var(--landing-line-hover);
+  background: rgba(255, 255, 255, 0.12);
+}
+.landing-plant {
   justify-self: start;
   min-height: 44px;
   padding: 0 16px;

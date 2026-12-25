@@ -43,7 +43,7 @@ const UI = {
   watch: 'Watch',
   change: 'Change',
   close: 'Close',
-  worldNote: 'This is the world you watch. The thrones and the secret network each have a world of their own. Rule a kingdom is Dramatic unless you pick a kind of history here.',
+  worldNote: 'Another number makes another planet, with a history of its own. (Rule a kingdom and the secret network open worlds of their own.)',
   seedLabel: 'World number',
   randomButton: 'Roll a new seed',
   yearsLabel: 'Years',
@@ -256,7 +256,7 @@ export function createLanding(deps: LandingDeps): Landing {
   const play = el('section', 'landing-group landing-play')
   play.append(el('h2', 'landing-h2', UI.play), group('play'), thrones)
   const watch = el('section', 'landing-group landing-watch')
-  watch.append(el('h2', 'landing-h2', UI.watch), group('watch'), world)
+  watch.append(el('h2', 'landing-h2', UI.watch), world, group('watch'))
   form.append(play, watch)
   hero.append(title, subtitle, now)
 
@@ -365,7 +365,9 @@ export function createLanding(deps: LandingDeps): Landing {
     syncWorld()
   })
   function syncWorld() {
-    worldWords.textContent = `World ${parseSeed() ?? shownSeed} · ${years().toLocaleString('en-US')} years · ${UI.presets.find((x) => x.value === preset)?.label ?? ''}${planted > 0 ? ` · ${planted} ${planted === 1 ? 'hearth' : 'hearths'}` : ''}`
+    const parts = [`World ${parseSeed() ?? shownSeed}`, `${years().toLocaleString('en-US')} years`, UI.presets.find((x) => x.value === preset)?.label ?? '', ...(planted > 0 ? [`${planted} ${planted === 1 ? 'hearth' : 'hearths'}`] : [])]
+    // (a narrow page breaks between the parts, never inside one)
+    worldWords.replaceChildren(...parts.map((x, i) => el('span', '', i ? ` · ${x}` : x)))
   }
   // Enter in a field watches (without a submitter: the primary path; the form's own default button would be the first, Rule)
   form.addEventListener('keydown', (e) => {
