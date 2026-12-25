@@ -27,7 +27,8 @@ function grounds(h: History, causes: Causes, year: number, us: number, main = -1
   if (other) done.add(C.OurWars) // (the other war by its enemy's name)
   for (const c of causes) {
     if (done.has(c.cause) || (other && other.weight < 0 && c.cause === C.Strength && c.weight < 0 && c.foe === other.foe && c.foe !== main)) continue
-    const up = c.weight > 0
+    const up = c.weight > 0, own = c.cause === C.Strength && c.foe !== main ? causes.find((x) => x.cause === C.Strength && x.foe === main) : undefined
+    if (own && own.weight > 0 === up) continue // (the same of two enemies: once)
     const text = ((): string => {
       switch (c.cause) {
         case C.Strength: return main < 0 || c.foe === main ? (up ? OURS : THEIRS) : up ? `our greater strength against ${foe(c)}` : `the greater strength of ${foe(c)}`

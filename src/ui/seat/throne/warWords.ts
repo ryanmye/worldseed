@@ -99,8 +99,8 @@ export function warOptionWords(h: History, d: number): string {
   const busy = h.seat!.goals !== undefined && wars > 0
   const all10 = outlookAt(h, d) // lane v10b
   const odds = all10 ? ` ${strikeOdds(h, all10)}` : Number.isFinite(t.cost) ? ` The captains, who have counted both borders, give it ${chanceWords(t.win)} that we win more towns than we lose, and ${chanceWords(t.cost).replace('about ', '')} that we lose more than we win${evenWords(t.win, t.cost)}.` : '' // lane Z1
-  // lane words10: why (reasonWords), and our ally, who does not come to a war of our making
-  const chance = all10 ? all10.as : { win: t.win, cost: t.cost }, why = Number.isFinite(chance.cost) ? reasonWords(h, d, chance.win >= chance.cost, t.strength) : '', ours = allyWords(h, d, strengthWords)
+  // lane words10: why (reasonWords; the strength alone is the sentence this begins with), and our ally, who does not come to a war of our making
+  const chance = all10 ? all10.as : { win: t.win, cost: t.cost }, said = Number.isFinite(chance.cost) ? reasonWords(h, d, chance.win >= chance.cost, t.strength) : '', why = said === 'For us: our greater strength.' && t.strength < 0.85 && h.seat!.decisions.kind[d] !== DecisionKind.Rival ? '' : said, ours = allyWords(h, d, strengthWords)
   return `${name} is ${strengthWords(t.strength)}${busy ? `, counting only the men we can spare from the war we are in` : ''}. ${all}${odds}${why && ` ${why}`}${odds ? '' : end}${gateWords(h, d)}${ours && ` ${ours}`}`
 }
 
