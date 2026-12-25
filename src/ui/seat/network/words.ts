@@ -4,7 +4,7 @@
 // only as a sudden death and the talk of a plot, never how.
 import { DecisionKind as D, EventType, NET_OFFICE_COUNT, NetAnswer, NetDeed, NetLog, NetMood, NetPull, NetStage, NetTemper, NetWordKind, OrderKind, SeatOptionKey as K, TieEnd, VenueEnd } from '../../../contract.ts'
 import type { History, NetCard, NetPerson, SeatDecisions, SeatNetwork } from '../../../contract.ts'
-import { NET, NET_RISK, OPEN, isNetKind } from '../../../sim/history/network/params.ts'
+import { DUKE, NET, NET_RISK, OPEN, isNetKind } from '../../../sim/history/network/params.ts'
 import { doorOptions } from '../../../sim/history/network/answers.ts' // lane v10house
 import { polityWord, townWord } from '../seatFormat.ts'
 import { governmentAt } from '../../governmentsData.ts'
@@ -419,7 +419,7 @@ function optionNote(h: History, d: number, option: number): string {
     case K.OfferWant: return t('Dearer, but it is what they lie awake for: likelier, and they are more ours for it.', `${pct(o.odds)} they take it. ${yearWords(o.yearly)}.`, fail('Refused'))
     case K.LeanOn: return t('Cheap, and they will not like us for it: colder from the start, and louder if it goes wrong.', `${pct(o.odds)} they take it. ${yearWords(o.yearly)}.`, fail('Refused'))
     case K.Approach: return t(x ? `${ageOf(x, y)}; ${c.informer ? `${WANTS_SHORT[x.want]}, ${WEAK_SHORT[x.weak]}` : 'we know only the name'}${x.source === 1 ? '; a general' : x.source === 2 ? '; of the ruling house' : ''}.` : '', `${cap(OFFICE_DOES[o.at])}.`, option >= SHORT ? '' : `When we ask, about ${marks(o.detail)}, and ${pct(o.odds)} they take it. ${yearWords(o.yearly)}.`)
-    case K.NoOne: return S.kind[d] === D.NetApproach ? 'They keep the presents. We may think of them again another year.' : c.asks ? `Nobody is asked. The court comes to town again in about ${num(OPEN.seasonYears)} years.` : 'The list goes back in the drawer.'
+    case K.NoOne: return S.kind[d] === D.NetApproach ? 'They keep the presents. We may think of them again another year.' : c.asks ? `Nobody is asked. The court comes to town again in about ${num(c.rents !== undefined ? DUKE.seasonYears : OPEN.seasonYears)} years.` : 'The list goes back in the drawer.'
     case K.TurnTo: { const r = c.others.find((v) => v.polity === o.at); return `The next quiet season is about ${realm(h, o.at)}${r ? `: ${num(r.houses)} house${r.houses === 1 ? '' : 's'}, ${bits(r.offices).length === 0 ? 'none' : num(bits(r.offices).length)} of its offices, exposure ${exp(r.exposure)}` : ''}.` }
     case K.PutForward: return t(`${pct(o.odds)} that ours is chosen; ${yearWords(o.yearly).replace(/^It/, 'it')}.`, `${cap(OFFICE_DOES[o.at])}.`)
     case K.LetOfficeGo: return 'The crown names whom it likes.'

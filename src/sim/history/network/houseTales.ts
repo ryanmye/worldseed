@@ -128,7 +128,7 @@ export function houseYear(s: HistoryState, nx: NetworkState): void {
     if (d.hostage >= 0 && d.hostage < year) { d.hostage = -1; nobleLog(s, nx, NobleLog.HeirHome, homeOf(s, nx)) }
     // (a realm we dine in has its season without an informer)
     const q = homeOf(s, nx)
-    if (livePolity(s.pol, q) && knows(s, nx, q) && o.seasonAt[q] < 0 && housesIn(s, nx, q).length > 0) o.seasonAt[q] = year - OPEN.seasonYears + DUKE.seasonFirst
+    if (livePolity(s.pol, q) && knows(s, nx, q) && o.seasonAt[q] < 0 && housesIn(s, nx, q).length > 0) o.seasonAt[q] = year - DUKE.seasonYears + DUKE.seasonFirst
   }
   if (lit(nx)) {
     d.lamp += LAMP.pace * (lampTo(s, nx) - d.lamp)

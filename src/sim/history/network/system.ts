@@ -8,7 +8,7 @@ import type { SeatState } from '../seat/state.ts'
 import type { PolityState } from '../polity/state.ts'
 import { topFamilyAt } from '../families/api.ts'
 import { finNeed } from '../finance/hooks.ts'
-import { LAMP, NET, OPEN } from './params.ts'
+import { DUKE, LAMP, NET, OPEN } from './params.ts'
 import { findNoble, homeOf, knows, lampBy, landed, loseLand } from './noble.ts' // lane v10house
 import { houseYear } from './houseTales.ts' // lane v10house
 import { ensureNet, type NetworkState } from './state.ts'
@@ -182,7 +182,7 @@ function yearOf(s: HistoryState, nx: NetworkState, people: number, lastCard: num
     // the season comes round where we have an informer and houses, until every office is ours
     for (let q = 0; q < nx.exp.length; q++) if (livePolity(ps, q) && knows(s, nx, q) && nx.exile[q] < 0 && housesIn(s, nx, q).length > 0 && !controls(nx, q) && !nx.matters.some((m) => m.kind === DecisionKind.NetPick && m.polity === q)) {
       const last = nx.open.seasonAt[q] ?? -1
-      if (last >= 0 && year - last >= OPEN.seasonYears) matter(s, nx, DecisionKind.NetPick, q, -1, 5)
+      if (last >= 0 && year - last >= (homeOf(s, nx) === q ? DUKE.seasonYears : OPEN.seasonYears)) matter(s, nx, DecisionKind.NetPick, q, -1, 5)
     }
     if (nx.open.deep !== null) houseYear(s, nx) // lane v10house
     doorYear(s, nx, people, lastCard)
