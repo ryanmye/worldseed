@@ -21,7 +21,6 @@ import { allied } from '../polity/bonds.ts'
 import { atWar } from '../polity/formation.ts'
 import { RULERS } from '../rulers/params.ts'
 import { tied } from '../rulers/marriage.ts'
-import { believedMass } from '../beliefs/system.ts'
 import { ORDERS } from '../orders/params.ts'
 import { orderCheck } from '../orders/system.ts'
 import { chordCells, polityOrder } from '../orders/hooks.ts'
@@ -35,7 +34,7 @@ import { chestOf, authorityNow } from './bind.ts'
 import { doomed, foesOf } from './foes.ts'
 import { strikeBlocked } from '../orders/strike.ts'
 import { commissionAfford, commissionOf, commissionPick, commissionTown } from '../orders/commission.ts'
-import { aimAsk, aimShown, aimStill } from './aims.ts' // lane v11
+import { armyOf, aimAsk, aimShown, aimStill } from './aims.ts' // lane v11
 import { borderAdvantage, contacted, frontierBeyond, type Card, type Option } from './watch.ts'
 
 export const QUIET = {
@@ -142,7 +141,7 @@ function look(s: HistoryState, st: SeatState, ps: PolityState, p: number, Q: Qui
   const wed = (q: number): Option | false => !grave && spare(BARGAIN.dowry, QUIET.leave) && R !== null && !tied(R, p, q) && matchChance(s, ps, p, q, 1) >= QUIET.match && { key: K.OfferMatch, orders: [[OrderKind.Marry, p, q]] }
   // (walls are ordered of lords who will raise them)
   const wall = (v: number): Option | false => v >= 0 && obeyOf(auth) >= 1 && ps.walls[v] <= 0 && s.pop[v] >= ORDERS.fortifyPop * WALLS.pop && { key: v === cap ? K.Fortify : K.Crush, orders: [[OrderKind.Fortify, v, -1]] }
-  const might = (q: number): number => believedMass(s, ps, p, q) / (ps.pMass[p] + 1e-9)
+  const might = (q: number): number => armyOf(s, ps, p, q) / (ps.pMass[p] + 1e-9)
 
   // the neighbours we know, the stronger first
   const near: { q: number; r: number; m: number }[] = []

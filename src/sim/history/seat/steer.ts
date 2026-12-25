@@ -29,7 +29,7 @@ import type { BattleState } from '../battles/state.ts'
 import { BATTLE } from '../battles/params.ts'
 import { musterOf } from '../battles/system.ts'
 import { at as grudgeAt } from '../polity/grudgeState.ts'
-import { believedMass } from '../beliefs/system.ts'
+import { armyOf } from './aims.ts' // lane v11
 import { finCredit, finRevOrd, finSpend } from '../finance/hooks.ts'
 import { gauss } from '../weather.ts'
 import type { OrdersState } from '../orders/state.ts'
@@ -434,7 +434,7 @@ function rowOf(s: HistoryState, ps: PolityState, T: SteerState, w: number, p: nu
   const mu = s.bat !== null
   return {
     d: -1, war: w, year: s.year, us: p, foe: q, why: n.why as SeatSteer['why'], at: n.at, lost, won, dead,
-    men: mu ? musterOf(ps, p, 1, true) : 0, foeMen: mu ? musterOf(ps, q, 1, true) * (believedMass(s, ps, p, q) / (ps.pMass[q] + 1e-9)) : 0,
+    men: mu ? musterOf(ps, p, 1, true) : 0, foeMen: mu ? musterOf(ps, q, 1, true) * (armyOf(s, ps, p, q) / (ps.pMass[q] + 1e-9)) : 0,
     worn: E(p), foeWorn: E(q), captain, belief: 1 / (1 + expD(-lg)), field, peril: theyCome ? pl : 0, falls: theyCome ? told(pl) : 0, next: theyCome ? next : -1, gate: gateFalls(theyCome && next === ps.pCapital[p] ? pl : gateDanger(s, ps, q, p, true), ps.wAtt[w] === q),
     terms: termsOf(s, ps, w, p, q, swayOf(ps, p, q, ro, rt, lost.length, won.length), theirs ? captive : -1),
     ...yearOf(yearWith(s, ps, T, w, p, q, -1)), as: [],

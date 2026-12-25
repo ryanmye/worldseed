@@ -89,7 +89,7 @@ export function theirTown(s: HistoryState, ps: PolityState, p: number, q: number
   }
   return best
 }
-const might = (s: HistoryState, ps: PolityState, p: number, q: number): number => believedMass(s, ps, p, q) / (ps.pMass[p] + 1e-9)
+const might = (s: HistoryState, ps: PolityState, p: number, q: number): number => armyOf(s, ps, p, q) / (ps.pMass[p] + 1e-9)
 /** The chance that q gives up town v when we tell it to: by its army beside ours, its friends, and what the town is to it. */
 export function askOdds(s: HistoryState, ps: PolityState, p: number, q: number, v: number): number {
   const share = s.pop[v] / (ps.pPop[q] + 1e-9)
@@ -104,6 +104,11 @@ export function buyTerms(s: HistoryState, ps: PolityState, p: number, q: number,
     odds: clamp((AIM.sell + (short ? AIM.sellShort : 0) + (owes ? AIM.sellOwes : 0) - AIM.sellCold * Math.min(1, r >= 0 ? ps.relR[r] : 0)) * (share > AIM.much ? AIM.askMuch : 1), 0.05, AIM.sellMax),
   }
 }
+/**
+ * The army of realm q as a card of p's tells it (lanes words10 and v11; AI play-test #11: "They are weaker than we are" beside 9 chances in 10 to lose): the strength came from
+ * the spies and the chance from the true armies. From link version 11 both come from the captains, who are right; before it, what the spies believe.
+ */
+export const armyOf = (s: HistoryState, ps: PolityState, p: number, q: number): number => (s.aims !== null ? ps.pMass[q] : believedMass(s, ps, p, q))
 /** What a beaten realm q can pay us (years of our revenue). */
 export function silverOf(s: HistoryState, p: number, q: number): number { const R = finRevOrd(s, p), f = s.fin; return R > 0 && f !== null && q < f.pcap ? Math.min(AIM.silverMax, Math.floor((4 * AIM.silver * f.treas[q]) / R) / 4) : 0 }
 const open = (ps: PolityState, p: number, q: number): boolean => q >= 0 && q !== p && ps.pEnded[q] < 0 && !atWar(ps, p, q) && !bound(ps, p, q) && !allied(ps, p, q)

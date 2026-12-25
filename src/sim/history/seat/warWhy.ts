@@ -108,7 +108,7 @@ function allyOf(s: HistoryState, ps: PolityState, p: number, foe: number, defenc
   return { polity: best, strength: third(most / (ps.pMass[p] + 1e-9)), stays }
 }
 /** What our spies make of realm q beside what the odds read: they count too few (-1), or too many (1). */
-function spiesOf(s: HistoryState, ps: PolityState, p: number, q: number): number { const x = believedMass(s, ps, p, q) / (ps.pMass[q] + 1e-9); return x <= 0.8 ? -1 : x >= 1.25 ? 1 : 0 }
+function spiesOf(s: HistoryState, ps: PolityState, p: number, q: number): number { if (s.aims !== null) return 0 /* lane v11: the card tells the true armies */; const x = believedMass(s, ps, p, q) / (ps.pMass[q] + 1e-9); return x <= 0.8 ? -1 : x >= 1.25 ? 1 : 0 }
 
 /** A march on the free town v: what weighs in its chance (orders/march.ts). */
 export function marchWhy(s: HistoryState, ps: PolityState, p: number, v: number): Weighed {

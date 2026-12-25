@@ -42,7 +42,7 @@ import { contestChance, eligibleHeirs, overthrowHazard, pickHeir } from '../rule
 import { finNeed } from '../finance/hooks.ts'
 import { figureheadOf } from '../rulers/deference.ts'
 import { polityFaith } from '../religion/system.ts'
-import { believedMass } from '../beliefs/system.ts' // lane W1
+import { armyOf } from './aims.ts' // lane v11
 import { chordCells } from '../orders/hooks.ts'
 import type { SeatState } from './state.ts'
 import { DIVISIVE, OPTION_RISK, PRIORITY, SEAT, URGENT } from './params.ts'
@@ -1014,10 +1014,11 @@ function recordFoes(s: HistoryState, st: SeatState, c: Card, opts: Option[]): vo
     if (w && s.seatRules >= CHOICES_V) for (const f of foes) f.strength *= spread(ps, p) // (lane Y3: beside the army we could spare for one more war)
     else if (c.kind === DecisionKind.WarOnUs) {
       foes = foesOf(s, ps, p, c.subject, known).slice(0, 1)
-      for (const o of opts) for (const [k, , t] of o.orders) if (k === OrderKind.Ally) foes.push({ polity: t, role: FoeRole.OurAlly, strength: believedMass(s, ps, p, t) / (ps.pMass[p] + 1e-9), mass: 0, capital: 0, shadow: 0, join: s.seatRules >= WAR_HONESTY_V ? callChance(s, ps, p, c.subject, t) : -1, known: true })
+      for (const o of opts) for (const [k, , t] of o.orders) if (k === OrderKind.Ally) foes.push({ polity: t, role: FoeRole.OurAlly, strength: armyOf(s, ps, p, t) / (ps.pMass[p] + 1e-9), mass: 0, capital: 0, shadow: 0, join: s.seatRules >= WAR_HONESTY_V ? callChance(s, ps, p, c.subject, t) : -1, known: true })
     }
     // (lane Y3, link version 6: any realm a card would ask to be our ally, and the chance it swears)
-    if (s.seatRules >= CHOICES_V && c.kind !== DecisionKind.WarOnUs) for (const o of opts) for (const [k, , t] of o.orders) if (k === OrderKind.Ally) foes.push({ polity: t, role: FoeRole.OurAlly, strength: believedMass(s, ps, p, t) / (ps.pMass[p] + 1e-9), mass: 0, capital: 0, shadow: 0, join: answerChance(s, ps, p, t), known: true })
+    if (s.seatRules >= CHOICES_V && c.kind !== DecisionKind.WarOnUs) for (const o of opts) for (const [k, , t] of o.orders) if (k === OrderKind.Ally) foes.push({ polity: t, role: FoeRole.OurAlly, strength: armyOf(s, ps, p, t) / (ps.pMass[p] + 1e-9), mass: 0, capital: 0, shadow: 0, join: answerChance(s, ps, p, t), known: true })
+    if (s.aims !== null) for (const f of foes) if (f.polity >= 0 && f.role !== FoeRole.OurAlly) f.strength = armyOf(s, ps, p, f.polity) / (ps.pMass[p] + 1e-9) * (w ? spread(ps, p) : 1) // lane v11: the armies the odds read
     // (a march: the free town, how strong its walls and people stand against what we could bring, and the captains' reckoning of the day)
     for (const o of opts) for (const [k, , t] of o.orders) if (k === OrderKind.March) { const [r] = marchFront(s, ps, p, t); foes.push({ polity: -1, role: FoeRole.Town, strength: r > 0 ? 1 / r : 99, mass: 0, capital: 0, shadow: 0, join: marchChance(r), known: true }) }
     // lane Z1 (link version 7): what the war is worth, told before it (foes.ts warOdds); and on War is declared on us the chance a year that our capital falls (the rival's war passes it by)

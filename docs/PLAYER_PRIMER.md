@@ -227,7 +227,7 @@ Changelog:
   that has won towns the chances count from now, not from its first day. A friend of the enemy who is also our sworn ally is named so, and our strongest
   ally is mentioned when a war is declared on us. The figure for five years' tolls is what the court left of them.
 - v39 (2026-12-25, lane/v11; **link version 11**; an older link keeps its own cards, goals and rules): **ambitions that move**: when the count has stood still for some eight years a card says why and offers what would move it; the goals
-  are measured against your realm and its neighbours. **No war of yours ends without a card** (what was won and lost, what it was fought for, the last thing to settle). War answers that would change nothing are not offered. A ducal house's
+  are measured against your realm and its neighbours. **No war of yours ends without a card** (what was won and lost, what it was fought for, the last thing to settle). War answers that would change nothing are not offered, and an enemy's strength on a war card is now the true one, which the chances read (it was what our spies believed). A ducal house's
   married cousin writes each time about another matter. See "An ambition that stands still" and "A war is over" below.
 
 ## 1. Starting a world
