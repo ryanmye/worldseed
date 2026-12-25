@@ -3880,6 +3880,8 @@ export interface SeatHistory {
   rivals?: SeatRival[]
   /** lane Z1: the realm's wars as they stood each time a card asked about one (link version 7 and later; absent in older links), a row per WarTurn decision, in order. */
   steers?: SeatSteer[]
+  /** lane v10b: what the wars of a card are worth, all of the realm's together (seat/reckon.ts; absent before link version 10). */
+  outlooks?: SeatOutlook[]
   /** Merge v8: the link version whose throne rules the run used (link version 8 and later; absent in older links): some words depend on it. */
   rules?: number
   /** lane v8a: what was brought to the throne in quiet years (link version 8 and later; absent in older links). */
@@ -3982,6 +3984,24 @@ export interface SeatSteer {
   hire: number; ransom: number; captive: number
   /** The option taken (SeatOptionKey, -1 not yet), the commander chosen (-1), and whether it came off (undefined: not known yet, or nothing to fail). */
   key: number; pick: number; done?: boolean
+}
+
+/** lane v10b: two chances: that when the realm is at war with nobody it holds more towns than today, and that it holds fewer (or is no more). What is left over: as many. */
+export interface Outlook { win: number; cost: number }
+/** lane v10b: what the wars of a card are worth, all those the realm is in counted together with the one the card would begin (seat/reckon.ts). */
+export interface SeatOutlook {
+  /** The decision row, the year and our realm. */
+  d: number; year: number; us: number
+  /** The enemies counted: of the wars under way, then the realm the card would strike (`target`, -1 none). */
+  foes: number[]; target: number
+  /** The odds: as the wars stand; on a card that would begin one, if none of the target's friends comes. */
+  as: Outlook
+  /** The same if one of them comes, and those who may (null: we know of none who could). */
+  joined: Outlook | null; friends: number[]
+  /** A realm that is no friend of the target's and may well use the moment, and the chance that it attacks us before we are at peace (null: none likely). */
+  third: { polity: number; chance: number; ally: boolean } | null
+  /** On the card of a war under way: the odds with an answer that changes them (`option` of the card). */
+  ways: { option: number; win: number; cost: number }[]
 }
 
 /** lane Y2: one ambition as judged from the seat's year (seat/goals.ts): what it asks of this realm, and what stands in reach. */
