@@ -130,14 +130,14 @@ export const DUKE = {
   // who counts as one: the realm's towns, the people of the town its land lies about, how long ago its forefathers wore a crown
   members: 4, landPop: 150, crownYears: 200, cadetAge: 16, captainWins: 1, captainYears: 160,
   // rents (across: what is left of them while the land lies in another realm than the crown they bow to): base x the realm's size + rate x size (as a house's takings, without a court) x the town's wealth; what living like a duke costs a year (x the realm's size); its houses are run by a steward, who keeps a part
-  coin0: 60, rentBase: 11, rent: 0.6, across: 0.5, household: 7, steward: 0.75,
+  coin0: 60, rentBase: 13, rent: 0.6, across: 0.5, household: 7, steward: 0.75,
   // everyone watches a duke: exposure a year at home, less while the heir lives at court, more with the old claim kept warm; doors of a duke are not kicked in lightly
   eyes: 1.5, eyesHostage: 0.35, eyesClaim: 1.3, raid: 0.5,
   // cousins who could marry: at the founding, one more every kinYears, at most kinMax waiting
   kin0: 1, kinYears: 7, kinMax: 4,
   // a marriage, a place in our gift, a child brought up in our hall: by what they want or where they are weak; prices, yearly costs, loyalty, exposure
   marry: [0.12, 0.28, 0.08, 0, -0.16] as readonly number[], marryPride: 0.08, marryCost: 1.2, marryYear: 0.35, marryLoyal: 0.25, xMarry: 3,
-  place: [0.2, 0.02, 0.18, 0.02, 0.16] as readonly number[], placeCost: 0.7, placeYear: 1.35, placeLoyal: 0.08,
+  place: [0.2, 0.02, 0.18, 0.02, 0.16] as readonly number[], placeCost: 0.8, placeYear: 1.05, placeLoyal: 0.08,
   ward: [0.16, 0.02, -0.24, 0.3, 0.1] as readonly number[], wardCost: 0.45, wardYear: 0.45, wardLoyal: -0.12,
   // a name at court: our own put forward; the first season; the claim moves those who hate the throne, and the throne
   putForward: 0.06, seasonFirst: 5, claimGrudge: 0.14, traced: 0.12, hit: 0.06,
@@ -153,6 +153,8 @@ export const LAMP = {
   rest: 82, office: 5, house: 3, realm: 7, chest: 1.8, chestFree: 40, chestMax: 26, pace: 0.12,
   // what it costs: bread, candles and a back stair for everyone who serves (a year, x the realm's size), and a tenth of the chest to the poor every year
   serve: 2.5, poor: 0.1,
+  // what an order puts in the hands of those who join (their kin, a journey, a debt paid): this much of what a purse would be
+  gift: 0.65,
   // from many on people come of themselves: one more can be asked in a season; consent moves with it (a point of belief from mid); under low people talk of doubt (exposure a year a point), under out nobody can be asked, and ours stop believing (a year, each)
   many: 50, mid: 58, odds: 0.006, low: 40, talk: 0.09, out: 20, leave: 0.05, leaveUnder: 32,
   // what we do to it

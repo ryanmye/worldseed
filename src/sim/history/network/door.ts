@@ -65,6 +65,7 @@ export function askOf(s: HistoryState, nx: NetworkState, x: NetPerson, mode: num
   cost *= want ? OPEN.wantCost[x.want] : papers ? OPEN.paperCost : lean ? OPEN.leanCost : 1
   if (x.owes !== undefined && !lean) cost *= OPEN.owesCost
   if (isOrder(nx) && x.want === Want.Coin && want) cost *= 2 // (alms, not wages: a gift to their kin, once)
+  if (lit(nx) && !papers) cost *= LAMP.gift // lane v10house
   let odds = (nx.ear[q] >= 0 ? OPEN.base : OPEN.blind) + (x.weak === Weak.None ? OPEN.none : 0) + (x.source === 1 ? OPEN.general : 0) - OPEN.crowd * n - OPEN.stage * nx.stage[q] - (hunts(s, nx, q) ? OPEN.hunter : 0)
     - NET.cutOdds * Math.min(3, nx.cuts.filter((y) => s.year - y <= NET.cutMemory).length) + (nx.open!.favour[q] >= s.year ? OPEN.favour : 0) + (alone ? OPEN.aloneOdds : 0) - (OPEN.together[together] ?? 0)
   odds += want ? (ok ? OPEN.want : OPEN.wantNot)[x.want] : papers ? OPEN.paper : lean ? (ok ? OPEN.lean : OPEN.leanNot)[x.weak] ?? 0
