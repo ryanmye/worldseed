@@ -51,7 +51,9 @@ export const QUIET = {
   /** Years a routine card keeps from the last one (SEAT.minGap before link version 8). */
   gap: 6,
   /** After this many, no routine matter is left to the court to make room for another (watch.ts, `owed`). */
-  room: 7,
+  room: 8,
+  /** Routine matters left to the court to make room for one of these, if they fall due soon after it. */
+  owed: 3,
   /** Years before the same matter comes again (`late`: once a year has found nothing else), and in which a kind already brought gives way (by `turn` each time). */
   again: 45, late: 25, lately: 70, turn: 3,
   /** A truce told this many years before its end; a neighbours' war, a new crown, our own new reign, a sickness this many years old at most. */
@@ -63,7 +65,7 @@ export const QUIET = {
   outgrown: 1.15, restless: 0.45, stirring: 0.25,
 } as const
 
-/** `owed`: a matter of quiet years stands in for the next two routine ones, if they come soon after (watch.ts). */
+/** `owed`: a matter of quiet years stands in for the next routine ones, if they come soon after (watch.ts). */
 export interface QuietState { runs: SeatTiding[]; ask: SeatTiding | null; owed: number }
 export const createQuiet = (): QuietState => ({ runs: [], ask: null, owed: 0 })
 export const copyTidings = (Q: QuietState): SeatTiding[] => Q.runs.map((x) => ({ ...x }))
@@ -240,5 +242,5 @@ export function quietShown(st: SeatState, d: number): void {
   const Q = st.quiet!
   Q.runs.push({ ...Q.ask!, d })
   Q.ask = null
-  Q.owed = 2
+  Q.owed = QUIET.owed
 }

@@ -65,7 +65,7 @@ function matterWords(h: History, d: number, x: SeatTiding, plain: boolean): stri
   const us = usOf(h, d), y = x.year, q = x.foe >= 0 ? otherWord(h, x.foe, us) : '', t = x.town >= 0 ? townWord(h, x.town, y) : ''
   // (the same matter does not read twice alike)
   const T = h.seat!.tidings!, nth = T.slice(0, T.indexOf(x)).filter((z) => z.why === x.why).length
-  const say = (...xs: string[]) => plain ? '' : xs[nth % xs.length]
+  const say = (...xs: string[]) => plain && x.why !== W.Land ? '' : xs[nth % xs.length] // (free land has nothing else to tell one time from another)
   const army = `Their army is ${strengthWords(x.strength)}.`
   switch (x.why) {
     case W.Truce: { // (the last war between us, by the record)
@@ -98,7 +98,7 @@ function matterWords(h: History, d: number, x: SeatTiding, plain: boolean): stri
     case W.Sickness: { const e = h.epidemics?.[x.other], s = e ? h.diseases?.[e.disease] : undefined; return `${s ? cap(`the ${s.name}`) : 'A sickness'} is at ${t}${x.n < y ? ` since ${x.n}` : ''}. It has not reached a city of ours. ${say('It travels as we do, by ship and by cart, and does not pay the toll.', 'The physicians agree that it is serious, and on nothing else.')}` }
     case W.Idle: if (x.trouble === Tr.Neighbour) return `${cap(q)} lies next door, and its army is ${strengthWords(x.strength)}. The chest holds ${x.n.toFixed(1)} years of revenue. ${say('Silver has never yet stood on a wall.', 'They have sent to ask how we are, twice.', 'The captains have drawn a map, and do not like it.')}`
       return `The chest holds ${x.n.toFixed(1)} years of revenue, and nobody has asked the crown for anything lately. ${x.foe >= 0 ? `The war party has an old claim on the border of ${q}, whose army is ${strengthWords(x.strength)}. ` : ''}${say('The council would like to be remembered for something.', 'The treasurer polishes it, and has begun to give the coins names.', 'The young lords are bored, which has never been cheap.')}`
-    case W.Land: return x.other >= 0 ? `There is good land ${landWords(x.n)} ${t}, with no town near it and no flag on it. ${say('Shepherds have seen it, and say that it is empty; they said it quietly, and in turn.', 'A younger son has drawn a street plan.', 'The surveyors came back late, and sunburnt, and want to go again.')}`
+    case W.Land: return x.other >= 0 ? `There is good land ${landWords(x.n)} ${t}, with no town near it and no flag on it. ${say('Shepherds have seen it, and say that it is empty; they said it quietly, and in turn.', 'A younger son has drawn a street plan.', 'The surveyors came back late, and sunburnt, and want to go again.', 'A hermit lives there, and says that it is taken.', 'The last men sent to measure it sent for their wives.')}`
       : `Our maps stop not far from ${t}. ${say('The mapmaker has filled the space with a whale, and is not proud of it.', 'What lies beyond is known to three sailors, who do not agree.')}`
     case W.Walls: return `${t}, some ${num(x.n)} people, ${q ? `lies on our border with ${q} and has no wall. ${army}` : 'is the largest of our towns after the capital, and has no wall.'} ${say('The town keeps geese, which are said to be nearly as good.', 'The children there play at being besieged, and lose.', 'A pedlar walked in last week by night, and out again, to win a bet.')}`
   }
