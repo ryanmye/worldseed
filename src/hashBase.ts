@@ -58,6 +58,8 @@ export const G0_V6_GOLDENS: Readonly<Record<number, string>> = { 1: '8e35e7333b4
 export const G0_V7_GOLDENS: Readonly<Record<number, string>> = { 1: '8e35e7333b4f1324', 42: 'a7f6175bbf793e37', 1234: '965035c3a2465a48' }
 /** Lane v9a: the realistic goldens of link version 8 (`scripts/g0.ts --preset v8`): LINK_VERSION 9 changes only seated runs, so they are G0_GOLDENS too. */
 export const G0_V8_GOLDENS: Readonly<Record<number, string>> = { 1: '8e35e7333b4f1324', 42: 'a7f6175bbf793e37', 1234: '965035c3a2465a48' }
+/** Merge v10: the realistic goldens of link version 9 (`scripts/g0.ts --preset v9`): LINK_VERSION 10 changes only seated runs, so they are G0_GOLDENS too. */
+export const G0_V9_GOLDENS: Readonly<Record<number, string>> = { 1: '8e35e7333b4f1324', 42: 'a7f6175bbf793e37', 1234: '965035c3a2465a48' }
 export const G0_YEARS = 2000
 
 type TypedCtor = new (src: ArrayLike<number>) => ArrayBufferView

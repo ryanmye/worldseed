@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { generateWorld } from '../index.ts'
 import { simulateHistory } from './index.ts'
 import { hashValue } from '../../historyCache.ts'
-import { G0_GOLDENS, G0_OFF_GOLDENS, G0_V2_GOLDENS, G0_V3_GOLDENS, G0_V4_GOLDENS, G0_V5_GOLDENS, G0_V6_GOLDENS, G0_V7_GOLDENS, G0_V8_GOLDENS, G0_YEARS, hashBase } from '../../hashBase.ts'
+import { G0_GOLDENS, G0_OFF_GOLDENS, G0_V2_GOLDENS, G0_V3_GOLDENS, G0_V4_GOLDENS, G0_V5_GOLDENS, G0_V6_GOLDENS, G0_V7_GOLDENS, G0_V8_GOLDENS, G0_V9_GOLDENS, G0_YEARS, hashBase } from '../../hashBase.ts'
 import {
   expandPreset, LINK_VERSION, PRESET_DEFAULT, presetOptionsFromParams, presetParams, PRESETS, PRESET_SWITCHES, PRESET_URL_KEYS, seatRulesOf, STORIES_V, RIVAL_V, NETWORK_V, STEER_V, QUIET_V, TIDINGS_V,
 } from './presets.ts'
@@ -198,5 +198,6 @@ describe('presets', () => {
     const run = (v: string) => hashBase(simulateHistory(generateWorld(42), { years: 900, ...at(v) }))
     expect(run('9')).toBe(run('8'))
     expect(G0_V8_GOLDENS).toEqual(G0_GOLDENS)
+    expect(G0_V9_GOLDENS).toEqual(G0_GOLDENS)
   }, 900_000)
 })
