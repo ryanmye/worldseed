@@ -107,8 +107,8 @@ export function pressOf(s: HistoryState, ps: PolityState, p: number, x: number, 
 const lg = (x: number, a: number, b: number): number => logD(x < a ? a : x > b ? b : x)
 const chance = (z: number): number => 1 / (1 + expD(-z))
 const win = (r: number): number => (r * r) / (r * r + 1)
-/** What the odds are read for: a war not yet begun (the first blow is ours, and may be struck again every year), one with a friend of the target's in the field, a line held. */
-export interface Case { strike?: boolean; friend?: boolean; line?: boolean }
+/** What the odds are read for: a war not yet begun (the first blow is ours, and may be struck again every year), one with a friend of the target's in the field, a line held, a war just declared on us. */
+export interface Case { strike?: boolean; onUs?: boolean; friend?: boolean; line?: boolean }
 /** What the odds are read from: a year's towns likely won and lost over all our fronts, the best strike of each side, their armies over ours, how worn we are, our chest, their capital in our reach. */
 export function facts(s: HistoryState, ps: PolityState, p: number, fronts: readonly Front[], c: Case): number[] {
   let G = 0, L = 0, ours = 0, theirs = 0, mass = 0, cap = 0
@@ -121,14 +121,15 @@ export function facts(s: HistoryState, ps: PolityState, p: number, fronts: reado
     if (f.theirs > theirs) theirs = f.theirs
     mass += f.mass
   }
-  const R = finRevOrd(s, p), chest = R > 0 ? Math.max(-1, Math.min(2, s.fin!.treas[p] / R)) : 0, o = lg(ours, 0.2, 5)
-  return [1, lg(G, 0.05, 3), lg(L, 0.05, 3), o, lg(theirs, 0.1, 3), lg(mass, 0.1, 4), Math.min(1, ps.pExh[p]), chest, cap, c.friend ? 1 : 0, c.line ? 1 : 0, c.strike ? 1 : 0, c.strike ? o : 0]
+  const R = finRevOrd(s, p), chest = R > 0 ? Math.max(-1, Math.min(2, s.fin!.treas[p] / R)) : 0, o = lg(ours, 0.2, 5), t = lg(theirs, 0.1, 3)
+  return [1, lg(G, 0.05, 3), lg(L, 0.05, 3), o, t, lg(mass, 0.1, 4), Math.min(1, ps.pExh[p]), chest, cap, c.friend ? 1 : 0, c.line ? 1 : 0, c.strike ? 1 : 0, c.strike ? o : 0, fronts.length - 1, c.onUs ? 1 : 0, c.strike ? t : 0]
 }
 /** How many figures `facts` gives. */
-export const COUNTED = 13
-// Fitted on 0 cards of wars (FITNOTE)
-const WIN: readonly number[] = [-0.239, 1.268, -0.28, 0.22, -0.486, -0.404, -0.635, 0.205, 1.535, -0.298, -0.247, 0.328, -0.466]
-const COST: readonly number[] = [-0.046, -0.385, 0.767, -0.585, 0.48, -0.009, -0.427, 0.039, -1.002, 0.069, 1.045, -0.226, 0.321]
+export const COUNTED = 16
+// Fitted on 1,955 cards of wars that were over (903 strikes, 223 wars on us, 829 cards of a war under way; seeds 6002-6031, both presets, the first to the fourth
+// realm, warlike bots that answer by lot; runs/v10odds/a.jsonl, tools/final.py): AUC 0.88 for more towns, 0.87 for fewer, each seed told by a fit on others.
+const WIN: readonly number[] = [-0.605, 0.844, -0.258, 0.733, -0.444, -0.287, -0.621, 0.231, 2.081, -0.393, -0.39, 0.211, -0.49, 0.174, -0.464, -0.073]
+const COST: readonly number[] = [0.437, -0.306, 1.03, -0.655, 0.375, 0.063, -0.479, -0.028, -1.234, 0.301, 1.426, -0.227, 0.28, -0.3, -0.17, -0.292]
 export function odds(x: readonly number[]): Outlook {
   const dot = (w: readonly number[]): number => { let z = 0; for (let i = 0; i < x.length; i++) z += w[i] * x[i]; return chance(z) }
   const a = dot(WIN), b = dot(COST), over = a + b
@@ -154,15 +155,15 @@ function thirdOf(s: HistoryState, ps: PolityState, p: number, target: number, fo
 const OATHS = 0.5
 
 /** The reckoning on a card: of the wars under way, and with `foes` (foes.ts foesOf: the target first) of the one it would begin. */
-export function outlookOf(s: HistoryState, ps: PolityState, p: number, d: number, foes: readonly Foe[], known: (x: number) => boolean, ways: readonly { option: number; way: Way }[]): SeatOutlook {
+export function outlookOf(s: HistoryState, ps: PolityState, p: number, d: number, foes: readonly Foe[], known: (x: number) => boolean, onUs: boolean, ways: readonly { option: number; way: Way }[]): SeatOutlook {
   const target = foes.length > 0 && foes[0].role === FoeRole.Target ? foes[0].polity : -1
   const friends = target < 0 ? [] : foes.filter((f) => f.known && (f.role === FoeRole.Overlord || f.role === FoeRole.Ally)).map((f) => f.polity)
-  const first = target < 0 ? [] : [{ foe: target, att: true }], fronts = frontsOf(s, ps, p, first), strike = target >= 0, as = odds(facts(s, ps, p, fronts, { strike }))
+  const first = target < 0 ? [] : [{ foe: target, att: true }], fronts = frontsOf(s, ps, p, first), strike = target >= 0, as = odds(facts(s, ps, p, fronts, { strike, onUs }))
   const with1 = friends.length > 0 ? odds(facts(s, ps, p, frontsOf(s, ps, p, [...first, ...friends.map((foe) => ({ foe, att: false }))]), { strike, friend: true })) : null
   const joined = with1 && { win: Math.min(as.win, with1.win), cost: Math.max(as.cost, with1.cost) } // (a friend with an open border is one more to take towns from: it does not make the war a better one)
   return {
     d, year: s.year, us: p, foes: fronts.map((f) => f.foe), target, as, joined, friends, third: thirdOf(s, ps, p, target, foes, known),
-    ways: ways.map(({ option, way }) => ({ option, ...odds(facts(s, ps, p, frontsOf(s, ps, p, first, way), { line: way.line })) })),
+    ways: ways.map(({ option, way }) => ({ option, ...odds(facts(s, ps, p, frontsOf(s, ps, p, first, way), { line: way.line, onUs })) })),
   }
 }
 /** The odds of a war with the chance that a friend of the target comes counted in: the risk word's. */

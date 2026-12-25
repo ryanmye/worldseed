@@ -1,6 +1,6 @@
 # worldseed player primer
 
-Version: 35 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
+Version: 36 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
 this file, and nothing else, to learn how to play. Each item was checked against the code named beside it. A lane that
 changes the UI controls, the cards, the orders or the seat options updates this file and bumps the version (see
 _LANE_BRIEF.md "Bots and primer"). `src/bots/coverage.test.ts` fails when a keyboard shortcut or a decision kind is missing here.
@@ -216,6 +216,10 @@ Changelog:
 - v34 (2026-12-25, lane/hud9, display only): the odds say two things, on the card and in Your throne: **"50 years: 41% unshaken, 95% still standing"**: unshaken is no blow at all (section 6's list); **still standing** is that you hold the throne at the end, whatever shook it (it is lost when the realm ends with no throne left to your house, or the lords' league takes it). An option's "Unshaken: 42% → 36%" moves the first.
 - v35 (2026-12-25, lane/v9a; **link version 9**; an older link keeps its own cards and rules): **quiet years**. When some eight years have passed without a card, the court brings what concerns the realm most just then (Tidings),
   and silver nobody has a use for is asked about after six. Leaving such a card costs no Authority. A realm in danger already is told so on the card, and is offered only what helps it. See "Quiet years" below.
+- v36 (2026-12-25, lane/v10odds; **link version 10**; an older link keeps its own numbers): **one reckoning for all your wars**. Every card of a war gives the same two chances: that you **end with more towns than today**, and
+  with fewer, when you are at war with nobody. A strike says the chance if the target's friends stay out and if one of them comes, and names a third realm that may well use the moment. War is declared on us counts your other wars
+  too and names them ("The war with Lothitri counted too, about 3 chances in 10…"), and says so when the enemy comes for a realm you struck. In a war under way each answer that changes the fighting (a captain, hired
+  men, the line) ends with what it does to the whole ("In the end: more towns 5 in 10, not 4; fewer 2"), also when that is nothing.
 
 ## 1. Starting a world
 

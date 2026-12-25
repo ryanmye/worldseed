@@ -1015,7 +1015,7 @@ function recordFoes(s: HistoryState, st: SeatState, c: Card, opts: Option[]): vo
     // lane v10b (link version 10): all our wars in one reckoning, on every card of a war; the risk word reads it with the chance that a friend of theirs comes counted in
     let o3: Outlook | null = null
     if (Z && st.outlooks !== null && (w || c.kind === DecisionKind.WarOnUs || c.kind === DecisionKind.WarTurn)) {
-      const x = outlookOf(s, ps, p, st.dYear.length - 1, w ? foes : [], known, waysOf(s, ps, p, c, opts))
+      const x = outlookOf(s, ps, p, st.dYear.length - 1, w ? foes : [], known, c.kind === DecisionKind.WarOnUs, waysOf(s, ps, p, c, opts))
       if (x.foes.length > 0) { st.outlooks.push(x); o3 = blended(x, foes) }
     }
     for (const f of foes) { const t = f.role === FoeRole.Target; const o = o3 ?? o1 ?? o2; st.foeCost.push(o !== null && t ? o.cost : -1); st.foeWin.push(o !== null && t ? o.win : -1) }
