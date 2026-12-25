@@ -473,6 +473,9 @@ export function createLanding(deps: LandingDeps): Landing {
     const r = disc.getBoundingClientRect()
     setHole(r.left + r.width / 2, r.top + r.height / 2, r.height / 2)
     doc.classList.add('landing-leaving')
+    // (a scrolled page: the window goes to its top at once, where the app's bars belong; the fading page stays where it was)
+    root.style.transform = `translateY(${-window.scrollY}px)`
+    window.scrollTo(0, 0)
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
     root.setAttribute('aria-hidden', 'true')
     shownSeed = s
