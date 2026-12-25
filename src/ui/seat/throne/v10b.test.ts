@@ -51,6 +51,9 @@ describe('one reckoning on every card of a war', () => {
     expect(wayWords(x, 2)).toBe(' In the end: more towns 3 in 10, not 4; fewer 9, not 3.')
     expect(wayWords(x, 3)).toBe('')
     const now = briefOf(DecisionKind.WarTurn, 'S.', [{ win: `Toha, 27, bold: he has never led an army. The next battle: about 5 chances in 10 with him, 4 without.${wayWords(x, 0)}`, price: 'P.', note: '' }]).options[0].win.now
+    const same = briefOf(DecisionKind.WarTurn, 'S.', [{ win: `Toha, 27, bold: he has never led an army. The year with him: about 5 chances in 10 that we take Gota next year, as now.${wayWords(x, 1)}`, price: 'P.', note: '' }]).options[0].win
+    expect(same.now).toBe('Toha, 27, bold: he has never led an army. In the end: the same as without.')
+    expect(same.all).toMatch(/more towns 4 in 10, fewer 3, as without/)
     expect(now).toBe('Toha, 27, bold: he has never led an army. In the end: more towns 5 in 10, not 4; fewer 3.')
   })
 })

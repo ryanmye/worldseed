@@ -9,7 +9,7 @@ import { HUD, hudRowOf } from './hudModel.ts'
 import { commanderName, traitWord } from '../../battleFormat.ts'
 import { otherWord, townWord } from '../seatFormat.ts'
 import type { OptionTint } from '../seatFormat.ts'
-import { chanceWords, dangerWords } from './warWords.ts'
+import { chanceWords, dangerWords, lossRisk } from './warWords.ts'
 import { outlookAt, standWords, wayWords } from './outlook.ts' // lane v10b
 import { revenueWords } from './bargain.ts'
 import { rulerTitle } from './callbacks.ts'
@@ -194,6 +194,9 @@ export interface SteerOption { label: string; win: string; price: string; risk: 
 /** (lane Z1b: of the chance that comes true, SeatSteer.falls: the old steps, 0.6, 0.4 and 0.15 of the strike's own odds, told by the same measure) */
 const danger = (x: number) => (x >= 0.45 ? 'grave' : x >= 0.3 ? 'high' : x >= 0.13 ? 'some' : 'low')
 
+/** lane v10b: the graver of two risk words. */
+const worse = (a: string, b: string): string => { const W = ['low', 'some', 'high', 'grave']; return W.indexOf(a) >= W.indexOf(b) ? a : b }
+
 export function steerOption(h: History, d: number, option: number): SteerOption | null {
   const x = steerAt(h, d)
   if (!x) return null
@@ -212,8 +215,8 @@ export function steerOption(h: History, d: number, option: number): SteerOption 
       const credit = creditWords(bindAt(h, d), h.wars.attacker[x.war] === x.us, debt, (h.seat!.rules ?? 0) >= 8 && !lent) // lane v8b; merge v8: the limit of link version 8, while no order to borrow stands
       const falls = x.next >= 0 && x.falls >= 0.1 ? `${cap((x.next === capital(h, x.us, y) ? dangerWords : chanceWords)(x.falls))} that ${townWord(h, x.next, y)} falls next year.` : 'Another year of dead.'
       const spent = (credit ? ` ${credit}` : '') + (x.worn >= 0.5 ? ` We are ${pc(x.worn)} worn; at 100% the war ends as it stands that day.` : '')
-      if (x.line) return { label: 'Keep to the line', win: `The line stands until ${x.line} at the latest, and each quiet year there are ${chanceWords(x.quits).replace('about ', '')} that they go home.${stand.win && ` ${stand.win}`}`, price: (stand.cost && `${stand.cost} `) + falls + spent, risk: danger(Math.max(x.falls, x.gate * 0.75)), badge: 'Wait', tag: 'War', tint: 'works' }
-      return { label: 'Press on', win: (x.foeWorn >= 0.5 && x.foeWorn > x.worn ? `They are ${pc(x.foeWorn)} worn, more than we are: they may break first.` : `${x.captain < 0 ? 'The lords will find the army a captain. ' : ''}No terms, no silver: what we hold at the end is ours.`) + (stand.win && ` ${stand.win}`), price: (stand.cost && `${stand.cost} `) + falls + spent, risk: danger(Math.max(x.falls, x.gate * 0.75)), badge: warCostBadge(h.wars.attacker[x.war] === x.us), tag: 'War', tint: 'war' }
+      if (x.line) return { label: 'Keep to the line', win: `The line stands until ${x.line} at the latest, and each quiet year there are ${chanceWords(x.quits).replace('about ', '')} that they go home.${stand.win && ` ${stand.win}`}`, price: (stand.cost && `${stand.cost} `) + falls + spent, risk: worse(danger(Math.max(x.falls, x.gate * 0.75)), all ? lossRisk(all.as.cost) : 'low'), badge: 'Wait', tag: 'War', tint: 'works' }
+      return { label: 'Press on', win: (x.foeWorn >= 0.5 && x.foeWorn > x.worn ? `They are ${pc(x.foeWorn)} worn, more than we are: they may break first.` : `${x.captain < 0 ? 'The lords will find the army a captain. ' : ''}No terms, no silver: what we hold at the end is ours.`) + (stand.win && ` ${stand.win}`), price: (stand.cost && falls !== 'Another year of dead.' ? stand.cost : stand.cost ? `${stand.cost} ${falls}` : falls) + spent, risk: worse(danger(Math.max(x.falls, x.gate * 0.75)), all ? lossRisk(all.as.cost) : 'low'), badge: warCostBadge(h.wars.attacker[x.war] === x.us), tag: 'War', tint: 'war' }
     }
     case K.SeekTerms: {
       const t = x.terms

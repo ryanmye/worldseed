@@ -56,6 +56,8 @@ export function friendsWords(h: History, d: number): string {
     .map((f) => `${cap(otherWord(h, f.polity, us))}, its ${f.role === FoeRole.Overlord ? 'overlord' : 'ally'}, ${strengthWords(f.strength)}, ${comes(f.join)}.`).join(' ')
 }
 
+/** lane v10b: the risk word of a chance that a war costs more towns than it wins (costRisk's steps). */
+export const lossRisk = (c: number): string => (c >= 0.4 ? 'grave' : c >= 0.15 ? 'high' : 'some')
 /** lane Z1: the risk word of a war of our choosing by its odds ('' before link version 7): the word is the chance that it costs more than it wins. */
 export const costRisk = (rows: readonly FoeRow[]): string => { const c = rows.find((f) => f.role === FoeRole.Target)?.cost ?? NaN, g = gateOf(rows); return !Number.isFinite(c) ? '' : c >= 0.4 || g >= 0.25 ? 'grave' : c >= 0.15 || g > 0 ? 'high' : 'some' }
 /** lane Y3: the greatest danger to our capital in the war of decision d, a year (0 none told). */
