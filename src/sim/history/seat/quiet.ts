@@ -1,12 +1,17 @@
-// seat: lane v8a, quiet years (link version 8, QUIET_V). AI play-test #7: "13 to 16 years without a card, four times". Quiet years were quiet because
+// seat: lane v8a, lane v9a, quiet years (link version 9, TIDINGS_V). AI play-test #7: "13 to 16 years without a card, four times". Quiet years were quiet because
 // the ordinary cards wait for their own events and their cooldowns; the world went on all the same. When the throne has been asked nothing for some
 // years, the court brings the thing that concerns the realm most just now, out of what the state holds (TidingWhy): a truce about to run out, two
 // neighbours at war, a new crown next door, an heir of an age to marry and who would have them, a town grown larger than the capital, a town near
 // rising, a sickness abroad, a border town without a wall, our own new ruler's first years. Each is asked with options that do something (orders the
 // throne already has) and one that leaves it be; the same matter is not brought twice in a lifetime, and the same kind waits its turn behind the others.
 //
-// Pure reads: nothing is drawn and no event is pushed. The rows are History.seat.tidings, absent before link version 8 and for a shadow network.
-import { AmbitionKind, PurseDeed, ReckonWhy, DecisionKind, EventType, OrderKind, OrderReason, SeatOptionKey as K, TidingWhy as W } from '../../../contract.ts'
+// Lane v9a, after the first try lost too many reigns (runs/v9a/PROGRESS.md): leaving such a matter to the court took six points of Authority each time, a
+// restless town was offered walls that it then held against us, gifts and envoys that would do nothing were sold beside those that would, and a realm
+// with a neighbour three times its strength was asked about pebbles. So: leaving it costs nothing; a realm in danger (`trouble`) is told so, and is offered
+// only what helps it; nothing is offered that likely comes to nothing; idle silver goes first to where the realm is weak, and only then to claims and stones.
+//
+// Pure reads: nothing is drawn and no event is pushed. The rows are History.seat.tidings, absent before link version 9 and for a shadow network.
+import { AmbitionKind, PurseDeed, ReckonWhy, DecisionKind, EventType, OrderKind, OrderReason, SeatOptionKey as K, TidingWhy as W, TroubleWhy as Tr } from '../../../contract.ts'
 import type { SeatTiding } from '../../../contract.ts'
 import type { HistoryState } from '../state.ts'
 import type { PolityState } from '../polity/state.ts'
@@ -20,7 +25,8 @@ import { believedMass } from '../beliefs/system.ts'
 import { ORDERS } from '../orders/params.ts'
 import { orderCheck } from '../orders/system.ts'
 import { chordCells, polityOrder } from '../orders/hooks.ts'
-import { affords } from './choices6.ts'
+import { affords, answerChance } from './choices6.ts'
+import { BIND, obeyOf } from './bindParams.ts'
 import { BARGAIN } from './bargainParams.ts'
 import { SEAT } from './params.ts'
 import { borderTown, matchChance } from './rival.ts'
@@ -34,10 +40,14 @@ import { borderAdvantage, contacted, frontierBeyond, type Card, type Option } fr
 export const QUIET = {
   /** Years without a card after which a fresh matter is brought, and after which any is. */
   fresh: 8, any: 8,
-  /** A crown with silver and Authority to spare (years of revenue, points) is asked what to do with them sooner. */
-  idle: 6, chest: 4, authority: 55, chestAgain: 40,
+  /** A crown with silver to spare (years of revenue) is asked what to do with it sooner. */
+  idle: 6, chest: 4, chestAgain: 40,
   /** What must stay in the chest (years of revenue) after a dowry or gifts offered in a quiet year, and after a great work's first payment: a quiet year is no reason to be poor. */
-  leave: 0.75, leaveWork: 2.5,
+  leave: 1.5, leaveWork: 2.5,
+  /** lane v9a: the realm is in danger already below this chest (years of revenue), this Authority, above this debt, and beside a neighbour this many times as strong. */
+  poor: 1, weak: 55, debt: 0.5, strong: 1.5,
+  /** lane v9a: envoys are sent for an oath from this chance on; the chest is opened to the lords where there is this much Authority to win; a claim is pressed at Authority where the lords carry the order out. */
+  ask: 0.2, gain: 10, press: 70,
   /** Years a routine card keeps from the last one (SEAT.minGap before link version 8). */
   gap: 6,
   /** After this many, no routine matter is left to the court to make room for another (watch.ts, `owed`). */
@@ -67,10 +77,11 @@ export function quietCard(s: HistoryState, st: SeatState, ps: PolityState, p: nu
   Q.ask = null
   const late = since > QUIET.any, again = late ? QUIET.late : QUIET.again
   const k = st.people, cap = ps.pCapital[p], R = s.rul, y = s.year
+  const auth = s.bind !== null ? authorityNow(s, p) : 100
   const found: Found[] = []
   const ok = (o: Option): boolean => o.orders.every(([kd, a, t]) => orderCheck(s, kd, a, t) === OrderReason.None)
   const add = (why: number, score: number, fresh: boolean, d: Partial<SeatTiding>, options: (Option | false)[], own: number = K.StayOut) => {
-    const x: SeatTiding = { d: -1, year: y, why: why as SeatTiding['why'], foe: -1, other: -1, town: cap, n: 0, born: -1, female: false, strength: 0, strength2: 0, match: 0, match2: 0, ...d }
+    const x: SeatTiding = { d: -1, year: y, why: why as SeatTiding['why'], foe: -1, other: -1, town: cap, n: 0, born: -1, female: false, strength: 0, strength2: 0, match: 0, match2: 0, trouble, ...d }
     if (x.foe >= 0) x.match = matchChance(s, ps, p, x.foe, 1)
     if (why === W.HeirGrown && x.other >= 0) x.match2 = matchChance(s, ps, p, x.other, 1)
     if (why === W.OwnReign && near.length > 0) x.match = matchChance(s, ps, p, near[0].q, 1)
@@ -81,11 +92,11 @@ export function quietCard(s: HistoryState, st: SeatState, ps: PolityState, p: nu
     const lately = Q.runs.filter((r) => r.why === why && y - r.year < QUIET.lately).length
     found.push({ x, score: score - QUIET.turn * lately, fresh, options: [...opts, { key: own, orders: [] }] })
   }
-  const chest = chestOf(s, p), spare = (x: number, left: number): boolean => affords(s, p, x) && (s.bind === null || chest >= x + left)
-  const ask = (q: number): Option => ({ key: K.SeekAlly, orders: [[OrderKind.Ally, p, q]] })
-  const wed = (q: number): Option | false => spare(BARGAIN.dowry, QUIET.leave) && R !== null && !tied(R, p, q) && matchChance(s, ps, p, q, 1) >= QUIET.match && { key: K.OfferMatch, orders: [[OrderKind.Marry, p, q]] }
-  const wall = (v: number): Option | false => v >= 0 && ps.walls[v] <= 0 && s.pop[v] >= ORDERS.fortifyPop * WALLS.pop && { key: v === cap ? K.Fortify : K.Crush, orders: [[OrderKind.Fortify, v, -1]] }
-  const gold: Option | false = spare(SEAT.placateR, QUIET.leave) && (s.orders === null || polityOrder(s.orders, OrderKind.Placate, p) < 0) && { key: K.Placate, orders: [[OrderKind.Placate, p, -1]] }
+  const chest = chestOf(s, p), spare = (x: number, left: number): boolean => trouble !== Tr.Debt && affords(s, p, x) && (s.bind === null || chest >= x + left)
+  const ask = (q: number): Option | false => answerChance(s, ps, p, q) >= QUIET.ask && { key: K.SeekAlly, orders: [[OrderKind.Ally, p, q]] }
+  const wed = (q: number): Option | false => !grave && spare(BARGAIN.dowry, QUIET.leave) && R !== null && !tied(R, p, q) && matchChance(s, ps, p, q, 1) >= QUIET.match && { key: K.OfferMatch, orders: [[OrderKind.Marry, p, q]] }
+  // (walls are ordered of lords who will raise them)
+  const wall = (v: number): Option | false => v >= 0 && obeyOf(auth) >= 1 && ps.walls[v] <= 0 && s.pop[v] >= ORDERS.fortifyPop * WALLS.pop && { key: v === cap ? K.Fortify : K.Crush, orders: [[OrderKind.Fortify, v, -1]] }
   const might = (q: number): number => believedMass(s, ps, p, q) / (ps.pMass[p] + 1e-9)
 
   // the neighbours we know, the stronger first
@@ -97,6 +108,12 @@ export function quietCard(s: HistoryState, st: SeatState, ps: PolityState, p: nu
     if (ps.pEnded[q] < 0 && contacted(s, ps, k, q)) near.push({ q, r, m: might(q) })
   }
   near.sort((a, b) => b.m - a.m || a.q - b.q)
+  const strong = near.find((z) => z.m >= QUIET.strong && !bound(ps, p, z.q) && !allied(ps, p, z.q)) ?? null
+  const trouble = troubleOf(s, ps, p, chest, auth, strong !== null), grave = trouble !== Tr.None && trouble !== Tr.Neighbour
+  const gold: Option | false = spare(SEAT.placateR, grave ? 0.5 : QUIET.leave) && (s.orders === null || polityOrder(s.orders, OrderKind.Placate, p) < 0) && { key: K.Placate, orders: [[OrderKind.Placate, p, -1]] }
+  const purse = (key: number, deed: number): Option => ({ key, orders: [[OrderKind.Purse, p, deed]] })
+  const arm: Option | false = !grave && s.bind !== null && s.bind.armed < y && spare(BIND.arm, QUIET.leave) && purse(K.ArmLevies, PurseDeed.ArmLevies)
+  const open: Option | false = s.bind !== null && auth <= 100 - QUIET.gain && spare(BIND.open, QUIET.leave) && purse(K.OpenChest, PurseDeed.OpenChest)
 
   for (const { q, r, m } of near) {
     if (atWar(ps, p, q)) continue
@@ -139,23 +156,24 @@ export function quietCard(s: HistoryState, st: SeatState, ps: PolityState, p: nu
     if (big < 0 || s.pop[v] > s.pop[big]) big = v
     if (s.pop[v] >= SEAT_TOWN && (hot < 0 || ps.unrest[v] > ps.unrest[hot])) hot = v
   }
-  if (cap >= 0 && big >= 0 && s.pop[big] >= QUIET.outgrown * s.pop[cap]) add(W.Outgrown, 6, false, { town: big, n: s.pop[big] }, [{ key: K.MoveCourt, orders: [[OrderKind.Seat, p, big]] }, wall(cap)], K.Stay)
-  if (hot >= 0 && ps.unrest[hot] >= (late ? QUIET.stirring : QUIET.restless) * UNREST.revolt) add(W.Restless, 5, false, { town: hot, n: ps.unrest[hot] / UNREST.revolt }, [gold, wall(hot)], K.Ignore)
+  if (cap >= 0 && big >= 0 && s.pop[big] >= QUIET.outgrown * s.pop[cap] && !grave) add(W.Outgrown, 6, false, { town: big, n: s.pop[big] }, [{ key: K.MoveCourt, orders: [[OrderKind.Seat, p, big]] }, wall(cap)], K.Stay)
+  // (lane v9a: no walls for a town about to rise: it would hold them against us)
+  if (hot >= 0 && ps.unrest[hot] >= (late ? QUIET.stirring : QUIET.restless) * UNREST.revolt) add(W.Restless, ps.unrest[hot] >= 0.8 * UNREST.revolt ? 8 : 5, false, { town: hot, n: ps.unrest[hot] / UNREST.revolt }, [gold], K.Ignore)
   // a sickness in the lands we know, not yet in ours
   for (let e = s.events.length - 1; e >= 0 && y - s.events[e].year <= QUIET.sick; e--) {
     const x = s.events[e], v = x.settlement
     if ((x.type !== EventType.GreatEpidemic && x.type !== EventType.CityStricken) || st.epidemics.has(x.value) || v < 0 || s.abandoned[v] >= 0 || ps.polity[v] === p || s.know.known[k * s.terrain.cellCount + s.cell[v]] < 0) continue
     const ports = s.living.filter((id) => ps.polity[id] === p && s.port[id] >= 0 && !s.outpost[id] && orderCheck(s, OrderKind.Quarantine, id, -1) === OrderReason.None).sort((a, b) => s.pop[b] - s.pop[a] || a - b).slice(0, SEAT.plagueQuarantine)
-    if (ports.length > 0) add(W.Sickness, 8, true, { town: v, other: x.value, n: x.year }, [{ key: K.Quarantine, orders: ports.map((id) => [OrderKind.Quarantine, id, -1]) }], K.Ignore)
+    if (ports.length > 0 && trouble !== Tr.Chest && trouble !== Tr.Debt) add(W.Sickness, 8, true, { town: v, other: x.value, n: x.year }, [{ key: K.Quarantine, orders: ports.map((id) => [OrderKind.Quarantine, id, -1]) }], K.Ignore)
     break
   }
   // a border town with nothing round it, on the side of the strongest neighbour
   for (const { q, m } of near) {
     const v = bound(ps, p, q) ? -1 : borderTown(s, ps, p, q)
-    if (v >= 0 && wall(v) !== false) { add(W.Walls, 4 + Math.min(1, m), false, { foe: q, town: v, n: s.pop[v], strength: m }, [wall(v), wed(q), ask(q)]); break }
+    if (v >= 0 && wall(v) !== false) { add(W.Walls, m >= QUIET.strong ? 8 : 4 + Math.min(1, m), false, { foe: q, town: v, n: s.pop[v], strength: m }, [wall(v), ask(q), m >= QUIET.strong && arm, wed(q)]); break }
   }
   // free land that our people know, and the edge of what they know
-  if (s.know.P > k && cap >= 0) {
+  if (s.know.P > k && cap >= 0 && trouble !== Tr.War && trouble !== Tr.League && trouble !== Tr.Court) {
     const site = freeLand(s, k, cap), far = late ? frontierBeyond(s, k, s.cell[cap]) : -1
     if (site >= 0 || far >= 0) add(W.Land, 4.6, false, { town: cap, other: site, n: site >= 0 ? Math.round(chordCells(s, s.cell[cap], site) / (1.12 / s.terrain.n)) : 0 }, [site >= 0 && { key: K.Settle, orders: [[OrderKind.Settle, k, site]] }, far >= 0 && { key: K.ExploreOn, orders: [[OrderKind.Explore, k, far]] }], K.Stay)
   }
@@ -163,21 +181,38 @@ export function quietCard(s: HistoryState, st: SeatState, ps: PolityState, p: nu
   if (late && big >= 0) add(W.Walls, 3.5, false, { town: big, n: s.pop[big] }, [wall(big)])
   // silver and the lords' ear, and nothing to do with either: a claim to press, a great work, the levies drilled
   // (a reign that is for a great work has a card of its own for its silver: watch.ts patronageCard)
-  if (s.bind !== null && st.opts.ambitions?.[0] !== AmbitionKind.Monument && s.year - s.bind.last[ReckonWhy.Full] >= QUIET.late && chest >= QUIET.chest && authorityNow(s, p) >= QUIET.authority && ps.pWars[p] === 0) {
+  if (s.bind !== null && st.opts.ambitions?.[0] !== AmbitionKind.Monument && s.year - s.bind.last[ReckonWhy.Full] >= QUIET.late && chest >= QUIET.chest && trouble !== Tr.War && trouble !== Tr.Debt) {
     let foe = -1, ca = 0
-    for (const { q } of near) {
+    if (trouble === Tr.None && auth >= QUIET.press) for (const { q } of near) {
       const a = borderAdvantage(ps, p, q)
       if (a > ca && a >= SEAT.claimAdv && !bound(ps, p, q) && !allied(ps, p, q) && strikeBlocked(s, ps, p, q) === OrderReason.None && !doomed(foesOf(s, ps, p, q, (z) => contacted(s, ps, k, z)))) { ca = a; foe = q }
     }
-    const at = s.lm !== null && commissionOf(s, p) < 0 && spare(SEAT.commissionDown, QUIET.leaveWork) && commissionAfford(s, ps, p, 1) ? commissionTown(s, ps, p) : -1, kind = at >= 0 ? commissionPick(s, p, at) : -1
-    const purse = (key: number, deed: number): Option => ({ key, orders: [[OrderKind.Purse, p, deed]] })
-    add(W.Idle, 10, true, { foe, other: kind, town: at >= 0 ? at : cap, n: chest, strength: foe >= 0 ? might(foe) : 0 }, [foe >= 0 && { key: K.Strike, orders: [[OrderKind.War, p, foe]] }, kind >= 0 && { key: K.Commission, orders: [[OrderKind.Commission, p, at]] }, purse(K.ArmLevies, PurseDeed.ArmLevies), purse(K.OpenChest, PurseDeed.OpenChest)])
+    const at = trouble === Tr.None && s.lm !== null && commissionOf(s, p) < 0 && spare(SEAT.commissionDown, QUIET.leaveWork) && commissionAfford(s, ps, p, 1) ? commissionTown(s, ps, p) : -1, kind = at >= 0 ? commissionPick(s, p, at) : -1
+    if (trouble === Tr.Neighbour) { // (lane v9a: the silver goes to the border where the danger is)
+      const q = strong!.q, v = borderTown(s, ps, p, q)
+      add(W.Idle, 10, true, { foe: q, town: v >= 0 ? v : cap, n: chest, strength: strong!.m }, [wall(v), ask(q), arm, open, wed(q)])
+    } else if (grave) add(W.Idle, 10, true, { n: chest }, [open, gold]) // (and here to the lords)
+    else {
+      const press: Option | false = foe >= 0 && { key: K.Strike, orders: [[OrderKind.War, p, foe]] }, work: Option | false = kind >= 0 && { key: K.Commission, orders: [[OrderKind.Commission, p, at]] }
+      add(W.Idle, 10, true, { foe, other: kind, town: at >= 0 ? at : cap, n: chest, strength: foe >= 0 ? might(foe) : 0 }, auth < 80 ? [open, press, work, arm] : [press, work, arm, open])
+    }
   }
   let best: Found | null = null
   for (const f of found) if ((f.x.why === W.Idle || (f.fresh ? since >= QUIET.fresh : since >= QUIET.any)) && (best === null || f.score > best.score)) best = f
   if (best === null) return null
   Q.ask = best.x
   return { kind: DecisionKind.Tidings, subject: best.x.foe >= 0 ? best.x.foe : best.x.town, place: best.x.town >= 0 ? best.x.town : cap, info: Q.runs.length, options: best.options }
+}
+/** lane v9a: what puts realm p in danger already, the gravest first. */
+function troubleOf(s: HistoryState, ps: PolityState, p: number, chest: number, auth: number, strong: boolean): Tr {
+  const B = s.bind, f = s.fin
+  if (ps.pWars[p] > 0) return Tr.War
+  if (B !== null && B.league >= 0) return Tr.League
+  if ((B !== null && B.due >= 0) || (f !== null && p < f.pcap && f.debt[p] > QUIET.debt * f.revOrd[p])) return Tr.Debt
+  if (ps.pCrisisUntil[p] > s.year) return Tr.Court
+  if (f !== null && chest < QUIET.poor) return Tr.Chest
+  if (auth < QUIET.weak) return Tr.Authority
+  return strong ? Tr.Neighbour : Tr.None
 }
 /** The best free land our people know, the nearer the better: no town within SEAT.frontierClear hops of it (-1). */
 function freeLand(s: HistoryState, k: number, cap: number): number {

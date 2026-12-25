@@ -182,6 +182,7 @@ export function bargain(h: History, d: number, option: number): Bargain | null {
     case DK.Tidings: { // lane v8a: the shared orders in a quiet year
       const x = tidingAt(h, d), town = x ? townWord(h, x.town, y) : at
       if (!x) return null
+      const stays = (sum: number): string => (Number.isFinite(T) ? `Leaves ${Math.max(0, T - sum).toFixed(1)} years of revenue in the chest.` : `${Cap(revenueWords(sum))}.`) // lane v9a: what is left, as the badge says the sum
       if (own) return { win: `${unspent}.`, price: tidingLeft(h, d) }
       if (key === K.SeekAlly) return askAlly(target(OrderKind.Ally))
       if (key === K.OfferMatch) {
@@ -190,9 +191,9 @@ export function bargain(h: History, d: number, option: number): Bargain | null {
       }
       if (key === K.Strike) return strike('War this year, on a day we choose and they do not: every town we take is a town of ours.')
       if (key === K.Commission) { const [lo, hi] = commissionBuild(x.other); return { win: 'It stands when your house is forgotten.', price: `${Cap(revenueWords(SEAT.commissionDown))} now, and ${pct(SEAT.commissionYearly)} of a year’s every year for ${lo} to ${hi} years. One large bill comes half way. A war can end it unfinished.` } }
-      if (key === K.ArmLevies) return { win: `The army is ${pct(BIND.armMass - 1)} stronger for ${BIND.armYears} years.`, price: `${Cap(revenueWords(BIND.arm))}. In ${BIND.armYears} years it is spent.` }
-      if (key === K.OpenChest) return { win: `Authority +${Math.round(Math.min(BIND.openGain, 100 - (z?.authority ?? 0)))}. For ${BIND.openYears} years the danger of a coup is ${pct(1 - BIND.openCover)} less.`, price: `${Cap(revenueWords(BIND.open))}.` }
-      if (key === K.Placate) return { win: `${calm}.`, price: pays(SEAT.placateR) }
+      if (key === K.ArmLevies) return { win: `The army is ${pct(BIND.armMass - 1)} stronger for ${BIND.armYears} years.`, price: `${stays(BIND.arm)} In ${BIND.armYears} years the drill is forgotten.` }
+      if (key === K.OpenChest) return { win: `Authority +${Math.round(Math.min(BIND.openGain, 100 - (z?.authority ?? 0)))}. For ${BIND.openYears} years the danger of a coup is ${pct(1 - BIND.openCover)} less.`, price: stays(BIND.open) }
+      if (key === K.Placate) return { win: `${calm}.`, price: stays(SEAT.placateR) }
       if (key === K.Levy) return levy('')
       if (key === K.Crush) return { win: `Walls and a garrison at ${town}: harder to take, for a neighbour or for rebels.`, price: 'Its people carry the stones, for years, and say what they think of it.' }
       if (key === K.Fortify) return { win: 'Walls at the capital: harder to take, whoever comes.', price: 'Years of labour, and nothing for the towns outside them.' }

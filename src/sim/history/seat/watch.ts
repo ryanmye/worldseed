@@ -938,8 +938,8 @@ function slowHeir(s: HistoryState, ps: PolityState, R: NonNullable<HistoryState[
   for (let j = 0; j < n; j++) if (HEIRS[j] !== law && s.year - R.hBorn[o + HEIRS[j]] >= RULERS.majority && heirWorth(s, p, R.hBorn[o + HEIRS[j]]) >= w + 0.5) return true
   return false
 }
-/** lane v8a: a routine card that quiet years neither put off nor stand in for: a chance of war, and the great work a reign is for. */
-const counts = (st: SeatState, c: Card): boolean => c.kind === DecisionKind.Opening || (c.kind === DecisionKind.Patronage && (st.opts.ambitions?.[0] ?? -1) === AmbitionKind.Monument)
+/** lane v8a: a routine card that quiet years neither put off nor stand in for: a chance of war, the great work a reign is for, and (lane v9a) the heir, whose naming keeps the crown from being disputed. */
+const counts = (st: SeatState, c: Card): boolean => c.kind === DecisionKind.Opening || c.kind === DecisionKind.Heir || (c.kind === DecisionKind.Patronage && (st.opts.ambitions?.[0] ?? -1) === AmbitionKind.Monument)
 /** lane Z1: the ordinary cards of a war under way that its own card tells better: a battle fought, the soldiers unpaid. */
 const steerTells = (c: Card): boolean => c.kind === DecisionKind.Battle || (c.kind === DecisionKind.WarChest && c.info !== 1)
 /** lane Y2: ordinary cards of the same year the rival's own tells better: an opening, a match or spies' news of the same realm, a march on the same town. */
@@ -1027,7 +1027,7 @@ function record(s: HistoryState, st: SeatState, year: number, c: Card, opts: Opt
   bindShown(s, st, st.dYear.length - 1, c.kind, c.info ?? -1) // lane Z2
   if (c.kind === DecisionKind.Heir && R !== null && p >= 0) { st.heirReign = R.cur[p]; st.heirLaw = c.info ?? -1 }
   // how divisive (the kind's, a little more with more roads to choose from), and a cautious court's pick (the least risky option)
-  const div = (isStoryKind(c.kind) ? STORY_DIVISIVE : DIVISIVE[c.kind]) + (opts.length >= 3 ? 0.05 : 0)
+  const div = (isStoryKind(c.kind) ? STORY_DIVISIVE : DIVISIVE[c.kind]) + (opts.length >= 3 && c.kind !== DecisionKind.Tidings ? 0.05 : 0)
   st.dDiv.push(div > 1 ? 1 : div)
   let pick = 0
   for (let i = 1; i < opts.length; i++) if (riskOf(opts[i].key) < riskOf(opts[pick].key)) pick = i

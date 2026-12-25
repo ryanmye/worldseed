@@ -3906,7 +3906,12 @@ export interface SeatTiding {
   strength: number; strength2: number
   /** The chance that `foe`, and `other`, agree to a match offered now, while the offer stands. */
   match: number; match2: number
+  /** lane v9a: what puts the realm in danger already (TroubleWhy), as the card tells; the answers that would weaken it are not offered. */
+  trouble: TroubleWhy
 }
+/** lane v9a: why a realm is in no state to spend or to dare: none; a war on; the lords' league; a debt; an empty chest; little Authority; a quarrel at court; a neighbour much stronger than we are (`foe`). */
+export const TroubleWhy = { None: 0, War: 1, League: 2, Debt: 3, Chest: 4, Authority: 5, Court: 6, Neighbour: 7 } as const
+export type TroubleWhy = (typeof TroubleWhy)[keyof typeof TroubleWhy]
 /** lane Z2: what a Reckoning card is about (its info). */
 export const ReckonWhy = { Full: 0, Empty: 1, Due: 2, League: 3 } as const
 export type ReckonWhy = (typeof ReckonWhy)[keyof typeof ReckonWhy]

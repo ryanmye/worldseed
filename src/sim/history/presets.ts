@@ -52,10 +52,11 @@ export const STEER_V = 7
  */
 export const QUIET_V = 8
 /**
- * lane v8a: the cards of quiet years (seat/quiet.ts) are held back: on seeds never used, sensible bots lost 4 of 32 reigns with them against 2 of 32 on version 7,
- * over the limit set before the runs. False: no Tidings card, and routine cards and the rival keep version 7's times. Once version 8 is public, turning this on needs a new link version.
+ * lane v9a: link version 9 is version 8 with the cards of quiet years (seat/quiet.ts: what goes on in the world, brought to a throne nobody has asked
+ * anything for some years), and routine cards and rivals a little further apart to make room: only seated runs differ. The first try (lane v8a) was held
+ * back: sensible bots lost 4 of 32 reigns with it against 2 of 32 without. What was wrong and what changed stands at the head of seat/quiet.ts.
  */
-export const QUIET_YEARS: boolean = false
+export const TIDINGS_V = 9
 
 /** The boolean HistoryOptions switches a preset sets, in URL order (each is also a URL key: `<key>=1` / `<key>=0`). */
 export const PRESET_SWITCHES = [
