@@ -5,6 +5,7 @@ import type { History } from '../contract.ts'
 
 export type GoalKind =
   | 'house' // the house that held the throne at the start still holds it at the end year
+  | 'crown' // the same, and the realm has `need` towns at the end year
   | 'debt' // no default and no refusal of the crown's debts to the end year
   | 'stand' // unbowed at the end year: alive, never another's vassal or tributary, with at least `need` towns
   | 'regrow' // `need` towns at once
@@ -95,7 +96,7 @@ export function judge(h: History, s: Start, at = h.years): Verdict {
     defaults = new Set()
     for (const e of h.events) if ((e.type === EventType.CrownDefault || e.type === EventType.Repudiation) && e.year > s.from && e.year <= Y && e.value === realmAt(h, s, e.year)) defaults.add(e.year)
   }
-  const years = g.kind === 'house' || g.kind === 'stand' || g.kind === 'debt'
+  const years = g.kind === 'house' || g.kind === 'crown' || g.kind === 'stand' || g.kind === 'debt'
   if (years) need = s.span
   let best = 0, run = 0
   for (let y = s.from + 1; y <= Y; y++) {
@@ -109,9 +110,10 @@ export function judge(h: History, s: Start, at = h.years): Verdict {
     // (a realm that is gone: every goal but the house's needs one, and a house without a throne has lost too)
     if (p < 0) return out('lost', y, years ? held : best, years ? (100 * held) / s.span : (100 * best) / need / 2, 'seat')
     switch (g.kind) {
-      case 'house': {
+      case 'house': case 'crown': {
         const d = houseAt(h, p, y)
         if (d !== house0 && d >= 0) return out('lost', y, held, (100 * held) / s.span, 'house')
+        if (y === end && g.kind === 'crown' && townsOf(h, p, y) < g.need) return out('lost', y, held, 90, 'time')
         if (y === end) return out('won', y, held, 100)
         break
       }

@@ -25,6 +25,7 @@ function tileLine(p: Pick): string {
     case 'yoke': return `${N.realm} kneels to ${N.foe}`
     case 'strings': return `${N.realm}, where you own a tavern`
     case 'lion': return `${N.realm}’s ruler is ${f.age}`
+    default: return N.foe ? `${N.realm}, against ${N.foe}` : N.realm // (the daily's own themes: no tile has one)
   }
 }
 /** A start to read before it is taken: the sheet's words. */
