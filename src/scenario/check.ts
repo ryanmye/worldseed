@@ -5,13 +5,14 @@ import { generateWorld, simulateHistory } from '../sim/index.ts'
 import { presetOptionsFromParams } from '../sim/history/presets.ts'
 import { goalOf, opensOn, promise } from './finder.ts'
 import { judge } from './goals.ts'
-import { attemptOf, pickLink, type Pick } from './scenarios.ts'
+import { attemptOf, pickLink, seatOf, type Pick } from './scenarios.ts'
 
 /** '' when it holds, else what does not. */
 export function broken(p: Pick): string {
   const q = new URLSearchParams(pickLink(p)), a = attemptOf(pickLink(p))
   if (!a) return 'its link has no goal'
-  const o: HistoryOptions = { ...presetOptionsFromParams(q), language: true, years: p.from + 1 }
+  // (from version 9 on with the seat taken: its first card is looked at too)
+  const o: HistoryOptions = { ...presetOptionsFromParams(q), language: true, years: p.from + 1, ...(p.v >= 9 ? { seat: seatOf(p.theme, p.polity, p.from) } : {}) }
   const h = simulateHistory(generateWorld(p.seed, { subdivisions: 48 }), o)
   const f = promise(h, p.theme, p.polity, p.from)
   if (!f) return `no longer offers "${p.theme}"`
