@@ -93,3 +93,36 @@ The row before a death against the first after it, when a child under 16 follows
 0.38 → 0.48; fit (n 812) 0.39 → 0.46, 0.35 → 0.45. Of the held-out cases where the figure rose by 10 points or more (n 250): said
 0.38 → 0.54, came true 0.40 → 0.52. The old ruler's row holds the succession about to come; once it has come, a young ruler has
 fewer deaths in the next 50 years. A regency's weakness is in the figure (the open crisis), and is smaller than that.
+
+## Still standing (lane hud9, 2026-12-25)
+The second figure (`stillOfRow`, throne/odds.ts): the chance that the player still holds the throne after the same 50 years.
+- **Shaken**: an overthrow, a contested succession, a crown default, a quarter of the people lost to risings, or a war lost badly
+  (a quarter lost to others, bowed as a vassal, the realm's end).
+- **The throne lost**, as the game ends a reign (seat/system.ts `resolve`, `SeatLost`): the realm ends and no living realm is ruled
+  by the house (`SeatEnd.Conquered`), or the lords' league takes the throne (`SeatEnd.Overthrown`, link version 7 on). A coup without
+  a league, a default, a rising or vassalage shakes it and leaves it held; a realm merged by a union of crowns passes the seat on.
+
+Same method: `exp(-(expected endings))`, from the row's `WarLoss`, size and subjection and the lords' own `peril` and Authority
+(`SeatBind`), and never below the unshaken odds (each ending is one of the blows). The realm's constants are fitted on the unseated
+fit seeds above (a union's merger counted as standing); held-out seeds, n 33,924: told 97%, came 96%, at war with a foe 2-4x 81% / 78%,
+4x and more 73% / 73%. The league's constants are fitted on 146 reigns of bots at versions 7 and 8.
+
+Test: the 64 bots' reigns of seeds 6001-6020 at version 8, replayed, not used in any fit; every card with 50 years to come. Cards of
+one reign overlap and only 9 reigns fell, so there is far less evidence than n suggests:
+
+| cards | n | reigns | of them fell | told | came |
+|---|---|---|---|---|---|
+| all | 2795 | 64 | 9 | 96% | 97% |
+| told 0-0.7 | 25 | 17 | 6 | 62% | 60% |
+| told 0.7-0.85 | 64 | 21 | 5 | 79% | 77% |
+| told 0.85-0.9 | 60 | 27 | 4 | 88% | 83% |
+| told 0.9-0.95 | 444 | 50 | 7 | 93% | 92% |
+| told 0.95-0.97 | 536 | 50 | 4 | 96% | 98% |
+| told 0.97 and more | 1666 | 52 | 2 | 98% | 99% |
+| league stands | 34 | 19 | 5 | 68% | 76% |
+| no league, Authority under 30 | 55 | 12 | 3 | 84% | 78% |
+| at peace | 2562 | 64 | 9 | 96% | 97% |
+| at war | 233 | 45 | 6 | 92% | 93% |
+| at war, foe 1.3x and more | 38 | 18 | 6 | 80% | 74% |
+
+Mean gap by band 1.7 points, the largest 6. A subject realm's figure rests mostly on the unseated samples: none of the few played ones fell.
