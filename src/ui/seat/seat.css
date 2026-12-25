@@ -236,6 +236,7 @@ html.compact .seat-dash-ambition-pick { font-size: 13px; }
 .seat-since-rest { margin: 0 0 4px; }
 .seat-since-rest[hidden] { display: none; }
 .seat-odds { color: #e9dcc4; }
+.seat-odds-is { color: #e9dcc4; opacity: 0.85; font-size: 0.92em; }
 .trend-1 { color: #8fe08f; } .trend--1 { color: #ff8f80; }
 .seat-opt-risk { display: block; font-size: 11px; opacity: 0.85; margin-top: 3px; }
 .seat-opt-risk.risk-high, .seat-opt-risk.risk-grave { color: #ff9f8f; }
@@ -264,6 +265,7 @@ html:not(.compact) .side-column > .seat-dash { width: 320px; box-sizing: border-
 .seat-dash-odds { display: grid; grid-template-columns: auto 1fr; gap: 0 8px; align-items: baseline; padding: 6px 8px; margin: 6px 0; background: rgba(255, 214, 140, 0.08); border-radius: 6px; }
 .seat-dash-odds-num { font-size: 22px; font-weight: 700; color: #ffd98c; grid-row: span 2; }
 .seat-dash-odds-label { opacity: 0.85; }
+.seat-dash-odds-num.still { font-size: 17px; grid-row: auto; }
 .seat-dash-meter, .seat-dash-hazard { display: flex; flex-wrap: wrap; gap: 0 6px; padding: 2px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
 .seat-dash-val { font-variant-numeric: tabular-nums; }
 .seat-dash-change { font-size: 11px; }

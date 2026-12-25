@@ -9,6 +9,7 @@
 // number of such blows in 50 years. The constants are fitted per part on 6 seeds x 2 presets and checked on 6 others
 // (scripts/odds/, docs/odds-calibration.md); the first succession and this ruler's overthrow are the sim's own hazards, unscaled.
 import { HUD, deathChance } from '../../../sim/history/seat/hud.ts'
+import { BIND } from '../../../sim/history/seat/bindParams.ts' // lane hud9
 
 export const ODDS = {
   years: 50,
@@ -96,4 +97,34 @@ export function oddsParts(r: ArrayLike<number>): OddsParts {
 export function oddsOfRow(r: ArrayLike<number>): number {
   const p = oddsParts(r)
   return Math.exp(-(p.succession + p.overthrow + p.war + p.default + p.risings + p.subject))
+}
+
+/**
+ * lane hud9: what ends the player's reign, of the same blows (seat/system.ts resolve): the realm ends with no living realm of the
+ * house, or the lords' league takes the throne (link version 7 on). Every other blow shakes the throne and leaves it held. The
+ * realm's constants are fitted on the unseated samples of scripts/odds, the league's on played reigns (docs/odds-calibration.md).
+ */
+export const STILL = {
+  /** Of the wars under way that are lost badly, the share that ends the realm. */
+  war: 0.45,
+  /** The ordinary risk of a realm's end in 50 years: a realm of fullTowns or fewer; it falls as the realm grows. */
+  realm: 0.08,
+  /** A subject realm is taken whole. */
+  subject: 0.5,
+  /** A lords' league that stands comes for the throne at its yearly peril for about this many years. */
+  leagueYears: 5,
+  /** Leagues to come in 50 years that take the throne: any crown, and one whose Authority is gone (falling to 0 at leagueFrom). */
+  lords: 0.03,
+  lordsWeak: 0.3,
+} as const
+
+/** What the throne knows of its lords (SeatBind; null before link version 7: no league can take the throne). */
+export type Lords = { authority: number; league: number; peril: number } | null
+
+/** The chance that the player still holds the throne after ODDS.years, shaken or not. Never below the unshaken odds: a reign's end is one of the blows. */
+export function stillOfRow(r: ArrayLike<number>, lords: Lords): number {
+  const v = (i: number) => (i < r.length && Number.isFinite(r[i]) ? r[i] : 0)
+  const realm = STILL.war * ODDS.warYears * v(HUD.WarLoss) + STILL.realm * Math.min(1, ODDS.fullTowns / Math.max(1, v(HUD.Towns))) + (v(HUD.Subject) > 0 ? STILL.subject : 0)
+  const league = lords ? (lords.league >= 0 ? STILL.leagueYears * lords.peril : 0) + STILL.lords + STILL.lordsWeak * Math.max(0, 1 - lords.authority / BIND.leagueFrom) : 0
+  return Math.max(oddsOfRow(r), Math.exp(-(realm + league)))
 }

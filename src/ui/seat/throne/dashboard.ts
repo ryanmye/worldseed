@@ -144,6 +144,7 @@ export function createSeatDashboard(deps: SeatDashboardDeps): SeatDashboard {
       const odds = el('div', 'seat-dash-odds')
       odds.title = oddsSentence(m)
       odds.append(el('span', 'seat-dash-odds-num', m.oddsText), el('span', 'seat-dash-odds-label', 'odds of 50 years unshaken'), el('span', `seat-dash-change trend-${m.oddsTrend}`, m.oddsChange))
+      if (m.stillText) odds.append(el('span', 'seat-dash-odds-num still', m.stillText), el('span', 'seat-dash-odds-label', 'still standing')) // lane hud9
       root.append(odds)
       if (m.oddsWhy) root.append(el('div', 'seat-dash-odds-why', m.oddsWhy)) // (lane N3d)
       const meters = el('div', 'seat-dash-meters')

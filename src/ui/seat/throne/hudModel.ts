@@ -11,7 +11,7 @@ import type { History } from '../../../contract.ts'
 import { HUD, HUD_N } from '../../../sim/history/seat/hud.ts'
 import { SEAT } from '../../../sim/history/seat/params.ts'
 import { reignAt } from './heirs.ts'
-import { ODDS, oddsOfRow, oddsParts } from './odds.ts'
+import { ODDS, oddsOfRow, oddsParts, stillOfRow } from './odds.ts'
 import type { OddsPart } from './odds.ts'
 import { spokenNameAt } from '../../../sim/names/spoken.ts'
 
@@ -59,6 +59,9 @@ export interface HudModel {
   oddsText: string
   oddsChange: string
   oddsTrend: -1 | 0 | 1
+  /** lane hud9: the chance the player still holds the throne after the same 50 years, shaken or not (odds.ts stillOfRow), and its words ('' for a seat that is no throne: a people or a house). */
+  still: number
+  stillText: string
   /** "Age is not a risk": the explicit note. */
   ageNote: string
   /** lane N3d: why the odds moved by ODDS_WHY or more since the decision before ('' otherwise). */
@@ -254,20 +257,26 @@ export function hudModel(h: History, d: number, year: number): HudModel | null {
   if (Number.isFinite(r[HUD.Psi])) hazards.push({ key: 'psi', label: 'Elite pressure (Ψ)', yearly: 0, text: r[HUD.Psi].toFixed(2), trend: trendOf(r[HUD.Psi], before(HUD.Psi), false, 0.01), change: arrow(r[HUD.Psi], before(HUD.Psi), 0.01, (x) => x.toFixed(2)), why: 'Society: too many would-be lords for too few posts. It feeds the hazards above (it is not counted again in the odds).' })
   const odds = oddsOfRow(r)
   const ob = p0 ? oddsOfRow(p0) : NaN
+  const still = isPolitySeat(h) ? stillOfRow(r, z) : NaN // lane hud9
   const founded = P?.foundedYear ?? y
   const why = (least: number) => (p0 ? oddsWhy(r, p0, ruler ? y - ruler.born : -1, { usurped: !!ruler && ruler.how === AccessionHow.Usurped && ruler.acceded > S.decisions.year[prevD], passed: S.decisions.polity[prevD] !== p, crowned: !!ruler && ruler.acceded > S.decisions.year[prevD] }, least) : '')
   return {
     year: y, d, realm, realmAge: y - founded, rulerAge: ruler ? y - ruler.born : -1, meters, hazards,
     oddsWhy: why(ODDS_WHY), oddsNote: oddsNote(why(ODDS_NOTE)),
     odds, oddsText: oddsPct(odds), oddsTrend: trendOf(odds, ob, true, 0.005), oddsChange: arrow(odds, ob, 0.005, oddsPct),
+    still, stillText: Number.isFinite(still) ? oddsPct(still) : '',
     ageNote: `${realm} has stood ${y - founded} years. Age is not a risk: states do not die of old age.`,
   }
 }
 
 /** The odds' sentence (the dashboard's tooltip). */
 export function oddsSentence(m: HudModel): string {
-  return `${m.oddsText} that the next 50 years pass ${m.realm} by without a blow: no overthrow, contested succession, default, quarter of the realm lost to risings, or war lost badly. A war or a crisis under way counts for the years such things last. Shaken is not fallen: of the great realms, about nine in ten still stand 50 years on.`
+  return `${m.oddsText} that the next 50 years pass ${m.realm} by without a blow: no overthrow, contested succession, default, quarter of the realm lost to risings, or war lost badly. A war or a crisis under way counts for the years such things last.${m.stillText ? ` ${m.stillText} that you still hold the throne then, shaken or not.` : ''}`
 }
+
+/** lane hud9: the two figures of the card in a plain sentence each (under Details). */
+export const UNSHAKEN_IS = 'Unshaken: 50 years with no overthrow, contested succession, default, lost war, or loss of a quarter of the realm to risings.'
+export const STILL_IS = 'Still standing: you hold the throne when the 50 years are over, whatever shook it on the way.'
 
 /** A realm-age milestone at `year` for a realm founded in `founded` ("has stood three centuries"), or null. */
 export function ageMilestone(realm: string, founded: number, from: number, to: number): string | null {
