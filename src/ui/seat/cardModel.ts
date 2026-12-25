@@ -94,7 +94,7 @@ export interface CardModel {
   rival: string
   /** Merge v6: the rival in a few words, on the row that opens the rest of the box ('' none). */
   rivalShort: string
-  /** lane Z2: what the card shows at once (the rest under Details), one entry per option in order (null: a network's card, shown whole). */
+  /** lane Z2: what the card shows at once (the rest under Details), one entry per option in order (a network's: network/brief.ts). */
   brief: Brief | null
   /** lane Z2 (link version 7): the crown's chest beside the Authority meter: its words, its share of eight years, what it does; and what moved Authority since the last card. */
   chest: { text: string; share: number; why: string; /** Merge v7: what moved it since the last card ('' nothing). */ moved: string } | null
@@ -207,7 +207,7 @@ export function decisionCardModel(h: History, d: number, n: number, total: numbe
     short.unshift({ key: x.key, label: x.label, tag: x.tag, tint: x.tint, badge: sumBadge(SEAT.placateR), why: 'Too dear', note: `The chest holds ${z.chest < 0.05 ? 'nothing' : `${z.chest.toFixed(1)} of a year’s revenue`}.` })
   }
   return {
-    brief: briefOf(D.kind[d], situation, options.map((o) => ({ win: o.stakes.win, price: o.stakes.price, note: o.note }))),
+    brief: briefOf(D.kind[d], situation, options.map((o) => ({ win: o.stakes.win, price: o.stakes.price, note: o.note, badge: o.badge, court: o.court }))),
     chest: z ? { text: chestShort(z, debtAt(h, d)), share: Math.max(0, Math.min(1, z.chest / 8)), why: chestWhy(z, debtAt(h, d), D.year[d]), moved: spentWords(z, since, D.year[d]) } : null,
     ...(short.length ? { short } : {}),
     callbacks, news, warEnds: ends.full.map((r) => ({ year: r.year, result: r.result, title: r.title, text: r.text, d: r.d, war: r.war })), hud: hudModel(h, d, D.year[d]), ambition: g === null && (D.kind[d] === DecisionKind.Ambition || chosen === D.year[d]) ? '' : ambitionLine(h, D.year[d]), newsItems, newsRest: ends.rest, ambitionShort: chosen === D.year[d] ? '' : ambitionParts(h, D.year[d]).line, ambitionMore: chosen === D.year[d] ? '' : ambitionParts(h, D.year[d]).more,

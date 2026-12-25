@@ -32,7 +32,7 @@ describe('the chest', () => {
   })
   it('and from link version 8 says where the court stops without an order', () => {
     expect(creditWords(bind({ chest: 0.8 }), true, 0.4, true)).toBe('What the chest cannot pay, the court borrows at interest, without asking, up to a debt of 1 year of revenue: we owe 0.4 already.')
-    expect(creditWords(bind({ chest: 0.1 }), true, 1.2, true)).toMatch(/^We owe 1\.2 years of revenue\. Past 1 year the court borrows nothing for a war without your order/)
+    expect(creditWords(bind({ chest: 0.1 }), true, 1.2, true)).toBe('Past 1 year of debt the court borrows no more for a war without your order: it is fought with what there is. We owe 1.2 years of revenue.')
   })
 })
 

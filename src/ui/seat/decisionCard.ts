@@ -11,10 +11,12 @@ import { isCompact } from '../compact.ts'
 import { decisionCardModel, type CardModel } from './cardModel.ts'
 import { glyphInner, optionGlyph } from './art/glyphs.ts'
 import { decisionScene, optionArt } from './art/scenes.ts'
+import { wordsOf } from './throne/brief.ts'
 import type { Brief, Cut } from './throne/brief.ts' // lane Z2
 import { sinceOf, type SinceItem, type Watched } from './throne/since.ts' // merge r6d
 import { portrait } from './throne/heraldry.ts' // lane sn0
 import { networkPanel } from './network/panel.ts' // lane sn0
+import { goalShortly, movedShortly, oddsShortly, smallMove } from './throne/short.ts' // lane v8c
 import './seat.css'
 
 export interface DecisionCard {
@@ -43,7 +45,7 @@ function bargainNote(m: CardModel['options'][number], b: Brief['options'][number
   if (!m.stakes.win) { const n = el('span', 'seat-opt-note'); n.append(...cutText(b?.note, m.note)); return n }
   const box = el('span', 'seat-opt-note')
   for (const [side, head, text] of [['win', 'Gain', m.stakes.win], ['price', 'Price', m.stakes.price]] as const) {
-    const e = el('span', `seat-opt-${side}`)
+    const c = b?.[side], e = el('span', `seat-opt-${side}${c && c.now === '' && c.more ? ' seat-detail' : ''}`) // (lane v8c: a price that the badge has said)
     e.append(el('strong', '', `${head}. `), ...cutText(b?.[side], text))
     box.append(e)
   }
@@ -78,6 +80,7 @@ function authorityMeter(a: CardModel['authority']): HTMLElement {
   bar.append(fill, after)
   // (lane N3: the number shown, and the cost said as it is: now, before it recovers with the decisions you take)
   box.append(el('span', 'seat-authority-label', `Authority ${Math.round(auth * 100)}`), bar, el('span', 'seat-authority-note', a.moved ? a.moved : `leaving it: −${Math.round(Math.min(auth, cost) * 100)} now`)) // (lane Z2: what moved it, where something did)
+  if (!a.moved) box.querySelector('.seat-authority-note')!.classList.add('seat-detail') // (lane v8c: the court's button says it)
   box.addEventListener('click', () => box.classList.toggle('open'))
   box.append(el('span', 'seat-authority-why', why))
   return box
@@ -94,7 +97,7 @@ function chestMeter(c: NonNullable<CardModel['chest']>): HTMLElement {
   const bar = el('span', 'seat-authority-bar'), fill = el('span', 'seat-authority-fill')
   fill.style.width = `${Math.round(c.share * 100)}%`
   bar.append(fill)
-  box.append(el('span', 'seat-authority-label', `Chest ${c.text}`), bar, ...(c.moved ? [el('span', 'seat-authority-note', c.moved)] : []), el('span', 'seat-authority-why', c.why))
+  box.append(el('span', 'seat-authority-label', `Chest ${c.text}`), bar, ...(movedShortly(c.moved) ? [el('span', 'seat-authority-note seat-short', movedShortly(c.moved))] : []), ...(c.moved ? [el('span', 'seat-authority-note seat-detail', c.moved)] : []), el('span', 'seat-authority-why', c.why))
   box.addEventListener('click', () => box.classList.toggle('open'))
   return box
 }
@@ -157,7 +160,7 @@ export function createDecisionCard(parent: HTMLElement): DecisionCard {
         if (compact) banner.lastElementChild!.append(g)
         else banner.append(g)
       }
-      const sit = el('div', 'seat-situation')
+      const sit = el('div', `seat-situation${wordsOf(model.brief?.situation.now ?? model.situation) > 60 && !model.face ? ' seat-situation-long' : ''}`) // (lane v8c: a long story has no picture on a phone: its answers come up by two lines)
       sit.append(model.face ? svgHost('seat-scene-frame net-face', portrait(h.seat!.seat.id, model.face.key, model.face.female, model.face.age, model.face.crowned, 'var(--seat-line)', 84)) : svgHost('seat-scene-frame', decisionScene(D.kind[d], d)), situationText(model))
       // cards
       let court = -1
@@ -183,7 +186,7 @@ export function createDecisionCard(parent: HTMLElement): DecisionCard {
         const head = el('span', 'seat-opt-head')
         head.append(el('span', 'seat-opt-num', String(order.length)), el('span', 'seat-opt-label', m.label))
         const risk = el('span', `seat-opt-risk risk-${m.stakes.risk}`, `Risk: ${m.stakes.risk}`)
-        b.append(badge, head, m.face ? svgHost('seat-opt-frame net-face', portrait(h.seat!.seat.id, m.face.key, m.face.female, m.face.age, false, 'var(--seat-line)', compact ? 42 : 96)) : svgHost('seat-opt-frame', optionArt(glyphInner(m.key), d * 8 + i)), el('span', 'seat-opt-tag', m.tag), bargainNote(m, model.brief?.options[order.length - 1]), ...(m.goal ? [el('span', `seat-opt-goal${m.quiet?.goal ? ' seat-detail' : ''}`, m.goal)] : []), risk, ...(m.stakes.odds ? [el('span', `seat-opt-odds${m.quiet?.odds ? ' seat-detail' : ''}`, compact ? m.stakes.odds.replace(/;.*\)$/, ')') : m.stakes.odds)] : []))
+        b.append(badge, head, m.face ? svgHost('seat-opt-frame net-face', portrait(h.seat!.seat.id, m.face.key, m.face.female, m.face.age, false, 'var(--seat-line)', compact ? 42 : 96)) : svgHost('seat-opt-frame', optionArt(glyphInner(m.key), d * 8 + i)), el('span', 'seat-opt-tag', m.tag), bargainNote(m, model.brief?.options[order.length - 1]), ...(m.goal ? [el('span', `seat-opt-goal${m.quiet?.goal ? ' seat-detail' : ''}`, goalShortly(m.goal))] : []), risk, ...(m.stakes.odds ? [el('span', `seat-opt-odds${m.quiet?.odds ? ' seat-detail' : ''}`, compact ? oddsShortly(m.stakes.odds) : m.stakes.odds)] : []))
         b.addEventListener('click', () => choose(i, true))
         row.append(b)
       }
@@ -196,7 +199,7 @@ export function createDecisionCard(parent: HTMLElement): DecisionCard {
         badge.append(svgHost('seat-opt-badge-glyph', optionGlyph(m.key, 14)), el('span', '', m.badge))
         const head = el('span', 'seat-opt-head')
         head.append(el('span', 'seat-opt-label', m.label))
-        b.append(badge, head, svgHost('seat-opt-frame', optionArt(glyphInner(m.key), d * 8 + 6)), el('span', 'seat-opt-tag', m.tag), el('span', 'seat-opt-note', `${m.why}. ${m.note}`))
+        b.append(badge, head, svgHost('seat-opt-frame', optionArt(glyphInner(m.key), d * 8 + 6)), el('span', 'seat-opt-tag', m.tag), el('span', 'seat-opt-note seat-short', `${m.why}.`), el('span', 'seat-opt-note seat-detail', `${m.why}. ${m.note}`)) // (lane v8c: its price is on the badge, what there is to pay with stands above)
         row.append(b)
       }
       // lane N3: since the last card: the realm's news (who died, who reigns) and what came of earlier choices
@@ -218,7 +221,7 @@ export function createDecisionCard(parent: HTMLElement): DecisionCard {
       if (model.ambitionMore) rest.append(el('p', 'seat-ambition', model.ambitionMore))
       if (model.hud) {
         const o = el('p', 'seat-odds')
-        o.append(el('span', 'seat-odds-label', 'Odds of 50 years unshaken: '), el('strong', '', model.hud.oddsText), el('span', `seat-odds-change trend-${model.hud.oddsTrend}`, model.hud.oddsChange ? ` ${model.hud.oddsChange}` : ''), ...(model.hud.oddsChange && model.hud.oddsNote ? [el('span', 'seat-odds-note', `: ${model.hud.oddsNote}`)] : []))
+        o.append(el('span', 'seat-odds-label', 'Odds of 50 years unshaken: '), el('strong', '', model.hud.oddsText), el('span', `seat-odds-change trend-${model.hud.oddsTrend}${smallMove(model.hud) ? ' seat-detail' : ''}`, model.hud.oddsChange ? ` ${model.hud.oddsChange}` : ''), ...(model.hud.oddsChange && model.hud.oddsNote ? [el('span', `seat-odds-note${model.hud.oddsTrend > 0 && !model.hud.oddsNote.includes('in spite of') ? ' seat-detail' : ''}`, `: ${model.hud.oddsNote}`)] : []))
         o.title = 'If things stay as they are: the chance of 50 years with no overthrow, contested succession, default, lost town or lost war (the throne panel has the hazards).'
         since.append(o)
       }
@@ -234,13 +237,13 @@ export function createDecisionCard(parent: HTMLElement): DecisionCard {
         more.append(lead ?? el('span', ''), word)
         more.addEventListener('click', () => set(rest.hidden !== false))
         since.append(more, rest)
-      } else if (lead) since.append(lead)
+      } else if (lead) { lead.classList.add('seat-detail'); since.append(lead) } // (lane v8c: the ambition’s name alone: its count is under the title)
       // lane Z1: how the war stands, in a glance
       if (model.war) {
         const w = el('div', 'seat-war')
         w.setAttribute('role', 'table'); w.setAttribute('aria-label', model.war.title)
         const line = (cls: string, xs: string[]) => { const r = el('div', `seat-war-row${cls}`); r.setAttribute('role', 'row'); xs.forEach((x, i) => { const c = el('span', i === 0 ? 'seat-war-label' : 'seat-war-cell', x); c.setAttribute('role', 'cell'); r.append(c) }); return r }
-        w.append(line(' seat-war-head', [model.war.title, model.war.us, model.war.them]), ...model.war.rows.map((x) => line('', [x.label, x.us, x.them])))
+        w.append(line(' seat-war-head', [model.war.title, model.war.us, model.war.them]), ...model.war.rows.map((x) => line(x.label === 'Owe' && model.chest?.text.includes('owes') ? ' seat-detail' : '', [x.label, x.us, x.them])))
         sit.append(w)
       }
       const meters = (m: CardModel): HTMLElement => { if (!m.chest) return authorityMeter(m.authority); const w = el('div', 'seat-meters'); w.append(chestMeter(m.chest), authorityMeter(m.authority)); return w }
@@ -252,7 +255,8 @@ export function createDecisionCard(parent: HTMLElement): DecisionCard {
         b.addEventListener('click', () => { longCard = !longCard; set() })
         return b
       }
-      screen.append(banner, sit, ...(since.childElementCount ? [since] : []), model.network ? networkPanel(model.network) : meters(model), ...(model.brief?.more || model.options.some((o) => (o.goal && o.quiet?.goal) || (o.stakes.odds && o.quiet?.odds)) ? [details()] : []), row)
+      const panel = model.network ? networkPanel(model.network) : meters(model), held = [sit, since, panel, row].some((x) => x.querySelector('.seat-detail') !== null) // (lane v8c: Details wherever something waits under it)
+      screen.append(banner, sit, ...(since.childElementCount ? [since] : []), panel, ...(held ? [details()] : []), row)
       // the court's own course, Show me
       const actions = el('div', 'seat-actions')
       {

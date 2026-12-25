@@ -82,7 +82,7 @@ export function creditWords(x: SeatBind | null, ours: boolean, debt: number, cap
   const year = BIND.war * (ours ? FIN.warAtt : FIN.warDef)
   if (!x || x.chest >= year + FIN.chest * year) return ''
   // (merge v8: from link version 8 a war's debt stops at BIND.unasked without an order to borrow: finance/system.ts)
-  if (capped && debt >= BIND.unasked - OWES) return `We owe ${yrs(debt)} of revenue. Past ${yrs(BIND.unasked)} the court borrows nothing for a war without your order, and it is fought with what there is.`
+  if (capped && debt >= BIND.unasked - OWES) return `Past ${yrs(BIND.unasked)} of debt the court borrows no more for a war without your order: it is fought with what there is. We owe ${yrs(debt)} of revenue.`
   return `What the chest cannot pay, the court borrows at interest, without asking${capped ? `, up to a debt of ${yrs(BIND.unasked)} of revenue` : ''}${debt >= OWES ? `: we owe ${debt.toFixed(1)}${capped ? '' : ' years of revenue'} already` : ''}.`
 }
 /** What was borrowed for a war since the last card, in years of revenue (0 none worth a word). */

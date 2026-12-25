@@ -152,6 +152,7 @@
 .seat-compact .seat-situation { display: block; max-width: none; padding: 10px 12px; }
 .seat-compact .seat-scene-frame { float: left; width: 84px; height: 52px; margin: 2px 10px 4px 0; }
 .seat-compact .seat-situation-text { font-size: 14px; }
+.seat-compact .seat-situation-long .seat-scene-frame { display: none; } /* lane v8c */
 .seat-compact .seat-war { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--seat-line); }
 .seat-screen.seat-compact .seat-since { max-width: none; margin: 0; font-size: 13px; }
 .seat-compact .seat-authority { justify-content: center; min-height: 32px; font-size: 13px; }
