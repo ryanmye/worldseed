@@ -1,6 +1,6 @@
 // Scenarios: finds starts in a history nobody rules (pure). A start's year and before are the same with a seat on, so what is found here
 // is what the player meets; what comes after (`fate`) is only used to rank, never shown.
-import { AccessionHow, BondKind, DecisionKind, EventType, ReckonWhy, ReignEnd, WarKind } from '../contract.ts'
+import { AccessionHow, BondKind, DecisionKind, EventType, ReckonWhy, ReignEnd, TidingWhy, WarKind } from '../contract.ts'
 import type { History } from '../contract.ts'
 import { debtOf, judge, overlordAt, peopleOf, townsOf, type Goal, type Start } from './goals.ts'
 
@@ -46,17 +46,18 @@ export function promise(h: History, theme: Theme, p: number, from: number): Reco
     const old = r, next = (h.rulers ?? []).find((x) => x.polity === p && x.acceded === from + 1 && x.dynasty === old.dynasty)
     return next && next.how === AccessionHow.Inherited && from + 1 - next.born >= 3 && from + 1 - next.born <= 10 && towns >= 5 && lord < 0 ? { towns, people: Math.round(people), age: from + 1 - next.born, crowned: from + 1 } : null
   }
-  if (!r || r.dynasty < 0) return null
+  // (a republic has no house to lose, but wars and empty chests like anybody's)
+  if (!r || (r.dynasty < 0 && !['war', 'torn', 'oldwar', 'unpaid'].includes(theme))) return null
   const base = { towns, people: Math.round(people), age: from - r.born }
   const first = from + 1, W = h.wars
-  /** The other side of the longest war of ours that is a year old at least and still goes on in the first year (-1 none). */
-  const oldWar = (): number => { for (let w = 0; w < W.count; w++) if (W.kind[w] === WarKind.Conquest && (W.attacker[w] === p || W.defender[w] === p) && W.startYear[w] < from && (W.endYear[w] < 0 || W.endYear[w] > first)) return w; return -1 }
+  /** The oldest war of ours that goes on on the first day (its king's last: in the first year) and into the first year (-1 none). */
+  const oldWar = (): number => { for (let w = 0; w < W.count; w++) if (W.kind[w] === WarKind.Conquest && (W.attacker[w] === p || W.defender[w] === p) && W.startYear[w] <= (theme === 'fallen' ? first : from) && (W.endYear[w] < 0 || W.endYear[w] >= first)) return w; return -1 }
   const against = (w: number) => { const q = W.attacker[w] === p ? W.defender[w] : W.attacker[w]; return { foe: q, times: Math.round((10 * peopleOf(h, q, from)) / Math.max(1, people)) / 10, since: W.startYear[w] } }
-  if (OPENED.includes(theme) && (towns < 5 || lord >= 0 || base.age < 16)) return null
+  if (OPENED.includes(theme) && (towns < 5 || base.age < 16 || (lord >= 0 && ['war', 'oldwar', 'unpaid'].includes(theme)))) return null
   switch (theme) {
     case 'war': {
-      // (declared on us in the first year, by a realm at least half again our size)
-      for (let w = 0; w < W.count; w++) if (W.kind[w] === WarKind.Conquest && W.defender[w] === p && W.startYear[w] === first) { const a = against(w); if (a.times >= 1.3) return { ...base, foe: a.foe, times: a.times } }
+      // (declared on us in the first year, by a realm about our size or larger)
+      for (let w = 0; w < W.count; w++) if (W.kind[w] === WarKind.Conquest && W.defender[w] === p && W.startYear[w] === first) { const a = against(w); if (a.times >= 0.8) return { ...base, foe: a.foe, times: a.times } }
       return null
     }
     case 'fallen': {
@@ -117,9 +118,7 @@ export function goalOf(theme: Theme, f: Record<string, number>): Goal {
     case 'giant': return { kind: 'stand', need: Math.max(3, Math.ceil(f.towns / 2)) }
     case 'last': return { kind: 'regrow', need: 6 }
     case 'war': case 'oldwar': case 'unpaid': return { kind: 'stand', need: Math.max(3, Math.ceil(0.7 * f.towns)) }
-    case 'fallen': case 'claim': case 'heir': return { kind: 'house', need: SPAN[theme] }
-    // (all it had before it broke in two)
-    case 'torn': return { kind: 'regrow', need: f.towns }
+    case 'fallen': case 'claim': case 'heir': case 'torn': return { kind: 'house', need: SPAN[theme] }
     case 'yoke': return { kind: 'free', need: 10 }
     case 'strings': return { kind: 'strings', need: 4 }
     case 'lion': return { kind: 'regrow', need: f.towns + Math.max(5, Math.ceil(f.towns / 2)) }
@@ -188,15 +187,21 @@ export function opensOn(theme: Theme, kind: number, info: number): boolean {
     case 'torn': case 'oldwar': return kind === K.WarTurn
   }
 }
-/** Can a card of this kind move the count of the goal? (play-test 9: no goal goes more than about 8 years without one) */
-export function movesGoal(kind: number, goal: Goal['kind']): boolean {
+/** Can a card of this kind move the count of the goal (`why`: a Tidings card's TidingWhy)? (play-test 9: no goal goes more than about 8 years without one) */
+export function movesGoal(kind: number, goal: Goal['kind'], why = -1): boolean {
+  if (goal === 'crown') return movesGoal(kind, 'house', why) || movesGoal(kind, 'stand', why)
   const K = DecisionKind
   const war: number[] = [K.WarOnUs, K.Opening, K.Overlord, K.AllianceMade, K.AllianceSought, K.AllyCalls, K.Betrayal, K.Betrayed, K.Battle, K.WarTurn, K.WarChest, K.Rival, K.Recall, K.ColdWar]
+  if (kind === K.Tidings) {
+    const T = TidingWhy, ours: number[] = goal === 'house' ? [T.Truce, T.HeirGrown, T.NewCrown, T.OwnReign, T.Restless] : goal === 'free' ? [T.Truce, T.TheirWar, T.NewCrown] : [T.Truce, T.TheirWar, T.Restless, T.Walls, T.Land]
+    return ours.includes(why)
+  }
   switch (goal) {
     case 'strings': return true
     case 'house': return ([K.Heir, K.Crisis, K.Match, K.General, K.Houses, K.Reckoning, K.Revolt, K.WarOnUs, K.WarTurn, K.WarChest, K.Battle, K.Rival, K.Overlord, K.StoryCourt, K.StoryCaptain, K.StoryKin, K.StoryClaim, K.StoryCrown] as number[]).includes(kind)
     case 'debt': return ([K.Credit, K.Default, K.WarChest, K.Reckoning, K.WarOnUs, K.WarTurn, K.Rival, K.Patronage, K.Overlord] as number[]).includes(kind)
     case 'free': return war.includes(kind)
-    case 'stand': case 'regrow': return war.includes(kind) || kind === K.Revolt || kind === K.Commune || kind === K.FreeTown
+    // (a disputed crown or a mighty general splits a realm, and an army without silver holds no town)
+    case 'stand': case 'regrow': return war.includes(kind) || ([K.Revolt, K.Commune, K.FreeTown, K.Crisis, K.General, K.Houses, K.Reckoning] as number[]).includes(kind)
   }
 }
