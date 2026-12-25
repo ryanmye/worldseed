@@ -75,7 +75,7 @@ html.card-on :is(.overlay, .story-root, .seat-msg, .seat-chip, .play-chip, .phon
 .seat-meters .seat-authority + .seat-authority .seat-authority-why { left: auto; }
 .seat-authority:hover .seat-authority-why, .seat-authority:focus-visible .seat-authority-why, .seat-authority.open .seat-authority-why { display: block; }
 .seat-screen:not(.seat-long) .seat-detail, .seat-long .seat-short { display: none; }
-.seat-details { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; min-height: 32px; margin: -6px 0; padding: 0; text-align: left; font-variant-numeric: tabular-nums; background: none; border: none; color: var(--seat-dim); font: inherit; font-size: 13px; cursor: pointer; }
+.seat-details { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; min-height: 32px; margin: 0; padding: 0; text-align: left; font-variant-numeric: tabular-nums; background: none; border: none; color: var(--seat-dim); font: inherit; font-size: 13px; cursor: pointer; }
 .seat-means.bad { color: #ff9f8f; }
 .seat-details-word { color: var(--seat-ink-2); }
 .seat-details:hover .seat-details-word { color: var(--seat-ink); }
@@ -135,6 +135,8 @@ html.card-on :is(.overlay, .story-root, .seat-msg, .seat-chip, .play-chip, .phon
 .seat-mark .halo { stroke: rgba(3, 4, 8, 0.65); stroke-width: 5; }
 .seat-mark .dot { fill: #fff; stroke: rgba(3, 4, 8, 0.75); stroke-width: 1.5; }
 .seat-mark text { fill: var(--mark); stroke: rgba(3, 4, 8, 0.85); stroke-width: 3.5; paint-order: stroke; font: 600 12px Inter, system-ui, sans-serif; }
+.seat-realms text { font: 600 13px Georgia, 'Iowan Old Style', 'Palatino Linotype', serif; letter-spacing: 0.22em; stroke: rgba(3, 4, 8, 0.6); stroke-width: 3; paint-order: stroke; fill: #f3f6fb; }
+.seat-realms .theirs { fill: #ffd9cd; }
 .mark-place { stroke-width: 1.5; }
 .mark-strike, .mark-lost, .mark-risk { --mark: #ff8a70; }
 .mark-hold, .mark-tie { --mark: #8fd0ff; }
@@ -182,7 +184,7 @@ html.card-on :is(.overlay, .story-root, .seat-msg, .seat-chip, .play-chip, .phon
 .seat-compact .seat-situation { gap: 6px 12px; line-height: 1.4; }
 .seat-compact .seat-war-row { padding: 2px 0; }
 .seat-screen.seat-compact .seat-since { max-width: none; }
-.seat-compact .seat-details { min-height: 44px; margin: -12px 0; gap: 0 12px; }
+.seat-compact .seat-details { min-height: 44px; margin: -2px 0; gap: 2px 12px; }
 .seat-compact .seat-cards { flex-direction: column; }
 .seat-compact .seat-opt { padding: 12px 14px; }
 .seat-compact .seat-opt.has-face { padding-left: 68px; }

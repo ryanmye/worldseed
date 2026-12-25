@@ -9,6 +9,7 @@ import { reliefRadius } from '../../render/terrainHeight.ts'
 import { requestRender } from '../../render/invalidate.ts'
 import { getFreeViewportInset, holdFreeViewport, laidOutViewport, type ViewportInset } from '../overlay.ts'
 import type { CardModel } from './cardModel.ts'
+import { polityWord } from './seatFormat.ts'
 import { cardPlaces, type CardPlaces, type CardView, type MarkKind, type PlaceMark } from './cardPlaces.ts'
 
 export interface CardStage {
@@ -16,6 +17,8 @@ export interface CardStage {
   look(cell: number, dist: number, seconds: number): void
   /** Light two realms and name these towns. */
   light(us: number, them: number, towns: ReadonlySet<number>): void
+  /** The realm that holds each cell (null: not known yet). */
+  realms(): Int16Array | null
   /** The map is the app's again. */
   release(): void
 }
@@ -75,7 +78,10 @@ export function createCardMap(deps: CardMapDeps): CardMap {
   /** An option's marks lie outside the free map: the camera goes there after a moment's look. */
   let dwell = 0
   let anchors: { el: SVGElement; dir: THREE.Vector3 }[] = []
-  let path: { els: SVGElement[]; head: SVGElement | null; from: THREE.Vector3; to: THREE.Vector3 } | null = null
+  let path: { els: SVGElement[]; head: SVGElement | null; from: number; to: number } | null = null
+  /** The two realms' names, set where their land shows once the map stands still. */
+  const names = svg('g', { class: 'seat-realms' })
+  let nameAnchors: { el: SVGElement; dir: THREE.Vector3 }[] = [], settle = 0
   const dirs = new Map<number, THREE.Vector3>()
 
   // ---------- where things are ----------
@@ -133,16 +139,16 @@ export function createCardMap(deps: CardMapDeps): CardMap {
     for (let i = 0, k = 0; k < P.length; i++, k += 3) { const x = P[k] * dir.x + P[k + 1] * dir.y + P[k + 2] * dir.z; if (x > best) { best = x; c = i } }
     return c
   }
-  /** The camera already looks that way, near enough. */
-  function there(f: ReturnType<typeof framing>): boolean {
+  /** The camera already looks that way, within `off` (radians, from half the globe's radius above it). */
+  function there(f: ReturnType<typeof framing>, off: number): boolean {
     if (!f) return true
     begin()
     const D = cam.length()
-    return cam.clone().normalize().dot(f.dir) > Math.cos(0.09 * (D - 1) / 0.6) && D > 0.72 * (f.dist - 1) + 1 && D < 1.4 * (f.dist - 1) + 1
+    return cam.clone().normalize().dot(f.dir) > Math.cos((off * (D - 1)) / 0.5) && D > 0.72 * (f.dist - 1) + 1 && D < 1.4 * (f.dist - 1) + 1
   }
   function fly(v: CardView | undefined, force = true) {
     const f = framing(v)
-    if (f) deps.stage()?.look(!force && there(f) ? -1 : cellNear(f.dir), f.dist, reduced() ? 0 : FLY_S)
+    if (f) deps.stage()?.look(!force && there(f, 0.04) ? -1 : cellNear(f.dir), f.dist, reduced() ? 0 : FLY_S)
   }
   function go(i: number, force: boolean) { view = i; fly(places?.views[i], force); sync() }
   function inSight(t: number): boolean {
@@ -176,15 +182,15 @@ export function createCardMap(deps: CardMapDeps): CardMap {
     return g
   }
   function draw() {
-    art.replaceChildren()
+    art.replaceChildren(names)
     anchors = []
     path = null
     if (!places) return
     const o = shown >= 0 ? places.options[shown] : undefined
     if (o?.line && (o.line.war || inSight(o.line.from))) {
-      const cls = o.line.war ? 'war' : 'tie', halo = svg('path', { class: 'seat-line halo' }), e = svg('path', { class: `seat-line ${cls}` }), head = o.line.war ? svg('path', { class: 'seat-line war', d: 'M-9-6L0 0L-9 6' }) : null
+      const cls = o.line.war ? 'war' : 'tie', halo = svg('path', { class: 'seat-line halo' }), e = svg('path', { class: `seat-line ${cls}` }), head = o.line.war ? svg('path', { class: 'seat-line war', d: 'M-11-8L0 0L-11 8' }) : null
       art.append(halo, e, ...(head ? [head] : []))
-      path = { els: [halo, e], head, from: groundOf(o.line.from), to: groundOf(o.line.to) }
+      path = { els: [halo, e], head, from: o.line.from, to: o.line.to }
     }
     const done = new Set<number>()
     const put = (m: PlaceMark) => { if (done.has(m.town)) return; done.add(m.town); const e = markOf(m); art.append(e); anchors.push({ el: e, dir: groundOf(m.town) }) }
@@ -200,23 +206,80 @@ export function createCardMap(deps: CardMapDeps): CardMap {
     deps.wake()
     place()
   }
+  /** Each realm's name goes where most of its land lies clear in the free map: its cells sorted into squares of the window, then the square with the most room round it. */
+  function nameRealms() {
+    const cells = deps.stage()?.realms(), W = deps.world()
+    names.replaceChildren()
+    nameAnchors = []
+    if (!open || !places || !cells || !W || !hist?.polities) return
+    begin()
+    const pitch = (Math.sqrt((4 * Math.PI) / cells.length) * window.innerHeight) / 2 / Math.tan(THREE.MathUtils.degToRad(deps.camera.fov) / 2) / Math.max(0.05, cam.length() - 1)
+    const S = Math.max(24, 1.15 * pitch), x0 = free.left + 10, y0 = free.top + 10, nx = Math.floor((window.innerWidth - free.right - 10 - x0) / S), ny = Math.floor((window.innerHeight - free.bottom - 10 - y0) / S)
+    if (nx < 3 || ny < 2) return
+    // (-9: no cell's middle fell in it; -8: more than one realm, or a town)
+    const who = new Int32Array(nx * ny).fill(-9), cell = new Int32Array(nx * ny), P = W.grid.positions, p = new THREE.Vector3()
+    for (let i = 0; i < cells.length; i++) {
+      if (flat.t < 0.5 && (P[i * 3] * cam.x + P[i * 3 + 1] * cam.y + P[i * 3 + 2] * cam.z) < 1.001) continue // (behind the limb)
+      project(p.set(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]))
+      const x = Math.floor((at.x - x0) / S), y = Math.floor((at.y - y0) / S)
+      if (!at.seen || x < 0 || y < 0 || x >= nx || y >= ny) continue
+      const k = y * nx + x
+      if (who[k] === -9) { who[k] = cells[i]; cell[k] = i } else if (who[k] !== cells[i]) who[k] = -8
+    }
+    // (clear of the towns and their names)
+    for (const a of anchors) { project(a.dir); const y = Math.floor((at.y - y0) / S); for (let x = Math.floor((at.x - 96 - x0) / S); x <= Math.floor((at.x + 96 - x0) / S); x++) if (x >= 0 && x < nx && y >= 0 && y < ny) who[y * nx + x] = -8 }
+    // (and of every arrow an option may draw, so that a name stays where it is while the options are looked at)
+    for (const o of Object.values(places.options)) {
+      const l = o.line && curve(o.line.from, o.line.to)
+      if (l) for (let t = 0; t <= 1; t += 0.04) { const u = 1 - t, x = Math.floor((u * u * l.x0 + 2 * u * t * l.cx + t * t * l.x1 - x0) / S), y = Math.floor((u * u * l.y0 + 2 * u * t * l.cy + t * t * l.y1 - y0) / S); if (x >= 0 && x < nx && y >= 0 && y < ny) who[y * nx + x] = -8 }
+    }
+    for (const q of [places.us, places.them]) {
+      if (q < 0 || !hist.polities[q]) continue
+      const text = polityWord(hist, q).toUpperCase(), need = Math.max(1, Math.round((text.length * 12) / 2 / S))
+      let best = 0, k0 = -1
+      for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) {
+        const mine = (dx: number, dy: number) => x + dx >= 0 && x + dx < nx && y + dy >= 0 && y + dy < ny && (who[(y + dy) * nx + x + dx] === q || (who[(y + dy) * nx + x + dx] === -9 && (dx !== 0 || dy !== 0)))
+        let w = -1, v = 0
+        while (w < need && mine(w + 1, 0) && mine(-w - 1, 0)) w++
+        if (w < Math.max(0, need - 1)) continue
+        while (v < 4 && mine(0, v + 1) && mine(0, -v - 1)) v++
+        const z = 4 * w + 3 * v - Math.hypot(x - nx / 2, y - ny / 2) / nx
+        if (z > best) { best = z; k0 = y * nx + x }
+      }
+      if (k0 < 0) continue
+      const g = svg('g', {}), t = svg('text', { 'text-anchor': 'middle', dy: '0.35em', class: q === places.us ? 'ours' : 'theirs' }), i = cell[k0]
+      t.textContent = text
+      g.append(t)
+      names.append(g)
+      nameAnchors.push({ el: g, dir: new THREE.Vector3(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]) })
+    }
+    for (const a of nameAnchors) { project(a.dir); a.el.setAttribute('transform', `translate(${at.x.toFixed(1)} ${at.y.toFixed(1)})`) }
+  }
+  /** A gentle bow between two towns, on the window (null: one of them is behind the globe, or they are too close for one). */
+  function curve(from: number, to: number): { x0: number; y0: number; x1: number; y1: number; cx: number; cy: number } | null {
+    project(groundOf(from))
+    const x0 = at.x, y0 = at.y, a = at.seen
+    project(groundOf(to))
+    const x1 = at.x, y1 = at.y, L = Math.hypot(x1 - x0, y1 - y0)
+    if (!a || !at.seen || L <= 34) return null
+    const up = x1 >= x0 ? 1 : -1, bow = Math.min(46, 0.16 * L)
+    return { x0, y0, x1, y1, cx: (x0 + x1) / 2 + (up * (y1 - y0) * bow) / L, cy: (y0 + y1) / 2 - (up * (x1 - x0) * bow) / L }
+  }
   function place() {
     if (!open) return
+    window.clearTimeout(settle)
+    settle = window.setTimeout(nameRealms, 220)
     begin()
-    for (const a of anchors) {
+    for (const a of [...anchors, ...nameAnchors]) {
       project(a.dir)
       a.el.style.display = at.seen ? '' : 'none'
       if (at.seen) a.el.setAttribute('transform', `translate(${at.x.toFixed(1)} ${at.y.toFixed(1)})`)
     }
     if (path) {
-      // a gentle bow from ring to ring, on the screen
-      project(path.from)
-      const x0 = at.x, y0 = at.y, a = at.seen
-      project(path.to)
-      const x1 = at.x, y1 = at.y, L = Math.hypot(x1 - x0, y1 - y0), on = a && at.seen && L > 34
-      for (const e of [...path.els, path.head]) if (e) e.style.display = on ? '' : 'none'
-      if (on) {
-        const up = x1 >= x0 ? 1 : -1, bow = Math.min(46, 0.16 * L), cx = (x0 + x1) / 2 + (up * (y1 - y0) * bow) / L, cy = (y0 + y1) / 2 - (up * (x1 - x0) * bow) / L
+      const l = curve(path.from, path.to)
+      for (const e of [...path.els, path.head]) if (e) e.style.display = l ? '' : 'none'
+      if (l) {
+        const { x0, y0, x1, y1, cx, cy } = l
         const a0 = Math.atan2(cy - y0, cx - x0), a1 = Math.atan2(y1 - cy, x1 - cx), ex = x1 - 18 * Math.cos(a1), ey = y1 - 18 * Math.sin(a1)
         for (const e of path.els) e.setAttribute('d', `M${(x0 + 14 * Math.cos(a0)).toFixed(1)} ${(y0 + 14 * Math.sin(a0)).toFixed(1)}Q${cx.toFixed(1)} ${cy.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`)
         path.head?.setAttribute('transform', `translate(${ex.toFixed(1)} ${ey.toFixed(1)}) rotate(${((a1 * 180) / Math.PI).toFixed(1)})`)
@@ -227,7 +290,7 @@ export function createCardMap(deps: CardMapDeps): CardMap {
   /** The buttons: which view the camera has; a lone one shows only once the map was moved away from it. */
   function sync() {
     if (!places) return
-    const near = places.views.map((v) => there(framing(v))), lone = places.views.length < 2
+    const near = places.views.map((v) => there(framing(v), 0.1)), lone = places.views.length < 2
     ;[...buttons.children].forEach((b, i) => { b.setAttribute('aria-pressed', String(near[i] && (lone || i === view || !near[view]))) })
     buttons.classList.toggle('away', lone && near[0] === true)
   }
@@ -241,6 +304,8 @@ export function createCardMap(deps: CardMapDeps): CardMap {
       hist = h
       free = f
       shown = -1
+      names.replaceChildren()
+      nameAnchors = []
       dirs.clear()
       const W = deps.world()
       places = W && deps.stage() ? cardPlaces(h, d, model, (t) => { const v = dirOf(t); return [v.x, v.y, v.z] }) : null
@@ -271,6 +336,8 @@ export function createCardMap(deps: CardMapDeps): CardMap {
       art.replaceChildren()
       buttons.replaceChildren()
       anchors = []
+      nameAnchors = []
+      window.clearTimeout(settle)
       path = null
       moveInset(laidOutViewport(), null)
       deps.stage()?.release()

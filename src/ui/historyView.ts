@@ -605,7 +605,6 @@ export function createHistoryView(deps: HistoryViewDeps, initial: InitialHistory
   }
   /** lane split: the towns a decision card names on the map (kept for the labels of a longer run). */
   let cardTowns: ReadonlySet<number> | null = null
-  let cardRealms: ReadonlySet<number> = new Set()
   const story: StoryView = createStoryView({
     quiet: setQuiet,
     host: deps.bottom.parentElement ?? document.body,
@@ -1048,7 +1047,7 @@ export function createHistoryView(deps: HistoryViewDeps, initial: InitialHistory
     labels?.dispose()
     labels = createLabelLayer(deps.canvas.parentElement ?? document.body, deps.canvas.nextSibling, w, h, { population: (id) => settlementLayer.displayedPopulation(id) }, NORM_YEARS)
     labels.setVisible(labelsVisible)
-    if (cardTowns) labels.setFocus(cardTowns, cardRealms)
+    if (cardTowns) labels.setFocus(cardTowns)
     polities.commit(b.polities ?? null, labels, extend)
     goods.commit(b.goods ?? null, extend)
     rulers.commit(h)
@@ -1460,10 +1459,10 @@ export function createHistoryView(deps: HistoryViewDeps, initial: InitialHistory
         light(us, them, towns) {
           if (selected >= 0) api.select(-1, false)
           cardTowns = towns
-          cardRealms = new Set([us, them])
-          labels?.setFocus(towns, cardRealms)
+          labels?.setFocus(towns)
           polities.spotlight(us, them)
         },
+        realms: () => polityLayer?.cells ?? null,
         release() {
           cardTowns = null
           labels?.setFocus(null)
