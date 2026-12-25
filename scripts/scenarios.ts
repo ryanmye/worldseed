@@ -13,7 +13,7 @@ import { NET_PLAYERS, playNetwork } from './netPlayers.ts'
 import { runBot } from '../src/bots/headless.ts'
 import { personaOf } from '../src/bots/personas.ts'
 import { LINK_VERSION } from '../src/sim/history/presets.ts'
-import { findStarts, goalOf, promise, SPAN, THEMES, type Found, type Theme } from '../src/scenario/finder.ts'
+import { findStarts, goalOf, movesGoal, OPENED, opensOn, promise, SPAN, THEMES, type Found, type Theme } from '../src/scenario/finder.ts'
 import { debtOf, judge, overlordAt, type Start } from '../src/scenario/goals.ts'
 import { seatOf, type Pick } from '../src/scenario/scenarios.ts'
 import { dailyPick, dayKey, nextDay, round, type Edition } from '../src/scenario/daily.ts'
@@ -48,23 +48,29 @@ function crowns(h: History, seed: number): Found[] {
   }
   return out
 }
-interface First { year: number; kind: number; subject: number; title: string; text: string }
-/** Is a card about what the title of its start promises? (play-test 8: "A child on the throne" never showed the child) */
+interface First { year: number; kind: number; info: number; subject: number; title: string; text: string }
+/** Is a card about what the title of its start promises? (play-test 8: "A child on the throne" never showed the child; play-test 9: ask it of the first card) */
 function about(t: Theme, c: First, n: Pick['names'], f: Record<string, number>): boolean {
   const s = `${c.title} ${c.text}`, foe = (!!n.foe && s.includes(n.foe)) || (c.subject === f.foe && [DecisionKind.WarTurn, DecisionKind.WarOnUs].includes(c.kind as never))
+  if (!opensOn(t, c.kind, c.info)) return false
   switch (t) {
-    case 'child': return /regent|holds the seal|the child/i.test(s)
-    case 'debt': return /no silver|lender|debt|chest is empty|pay is behind|owes?\b|borrow/i.test(s)
-    case 'giant': return foe
-    case 'yoke': return foe || /overlord|vassal|tribute/i.test(s)
-    // (one or two towns left: a card about who takes the next, who holds the realm under him, or what was ours)
-    case 'last': return [DecisionKind.WarTurn, DecisionKind.WarOnUs].includes(c.kind as never) || /^(An overlord|Tribute)|\bwants\b|was ours|broke away|is lost/.test(s)
-    case 'lion': return /\bStrike\b|\bBurn\b|March on|gathers an army|\bwar\b/.test(s)
-    case 'strings': return c.kind === DecisionKind.NetOrigin
+    case 'child': return /holds the seal|gate key|the child/i.test(s)
+    case 'debt': case 'unpaid': return /no silver|lender|chest is empty|pay is behind|unpaid|owes?\b/i.test(s)
+    case 'giant': case 'oldwar': case 'war': case 'torn': return foe
+    case 'yoke': return c.kind === DecisionKind.Overlord || foe
+    // (one or two towns left: who takes the next, or who holds the realm under him)
+    case 'last': return c.kind !== DecisionKind.Rival || /\bwants\b/.test(s)
+    case 'lion': return /\bStrike\b|\bBurn\b|March on|\bwar\b/.test(s)
+    default: return true
   }
 }
+/** The longest stretch of years without a card that can move the goal's count, from the seat's first day to the end of the attempt. */
+function silence(kinds: readonly (readonly [number, number])[], s: Start, until: number): number {
+  const at = [s.from, ...kinds.filter(([y, k]) => y <= until && movesGoal(k, s.goal.kind)).map(([y]) => y), until]
+  return Math.max(...at.slice(1).map((y, i) => y - at[i]))
+}
 /** What is wrong on the first day: a war, debts, a child or no sure heir, a neighbour at war with us before and twice as strong, a lord above us, the last towns. */
-function troubles(h: History, p: number, y: number, f: Record<string, number>): string[] {
+function troubles(t: Theme, h: History, p: number, y: number, f: Record<string, number>): string[] {
   const W = h.wars, out: string[] = []
   if (f.age === undefined) return out // (strings)
   for (let w = 0; w < W.count; w++) if ((W.attacker[w] === p || W.defender[w] === p) && W.startYear[w] <= y && (W.endYear[w] < 0 || W.endYear[w] > y)) { out.push('war'); break }
@@ -73,11 +79,20 @@ function troubles(h: History, p: number, y: number, f: Record<string, number>): 
   if (overlordAt(h, p, y) >= 0) out.push('lord')
   if (f.foe !== undefined && f.times >= 2) out.push('giant')
   if (f.peak !== undefined) out.push('remnant')
+  // (the first year's own: a crown disputed, taken or torn)
+  if (['fallen', 'claim', 'heir', 'torn'].includes(t)) out.push('crown')
+  if (t === 'war') out.push('war')
   return out
 }
-interface Try { topic?: boolean; trouble?: string[]; start: string; bot: string; score: number; state: string; cards: number; facts: Record<string, number>; names: Pick['names'] }
+interface Try { silent?: number; first?: First[]; topic?: boolean; trouble?: string[]; start: string; bot: string; score: number; state: string; cards: number; facts: Record<string, number>; names: Pick['names'] }
 /** Written by hand, best first: taken for the six while they still offer their theme and can be won and lost. */
 const FAVOURITES: string[] = (existsSync(new URL('../src/scenario/favourites.txt', import.meta.url)) ? readFileSync(new URL('../src/scenario/favourites.txt', import.meta.url), 'utf8') : '').split('\n').map((x) => x.split('#')[0].trim()).filter(Boolean)
+
+/** Most years without a card that can move the goal's count, in the middle one of the test reigns ("about 8"). */
+const SILENT = 9
+const median = (x: number[]) => [...x].sort((a, b) => a - b)[x.length >> 1]
+/** At most one start in five opens on "King X wants <town>". */
+const WANTS = 0.2
 
 const step = process.argv[2]
 if (step === 'find') {
@@ -108,10 +123,13 @@ if (step === 'find') {
       start ??= { seed: +seed, polity: +polity, from: +from, span, goal: goalOf(theme as Theme, facts) }
       const v = judge(r.history, start), D = r.history.seat!.decisions, names = namesAt(r.history, +polity, +from, facts)
       // the first two cards, as the player reads them: are they about what the title promises?
-      const first: First[] = 'cards' in r && Array.isArray(r.cards) ? (r.cards as { model: CardModel }[]).slice(0, 2).map(({ model: m }) => ({ year: m.year, kind: D.kind[m.d], subject: D.subject[m.d], title: m.title, text: `${m.situation} ${m.options.map((o) => o.label).join('. ')}` })) : [0, 1].map((d) => ({ year: D.year[d], kind: D.kind[d], subject: D.subject[d], title: '', text: '' }))
-      const topic = first.some((c) => about(theme as Theme, c, names, facts)), trouble = troubles(r.history, +polity, +from, facts)
-      appendFileSync(out, JSON.stringify({ start: spec, bot, ...v, cards: r.cards.length, facts, names, topic, trouble, first, o: r.o, s: Math.round(r.wallMs / 1000) }) + '\n')
-      console.log(spec, bot, v.state, v.why ?? '', v.year, `${v.value}/${v.need}`, `score ${v.score}`, `${r.cards.length} cards`, topic ? 'on its title' : 'OFF ITS TITLE', trouble.join('+') || 'at ease', `${Math.round(r.wallMs / 1000)} s`)
+      const first: First[] = 'cards' in r && Array.isArray(r.cards) ? (r.cards as { model: CardModel }[]).slice(0, 2).map(({ model: m }) => ({ year: m.year, kind: D.kind[m.d], info: D.info?.[m.d] ?? -1, subject: D.subject[m.d], title: m.title, text: `${m.situation} ${m.options.map((o) => o.label).join('. ')}` })) : [0, 1].map((d) => ({ year: D.year[d], kind: D.kind[d], info: D.info?.[d] ?? -1, subject: D.subject[d], title: '', text: '' }))
+      const topic = first.length > 0 && first[0].year <= +from + 2 && about(theme as Theme, first[0], names, facts), silent = silence(Array.from(D.year, (y, d) => [y, D.kind[d]] as const).slice(0, D.count), start, v.year), trouble = troubles(theme as Theme, r.history, +polity, +from, facts)
+      appendFileSync(out, JSON.stringify({ start: spec, bot, ...v, cards: r.cards.length, facts, names, topic, silent, trouble, first, o: r.o, s: Math.round(r.wallMs / 1000) }) + '\n')
+      // (the first card is the same for every player; and a start the court wins by itself is no start)
+      const drop = !topic || (bot === 'always-defer' && v.state === 'won')
+      console.log(spec, bot, v.state, v.why ?? '', v.year, `${v.value}/${v.need}`, `score ${v.score}`, `${r.cards.length} cards`, topic ? 'on its title' : 'OFF ITS TITLE', trouble.join('+') || 'at ease', `silent ${silent}`, `${Math.round(r.wallMs / 1000)} s`)
+      if (drop) break
     }
   }
 } else if (step === 'candidates') {

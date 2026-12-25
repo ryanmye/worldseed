@@ -3,7 +3,7 @@
 import type { HistoryOptions } from '../contract.ts'
 import { generateWorld, simulateHistory } from '../sim/index.ts'
 import { presetOptionsFromParams } from '../sim/history/presets.ts'
-import { goalOf, promise } from './finder.ts'
+import { goalOf, opensOn, promise } from './finder.ts'
 import { judge } from './goals.ts'
 import { attemptOf, pickLink, type Pick } from './scenarios.ts'
 
@@ -17,5 +17,8 @@ export function broken(p: Pick): string {
   if (!f) return `no longer offers "${p.theme}"`
   if (JSON.stringify(f) !== JSON.stringify(p.facts)) return `its facts are ${JSON.stringify(f)}, the words say ${JSON.stringify(p.facts)}`
   if (JSON.stringify(goalOf(p.theme, f)) !== JSON.stringify(p.goal)) return 'its goal is another'
-  return judge(h, a).state === 'open' ? '' : 'its goal is decided before it begins'
+  if (judge(h, a).state !== 'open') return 'its goal is decided before it begins'
+  // (from version 9 on a start is only taken when its first card, in the seat's first year, is about its title)
+  const D = h.seat?.decisions
+  return p.v < 9 || (D && D.count > 0 && opensOn(p.theme, D.kind[0], D.info?.[0] ?? -1)) ? '' : `its first card (kind ${D?.kind[0]}) is not about its title`
 }
