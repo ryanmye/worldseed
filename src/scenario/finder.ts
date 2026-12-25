@@ -47,7 +47,7 @@ export function promise(h: History, theme: Theme, p: number, from: number): Reco
     return next && next.how === AccessionHow.Inherited && from + 1 - next.born >= 3 && from + 1 - next.born <= 10 && towns >= 5 && lord < 0 ? { towns, people: Math.round(people), age: from + 1 - next.born, crowned: from + 1 } : null
   }
   // (a republic has no house to lose, but wars and empty chests like anybody's)
-  if (!r || (r.dynasty < 0 && !['war', 'torn', 'oldwar', 'unpaid'].includes(theme))) return null
+  if (!r || (r.dynasty < 0 && !['war', 'oldwar', 'unpaid'].includes(theme))) return null
   const base = { towns, people: Math.round(people), age: from - r.born }
   const first = from + 1, W = h.wars
   /** The oldest war of ours that goes on on the first day (its king's last: in the first year) and into the first year (-1 none). */

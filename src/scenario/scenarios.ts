@@ -2,7 +2,7 @@
 // under old picks is judged by the goal it was begun with after the picks have changed. DOM-free.
 import { AmbitionKind, decodeSeat, encodeSeat, SeatKind } from '../contract.ts'
 import type { SeatOptions } from '../contract.ts'
-import { THEMES, type Theme } from './finder.ts'
+import { SPAN, THEMES, type Theme } from './finder.ts'
 import type { Goal, GoalKind, Start, Verdict } from './goals.ts'
 
 export interface Pick extends Start {
@@ -79,8 +79,8 @@ export function goalWords(theme: Theme, span: number, g: Goal): string {
   switch (theme) {
     case 'child': return `Keep the crown in the child’s family for ${span} years${towns}.`
     case 'debt': return `Go ${span} years without breaking the crown’s word to a lender.`
-    case 'giant': return `Kneel to nobody for ${span} years, and still hold ${g.need} towns.`
-    case 'war': case 'oldwar': case 'unpaid': return `Kneel to nobody for ${span} years, and rule ${g.need} towns at the end of it.`
+    // (a start with its own span may ask for more towns than there are)
+    case 'giant': case 'war': case 'oldwar': case 'unpaid': return `Kneel to nobody for ${span} years, and ${span === SPAN.giant ? `still hold ${g.need} towns` : `rule ${g.need} towns at the end of it`}.`
     case 'last': return `Rule ${g.need} towns again within ${span} years.`
     case 'strings': return `Have ${g.need} of the five officers in your pocket within ${span} years.`
     case 'lion': return `Rule ${g.need} towns within ${span} years.`
@@ -101,7 +101,7 @@ export function progress(theme: Theme, s: Start, v: Verdict): string {
   const left = `${n(Math.max(0, s.from + s.span - v.year), 'year')} left`
   switch (theme) {
     case 'child': case 'fallen': case 'claim': case 'heir': case 'torn': return `The family’s crown: ${v.value} of ${v.need} years${s.goal.kind === 'crown' ? ` · ${s.goal.need} towns at the end` : ''}`
-    case 'giant': case 'war': case 'oldwar': case 'unpaid': return `Unbowed: ${v.value} of ${v.need} years${theme === 'giant' ? '' : ` · ${s.goal.need} towns at the end`}`
+    case 'giant': case 'war': case 'oldwar': case 'unpaid': return `Unbowed: ${v.value} of ${v.need} years${s.span === SPAN.giant ? '' : ` · ${s.goal.need} towns at the end`}`
     case 'debt': return `Word kept to the lenders: ${v.value} of ${v.need} years`
     case 'strings': return `${v.value} of ${v.need} officers ours · ${left}`
     case 'last': case 'lion': return `${v.value} of ${v.need} towns · ${left}`
