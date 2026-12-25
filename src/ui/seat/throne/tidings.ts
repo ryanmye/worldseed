@@ -44,7 +44,7 @@ export function tidingTitle(h: History, d: number): string | null {
   return null
 }
 
-/** lane v9a: what puts the realm in danger already ('' nothing): said first, and in place of the pleasantry; a neighbour's strength where the card is about that neighbour. */
+/** lane v9a: what puts the realm in danger already ('' nothing): said in place of the pleasantry, and never held back (brief.ts DANGER); a neighbour's strength where the card is about that neighbour. */
 function troubleWords(x: SeatTiding): string {
   switch (x.trouble) {
     case Tr.War: return 'We are at war, with little to spare for anything else.'
@@ -58,7 +58,7 @@ function troubleWords(x: SeatTiding): string {
 }
 export function tidingSituation(h: History, d: number): string | null {
   const x = tidingAt(h, d), danger = x ? troubleWords(x) : '', told = x ? matterWords(h, d, x, danger !== '') : null
-  return told === null ? null : `${danger} ${told}`.trim()
+  return told === null ? null : `${told.trim()} ${danger}`.trim()
 }
 /** The matter itself; `plain`: without its pleasantry. */
 function matterWords(h: History, d: number, x: SeatTiding, plain: boolean): string | null {

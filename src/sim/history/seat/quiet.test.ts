@@ -69,6 +69,7 @@ describe('link versions 8 and 9: long wars and quiet years', () => {
         // (lane v9a: leaving it costs nothing, and a realm in danger is offered nothing that makes it weaker)
         expect(m.authority.cost).toBe(0)
         const keys = m.options.map((o) => o.key)
+        if (x.trouble !== TroubleWhy.None && x.trouble !== TroubleWhy.Neighbour) expect(m.brief!.situation.now, m.title).toMatch(/We are at war|a league against the crown|in debt already|quarrel at court|nearly empty|obey when it suits/)
         if (x.trouble !== TroubleWhy.None && x.trouble !== TroubleWhy.Neighbour) for (const k of [K.Strike, K.Commission, K.ArmLevies, K.OfferMatch, K.MoveCourt]) expect(keys, `${m.year} ${m.title}`).not.toContain(k)
         if (x.why === TidingWhy.Truce) expect(x.n).toBeGreaterThanOrEqual(x.year)
         if (x.why === TidingWhy.TheirWar) expect([...h.wars.startYear].some((y, w) => y === x.n && [h.wars.attacker[w], h.wars.defender[w]].includes(x.foe) && [h.wars.attacker[w], h.wars.defender[w]].includes(x.other))).toBe(true)

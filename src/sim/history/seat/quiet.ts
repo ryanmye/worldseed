@@ -49,7 +49,7 @@ export const QUIET = {
   /** lane v9a: envoys are sent for an oath from this chance on; the chest is opened to the lords where there is this much Authority to win; a claim is pressed at Authority where the lords carry the order out. */
   ask: 0.2, gain: 10, press: 70,
   /** Years a routine card keeps from the last one (SEAT.minGap before link version 8). */
-  gap: 6,
+  gap: 7,
   /** After this many, no routine matter is left to the court to make room for another (watch.ts, `owed`). */
   room: 8,
   /** Routine matters left to the court to make room for one of these, if they fall due soon after it. */
@@ -77,7 +77,11 @@ export function quietCard(s: HistoryState, st: SeatState, ps: PolityState, p: nu
   const Q = st.quiet, since = s.year - (st.dYear.length > 0 ? st.dYear[st.dYear.length - 1] : st.opts.from)
   if (Q === null || since < QUIET.idle || ps.pEnded[p] >= 0) return null
   Q.ask = null
-  const late = since > QUIET.any, again = late ? QUIET.late : QUIET.again
+  // (a first look for what is new; when there is nothing, one that is less particular)
+  return look(s, st, ps, p, Q, since, false) ?? (since >= QUIET.any ? look(s, st, ps, p, Q, since, true) : null)
+}
+function look(s: HistoryState, st: SeatState, ps: PolityState, p: number, Q: QuietState, since: number, late: boolean): Card | null {
+  const again = late ? QUIET.late : QUIET.again
   const k = st.people, cap = ps.pCapital[p], R = s.rul, y = s.year
   const auth = s.bind !== null ? authorityNow(s, p) : 100
   const found: Found[] = []

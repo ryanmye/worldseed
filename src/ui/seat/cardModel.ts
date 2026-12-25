@@ -222,7 +222,7 @@ export function decisionCardModel(h: History, d: number, n: number, total: numbe
     war: steerStand(h, d),
     authority: authorityOf(h, d),
     options,
-    defer: { option: DEFER_OPTIONS.defer, words, pickLabel, hint, note: `They would choose: ${pickLabel}. Authority −${Math.round(100 * Math.min(authorityOf(h, d).value, authorityOf(h, d).cost))}.` }, // (lane Z2: short; the button's own hint says how grave it is)
+    defer: { option: DEFER_OPTIONS.defer, words, pickLabel, hint, note: `They would choose: ${pickLabel}. ${authorityOf(h, d).cost <= 0 ? 'It costs nothing.' : `Authority −${Math.round(100 * Math.min(authorityOf(h, d).value, authorityOf(h, d).cost))}.`}` }, // (lane Z2: short; the button's own hint says how grave it is)
     place: D.place[d],
   }
 }

@@ -77,8 +77,8 @@ export const RIVAL = {
   soften: 0.5, matchMin: 0.15, young: 8,
   /** Years a payment keeps it quiet; years between two cards of its asking, and after which an heir's coming is one. */
   quiet: 13, ask: 15, heir: 12,
-  /** lane v9a (link version 9): the years between two cards of its heirs, and between two rivals (what it asks for is asked as often as before: each asking is a chance to buy it off). lane v8a (link version 8): how often one town is asked for within `memory` years before it looks at another, or stops asking and arms. */
-  heirLater: 20, restLater: [20, 34], times: 2, memory: 60,
+  /** lane v9a (link version 9): the years between two cards of its asking (not many more than before: each asking is a chance to buy it off), of its heirs, and between two rivals. lane v8a (link version 8): how often one town is asked for within `memory` years before it looks at another, or stops asking and arms. */
+  askLater: 18, heirLater: 20, restLater: [20, 34], times: 2, memory: 60,
   /** A free town (people) that can lead a quarrel, a lord's town. */
   town: 150, lord: 300,
   /** Unrest its men stir up; the authority a town given up costs. */
@@ -427,7 +427,7 @@ function move(s: HistoryState, st: SeatState, ps: PolityState, T: RivalState, x:
     return
   }
   T.heat++
-  const later = s.seatRules >= QUIET_V, ask = RIVAL.ask
+  const later = s.seatRules >= QUIET_V, ask = s.seatRules >= TIDINGS_V ? RIVAL.askLater : RIVAL.ask
   if (later && s.year - T.lastCard >= ask && askedFor(T, x.want, s.year) >= RIVAL.times) {
     // (lane v8a, link version 8, AI play-test #8: nine of 24 cards about one town: it has been asked for often enough: another town, or no more words and an army the sooner)
     const v = x.kind === Kd.Realm ? borderTown(s, ps, p, x.polity, x.want) : -1
