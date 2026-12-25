@@ -198,6 +198,8 @@ export interface LabelLayer {
   setYear(year: number, playing?: boolean): void
   setSelected(id: number): void
   setHovered(id: number): void
+  /** lane split: these towns are named whatever the zoom, and the other names step back (null: none of it). */
+  setFocus(ids: ReadonlySet<number> | null): void
   /** Known-world mask: per cell, the year from which labels anchored there show (1e9 never); null shows all. */
   setKnownMask(cellYear: Float32Array | null): void
   /** Region labels (polity names across their territory), replaced whenever the regions change (null: none). */
@@ -420,6 +422,7 @@ export function createLabelLayer(container: HTMLElement, before: Node | null, wo
   let year = 0
   let selected = -1
   let hovered = -1
+  let focus: ReadonlySet<number> | null = null
   let knownMask: Float32Array | null = null
   /** Region labels by key (kept across updates for their fades). */
   const regionLabels = new Map<number, RegionState>()
@@ -427,6 +430,7 @@ export function createLabelLayer(container: HTMLElement, before: Node | null, wo
   let lastTime = -1
   let dpr = 1
   const lastCam = new Float64Array(16)
+  const lastProj = new Float64Array(16)
   const lastPlanet = new Float64Array(16)
   let lastYear = NaN
   let playing = false
@@ -738,7 +742,7 @@ export function createLabelLayer(container: HTMLElement, before: Node | null, wo
         if (existing) { existing.alpha = 0; existing.shown = false }
         continue
       }
-      const special = id === selected || id === hovered
+      const special = id === selected || id === hovered || (focus !== null && focus.has(id))
       const isOutpostBase = (history.settlements[id] as { outpost?: boolean }).outpost === true
       // an expedition base is no village: named only while selected or hovered
       if (!special && isOutpostBase) {
@@ -800,6 +804,7 @@ export function createLabelLayer(container: HTMLElement, before: Node | null, wo
         if (holder.alpha !== target) animating = true
       }
       c.pl.alpha *= holder.alpha
+      if (focus !== null && !c.pl.selected) c.pl.alpha *= c.region ? 0.7 : 0.45
       if (c.pl.alpha > 0.003) placements.push(c.pl)
     }
     return animating
@@ -900,6 +905,11 @@ export function createLabelLayer(container: HTMLElement, before: Node | null, wo
     setHovered(id: number) {
       if (id !== hovered) { hovered = id; dirty = true }
     },
+    setFocus(ids: ReadonlySet<number> | null) {
+      focus = ids
+      dirty = true
+      requestRender()
+    },
     setRegions(regions: readonly RegionLabel[] | null) {
       const keep = new Set<number>()
       for (const r of regions ?? []) {
@@ -928,7 +938,7 @@ export function createLabelLayer(container: HTMLElement, before: Node | null, wo
     update(camera: THREE.PerspectiveCamera, planet: THREE.Object3D, cssWidth: number, cssHeight: number) {
       if (!visible) return
       planet.updateWorldMatrix(true, false)
-      const camSame = same(lastCam, camera.matrixWorld)
+      const camSame = [same(lastCam, camera.matrixWorld), same(lastProj, camera.projectionMatrix)].every(Boolean) // (lane split: the view's centre moves without the camera)
       const planetSame = same(lastPlanet, planet.matrixWorld)
       const ratio = Math.min(2, window.devicePixelRatio || 1)
       const sizeSame = cssWidth === lastW && cssHeight === lastH && ratio === dpr && camera.fov === lastFov

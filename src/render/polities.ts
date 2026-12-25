@@ -87,7 +87,8 @@ export interface PolityLayer {
   setGlobe(globe: GlobeMesh | null): void
   setView(view: PolityView): void
   /** Selected polity (-1 none): its land highlighted, the others dimmed. */
-  setSelected(p: number): void
+  /** `other`: a second realm that is not dimmed with the rest. */
+  setSelected(p: number, other?: number): void
   /** Known-world mask: per cell, the year from which it is known (1e9 never); null shows all. Marks in unknown cells are hidden. */
   setKnownMask(cellYear: Float32Array | null): void
   /** Draw order for the marks: over the clouds while a known world is shown. */
@@ -193,6 +194,7 @@ uniform float uFrac;
 uniform float uLandFrac;
 uniform float uCellFreq;
 uniform float uSel;
+uniform float uSel2;
 uniform vec4 uWars[${MAX_WARS}];
 uniform int uWarCount;
 uniform float uTint;
@@ -475,7 +477,7 @@ void main() {
   }
   // the rest of the world dims while a polity is selected
   // (owned land only: stateless land is not drawn here at all)
-  if (sel && !isSel && tint && dom >= -0.5) outc = pl_over(outc, vec4(0.0, 0.0, 0.0, 0.3));
+  if (sel && !isSel && tint && dom >= -0.5 && !(uSel2 >= 0.0 && abs(dom - uSel2) < 0.5)) outc = pl_over(outc, vec4(0.0, 0.0, 0.0, 0.3));
 
   // borders (land to land, at least one side owned; the coast is not a border)
   if (sec > -1.5 && dom > -1.5 && (dom >= 0.0 || sec >= 0.0)) {
@@ -837,6 +839,7 @@ export function buildPolityLayer(world: World, h: History, pd: PolitiesData): Po
     uLandFrac: { value: 0 },
     uCellFreq: { value: 1 / Math.sqrt((4 * Math.PI) / cellCount) },
     uSel: { value: -1 },
+    uSel2: { value: -1 }, // lane split: a second realm left undimmed (a card's other side)
     uWars: { value: wars },
     uWarCount: { value: 0 },
     uTint: { value: 0.4 },
@@ -1294,8 +1297,9 @@ export function buildPolityLayer(world: World, h: History, pd: PolitiesData): Po
       syncVisibility()
       requestRender()
     },
-    setSelected(p: number) {
+    setSelected(p: number, other = -1) {
       selected = p
+      ou.uSel2.value = other
       ou.uSel.value = view === PolityView.Beliefs ? -1 : p
       shownYearInt = NaN
       requestRender()

@@ -104,8 +104,6 @@ export interface StoryViewDeps {
 export interface StoryView {
   /** The history shown changed (or grew, `extend`). */
   commit(h: History | null, w: World | null, ix: HistoryIndex | null, extend: boolean): void
-  /** n4b: a decision card's Show me flew away: following resumes once `stillOpen` says the card has closed. */
-  resumeAfter(stillOpen: () => boolean): void
   /** Polities whose stories get the focus factor (the selection); rebuilds the plan when it changes. */
   setFocus(polities: readonly number[]): void
   /** A camera move the director did not make (a panel's fly-to, a pick): suspend following. */
@@ -116,6 +114,8 @@ export interface StoryView {
   /** lane Y1: a throne scene's flight to settlement `id` (into daylight), its place ringed and named until `stageEnd`; following waits. */
   stageFly(id: number, dist: number, seconds: number, year: number): void
   stagePulse(id: number): void
+  /** lane split: a decision card stands: following waits; `cell` >= 0: fly there. */
+  stageLook(cell: number, dist: number, seconds: number): void
   stageEnd(): void
   readonly director: Director
   /** onboarding: whether Follow turns on when the history shows (the start page's play path sets it before Start). */
@@ -1296,8 +1296,6 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
   let captionBattle = false
   /** lane Y1: following was suspended by a throne scene. */
   let staged = false
-  /** n4b: Show me on a decision card: resume following once this says the card has closed. */
-  let peekOpen: (() => boolean) | null = null
   const api: StoryView = {
     director,
     commit(h, w, ix, extend) {
@@ -1332,9 +1330,6 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
       focus = next
       if (worldDrama) rebuildPlan()
     },
-    resumeAfter(stillOpen) {
-      peekOpen = director.on ? stillOpen : null
-    },
     get veiledYear() { return veiled && history && ctxBattle >= 0 ? history.battles.year[ctxBattle] : Infinity },
     stageFly(id, dist, seconds, year) {
       const st = history?.settlements[id]
@@ -1344,6 +1339,11 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
       flyTo(st.cell, dist, seconds)
       pinCell = st.cell
       pinLabel = townAt(history, id, year)
+    },
+    stageLook(cell, dist, seconds) {
+      if (director.on && director.state !== DirectorState.Suspended) { staged = true; director.suspend() }
+      hideCap()
+      if (cell >= 0) flyTo(cell, dist, seconds)
     },
     stagePulse(id) {
       const st = history?.settlements[id]
@@ -1405,10 +1405,6 @@ export function createStoryView(deps: StoryViewDeps): StoryView {
       if (Number.isFinite(capYear) && Math.abs(year - capYear) > CAPTION_LAG_YEARS && !card.reading) {
         if (director.state === DirectorState.Dwell) director.next()
         else hideCap()
-      }
-      if (peekOpen && !peekOpen()) {
-        peekOpen = null
-        if (director.state === DirectorState.Suspended) director.resume()
       }
       if (director.on || notesOn) notices(dt, year)
       if (card.button.disabled !== !plan) syncButton()

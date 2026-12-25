@@ -130,7 +130,6 @@ export async function runBot(cfg: RunConfig): Promise<BotRun> {
       getOrders: () => orders,
       setOrders: (o) => { orders = decodeOrders(encodeOrders(o)) },
       setUrlParam: () => {},
-      flyTo: () => {},
       playScene: (_h, s) => { scenes.push(s); return false },
       watchYears: (y) => y,
       progress: () => {},

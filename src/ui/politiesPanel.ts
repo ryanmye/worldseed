@@ -101,6 +101,8 @@ export interface PolitiesView {
   setLabelsVisible(on: boolean): void
   /** `reveal` (lane R3): scroll the panel to the faction's card (the list runs long; the card is under it). */
   select(p: number, reveal?: boolean): void
+  /** lane split: light realm `p` and `other` while a decision card stands (p -1: the selection again). */
+  spotlight(p: number, other: number): void
   readonly selected: number
   /** The inspector shows settlement `id` (-1 none). */
   showSettlement(id: number): void
@@ -232,6 +234,9 @@ export function createPolitiesView(deps: PolitiesViewDeps): PolitiesView {
   let layerOn = deps.layerOn
   let viewMode: ViewMode = ViewMode.Terrain
   let selected = -1
+  /** lane split: the realms a decision card is about, lit in place of the selection. */
+  let spot: [number, number] | null = null
+  const showSelected = () => { if (spot) layer?.setSelected(spot[0], spot[1]); else layer?.setSelected(selected) }
   let pendingSelect = deps.initialPolity
   /** lane R3: scroll the card into sight once it is drawn (select's reveal). */
   let revealCard = false
@@ -1290,7 +1295,7 @@ export function createPolitiesView(deps: PolitiesViewDeps): PolitiesView {
         pendingSelect = null
         if (p >= 0 && p < data.count) selected = p
       }
-      layer?.setSelected(selected)
+      showSelected()
       deps.setUrlParam('polity', selected >= 0 ? String(selected) : null)
       rows = []
       list.replaceChildren()
@@ -1305,12 +1310,17 @@ export function createPolitiesView(deps: PolitiesViewDeps): PolitiesView {
       labelsVisible = on
       shownRegionsKey = -1
     },
+    spotlight(p: number, other: number) {
+      spot = p >= 0 ? [p, other] : null
+      showSelected()
+      requestRender()
+    },
     select(p: number, reveal = false) {
       if (!data || !(p >= 0 && p < data.count)) p = -1
       if (reveal && p >= 0) revealCard = true
       if (p === selected) return
       selected = p
-      layer?.setSelected(p)
+      showSelected()
       deps.setUrlParam('polity', p >= 0 ? String(p) : null)
       force()
     },

@@ -45,6 +45,7 @@ import { buildRoadLayer, type RoadLayer } from '../render/roads.ts'
 import { tradeNetwork } from '../render/routeCurves.ts'
 import { addShortcut } from './shortcuts.ts'
 import { createBattleMap } from './battleMap.ts' // battles:
+import type { CardStage } from './seat/cardMap.ts' // lane split
 import type { SceneStage } from './seat/throne/sceneView.ts' // lane Y1
 import { createLabelLayer, type LabelLayer } from '../render/labels.ts'
 import { setNamesYear } from './renamingData.ts'
@@ -233,8 +234,8 @@ export interface HistoryView {
   followRealm(polity: number | null): void
   /** The realm Follow follows (-1: the whole world). */
   readonly followedRealm: number
-  /** n4b: a decision card's Show me: select and fly to settlement `id`; following the story resumes once `stillOpen()` is false. */
-  peek(id: number, stillOpen: () => boolean): void
+  /** lane split: what a decision card's map moves (ui/seat/cardMap.ts); null before a history is shown. */
+  cardStage(): CardStage | null
   /** lane Y1: what a throne scene (ui/seat/throne/sceneView.ts) moves: the camera, the year shown, the replay; null before a history is shown. */
   stage(): (SceneStage & { /** The scene is over: playback goes on, or (`to`) the view goes to that year. */ end(to: number | null): void }) | null
   compareFailed(message: string): void
@@ -602,6 +603,8 @@ export function createHistoryView(deps: HistoryViewDeps, initial: InitialHistory
     if (discoveries) discoveries.mesh.visible = expeditionsVisible && !on
     requestRender()
   }
+  /** lane split: the towns a decision card names on the map (kept for the labels of a longer run). */
+  let cardTowns: ReadonlySet<number> | null = null
   const story: StoryView = createStoryView({
     quiet: setQuiet,
     host: deps.bottom.parentElement ?? document.body,
@@ -1044,6 +1047,7 @@ export function createHistoryView(deps: HistoryViewDeps, initial: InitialHistory
     labels?.dispose()
     labels = createLabelLayer(deps.canvas.parentElement ?? document.body, deps.canvas.nextSibling, w, h, { population: (id) => settlementLayer.displayedPopulation(id) }, NORM_YEARS)
     labels.setVisible(labelsVisible)
+    if (cardTowns) labels.setFocus(cardTowns)
     polities.commit(b.polities ?? null, labels, extend)
     goods.commit(b.goods ?? null, extend)
     rulers.commit(h)
@@ -1448,9 +1452,23 @@ export function createHistoryView(deps: HistoryViewDeps, initial: InitialHistory
     get followedRealm() {
       return story.realm
     },
-    peek(id, stillOpen) {
-      api.select(id, true)
-      story.resumeAfter(stillOpen)
+    cardStage() {
+      if (!index) return null
+      return {
+        look: (cell, dist, seconds) => { deps.onFly(); story.stageLook(cell, dist, seconds) },
+        light(us, them, towns) {
+          if (selected >= 0) api.select(-1, false)
+          cardTowns = towns
+          labels?.setFocus(towns)
+          polities.spotlight(us, them)
+        },
+        release() {
+          cardTowns = null
+          labels?.setFocus(null)
+          polities.spotlight(-1, -1)
+          story.stageEnd()
+        },
+      }
     },
     stage() {
       if (!index) return null

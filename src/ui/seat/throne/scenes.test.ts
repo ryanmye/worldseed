@@ -116,7 +116,7 @@ describe('the scene comes before the summary and the card', () => {
         message(title: string, _t: string, buttons: { run: () => void }[] | null) { log.push(title); buttons?.[0].run() },
       } as unknown as DecisionCard
       const ctl = createSeatController({
-        card, post: () => {}, replaceHistory: () => {}, year: () => 1e9, getOrders: () => [], setOrders: () => {}, setUrlParam: () => {}, flyTo: () => {}, watchYears: (y) => y, progress: () => {},
+        card, post: () => {}, replaceHistory: () => {}, year: () => 1e9, getOrders: () => [], setOrders: () => {}, setUrlParam: () => {}, watchYears: (y) => y, progress: () => {},
         playScene: (_x, s, done) => { log.push(`scene ${s.kind}`); if (shown) go = done; return shown },
       })
       ctl.start(live.seat!.seat as SeatOptions)

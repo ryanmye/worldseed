@@ -1,0 +1,276 @@
+// lane split: the map beside a decision card (decisionCard.ts): the camera goes to what the card is about, in the part of the window the card
+// leaves free; the two realms are lit and the towns that matter named; an option looked at is drawn on it (cardPlaces.ts says what). The marks are
+// one small SVG over the globe, placed again only on a frame the globe itself draws (frame(), called by main.ts), so a still map costs nothing.
+import * as THREE from 'three'
+import type { History, World } from '../../contract.ts'
+import { surfaceRadius } from '../../render/globe.ts'
+import { flat, placeFlat } from '../../render/mapProjection.ts'
+import { reliefRadius } from '../../render/terrainHeight.ts'
+import { requestRender } from '../../render/invalidate.ts'
+import { getFreeViewportInset, holdFreeViewport, laidOutViewport, type ViewportInset } from '../overlay.ts'
+import type { CardModel } from './cardModel.ts'
+import { cardPlaces, type CardPlaces, type CardView, type MarkKind, type PlaceMark } from './cardPlaces.ts'
+
+export interface CardStage {
+  /** Following the story waits; `cell` >= 0: fly there (0 seconds: at once). */
+  look(cell: number, dist: number, seconds: number): void
+  /** Light two realms and name these towns. */
+  light(us: number, them: number, towns: ReadonlySet<number>): void
+  /** The map is the app's again. */
+  release(): void
+}
+export interface CardMapDeps {
+  camera: THREE.PerspectiveCamera
+  planetGroup: THREE.Object3D
+  world(): World | null
+  stage(): CardStage | null
+  wake(): void
+}
+export interface CardMap {
+  readonly open: boolean
+  /** Its marks and its buttons (the card puts them on its screen). */
+  readonly root: HTMLElement
+  /** Card d of h stands; `free`: what the card leaves of the window. */
+  show(h: History, d: number, model: CardModel, free: ViewportInset): void
+  /** The card takes more or less of the window. */
+  setFree(free: ViewportInset): void
+  /** Draw what option i means (-1: the card's own marks). */
+  option(i: number): void
+  hide(): void
+  /** After the globe has drawn a frame. */
+  frame(): void
+  /** A tap on the free map (main.ts), taken by the phone's sheet. */
+  onTap: (() => void) | null
+}
+
+const FLY_S = 1
+/** The nearest and the farthest the camera goes by itself. */
+const NEAR = 1.3, WIDE = 2.7
+/** The share of the free map, from its middle, that the towns of a view may reach: names need room at the sides. */
+const REACH_X = 0.36, REACH_Y = 0.36
+const LIFT = 0.004
+const NS = 'http://www.w3.org/2000/svg'
+const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+const svg = (tag: string, attrs: Record<string, string | number>, ...kids: SVGElement[]): SVGElement => { const e = document.createElementNS(NS, tag) as SVGElement; for (const k in attrs) e.setAttribute(k, String(attrs[k])); e.append(...kids); return e }
+const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2)
+
+export function createCardMap(deps: CardMapDeps): CardMap {
+  const root = document.createElement('div')
+  root.className = 'seat-map'
+  const art = svg('svg', { class: 'seat-map-art', 'aria-hidden': 'true' })
+  const buttons = document.createElement('div')
+  buttons.className = 'seat-map-views'
+  buttons.setAttribute('role', 'group')
+  buttons.setAttribute('aria-label', 'Places on the map')
+  root.append(art, buttons)
+
+  let open = false
+  let places: CardPlaces | null = null
+  let hist: History | null = null
+  let shown = -1
+  /** The view the camera was last sent to. */
+  let view = 0
+  let free: ViewportInset = { left: 0, right: 0, top: 0, bottom: 0 }
+  let slide = 0
+  /** An option's marks lie outside the free map: the camera goes there after a moment's look. */
+  let dwell = 0
+  let anchors: { el: SVGElement; dir: THREE.Vector3 }[] = []
+  let path: { el: SVGElement; head: SVGElement | null; pts: THREE.Vector3[] } | null = null
+  const dirs = new Map<number, THREE.Vector3>()
+
+  // ---------- where things are ----------
+  function dirOf(t: number): THREE.Vector3 {
+    let v = dirs.get(t)
+    if (!v) { const P = deps.world()!.grid.positions, c = hist!.settlements[t].cell; dirs.set(t, (v = new THREE.Vector3(P[c * 3], P[c * 3 + 1], P[c * 3 + 2]).normalize())) }
+    return v
+  }
+  function groundOf(t: number): THREE.Vector3 { return dirOf(t).clone().multiplyScalar(surfaceRadius(deps.world()!, hist!.settlements[t].cell) + LIFT) }
+  const mvp = new THREE.Matrix4(), inv = new THREE.Matrix4(), cam = new THREE.Vector3(), v3 = new THREE.Vector3(), v4 = new THREE.Vector4()
+  const at = { x: 0, y: 0, seen: false }
+  function begin() {
+    deps.planetGroup.updateWorldMatrix(true, false)
+    deps.camera.updateMatrixWorld()
+    mvp.multiplyMatrices(deps.camera.projectionMatrix, deps.camera.matrixWorldInverse).multiply(deps.planetGroup.matrixWorld)
+    deps.camera.getWorldPosition(cam).applyMatrix4(inv.copy(deps.planetGroup.matrixWorld).invert())
+  }
+  /** Where a place is on the window (as labels.ts places its name). */
+  function project(p: THREE.Vector3) {
+    const r = p.length()
+    v3.copy(p).multiplyScalar(r > 1 ? reliefRadius(r) / r : 1)
+    const facing = v3.x * (cam.x - v3.x) + v3.y * (cam.y - v3.y) + v3.z * (cam.z - v3.z)
+    if (flat.t > 0) placeFlat(v3)
+    v4.set(v3.x, v3.y, v3.z, 1).applyMatrix4(mvp)
+    at.seen = v4.w > 1e-6 && (flat.t >= 0.5 || facing > 0.02)
+    at.x = (v4.x / v4.w + 1) * 0.5 * window.innerWidth
+    at.y = (1 - v4.y / v4.w) * 0.5 * window.innerHeight
+  }
+
+  // ---------- the camera ----------
+  /** The middle of a view and the distance from which its towns fill the free map. */
+  function framing(v: CardView | undefined): { dir: THREE.Vector3; dist: number } | null {
+    if (!v || v.towns.length === 0) return null
+    const pts = v.towns.map(dirOf), dir = new THREE.Vector3(), east = new THREE.Vector3(), north = new THREE.Vector3()
+    if (v.centre >= 0) dir.copy(dirOf(v.centre))
+    else { for (const p of pts) dir.add(p); dir.normalize() }
+    const axes = () => { east.set(dir.z, 0, -dir.x).normalize(); north.crossVectors(dir, east).normalize() }
+    for (let k = 0; k < 3 && v.centre < 0; k++) {
+      axes()
+      const xs = pts.map((p) => p.dot(east)), ys = pts.map((p) => p.dot(north))
+      dir.addScaledVector(east, (Math.min(...xs) + Math.max(...xs)) / 2).addScaledVector(north, (Math.min(...ys) + Math.max(...ys)) / 2).normalize()
+    }
+    axes()
+    const H = window.innerHeight, w = Math.max(80, window.innerWidth - free.left - free.right), hh = Math.max(80, H - free.top - free.bottom)
+    const f = H / 2 / Math.tan(THREE.MathUtils.degToRad(deps.camera.fov) / 2)
+    const fits = (D: number) => pts.every((p) => { const c = p.dot(dir); return Math.abs(p.dot(east)) * f <= (D - c) * w * REACH_X && Math.abs(p.dot(north)) * f <= (D - c) * hh * REACH_Y })
+    let lo = NEAR, hi = WIDE
+    if (fits(lo)) return { dir, dist: Math.max(lo, 1.42) }
+    for (let k = 0; k < 18; k++) { const m = (lo + hi) / 2; if (fits(m)) hi = m; else lo = m }
+    return { dir, dist: Math.max(1.42, hi) }
+  }
+  function cellNear(dir: THREE.Vector3): number {
+    const P = deps.world()!.grid.positions
+    let best = -2, c = 0
+    for (let i = 0, k = 0; k < P.length; i++, k += 3) { const x = P[k] * dir.x + P[k + 1] * dir.y + P[k + 2] * dir.z; if (x > best) { best = x; c = i } }
+    return c
+  }
+  /** The camera already looks that way, near enough. */
+  function there(f: ReturnType<typeof framing>): boolean {
+    if (!f) return true
+    begin()
+    const D = cam.length()
+    return cam.clone().normalize().dot(f.dir) > Math.cos(0.09 * (D - 1) / 0.6) && D > 0.72 * (f.dist - 1) + 1 && D < 1.4 * (f.dist - 1) + 1
+  }
+  function fly(v: CardView | undefined, force = true) {
+    const f = framing(v)
+    if (f) deps.stage()?.look(!force && there(f) ? -1 : cellNear(f.dir), f.dist, reduced() ? 0 : FLY_S)
+  }
+  function go(i: number, force: boolean) { view = i; fly(places?.views[i], force); sync() }
+  function inSight(t: number): boolean {
+    begin()
+    project(groundOf(t))
+    return at.seen && at.x > free.left + 16 && at.x < window.innerWidth - free.right - 16 && at.y > free.top + 16 && at.y < window.innerHeight - free.bottom - 16
+  }
+  /** The free part of the window goes to `to` over the flight, not in one step. */
+  function moveInset(to: ViewportInset, then: ViewportInset | null) {
+    cancelAnimationFrame(slide)
+    let mine = getFreeViewportInset()
+    const from = { ...getFreeViewportInset() }, t0 = performance.now(), ms = reduced() ? 0 : FLY_S * 1000
+    const step = () => {
+      const t = ms > 0 ? Math.min(1, (performance.now() - t0) / ms) : 1, e = ease(t), mix = (a: number, b: number) => a + (b - a) * e
+      if (getFreeViewportInset() !== mine) return // (a scene has taken the view meanwhile)
+      if (t >= 1) { holdFreeViewport(then); deps.wake(); return }
+      holdFreeViewport({ left: mix(from.left, to.left), right: mix(from.right, to.right), top: mix(from.top, to.top), bottom: mix(from.bottom, to.bottom) })
+      mine = getFreeViewportInset()
+      slide = requestAnimationFrame(step)
+    }
+    step()
+  }
+
+  // ---------- the marks ----------
+  const RING: Record<MarkKind, number> = { place: 9, strike: 11, lost: 11, hold: 11, tie: 10, gain: 11, risk: 11 }
+  function markOf(m: PlaceMark): SVGElement {
+    const r = RING[m.kind], g = svg('g', { class: `seat-mark mark-${m.kind}` }, svg('circle', { r, class: 'halo' }), svg('circle', { r }))
+    if (m.kind === 'lost') g.append(svg('path', { d: 'M-5-5L5 5M5-5L-5 5' }))
+    if (m.kind === 'hold') g.append(svg('circle', { r: r + 4 }))
+    if (m.tag) { const t = svg('text', { y: r + 16, 'text-anchor': 'middle' }); t.textContent = m.tag; g.append(t) }
+    return g
+  }
+  function draw() {
+    art.replaceChildren()
+    anchors = []
+    path = null
+    if (!places) return
+    const o = shown >= 0 ? places.options[shown] : undefined
+    if (o?.line) {
+      const a = groundOf(o.line.from), b = groundOf(o.line.to), n = 28, pts: THREE.Vector3[] = [], angle = a.angleTo(b)
+      for (let k = 0; k <= n; k++) { const t = k / n, s = Math.sin(angle) || 1; pts.push(a.clone().multiplyScalar(Math.sin((1 - t) * angle) / s).addScaledVector(b, Math.sin(t * angle) / s)) }
+      const e = svg('path', { class: `seat-line ${o.line.war ? 'war' : 'tie'}` }), head = o.line.war ? svg('path', { class: 'seat-line-head', d: 'M0 0L-11-6L-11 6Z' }) : null
+      art.append(e, ...(head ? [head] : []))
+      path = { el: e, head, pts }
+    }
+    const done = new Set<number>()
+    const put = (m: PlaceMark) => { if (done.has(m.town)) return; done.add(m.town); const e = markOf(m); art.append(e); anchors.push({ el: e, dir: groundOf(m.town) }) }
+    for (const m of o?.marks ?? []) put(m)
+    for (const m of places.marks) put(m)
+    for (const t of o?.towns ?? []) if (!done.has(t)) { done.add(t); const e = svg('g', { class: 'seat-mark mark-dot' }, svg('circle', { r: 6 })); art.append(e); anchors.push({ el: e, dir: groundOf(t) }) }
+    const named = new Set<number>([...places.names, ...places.marks.map((m) => m.town), ...(o?.marks.map((m) => m.town) ?? []), ...(o?.towns.slice(0, 5) ?? [])])
+    deps.stage()?.light(places.us, places.them, named)
+    requestRender()
+    deps.wake()
+    place()
+  }
+  function place() {
+    if (!open) return
+    begin()
+    for (const a of anchors) {
+      project(a.dir)
+      a.el.style.display = at.seen ? '' : 'none'
+      if (at.seen) a.el.setAttribute('transform', `translate(${at.x.toFixed(1)} ${at.y.toFixed(1)})`)
+    }
+    if (path) {
+      let s = '', px = 0, py = 0, lx = 0, ly = 0, pen = false
+      for (const p of path.pts) { project(p); if (!at.seen) { pen = false; continue } s += `${pen ? 'L' : 'M'}${at.x.toFixed(1)} ${at.y.toFixed(1)}`; pen = true; px = lx; py = ly; lx = at.x; ly = at.y }
+      path.el.setAttribute('d', s)
+      if (path.head) {
+        // (the arrow stops short of the ring round the town)
+        const a = Math.atan2(ly - py, lx - px)
+        path.head.style.display = pen ? '' : 'none'
+        path.head.setAttribute('transform', `translate(${(lx - 13 * Math.cos(a)).toFixed(1)} ${(ly - 13 * Math.sin(a)).toFixed(1)}) rotate(${((a * 180) / Math.PI).toFixed(1)})`)
+      }
+    }
+    sync()
+  }
+  /** The buttons: which view the camera has; a lone one shows only once the map was moved away from it. */
+  function sync() {
+    if (!places) return
+    const near = places.views.map((v) => there(framing(v))), lone = places.views.length < 2
+    ;[...buttons.children].forEach((b, i) => { b.setAttribute('aria-pressed', String(near[i] && (lone || i === view || !near[view]))) })
+    buttons.classList.toggle('away', lone && near[0] === true)
+  }
+
+  const api: CardMap = {
+    get open() { return open },
+    root,
+    onTap: null,
+    show(h, d, model, f) {
+      open = true
+      hist = h
+      free = f
+      shown = -1
+      dirs.clear()
+      const W = deps.world()
+      places = W && deps.stage() ? cardPlaces(h, d, model, (t) => { const v = dirOf(t); return [v.x, v.y, v.z] }) : null
+      buttons.replaceChildren(...(places?.views ?? []).map((v, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'seat-map-view'; b.textContent = v.label; b.addEventListener('click', () => go(i, true)); return b }))
+      moveInset(f, f)
+      draw()
+      go(0, false)
+    },
+    setFree(f) {
+      if (!open) return
+      free = f
+      moveInset(f, f)
+    },
+    option(i) {
+      if (!open || i === shown) return
+      shown = i
+      draw()
+      window.clearTimeout(dwell)
+      const m = places?.options[i]?.marks ?? []
+      if (m.length && !m.some((x) => inSight(x.town))) dwell = window.setTimeout(() => fly({ label: '', towns: m.map((x) => x.town), centre: m.length === 1 ? m[0].town : -1 }), 350)
+    },
+    hide() {
+      if (!open) return
+      open = false
+      window.clearTimeout(dwell)
+      places = null
+      art.replaceChildren()
+      buttons.replaceChildren()
+      anchors = []
+      path = null
+      moveInset(laidOutViewport(), null)
+      deps.stage()?.release()
+    },
+    frame: () => { if (open) place() },
+  }
+  return api
+}

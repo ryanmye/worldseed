@@ -22,6 +22,7 @@ import { createCameraFly } from './render/cameraFly.ts'
 import { HISTORY_CHUNK_YEARS, MAX_YEARS, nextHistoryLength } from './ui/historyYears.ts'
 import { lazyHistoryView } from './ui/lazyHistoryView.ts' // onboarding: the history view loads after the start page
 import { installCameraTilt } from './render/dioramas/cameraTilt.ts'
+import type { CardMap } from './ui/seat/cardMap.ts'
 import { consumeRenderRequest, requestRender } from './render/invalidate.ts'
 import { isSunMode, setSunLonLat, setSunMode, setSunToward, SUN_LAT_LIMIT, sunIsDefault, SunMode, sunState, updateSun } from './render/sun.ts'
 import { cheaperQuality, loadQuality, Quality, QUALITY_SETTINGS, saveAutoQuality, saveQuality } from './render/quality.ts'
@@ -807,6 +808,8 @@ const appChunks: Promise<void> = showLanding
       window.setTimeout(() => (ric ? ric(() => resolve(), { timeout: 4000 }) : resolve()), 1500)
     })
   : Promise.resolve()
+/** lane split: the map beside a decision card (made with the seat, below). */
+let cardMap: CardMap | null = null
 /** lane W7: the first minute on a phone: what is being told, then what to tap (ui/phoneGuide.ts). */
 const phoneGuide = createPhoneGuide(app)
 const firstVisit = isFirstVisit()
@@ -866,7 +869,7 @@ const historyView = lazyHistoryView(
 
 // seat mode (ui/seat): decision cards over the timeline; the worker plays the seat's run from pause to pause.
 // (a later chunk, onboarding bundle split: a seat= link whose world came first starts its seat once it is in)
-appChunks.then(() => Promise.all([import('./ui/seat/seatController.ts'), import('./ui/seat/decisionCard.ts'), import('./ui/seat/throne/dashboard.ts'), import('./ui/story/dramaStrip.ts'), import('./ui/seat/throne/summary.ts'), import('./ui/seat/throne/sceneView.ts'), import('./ui/play/keeper.ts')])).then(([{ createSeatController }, { createDecisionCard }, { createSeatDashboard, createSeatChip }, { setSeatMarks }, { shareLink: reignShareLink }, { createSceneView, scenesOn }, { createKeeper }]) => {
+appChunks.then(() => Promise.all([import('./ui/seat/seatController.ts'), import('./ui/seat/decisionCard.ts'), import('./ui/seat/cardMap.ts'), import('./ui/seat/throne/dashboard.ts'), import('./ui/story/dramaStrip.ts'), import('./ui/seat/throne/summary.ts'), import('./ui/seat/throne/sceneView.ts'), import('./ui/play/keeper.ts')])).then(([{ createSeatController }, { createDecisionCard }, { createCardMap }, { createSeatDashboard, createSeatChip }, { setSeatMarks }, { shareLink: reignShareLink }, { createSceneView, scenesOn }, { createKeeper }]) => {
 // lane N3: the seat dashboard (the context panel while seated) and the drama strip's seat marks
 const seatSeat = () => decodeSeat(new URL(window.location.href).searchParams.get('seat') ?? '')
 let dashShown = false
@@ -890,7 +893,8 @@ const dash = createSeatDashboard({
   },
 })
 const seatChip = createSeatChip(app, () => overlay.showPanelTab('seat-dash'), () => historyView.year) // lane Y2: the ambition's count and the rival, between cards
-const seatCard = createDecisionCard(app) // (n4b: Show me's peek asks whether the card is still open)
+cardMap = createCardMap({ camera, planetGroup, world: () => currentWorld, stage: () => historyView.cardStage(), wake: () => wake() }) // lane split: the globe beside the card
+const seatCard = createDecisionCard(app, cardMap)
 const kept = keeper = createKeeper({ host: app, card: seatCard, year: () => historyView.year }) // lane sv
 // lane Y1: the great moments of the seat's own wars, played before the next card (a reloaded page does not show the last one again)
 seatScenes = scenesOn
@@ -941,11 +945,6 @@ seatCtl = createSeatController({
     kept.answered() // lane sv
   },
   setUrlParam,
-  flyTo: (id) => {
-    historyView.peek(id, () => seatCard.open) // n4b: Show me; following resumes once the card closes
-    // lane W7: on a phone the town's tab rose over the very place shown: it stays one tap away
-    if (isCompact()) window.setTimeout(lowerSheet, 0)
-  },
   watchYears: (y) => nextHistoryLength(y),
   progress: (label) => historyView.setSimProgress(0, 0, label),
 })
@@ -1139,10 +1138,12 @@ const pointerInput = attachPointer({
   setReadout: (r) => overlay.setReadout(r && r.cell !== undefined ? (historyView.isCellHidden(r.cell) ? null : { ...r, places: historyView.placesAt(r.cell) }) : r),
   pickSettlement: (x, y, slop) => historyView.pickAt(x, y, slop),
   // (the city view's taps are its own: re-centring, naming a landmark)
-  tapsElsewhere: () => cityView.engaged,
+  // (lane split: beside a decision card a tap is the card's own: a phone's sheet goes down or up)
+  tapsElsewhere: () => { if (cardMap?.open) cardMap.onTap?.(); return cityView.engaged || cardMap?.open === true },
   hoverSettlement: (id) => historyView.setHover(id),
-  selectSettlement: (id) => historyView.select(id, false),
-  selectFactionAt: (cell) => historyView.selectFactionAt(cell),
+  // (lane split: beside a decision card the map only turns: no panel would show what was picked)
+  selectSettlement: (id) => { if (!cardMap?.open) historyView.select(id, false) },
+  selectFactionAt: (cell) => { if (!cardMap?.open) historyView.selectFactionAt(cell) },
   // (planting hearths first: the start page's and the Nudge panel's, ui/hearthPicker.ts)
   pickCell: (cell) => hearths.pickCell(cell) || historyView.pickCell(cell),
   dragSun: (dir) => {
@@ -1234,7 +1235,7 @@ function flyIntoPicked(e: MouseEvent, slop?: number) {
   if (id >= 0) flyIntoCity(id)
 }
 canvas.addEventListener('dblclick', (e) => {
-  if (cityView.engaged || touchPress) return
+  if (cityView.engaged || touchPress || cardMap?.open) return
   flyIntoPicked(e)
 })
 // double-tap a town (touch): fly in (after the taps' own clicks, pointer.ts, selected it)
@@ -1245,7 +1246,7 @@ let swallowClickUntil = 0
 // the first tap may open something over the town (the inspector): a second tap there still completes the double tap,
 // and that element gets neither the press nor its click
 window.addEventListener('pointerdown', (e) => {
-  if (e.pointerType !== 'touch' || e.target === canvas || cityView.engaged || firstTapTown < 0 || !doubleTap.pending(e.clientX, e.clientY)) return
+  if (e.pointerType !== 'touch' || e.target === canvas || cityView.engaged || cardMap?.open || firstTapTown < 0 || !doubleTap.pending(e.clientX, e.clientY)) return
   e.preventDefault()
   e.stopPropagation()
   swallowClickUntil = performance.now() + 700
@@ -1271,7 +1272,7 @@ canvas.addEventListener('click', (e) => {
     cityCard.hover(lm && h && layer ? landmarkNameSaid(h, lm.lm, Math.floor(layer.year)) : null, e.clientX, e.clientY)
     return
   }
-  if (cityView.engaged) return
+  if (cityView.engaged || cardMap?.open) return
   if (doubleTap.tap(e.clientX, e.clientY)) {
     firstTapTown = -1
     flyIntoPicked(e, TOUCH_PICK_SLOP_PX)
@@ -1684,7 +1685,7 @@ reducedMotionQuery?.addEventListener('change', (e) => {
 
 const cloudsDrift = () => qs.cloudsAnimate !== 'never' && !reducedMotion && currentClouds !== null && currentClouds.mesh.visible
 /** Cloud drift alone keeps the page drawing (High quality only). */
-const cloudsDriveFrames = () => qs.cloudsAnimate === 'always' && cloudsDrift() && !cityView.engaged && !landingIdle
+const cloudsDriveFrames = () => qs.cloudsAnimate === 'always' && cloudsDrift() && !cityView.engaged && !landingIdle && !cardMap?.open
 
 /** Frames per second at which the auto-rotation / cloud drift moves the surface by ~0.6 CSS px per frame. */
 function ambientFps(): number {
@@ -1810,6 +1811,7 @@ function draw(ts: number) {
   if (currentClouds) currentClouds.mesh.renderOrder = citySky.low > 0 && camera.position.length() < CLOUD_DECK_RADIUS ? 10.6 : 5
   const tt = performance.now()
   historyView.tick(Math.min(tickTime, 0.1), drawSize, target ? pixelRatio : renderer.getPixelRatio())
+  cardMap?.frame()
   hearths.update(camera, drawSize, target ? pixelRatio : renderer.getPixelRatio())
   tickTime = 0
   if (cityView.engaged && ts - cityCardTs > 200) {

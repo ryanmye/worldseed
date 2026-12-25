@@ -29,11 +29,11 @@ describe('the controller', () => {
       seat: { seat, lostYear: -1, polityAt: new Int32Array(181).fill(3), ...lost, decisions: { count: 1, year: [880], place: [-1], polity: [3], chosen: [-1] } },
     } as unknown as History
     const log: string[] = []
-    const card = { open: false, show: (...a: unknown[]) => log.push(a[6] ? 'card, past reigns' : 'card'), message: (t: string, text: string) => log.push(t === 'The seat is lost' ? `${t}: ${text}` : t), hide() {} } as unknown as DecisionCard
+    const card = { open: false, show: (...a: unknown[]) => log.push(a[5] ? 'card, past reigns' : 'card'), message: (t: string, text: string) => log.push(t === 'The seat is lost' ? `${t}: ${text}` : t), hide() {} } as unknown as DecisionCard
     let keep = -1
     const ctl = createSeatController({
       card, post() {}, replaceHistory: (_h, _ms, y) => { keep = y }, year: () => Infinity, getOrders: () => orders, setOrders() {}, setUrlParam() {},
-      pastReigns() {}, flyTo() {}, watchYears: (y) => y, progress() {},
+      pastReigns() {}, watchYears: (y) => y, progress() {},
     })
     ctl.start(seat, undefined, viewFrom)
     ctl.onPause(h, 1, lost ? [] : [0], lost !== null)
@@ -55,7 +55,7 @@ describe('the controller', () => {
     const open = async (years: number, before: number): Promise<string[]> => {
       const log: string[] = []
       const card = { open: false, show: () => log.push('card'), message: (t: string) => log.push(t), hide() {} } as unknown as DecisionCard
-      const ctl = createSeatController({ card, post() {}, replaceHistory() {}, year: () => Infinity, getOrders: () => [at(871), at(years)], setOrders() {}, setUrlParam() {}, pastReigns() {}, flyTo() {}, watchYears: (y) => y, progress() {} })
+      const ctl = createSeatController({ card, post() {}, replaceHistory() {}, year: () => Infinity, getOrders: () => [at(871), at(years)], setOrders() {}, setUrlParam() {}, pastReigns() {}, watchYears: (y) => y, progress() {} })
       ctl.start(seat); ctl.onPause(at0(years, before), 1, [2], false)
       await new Promise((r) => setTimeout(r, 260))
       return log
@@ -73,7 +73,7 @@ describe('the controller', () => {
       } as unknown as History
       const log: string[] = []
       const card = { open: false, show: () => log.push('card'), message: (t: string) => log.push(t), hide() {} } as unknown as DecisionCard
-      const ctl = createSeatController({ card, post() {}, replaceHistory() {}, year: () => Infinity, getOrders: () => [at(872), at(880)], setOrders() {}, setUrlParam() {}, pastReigns() {}, flyTo() {}, watchYears: (y) => y, progress() {} })
+      const ctl = createSeatController({ card, post() {}, replaceHistory() {}, year: () => Infinity, getOrders: () => [at(872), at(880)], setOrders() {}, setUrlParam() {}, pastReigns() {}, watchYears: (y) => y, progress() {} })
       ctl.start(seat); ctl.onPause(h, 1, [1], false)
       await new Promise((r) => setTimeout(r, 260))
       return log
@@ -104,7 +104,7 @@ describe('the controller', () => {
     }) as unknown as History
     const log: string[] = []
     const card = { open: false, show: () => log.push('card'), message: (t: string, _x: string, b?: { run(): void }[] | null) => { log.push(t); b?.[0].run() }, hide() {} } as unknown as DecisionCard
-    const ctl = createSeatController({ card, post() {}, replaceHistory() {}, year: () => Infinity, getOrders: () => [], setOrders() {}, setUrlParam() {}, pastReigns() {}, flyTo() {}, watchYears: (y) => y, progress() {} })
+    const ctl = createSeatController({ card, post() {}, replaceHistory() {}, year: () => Infinity, getOrders: () => [], setOrders() {}, setUrlParam() {}, pastReigns() {}, watchYears: (y) => y, progress() {} })
     ctl.start(seat); ctl.onPause(at0(702, [702]), 1, [0], false)
     await new Promise((r) => setTimeout(r, 260))
     expect(log).toEqual(['Reaching your reign…', 'card'])

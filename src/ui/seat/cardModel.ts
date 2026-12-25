@@ -67,7 +67,7 @@ export interface CardModel {
   options: CardOptionModel[]
   /** "Do nothing — let <body> decide", the court's pick and the hint (the option sent: DEFER_OPTIONS.defer). */
   defer: { option: number; words: string; pickLabel: string; hint: string; note: string }
-  /** The place "Show me" flies to (-1: no Show me button). */
+  /** The place it is told at (-1 none): where the map beside the card opens (cardPlaces.ts). */
   place: number
   /** lane N3: "Because you…" lines (outcomes of earlier choices resolved since the previous card), each with its decision. */
   callbacks: { d: number; text: string; /** Merge v7: what came of a gamble of your own (a high or grave risk) on the last card's year. */ gamble?: boolean }[]

@@ -36,8 +36,6 @@ export interface SeatControllerDeps {
   /** The orders now (written to o=). */
   setOrders(orders: Order[]): void
   setUrlParam(name: string, value: string | null): void
-  /** Fly to a settlement (Show me). */
-  flyTo(id: number): void
   /** The length to extend to when the player leaves the throne. */
   watchYears(years: number): number
   progress(label: string | null): void
@@ -129,13 +127,12 @@ export function createSeatController(deps: SeatControllerDeps): SeatController {
       return
     }
     const d = cards[i]
-    const place = h.seat!.decisions.place[d]
     card.show(h, d, i + 1, cards.length, (option) => {
       // (each answer is kept as it is given: a year with two matters left after the first comes back to the second, worker.ts seatStart)
       const now = decisionOrders(h, d, option)
       deps.setOrders([...deps.getOrders(), ...now])
       ask(h, cards, i + 1, [...chosen, ...now], past, h.seat!.network ? said : [...said, reactionLine(h, d, option)])
-    }, place >= 0 ? () => deps.flyTo(place) : null, past, i === 0 ? watched : null)
+    }, past, i === 0 ? watched : null)
   }
 
   const api: SeatController = {

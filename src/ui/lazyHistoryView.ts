@@ -17,6 +17,7 @@ const BEFORE: Partial<Record<keyof HistoryView, unknown>> = {
   isCellHidden: () => false,
   pickCell: () => false,
   stage: () => null,
+  cardStage: () => null,
   debug: () => ({ history: null, index: null, journeys: null }),
 }
 

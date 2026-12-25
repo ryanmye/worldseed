@@ -110,6 +110,8 @@ export function holdFreeViewport(inset: ViewportInset | null) {
   held = inset
   applyInset(inset ?? laidOut)
 }
+/** lane split: the layout's own free rect, held or not. */
+export const laidOutViewport = (): ViewportInset => laidOut
 function setFreeViewportInset(next: ViewportInset) {
   laidOut = next
   if (!held) applyInset(next)

@@ -62,7 +62,7 @@ describe('phone: sizes', () => {
     expect(min('html.compact-landscape .side-column.right > .panel.sheet-active :is(button, select), html.compact-landscape .side-column.right > .panel.sheet-active .chr-realm') * zoom('html.compact-landscape .overlay')).toBeGreaterThanOrEqual(44)
   })
   it("the decision screen's parts keep their height: only the screen scrolls (the options were squeezed and cut)", () => {
-    expect(rules(seat, '.seat-compact > *')).toMatch(/flex:\s*none/)
+    expect(rules(seat, '.seat-compact .seat-scroll > *')).toMatch(/flex:\s*none/)
     expect(rules(seat, '.seat-compact .seat-cards')).toMatch(/flex-direction:\s*column/)
     expect(rules(seat, '.seat-screen.seat-compact .seat-since')).not.toMatch(/max-height/)
   })
