@@ -80,7 +80,7 @@ function authorityMeter(a: CardModel['authority']): HTMLElement {
   after.style.width = `${(Math.min(auth, cost) * 100).toFixed(0)}%`
   bar.append(fill, after)
   // (lane N3: the number shown, and the cost said as it is: now, before it recovers with the decisions you take)
-  box.append(el('span', 'seat-authority-label', `Authority ${Math.round(auth * 100)}`), bar, el('span', 'seat-authority-note', a.moved ? a.moved : `leaving it: −${Math.round(Math.min(auth, cost) * 100)} now`)) // (lane Z2: what moved it, where something did)
+  box.append(el('span', 'seat-authority-label', `Authority ${Math.round(auth * 100)}`), bar, el('span', 'seat-authority-note', a.moved ? a.moved : a.cost <= 0 ? 'leaving it costs nothing' : `leaving it: −${Math.round(Math.min(auth, cost) * 100)} now`)) // (lane Z2: what moved it, where something did)
   if (!a.moved) box.querySelector('.seat-authority-note')!.classList.add('seat-detail') // (lane v8c: the court's button says it)
   box.addEventListener('click', () => box.classList.toggle('open'))
   box.append(el('span', 'seat-authority-why', why))

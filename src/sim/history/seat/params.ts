@@ -260,8 +260,8 @@ export const SEAT = {
   patronageTreasury: 1.5,
 } as const
 
-/** lane N3d: what leaving a matter of divisiveness `div` (DIVISIVE) to the court adds to the deference (seat/system.ts; the card shows it). */
-export const deferCost = (div: number): number => SEAT.deferMin + SEAT.deferSpan * (div > 1 ? 1 : div < 0 ? 0 : div)
+/** lane N3d: what leaving a matter of divisiveness `div` (DIVISIVE) to the court adds to the deference (seat/system.ts; the card shows it). lane v9a: below 0 (a matter of quiet years: nobody came to ask) nothing. */
+export const deferCost = (div: number): number => div < 0 ? 0 : SEAT.deferMin + SEAT.deferSpan * (div > 1 ? 1 : div)
 
 /** Urgent kinds come whatever the gap since the last card. */
 export const URGENT: readonly number[] = [
@@ -299,7 +299,7 @@ export const DIVISIVE: readonly number[] = (() => {
   t[DecisionKind.Ambition] = 0; t[DecisionKind.Rival] = 0.5 // lane Y2
   t[DecisionKind.WarTurn] = 0.5 // lane Z1
   t[DecisionKind.Reckoning] = 0.6 // lane Z2
-  t[DecisionKind.Tidings] = 0.2 // lane v8a
+  t[DecisionKind.Tidings] = -1 // lane v9a (the court itself brought it: to leave it takes no Authority; six points each, in quiet years, was what the first try cost a throne that let it be)
   t[DecisionKind.Recall] = 0.7 // lane R5: the army against the court
   return t
 })()

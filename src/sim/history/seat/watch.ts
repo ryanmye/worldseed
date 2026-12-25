@@ -913,7 +913,7 @@ function watchYear(s: HistoryState, st: SeatState): void {
     if (!room && st.stories !== null && st.stories.owed >= 1 && !urgent && yieldsToStory(c.kind, c.info ?? -1, st.opts.ambitions?.[0] ?? -1)) { st.stories.owed -= 1; st.lastKind[c.kind] = s.year; continue }
     if (!room && st.rival !== null && st.rival.owed > 0 && (!urgent || warNoise(s, st, c)) && yieldsToRival(st, c)) { st.rival.owed -= 1; st.lastKind[c.kind] = s.year; continue } // lane Y2: nor beside the rival's
     if (!room && s.steer !== null && s.steer.owed > 0 && c.kind !== DecisionKind.WarTurn && !urgent && yieldsToRival(st, c)) { s.steer.owed -= 1; st.lastKind[c.kind] = s.year; continue } // lane Z1: nor beside the war's
-    if (!room && st.quiet !== null && st.quiet.owed > 0 && !urgent && !counts(st, c) && yieldsToRival(st, c)) { st.quiet.owed -= 1; st.lastKind[c.kind] = s.year; continue } // lane v8a: nor beside what quiet years brought
+    if (!room && st.quiet !== null && st.quiet.owed > 0 && !urgent && !counts(st, c) && c.kind !== DecisionKind.Revolt && yieldsToRival(st, c)) { st.quiet.owed -= 1; st.lastKind[c.kind] = s.year; continue } // lane v8a: nor beside what quiet years brought (lane v9a: but provinces that rise are never left to the court for that)
     if (!room && s.bind !== null && s.bind.owed > 0 && c.kind !== DecisionKind.Reckoning && !urgent && (yieldsToRival(st, c) || c.kind === DecisionKind.General || (c.kind === DecisionKind.Opening && (st.opts.ambitions?.[0] ?? -1) !== AmbitionKind.Unify))) { s.bind.owed -= 1; st.lastKind[c.kind] = s.year; continue } // lane Z2: nor beside the reckoning
     seenKind.add(c.kind)
     if (c.story) c.info = storyShown(s, st, c.story, st.dYear.length, opts.map((o) => o.key)) // lane ts0
@@ -938,8 +938,8 @@ function slowHeir(s: HistoryState, ps: PolityState, R: NonNullable<HistoryState[
   for (let j = 0; j < n; j++) if (HEIRS[j] !== law && s.year - R.hBorn[o + HEIRS[j]] >= RULERS.majority && heirWorth(s, p, R.hBorn[o + HEIRS[j]]) >= w + 0.5) return true
   return false
 }
-/** lane v8a: a routine card that quiet years neither put off nor stand in for: a chance of war, and the great work a reign is for. */
-const counts = (st: SeatState, c: Card): boolean => c.kind === DecisionKind.Opening || (c.kind === DecisionKind.Patronage && (st.opts.ambitions?.[0] ?? -1) === AmbitionKind.Monument)
+/** lane v8a: a routine card that quiet years neither put off nor stand in for: a chance of war, the great work a reign is for, and (lane v9a) the heir, whose naming keeps the crown from being disputed. */
+const counts = (st: SeatState, c: Card): boolean => c.kind === DecisionKind.Opening || c.kind === DecisionKind.Heir || (c.kind === DecisionKind.Patronage && (st.opts.ambitions?.[0] ?? -1) === AmbitionKind.Monument)
 /** lane Z1: the ordinary cards of a war under way that its own card tells better: a battle fought, the soldiers unpaid. */
 const steerTells = (c: Card): boolean => c.kind === DecisionKind.Battle || (c.kind === DecisionKind.WarChest && c.info !== 1)
 /** lane Y2: ordinary cards of the same year the rival's own tells better: an opening, a match or spies' news of the same realm, a march on the same town. */
@@ -1027,7 +1027,7 @@ function record(s: HistoryState, st: SeatState, year: number, c: Card, opts: Opt
   bindShown(s, st, st.dYear.length - 1, c.kind, c.info ?? -1) // lane Z2
   if (c.kind === DecisionKind.Heir && R !== null && p >= 0) { st.heirReign = R.cur[p]; st.heirLaw = c.info ?? -1 }
   // how divisive (the kind's, a little more with more roads to choose from), and a cautious court's pick (the least risky option)
-  const div = (isStoryKind(c.kind) ? STORY_DIVISIVE : DIVISIVE[c.kind]) + (opts.length >= 3 ? 0.05 : 0)
+  const div = (isStoryKind(c.kind) ? STORY_DIVISIVE : DIVISIVE[c.kind]) + (opts.length >= 3 && c.kind !== DecisionKind.Tidings ? 0.05 : 0)
   st.dDiv.push(div > 1 ? 1 : div)
   let pick = 0
   for (let i = 1; i < opts.length; i++) if (riskOf(opts[i].key) < riskOf(opts[pick].key)) pick = i

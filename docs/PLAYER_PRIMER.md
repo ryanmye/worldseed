@@ -1,6 +1,6 @@
 # worldseed player primer
 
-Version: 34 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
+Version: 35 (src/bots/primer.ts PRIMER_VERSION). Every UI-driven bot (scripts/bots-ui.mjs) and every LLM play-tester reads
 this file, and nothing else, to learn how to play. Each item was checked against the code named beside it. A lane that
 changes the UI controls, the cards, the orders or the seat options updates this file and bumps the version (see
 _LANE_BRIEF.md "Bots and primer"). `src/bots/coverage.test.ts` fails when a keyboard shortcut or a decision kind is missing here.
@@ -214,6 +214,8 @@ Changelog:
   its state changes (section 6b); the stories at the door are worded by the world and the kind of house; a cold war's crisis starts no war of yours unasked while Authority is 60 or more. All links:
   leaving in a year with two matters keeps the first answer, and Continue comes back to the second.
 - v34 (2026-12-25, lane/hud9, display only): the odds say two things, on the card and in Your throne: **"50 years: 41% unshaken, 95% still standing"**: unshaken is no blow at all (section 6's list); **still standing** is that you hold the throne at the end, whatever shook it (it is lost when the realm ends with no throne left to your house, or the lords' league takes it). An option's "Unshaken: 42% → 36%" moves the first.
+- v35 (2026-12-25, lane/v9a; **link version 9**; an older link keeps its own cards and rules): **quiet years**. When some eight years have passed without a card, the court brings what concerns the realm most just then (Tidings),
+  and silver nobody has a use for is asked about after six. Leaving such a card costs no Authority. A realm in danger already is told so on the card, and is offered only what helps it. See "Quiet years" below.
 
 ## 1. Starting a world
 
@@ -734,9 +736,19 @@ Each panel's key opens and closes it (ui/shortcuts.ts registry; `?` lists all ke
   **Borrow for the war** (Borrow) stands on the card when the chest holds under half a year: without it, or a loan of the empty chest's card, the treasury runs up no more than about a year's revenue of debt, and then
   the war is fought with what there is. Your own towns, lost in a civil war or a rising and taken back, no longer count for Lord of the whole land.
 
-### Quiet years (held back)
+### Quiet years (link version 9 and later; seat/quiet.ts)
 
-- The cards of quiet years (Tidings) are written but switched off (presets.ts QUIET_YEARS): no link shows them yet. Some fifteen years or more can still pass without a card.
+- When about eight years have passed without a card, the court brings what concerns the realm most just then (Tidings; the title is the matter). The last answer always leaves it be, and that, or the court's button, **costs nothing**:
+  **The truce with X ends in 801** (from that year either may march), **X and Y at war** (one of them your neighbour, and glad of a friend), **A new ruler in X**, **X is 19** (a child of the house of an age to
+  marry: two courts, each with its army and the chance that it agrees), **X's first council** (your own new ruler), **X has outgrown the capital**, **X is restless** (how near it is to a rising, in per cent),
+  **A sickness at X** (abroad, not yet with you), **X has no walls** (the border town a neighbour would come for), **Land that nobody holds** (send settlers) or **The edge of the map** (send explorers).
+- **Silver, and nobody to spend it on** comes after six quiet years when the chest holds four years or more. Beside a neighbour half as strong again as you or more, it offers walls at that border, an alliance, drilled levies. With little
+  Authority it offers the lords' share first (Open the chest). Otherwise: press a claim (from Authority 70, where the lords carry it out), begin a great work, drill the levies.
+- **A realm in danger** (a war on, the lords' league, a debt, a quarrel at court, under a year of revenue in the chest, Authority under 55) is told so in the card's own words, and no claim, great work, drill, dowry or move of the court is offered.
+- Every price says what stays in the chest. An alliance is offered only where the chance is 2 in 10 or better, and the chest is opened only where there are ten points of Authority or more to win.
+- The answers are orders you know: **Offer X a marriage** (Offer a match; a quarter of a year's revenue, whether or not they agree), **Offer X an alliance** (Seek an ally), **Wall X** (Garrison the town), **Gifts for the
+  lords and the towns** (Placate them), **Move the court to X**, **Quarantine the ports**. Every chance shown is the one the order acts by.
+- The same matter does not come twice in 45 years (25 when there is nothing else), and a kind that came lately gives way to another. A routine card due soon after one of these is left to the court instead; never the naming of an heir, provinces that rise, or a chance of war. The rival's cards of asking come 18 years apart (15 before), routine cards seven years after the last card (four before).
 
 ### Throne stories (link version 5 and later; sim/history/seat/stories)
 

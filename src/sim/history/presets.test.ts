@@ -2,9 +2,9 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { generateWorld } from '../index.ts'
 import { simulateHistory } from './index.ts'
 import { hashValue } from '../../historyCache.ts'
-import { G0_GOLDENS, G0_OFF_GOLDENS, G0_V2_GOLDENS, G0_V3_GOLDENS, G0_V4_GOLDENS, G0_V5_GOLDENS, G0_V6_GOLDENS, G0_V7_GOLDENS, G0_YEARS, hashBase } from '../../hashBase.ts'
+import { G0_GOLDENS, G0_OFF_GOLDENS, G0_V2_GOLDENS, G0_V3_GOLDENS, G0_V4_GOLDENS, G0_V5_GOLDENS, G0_V6_GOLDENS, G0_V7_GOLDENS, G0_V8_GOLDENS, G0_YEARS, hashBase } from '../../hashBase.ts'
 import {
-  expandPreset, LINK_VERSION, PRESET_DEFAULT, presetOptionsFromParams, presetParams, PRESETS, PRESET_SWITCHES, PRESET_URL_KEYS, seatRulesOf, STORIES_V, RIVAL_V, NETWORK_V, STEER_V, QUIET_V,
+  expandPreset, LINK_VERSION, PRESET_DEFAULT, presetOptionsFromParams, presetParams, PRESETS, PRESET_SWITCHES, PRESET_URL_KEYS, seatRulesOf, STORIES_V, RIVAL_V, NETWORK_V, STEER_V, QUIET_V, TIDINGS_V,
 } from './presets.ts'
 import type { HistoryOptions, PresetName } from '../../contract.ts'
 import { BIND_V } from './seat/bindParams.ts'
@@ -61,16 +61,16 @@ describe('presets', () => {
     expect(expandPreset(e)).toEqual(e)
   })
 
-  it('URL: a link without v is version 1 (preset off); v=8 without preset is the default (written as none); v=2 to v=7 keep their version', () => {
+  it('URL: a link without v is version 1 (preset off); v=9 without preset is the default (written as none); v=2 to v=8 keep their version', () => {
     const P = (q: string) => presetOptionsFromParams(new URLSearchParams(q))
-    expect(LINK_VERSION).toBe(8)
+    expect(LINK_VERSION).toBe(9)
     expect(P('seed=7')).toEqual({ preset: 'off' })
     expect(P('seed=7&seat=polity:0:700&o=1000:explore:5:12345')).toEqual({ preset: 'off' })
-    expect(P('seed=7&v=8')).toEqual({})
-    expect(P('seed=7&v=8&preset=realistic')).toEqual({})
+    expect(P('seed=7&v=9')).toEqual({})
+    expect(P('seed=7&v=9&preset=realistic')).toEqual({})
     expect(P('seed=7&preset=realistic')).toEqual({})
-    expect(P('seed=7&v=8&preset=dramatic&battles=0&causes=1')).toEqual({ preset: 'dramatic', battles: false, causes: true })
-    expect(P('seed=7&v=8&preset=off')).toEqual({ preset: 'off' })
+    expect(P('seed=7&v=9&preset=dramatic&battles=0&causes=1')).toEqual({ preset: 'dramatic', battles: false, causes: true })
+    expect(P('seed=7&v=9&preset=off')).toEqual({ preset: 'off' })
     // lane R5: a v=2 link (deployed) replays link version 2's expansion
     expect(P('seed=7&v=2')).toEqual({ presetVersion: 2 })
     expect(P('seed=7&v=2&preset=dramatic&battles=0')).toEqual({ preset: 'dramatic', battles: false, presetVersion: 2 })
@@ -92,20 +92,24 @@ describe('presets', () => {
     expect(P('seed=7&v=7')).toEqual({ presetVersion: 7 })
     expect(P('seed=7&v=7&preset=dramatic')).toEqual({ preset: 'dramatic', presetVersion: 7 })
     expect(P('seed=7&v=7&preset=off')).toEqual({ preset: 'off' })
-    // lane v8a: v=8 is version 7 with a card in every long war and none of the long silences; later versions are unknown
-    expect(P('seed=7&v=9')).toEqual({})
+    // lane v8a: v=8 is version 7 with a card in every long war
+    expect(P('seed=7&v=8')).toEqual({ presetVersion: 8 })
+    expect(P('seed=7&v=8&preset=dramatic')).toEqual({ preset: 'dramatic', presetVersion: 8 })
+    // lane v9a: v=9 is version 8 without the long silences; later versions are unknown
+    expect(P('seed=7&v=10')).toEqual({})
+    for (const preset of ['realistic', 'dramatic'] as const) expect(presetParams({ preset, presetVersion: 8 })).toEqual(presetParams({ preset }))
     for (const preset of ['realistic', 'dramatic'] as const) expect(presetParams({ preset, presetVersion: 7 })).toEqual(presetParams({ preset }))
     for (const preset of ['realistic', 'dramatic'] as const) expect(presetParams({ preset, presetVersion: 6 })).toEqual(presetParams({ preset }))
     for (const preset of ['realistic', 'dramatic'] as const) expect(presetParams({ preset, presetVersion: 5 })).toEqual(presetParams({ preset, presetVersion: 4 }))
     for (const preset of ['realistic', 'dramatic'] as const) expect(presetParams({ preset, presetVersion: 6 })).toEqual(presetParams({ preset, presetVersion: 4 }))
     expect(P('seed=7&causes=1')).toEqual({ preset: 'off', causes: true }) // (an old causal-explorer link)
-    expect(P('v=8&preset=chaos&finance=yes')).toEqual({})
+    expect(P('v=9&preset=chaos&finance=yes')).toEqual({})
     expect(P('v=2&preset=chaos&finance=yes')).toEqual({ presetVersion: 2 })
     expect(PRESET_URL_KEYS).toContain('v')
   })
 
   it('URL round trip: a share or seat link built from the page address keeps v and the preset keys', () => {
-    for (const q of ['seed=61343&v=2&preset=dramatic&disasters=0&lang=1', 'seed=61343', 'seed=61343&v=2', 'seed=61343&v=3', 'seed=61343&v=4', 'seed=61343&v=5', 'seed=61343&v=6', 'seed=61343&v=7', 'seed=61343&v=8']) {
+    for (const q of ['seed=61343&v=2&preset=dramatic&disasters=0&lang=1', 'seed=61343', 'seed=61343&v=2', 'seed=61343&v=3', 'seed=61343&v=4', 'seed=61343&v=5', 'seed=61343&v=6', 'seed=61343&v=7', 'seed=61343&v=8', 'seed=61343&v=9']) {
       const page = new URL('https://x.test/?' + q)
       const seatLink = new URL(page.href)
       seatLink.searchParams.set('seat', 'polity:0:700') // (what the seat controller and the share buttons do)
@@ -180,5 +184,15 @@ describe('presets', () => {
     const run = (v: string) => hashBase(simulateHistory(generateWorld(42), { years: 900, ...at(v) }))
     expect(run('8')).toBe(run('7'))
     expect(G0_V7_GOLDENS).toEqual(G0_GOLDENS)
+  }, 900_000)
+
+  it('lane v9a: a v=8 link has no cards of quiet years, and an unseated history is the same in both', () => {
+    PRESET_DEFAULT.name = 'realistic'
+    const at = (v: string) => presetOptionsFromParams(new URLSearchParams(`seed=1&v=${v}`))
+    expect(seatRulesOf(at('8'))).toBeLessThan(TIDINGS_V)
+    expect([seatRulesOf(at('9')), TIDINGS_V]).toEqual([9, 9])
+    const run = (v: string) => hashBase(simulateHistory(generateWorld(42), { years: 900, ...at(v) }))
+    expect(run('9')).toBe(run('8'))
+    expect(G0_V8_GOLDENS).toEqual(G0_GOLDENS)
   }, 900_000)
 })

@@ -54,7 +54,7 @@ import { SEAT } from './params.ts'
 import { doomed, foesOf } from './foes.ts'
 import { deathChance } from './hud.ts'
 import { borderAdvantage, contacted, type Card, type Option } from './watch.ts'
-import { QUIET_V, QUIET_YEARS } from '../presets.ts' // lane v8a
+import { QUIET_V, TIDINGS_V } from '../presets.ts' // lane v8a, lane v9a
 
 export const RIVAL = {
   /** Years between two rivals; between a rival's moves (one way or another, sooner under a warlike ruler); a card not shown within `wait` years is let go. */
@@ -77,8 +77,8 @@ export const RIVAL = {
   soften: 0.5, matchMin: 0.15, young: 8,
   /** Years a payment keeps it quiet; years between two cards of its asking, and after which an heir's coming is one. */
   quiet: 13, ask: 15, heir: 12,
-  /** lane v8a (link version 8): the years between two cards of its asking, of its heirs, and between two rivals; how often one town is asked for within `memory` years before it looks at another, or stops asking and arms. */
-  askLater: 20, heirLater: 20, restLater: [20, 34], times: 2, memory: 60,
+  /** lane v9a (link version 9): the years between two cards of its asking (not many more than before: each asking is a chance to buy it off), of its heirs, and between two rivals. lane v8a (link version 8): how often one town is asked for within `memory` years before it looks at another, or stops asking and arms. */
+  askLater: 18, heirLater: 20, restLater: [20, 34], times: 2, memory: 60,
   /** A free town (people) that can lead a quarrel, a lord's town. */
   town: 150, lord: 300,
   /** Unrest its men stir up; the authority a town given up costs. */
@@ -142,7 +142,7 @@ function finish(s: HistoryState, T: RivalState, outcome: number): void {
   x.outcome = outcome
   s.events.push({ year: s.year, type: EventType.RivalEnded, settlement: x.town, other: s.pol !== null ? s.pol.pCapital[x.us] : -1, value: T.runs.indexOf(x), extra: outcome })
   T.cur = null
-  T.nextRise = s.year + span(T.rng, QUIET_YEARS && s.seatRules >= QUIET_V ? RIVAL.restLater : RIVAL.rest)
+  T.nextRise = s.year + span(T.rng, s.seatRules >= TIDINGS_V ? RIVAL.restLater : RIVAL.rest)
   T.ask = -1; T.muster = -1; T.war = -1; T.levies = -1; T.works = -1; T.friend = -1
 }
 
@@ -427,7 +427,7 @@ function move(s: HistoryState, st: SeatState, ps: PolityState, T: RivalState, x:
     return
   }
   T.heat++
-  const later = s.seatRules >= QUIET_V, ask = later && QUIET_YEARS ? RIVAL.askLater : RIVAL.ask
+  const later = s.seatRules >= QUIET_V, ask = s.seatRules >= TIDINGS_V ? RIVAL.askLater : RIVAL.ask
   if (later && s.year - T.lastCard >= ask && askedFor(T, x.want, s.year) >= RIVAL.times) {
     // (lane v8a, link version 8, AI play-test #8: nine of 24 cards about one town: it has been asked for often enough: another town, or no more words and an army the sooner)
     const v = x.kind === Kd.Realm ? borderTown(s, ps, p, x.polity, x.want) : -1
@@ -517,7 +517,7 @@ function succession(s: HistoryState, T: RivalState, x: SeatRival, now: number, n
   note(s, T, A.Heir, -1, now >= 0 ? now : x.female ? -2 : -1) // (merge v6: whether a town's new leader is a woman, or the leader's name changed when told later)
   if (T.muster < 0 && T.war < 0) {
     T.next = s.year + span(T.rng, RIVAL.move)
-    if (s.year - T.lastCard >= (QUIET_YEARS && s.seatRules >= QUIET_V ? RIVAL.heirLater : RIVAL.heir)) { T.ask = St.Heir; T.askYear = s.year }
+    if (s.year - T.lastCard >= (s.seatRules >= TIDINGS_V ? RIVAL.heirLater : RIVAL.heir)) { T.ask = St.Heir; T.askYear = s.year }
   }
   return false
 }

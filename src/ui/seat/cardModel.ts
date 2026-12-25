@@ -134,7 +134,7 @@ export function authorityOf(h: History, d: number): CardModel['authority'] {
 export function deferHint(h: History, d: number): string {
   const D = h.seat!.decisions
   const grave = D.divisive[d] >= 0.5
-  const cost = grave ? 'the blame will fall on them, but the realm sees you stand aside.' : 'little authority is lost by leaving it.'
+  const cost = D.kind[d] === DecisionKind.Tidings ? 'nothing is lost by leaving it.' : grave ? 'the blame will fall on them, but the realm sees you stand aside.' : 'little authority is lost by leaving it.'
   if (D.kind[d] === DecisionKind.Ambition) return 'Your court would have you simply hold on to what you have; you can still be remembered for that.' // lane Y2
   if (D.kind[d] === DecisionKind.Disaster) {
     const X = h.disasters, row = D.subject[d]
@@ -222,7 +222,7 @@ export function decisionCardModel(h: History, d: number, n: number, total: numbe
     war: steerStand(h, d),
     authority: authorityOf(h, d),
     options,
-    defer: { option: DEFER_OPTIONS.defer, words, pickLabel, hint, note: `They would choose: ${pickLabel}. Authority −${Math.round(100 * Math.min(authorityOf(h, d).value, authorityOf(h, d).cost))}.` }, // (lane Z2: short; the button's own hint says how grave it is)
+    defer: { option: DEFER_OPTIONS.defer, words, pickLabel, hint, note: `They would choose: ${pickLabel}. ${authorityOf(h, d).cost <= 0 ? 'It costs nothing.' : `Authority −${Math.round(100 * Math.min(authorityOf(h, d).value, authorityOf(h, d).cost))}.`}` }, // (lane Z2: short; the button's own hint says how grave it is)
     place: D.place[d],
   }
 }

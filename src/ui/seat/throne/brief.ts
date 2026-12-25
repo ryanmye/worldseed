@@ -28,11 +28,13 @@ const AIM = /any two towns of ours/
 const BEARS: readonly RegExp[] = [
   /we win more towns than we lose|we lose more\b/, /^[^.]+, its (?:ally|overlord), /, /^Together they would be /, /^But its whole army is /, GRAVE, /could be lost/, /^Beaten, /, /loses Authority \d/, /chances? in \d+ that they go home/, /^With its word, /, /chances? in \d+[^.]*, not (?:less than )?\d/,
 ]
+/** lane v9a: what puts the realm in danger already, on a card of quiet years (tidings.ts troubleWords). */
+const DANGER = /^(?:We are at war, with little|The lords have sworn a league against|The crown is in debt already|The quarrel at court is not over|The chest is nearly empty|The lords obey when it suits)/
 /** As many whole sentences from the start as `most` words hold, one at least, and the first that tells a chance if none of them does; the rest is held back. */
 /** (`alone`: a chance too long to stand beside the first sentence stands by itself.) */
 export function cut(t: string, most: number, alone = false): Cut {
   const xs = sentences(t)
-  const odds = xs.findIndex((x) => CHANCE.test(x)), auth = xs.findIndex((x) => AUTHORITY.test(x)), dire = xs.findIndex((x) => GRAVE.test(x)), lent = xs.findIndex((x) => CREDIT.test(x)), aim = xs.findIndex((x) => AIM.test(x)), kept = (i: number) => BEARS.some((r) => r.test(xs[i])) || i === odds || i === auth || i === dire || i === lent || i === aim
+  const odds = xs.findIndex((x) => CHANCE.test(x)), auth = xs.findIndex((x) => AUTHORITY.test(x)), dire = xs.findIndex((x) => GRAVE.test(x)), lent = xs.findIndex((x) => CREDIT.test(x)), aim = xs.findIndex((x) => AIM.test(x)), risk = xs.findIndex((x) => DANGER.test(x)), kept = (i: number) => BEARS.some((r) => r.test(xs[i])) || i === odds || i === auth || i === dire || i === lent || i === aim || i === risk
   if (alone && odds > 0 && wordsOf(xs[0]) + wordsOf(xs[odds]) > most) return { now: xs.filter((_, i) => kept(i)).join(' '), more: xs.filter((_, i) => !kept(i)).join(' '), all: t }
   if (odds > 0) most -= wordsOf(xs[odds])
   let n = 1, w = wordsOf(xs[0] ?? '')
