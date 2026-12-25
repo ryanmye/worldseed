@@ -63,7 +63,7 @@ describe('presets', () => {
 
   it('URL: a link without v is version 1 (preset off); v=9 without preset is the default (written as none); v=2 to v=8 keep their version', () => {
     const P = (q: string) => presetOptionsFromParams(new URLSearchParams(q))
-    expect(LINK_VERSION).toBe(9)
+    expect(LINK_VERSION).toBe(10)
     expect(P('seed=7')).toEqual({ preset: 'off' })
     expect(P('seed=7&seat=polity:0:700&o=1000:explore:5:12345')).toEqual({ preset: 'off' })
     expect(P('seed=7&v=9')).toEqual({})
