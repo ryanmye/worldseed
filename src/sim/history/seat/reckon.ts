@@ -122,14 +122,14 @@ export function facts(s: HistoryState, ps: PolityState, p: number, fronts: reado
     mass += f.mass
   }
   const R = finRevOrd(s, p), chest = R > 0 ? Math.max(-1, Math.min(2, s.fin!.treas[p] / R)) : 0, o = lg(ours, 0.2, 5), t = lg(theirs, 0.1, 3)
-  return [1, lg(G, 0.05, 3), lg(L, 0.05, 3), o, t, lg(mass, 0.1, 4), Math.min(1, ps.pExh[p]), chest, cap, c.friend ? 1 : 0, c.line ? 1 : 0, c.strike ? 1 : 0, c.strike ? o : 0, fronts.length - 1, c.onUs ? 1 : 0, c.strike ? t : 0]
+  return [1, lg(G, 0.05, 3), lg(L, 0.05, 3), o, t, lg(mass, 0.1, 4), Math.min(1, ps.pExh[p]), chest, cap, c.friend ? 1 : 0, c.line ? 1 : 0, c.strike ? 1 : 0, c.strike ? o : 0, fronts.length - 1, c.onUs ? 1 : 0, c.strike ? t : 0, c.onUs ? fronts.length - 1 : 0]
 }
 /** How many figures `facts` gives. */
-export const COUNTED = 16
-// Fitted on 3,394 cards of wars that were over (1,531 strikes, 381 wars on us, 1,482 cards of a war under way; seeds 6002-6031 and 8001-8018, both presets, the first
-// to the fourth realm, warlike bots that answer by lot; runs/v10odds, tools/final.py): AUC 0.88 for more towns and for fewer, each seed told by a fit on others.
-const WIN: readonly number[] = [-0.409, 0.977, -0.315, 0.646, -0.398, -0.204, -0.652, 0.189, 2.841, -0.39, -1.119, 0.097, -0.36, 0.246, -0.41, -0.035]
-const COST: readonly number[] = [0.318, -0.173, 0.725, -0.768, 0.74, 0.083, -0.567, -0.019, -2.411, -0.063, 3.012, -0.104, 0.223, -0.315, -0.241, -0.171]
+export const COUNTED = 17
+// Fitted on 5,364 cards of wars that were over (2,375 strikes, 592 wars on us, 2,397 cards of a war under way; 64 seeds, 6002-6031, 8001-8018 and 8101-8126, both presets, the first
+// to the fourth realm, warlike bots that answer by lot; runs/v10odds, tools/final.py): AUC 0.87 for more towns and for fewer, each seed told by a fit on others.
+const WIN: readonly number[] = [-0.402, 0.909, -0.37, 0.671, -0.341, -0.198, -0.729, 0.192, 2.784, -0.155, -0.869, 0.049, -0.298, 0.087, -0.699, 0.032, 0.519]
+const COST: readonly number[] = [0.085, -0.231, 0.609, -0.733, 0.815, 0.178, -0.377, -0.017, -2.129, -0.014, 2.618, -0.08, 0.206, -0.254, -0.111, -0.241, 0.079]
 export function odds(x: readonly number[]): Outlook {
   const dot = (w: readonly number[]): number => { let z = 0; for (let i = 0; i < x.length; i++) z += w[i] * x[i]; return chance(z) }
   const a = dot(WIN), b = dot(COST), over = a + b
