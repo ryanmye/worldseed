@@ -8,6 +8,7 @@ import { goalCountWords, goalName } from './ambition.ts'
 import { revenueWords } from './bargain.ts'
 import { sumBadge } from './bind.ts'
 import { chanceWords, strengthWords } from './warWords.ts'
+import { peaceBadge, peaceBargain, peaceCame, peaceLabel } from './peaceCard.ts'
 
 const cap = (t: string) => (t ? t[0].toUpperCase() + t.slice(1) : t)
 const pc = (x: number) => `${Math.round(100 * x)}%`
@@ -62,6 +63,8 @@ function giver(h: History, t: number, y: number, us: number): string { const q =
 
 export function causeLabel(h: History, d: number, key: number, target: number): string | null {
   const t = target >= 0 ? Math.floor(target / 16) : -1, D0 = h.seat!.decisions, y = D0.year[d], us = D0.polity[d], n = t > 0 || key === K.AskTown || key === K.BuyTown || key === K.HoldFair ? townWord(h, t, y) : ''
+  const P = h.seat!.tidings?.[D0.info?.[d] ?? -1]
+  if (P?.peace) { const own = target >= 0 && (key === K.TakeSilver || key === K.MendPeace || key === K.PayWidows) ? peaceLabel(h, d, P, target % 16) : null; if (own) return own }
   switch (key) {
     case K.AskTown: return `Tell ${giver(h, t, y, us)} to give up ${n}`
     case K.BuyTown: return `Buy ${n} from ${giver(h, t, y, us)}`
@@ -74,6 +77,8 @@ export function causeLabel(h: History, d: number, key: number, target: number): 
 export function causeBargain(h: History, d: number, option: number): { win: string; price: string } | null {
   const c = causeAt(h, d, option), D0 = h.seat!.decisions
   if (!c) return null
+  const P = h.seat!.tidings![D0.info![d]], end = P.peace ? peaceBargain(h, d, P, c.deed, c.id, c.odds, c.price) : null
+  if (end) return end
   const y = D0.year[d], us = D0.polity[d], n = townWord(h, c.id, y), q = c.deed === D.Ask || c.deed === D.Buy ? giver(h, c.id, y, us) : ''
   switch (c.deed) {
     case D.Ask: return { win: `${cap(chanceWords(c.odds))} that they give it up: ${n}${folk(h, c.id, y)} ours within the year, and nobody buried.`, price: `Refused, Authority −${AIM.askLoss}, and ${q} does not forget the tone. Given, it remembers that too.` }
@@ -87,6 +92,8 @@ export function causeBargain(h: History, d: number, option: number): { win: stri
 export function causeBadge(h: History, d: number, option: number): string | null {
   const c = causeAt(h, d, option)
   if (!c) return null
+  const end = peaceBadge(c.deed, c.price, sumBadge)
+  if (end) return end
   switch (c.deed) {
     case D.Ask: return 'No silver'
     case D.Buy: case D.Fair: return sumBadge(c.price)
@@ -104,6 +111,7 @@ export function causeCame(h: History, d: number, year: number): string {
   const o = D0.chosen[d], c = o >= 0 ? causeAt(h, d, o) : null
   if (!c || !r || r.year > year) return ''
   const ok = r.status === OrderStatus.Fulfilled, n = townWord(h, c.id, r.year), q = c.deed <= D.Buy ? giver(h, c.id, D0.year[d], D0.polity[d]) : ''
+  if (c.deed >= D.Silver) return peaceCame(h, S.tidings![D0.info![d]], D0.polity[d], c.deed, ok)
   switch (c.deed) {
     case D.Ask: return ok ? `${q} gave up ${n}, and sent the keys on a very old cushion` : `${q} kept ${n}, and had our letter read aloud at dinner`
     case D.Buy: return ok ? `${q} sold us ${n}, and counted the silver twice` : `${q} would not sell ${n}; our envoys left their gifts behind`

@@ -7,6 +7,7 @@ import { rulerTitle } from './callbacks.ts'
 import { heirName, reignAt } from './heirs.ts'
 import { strengthWords } from './warWords.ts'
 import { aimLeft, aimSituation, aimTitle, causeCame, causeLabel } from './aims.ts' // lane v11
+import { peaceLeft, peaceSituation, peaceTitle } from './peaceCard.ts' // lane v11
 
 const cap = (t: string) => (t ? t[0].toUpperCase() + t.slice(1) : t)
 const num = (x: number) => (x >= 1000 ? Math.round(x / 100) * 100 : Math.round(x / 10) * 10).toLocaleString('en-US')
@@ -28,6 +29,7 @@ export function tidingTitle(h: History, d: number): string | null {
   const x = tidingAt(h, d)
   if (!x) return null
   if (x.aim) return aimTitle(h, x) // lane v11
+  if (x.peace) return peaceTitle(h, d, x)
   const us = usOf(h, d), y = x.year, q = x.foe >= 0 ? otherWord(h, x.foe, us) : '', t = x.town >= 0 ? townWord(h, x.town, y) : ''
   switch (x.why) {
     case W.Truce: return x.n > y ? `The truce with ${q} ends in ${x.n}` : `The truce with ${q} is over`
@@ -61,6 +63,7 @@ function troubleWords(x: SeatTiding): string {
 export function tidingSituation(h: History, d: number): string | null {
   const x0 = tidingAt(h, d)
   if (x0?.aim) return `${aimSituation(h, d, x0)} ${troubleWords(x0)}`.trim() // lane v11
+  if (x0?.peace) return peaceSituation(h, d, x0)
   const x = x0, danger = x ? troubleWords(x) : '', told = x ? matterWords(h, d, x, danger !== '') : null
   return told === null ? null : `${told.trim()} ${danger}`.trim()
 }
@@ -123,6 +126,7 @@ export function tidingLabel(h: History, d: number, key: number, target: number):
   if (!x) return null
   const own = causeLabel(h, d, key, target) // lane v11
   if (own !== null) return own
+  if (x.peace) { if (key === K.StayOut) return 'Let it stand as it is signed'; if (key === K.Commission) return `Build ${workWord(x.other)} at ${townWord(h, target, x.year)}` }
   if (x.aim) { if (key === K.StayOut) return 'Let it wait'; if (key === K.MarchOn) return `March on ${townWord(h, target, x.year)}`; if (key === K.Embrace) return `Kneel to ${h.faiths?.[target]?.name ?? 'the faith'}`; if (key === K.TakeLoan) return 'Borrow from the lenders'; if (key === K.Levy) return 'Raise taxes for it' }
   const us = usOf(h, d), t = townWord(h, x.town, x.year), q = target >= 0 ? otherWord(h, target, us) : ''
   switch (key) {
@@ -148,6 +152,7 @@ export function tidingLabel(h: History, d: number, key: number, target: number):
 export function tidingLeft(h: History, d: number): string {
   const x = tidingAt(h, d)!, us = usOf(h, d), t = townWord(h, x.town, x.year), q = x.foe >= 0 ? otherWord(h, x.foe, us) : ''
   if (x.aim) return aimLeft(x) // lane v11
+  if (x.peace) return peaceLeft(h, d, x)
   switch (x.why) {
     case W.Truce: return `From ${Math.max(x.n, x.year)} on, ${q} may march on us, and we on them.`
     case W.TheirWar: return `Whoever wins owes us nothing.`

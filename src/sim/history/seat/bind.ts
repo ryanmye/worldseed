@@ -294,6 +294,14 @@ function townsSay(s: HistoryState, ps: PolityState, p: number, w: number): numbe
   return ng >= nl && G >= k * L ? 1 : nl >= ng && L >= k * G ? -1 : 0
 }
 
+/** lane v11: who came out of war w the better: 1 we did, -1 they did, 0 nobody; as Authority has it (bindYear). */
+export function cameOut(s: HistoryState, ps: PolityState, p: number, w: number): number {
+  const t = townsSay(s, ps, p, w)
+  if (t !== null) return t
+  const o = ps.wOutcome[w], up = o === WarOutcome.AttackerGains || o === WarOutcome.Conquest || o === WarOutcome.Tribute || o === WarOutcome.Vassalage || o === WarOutcome.Reunified
+  return up || o === WarOutcome.DefenderGains ? (up === (ps.wAtt[w] === p) ? 1 : -1) : 0
+}
+
 /** The year's news for Authority, the loan's day and the lords' league (before the seat's year: it may take the throne). */
 export function bindYear(s: HistoryState, st: SeatState): void {
   const B = s.bind, ps = s.pol, R = s.rul

@@ -184,6 +184,7 @@ export function decisionCardModel(h: History, d: number, n: number, total: numbe
   const newsItems = first && D.polity[d] >= 0 ? realmNews(h, D.polity[d], since, D.year[d], false) : []
   const news = newsItems.map((x) => x.text)
   const ends = first && D.polity[d] >= 0 ? warEnds(h, D.polity[d], since, D.year[d]) : { full: [], rest: [] }
+  { const P = h.seat!.tidings?.[D.kind[d] === DecisionKind.Tidings ? D.info?.[d] ?? -1 : -1]?.peace; if (P) ends.full = ends.full.filter((r) => r.war !== P.war && !P.also.includes(r.war)) } // lane v11: the card itself tells them
   news.push(...ends.rest)
   // lane Y2
   // (merge v6, AI play-test #6: beside a card that has just asked for the ambition nothing is counted yet, and a new one's count has not fallen from the old one's)

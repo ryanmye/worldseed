@@ -69,8 +69,8 @@ export const QUIET = {
 } as const
 
 /** `owed`: a matter of quiet years stands in for the next routine ones, if they come soon after (watch.ts). */
-export interface QuietState { runs: SeatTiding[]; ask: SeatTiding | null; owed: number }
-export const createQuiet = (): QuietState => ({ runs: [], ask: null, owed: 0 })
+export interface QuietState { runs: SeatTiding[]; ask: SeatTiding | null; owed: number; /** lane v11: the row of the card of a war that is over (seat/peace.ts). */ over: SeatTiding | null }
+export const createQuiet = (): QuietState => ({ runs: [], ask: null, owed: 0, over: null })
 export const copyTidings = (Q: QuietState): SeatTiding[] => Q.runs.map((x) => ({ ...x, ...(x.aim ? { aim: { ...x.aim } } : {}), ...(x.peace ? { peace: { ...x.peace, also: x.peace.also.slice() } } : {}), ...(x.deeds ? { deeds: x.deeds.map((y) => ({ ...y })) } : {}) }))
 
 interface Found { x: SeatTiding; score: number; fresh: boolean; options: Option[] }
@@ -284,4 +284,11 @@ export function quietShown(s: HistoryState, st: SeatState, d: number): void {
   aimShown(s, Q.ask!) // lane v11
   Q.ask = null
   Q.owed = QUIET.owed
+}
+/** lane v11: the end of a war was put to the throne as decision d (it stands in for nothing: it is no matter of quiet years). */
+export function peaceShown(s: HistoryState, st: SeatState, d: number): void {
+  const Q = st.quiet!
+  Q.runs.push({ ...Q.over!, d })
+  aimShown(s, Q.over!)
+  Q.over = null
 }

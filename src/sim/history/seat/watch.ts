@@ -66,7 +66,8 @@ import { strikeBlocked } from '../orders/strike.ts' // lane Y2
 import { recallCandidate } from '../battles/recall.ts' // lane R5
 import { answerChance, weighCards } from './choices6.ts' // lane Y3
 import { CHOICES_V } from './bargainParams.ts' // lane Y3
-import { QUIET, idleLately, quietCard, quietShown } from './quiet.ts' // lane v8a
+import { QUIET, idleLately, peaceShown, quietCard, quietShown } from './quiet.ts' // lane v8a, lane v11
+import { peaceCard, peaceSeen } from './peace.ts' // lane v11
 import { bindCourt, bindShown, heirWorth, reckonCard } from './bind.ts' // lane Z2
 import { BIND } from './bindParams.ts' // lane Z2
 import { storyPass, storyShown, type StoryAsk } from './stories/director.ts' // lane ts0: throne stories
@@ -84,7 +85,7 @@ export interface Card { kind: number; subject: number; place: number; options: O
 const RANK = new Int32Array(DECISION_KIND_COUNT).fill(99)
 PRIORITY.forEach((k, i) => { RANK[k] = i })
 /** lane R1: a card's place in the year's order: its kind's, but the absorption warning (Overlord info 7) after the rising that shrank the realm. */
-const rankOf = (c: Card): number => (c.kind === DecisionKind.Ambition ? -2 : c.kind === DecisionKind.Rival ? RANK[DecisionKind.Crisis] + 0.5 : c.kind === DecisionKind.WarTurn ? RANK[DecisionKind.Crisis] + 0.3 : c.kind === DecisionKind.Reckoning ? (c.info === ReckonWhy.League ? RANK[DecisionKind.Crisis] + 0.1 : c.info === ReckonWhy.Full ? 90 : RANK[DecisionKind.Crisis] + 0.6) : c.story ? (c.story.card.replaces?.length ? RANK[c.story.card.replaces[0]] : RANK[DecisionKind.Overlord] + 0.5) : c.kind === DecisionKind.Overlord && c.info === 7 ? RANK[DecisionKind.Revolt] + 0.5 : RANK[c.kind])
+const rankOf = (c: Card): number => (c.kind === DecisionKind.Ambition ? -2 : c.kind === DecisionKind.Tidings ? RANK[DecisionKind.Crisis] + 0.2 : c.kind === DecisionKind.Rival ? RANK[DecisionKind.Crisis] + 0.5 : c.kind === DecisionKind.WarTurn ? RANK[DecisionKind.Crisis] + 0.3 : c.kind === DecisionKind.Reckoning ? (c.info === ReckonWhy.League ? RANK[DecisionKind.Crisis] + 0.1 : c.info === ReckonWhy.Full ? 90 : RANK[DecisionKind.Crisis] + 0.6) : c.story ? (c.story.card.replaces?.length ? RANK[c.story.card.replaces[0]] : RANK[DecisionKind.Overlord] + 0.5) : c.kind === DecisionKind.Overlord && c.info === 7 ? RANK[DecisionKind.Revolt] + 0.5 : RANK[c.kind])
 
 /** The options among `opts` whose orders all pass the check now (a court option, with none, always does). */
 function feasible(s: HistoryState, opts: Option[]): Option[] {
@@ -887,6 +888,7 @@ function watchYear(s: HistoryState, st: SeatState): void {
       cards.push(w)
     }
   }
+  if (s.aims !== null && s.pol !== null && st.polity >= 0) { peaceSeen(s, s.pol, st.polity, from); const c = peaceCard(s, st, s.pol, st.polity); if (c !== null) cards.push(c) } // lane v11: no war of ours ends without a word
   if (cards.length === 0) return
   // stable by priority (then the order found in)
   // (merge v6: an overlord about to take the realm whole comes before the rival's card of the same year: "Keep an old great power alive" opens on it)
@@ -900,8 +902,9 @@ function watchYear(s: HistoryState, st: SeatState): void {
     const c = cards[i]
     if (c.kind === DecisionKind.Plague) { if (st.epidemics.has(c.subject)) continue; st.epidemics.add(c.subject) }
     const first = c.kind === DecisionKind.WarTurn && s.seatRules >= QUIET_V && s.pol !== null && s.steer?.ask != null && due(s, s.pol, s.steer, s.steer.ask.war, st.polity) // lane v8a: the first word on a war over a year old is not put off
-    if ((st.newRows >= SEAT.maxCards && !masons(c) && !first) || seenKind.has(c.kind)) continue
-    const mine = c.kind === DecisionKind.Ambition || c.kind === DecisionKind.Rival || c.kind === DecisionKind.WarTurn || c.kind === DecisionKind.Reckoning // lane Y2: they keep their own time
+    const over = c.kind === DecisionKind.Tidings // lane v11: (in this pass, only the end of a war)
+    if ((st.newRows >= SEAT.maxCards && !masons(c) && !first && !over) || seenKind.has(c.kind)) continue
+    const mine = over || c.kind === DecisionKind.Ambition || c.kind === DecisionKind.Rival || c.kind === DecisionKind.WarTurn || c.kind === DecisionKind.Reckoning // lane Y2: they keep their own time
     if (!masons(c) && s.year - st.lastKind[c.kind] < coolOf(st, c.kind, c.info)) continue
     if (!masons(c) && !c.story && !mine && repeats(st, s.year, c)) continue // (lane N3: the same matter again within SEAT.repeatYears; the masons' second ask is a new one)
     const urgent = mine || c.story !== undefined || URGENT.indexOf(c.kind) >= 0 || (c.kind === DecisionKind.WarChest && c.info === 1) || masons(c) || hiddenUrgent(c.kind, c.info ?? -1) // (lane R1) // (lane N3d: a war of our own declaring; lane N3c: the masons' ask)
@@ -910,7 +913,8 @@ function watchYear(s: HistoryState, st: SeatState): void {
     let opts = feasible(s, c.options)
     // (lane W1: the first year's cards of a seat never offers a war that would likely be the realm's end: seed 1234's Gufal, 701)
     if (s.seatRules >= WAR_HONESTY_V && (st.dYear.length === 0 || st.dYear[0] === s.year) && s.pol !== null && opts.some((o) => warTarget(o) >= 0 && doomed(foesOf(s, s.pol!, st.polity, warTarget(o), () => true)))) opts = opts.filter((o) => warTarget(o) < 0)
-    if (opts.length < 2 || opts.every((o) => o.orders.length > 0) || opts.length > 8) continue
+    if (s.aims !== null && c.kind === DecisionKind.WarTurn) opts = telling(s, s.pol!, st, c, opts) // lane v11
+    if ((opts.length < 2 && !over) || opts.every((o) => o.orders.length > 0) || opts.length > 8) continue
     if (c.kind === DecisionKind.Patronage && !masons(c) && st.newRows > 0) continue // (lane N3c: only in a year with no other matter)
     // merge r5: a story's card stands in for an ordinary one: a routine matter now due is left to the court, and its cooldown begins again
     if (!room && st.stories !== null && st.stories.owed >= 1 && !urgent && yieldsToStory(c.kind, c.info ?? -1, st.opts.ambitions?.[0] ?? -1)) { st.stories.owed -= 1; st.lastKind[c.kind] = s.year; continue }
@@ -924,6 +928,7 @@ function watchYear(s: HistoryState, st: SeatState): void {
     if (c.kind === DecisionKind.Ambition) st.goalAsked = s.year // lane Y2
     record(s, st, s.year, c, opts)
     if (c.kind === DecisionKind.WarTurn) steerShown(s, st.dYear.length - 1) // lane Z1
+    if (over) peaceShown(s, st, st.dYear.length - 1) // lane v11
     st.newRows++
     if (c.kind !== DecisionKind.Patronage) blocking = true
   }
@@ -989,6 +994,12 @@ function waysOf(s: HistoryState, ps: PolityState, p: number, c: Card, opts: read
   })
   else if (c.kind === DecisionKind.WarOnUs) opts.forEach((o, option) => { if (o.key === SeatOptionKey.SeekAlly) { const war = ps.activeWars.find((x) => ps.wAtt[x] === c.subject && ps.wDef[x] === p) ?? -1; if (war >= 0) out.push({ option, way: { war, friend: true } }) } })
   return out
+}
+
+/** lane v11: the answers of a card of a war under way without those that change nothing the card could tell: the same chances, to a tenth, of more towns and of fewer as without them. */
+function telling(s: HistoryState, ps: PolityState, st: SeatState, c: Card, opts: Option[]): Option[] {
+  const x = outlookOf(s, ps, st.polity, -1, [], (z) => contacted(s, ps, st.people, z), false, waysOf(s, ps, st.polity, c, opts)), t = (y: number): number => Math.min(9, Math.max(1, Math.round(10 * y)))
+  return opts.filter((o, i) => { const y = o.key === SeatOptionKey.RansomOurs ? undefined : x.ways.find((z) => z.option === i); return !y || t(y.win) !== t(x.as.win) || t(y.cost) !== t(x.as.cost) })
 }
 
 /** lane W1: the foes of the card's war (foes.ts), or on War is declared on us the attacker and the ally we could ask: what the court knows of them. */

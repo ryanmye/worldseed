@@ -19,7 +19,7 @@ import type { HistoryState } from '../state.ts'
 import type { PolityState } from '../polity/state.ts'
 import { atWar } from '../polity/formation.ts'
 import { bound } from '../polity/policy.ts'
-import { allied, protectorsOf } from '../polity/bonds.ts'
+import { allied, overlordOf, protectorsOf } from '../polity/bonds.ts'
 import { relIdx } from '../polity/relations.ts'
 import { cedeTowns } from '../polity/war.ts'
 import { believedMass } from '../beliefs/system.ts'
@@ -63,8 +63,10 @@ export interface AimState {
   /** Towns that came this year by word or silver, and from whom: they count as won (seat/goals.ts wonThisYear takes them); and whose every town won was. */
   came: [number, number][]
   from: Map<number, number>
+  /** Wars of ours that are over and have had no card yet (seat/peace.ts). */
+  over: number[]
 }
-export const createAims = (rng: Rng, from: number): AimState => ({ rng, told: new Map(), toldYear: -1, fair: -1, fairUntil: -1, tollsUntil: -1, n: 0, moved: from, asked: from, dropped: false, shrugs: 0, came: [], from: new Map() })
+export const createAims = (rng: Rng, from: number): AimState => ({ rng, told: new Map(), toldYear: -1, fair: -1, fairUntil: -1, tollsUntil: -1, n: 0, moved: from, asked: from, dropped: false, shrugs: 0, came: [], from: new Map(), over: [] })
 
 const clamp = (x: number, a: number, b: number): number => (x < a ? a : x > b ? b : x)
 const quarter = (x: number): number => Math.round(x * 4) / 4
@@ -102,6 +104,8 @@ export function buyTerms(s: HistoryState, ps: PolityState, p: number, q: number,
     odds: clamp((AIM.sell + (short ? AIM.sellShort : 0) + (owes ? AIM.sellOwes : 0) - AIM.sellCold * Math.min(1, r >= 0 ? ps.relR[r] : 0)) * (share > AIM.much ? AIM.askMuch : 1), 0.05, AIM.sellMax),
   }
 }
+/** What a beaten realm q can pay us (years of our revenue). */
+export function silverOf(s: HistoryState, p: number, q: number): number { const R = finRevOrd(s, p), f = s.fin; return R > 0 && f !== null && q < f.pcap ? Math.min(AIM.silverMax, Math.floor((4 * AIM.silver * f.treas[q]) / R) / 4) : 0 }
 const open = (ps: PolityState, p: number, q: number): boolean => q >= 0 && q !== p && ps.pEnded[q] < 0 && !atWar(ps, p, q) && !bound(ps, p, q) && !allied(ps, p, q)
 
 // --- The orders (orders/seatOrders.ts) ---------------------------------------------------------------------------------------------
@@ -114,12 +118,14 @@ export function causeCheck(s: HistoryState, a: number, t: number): number {
     case D.Ask: case D.Buy: {
       if (x < 0 || x >= ps.polity.length || s.abandoned[x] >= 0) return R.NoTarget
       const q = ps.polity[x]
-      if (!open(ps, a, q) || x === ps.pCapital[q]) return R.NoTarget
+      if (!(open(ps, a, q) || (q >= 0 && ps.pEnded[q] < 0 && overlordOf(ps, q) === a)) || x === ps.pCapital[q]) return R.NoTarget // (lane v11: one that bowed to us at a war's end can be asked too)
       return deed === D.Ask || c >= buyTerms(s, ps, a, q, x).price ? R.None : R.Refused
     }
     case D.Fair: return x < 0 || x >= ps.polity.length || ps.polity[x] !== a ? R.NotMember : T.fairUntil >= s.year ? R.AlreadyDone : c >= AIM.fairCost ? R.None : R.Refused
     case D.Tolls: return T.tollsUntil >= s.year ? R.AlreadyDone : s.bind === null ? R.SystemOff : R.None
     case D.NewAim: return R.None
+    case D.Silver: case D.Mend: return x >= 0 && x < ps.pcap && x !== a && ps.pEnded[x] < 0 && !atWar(ps, a, x) && (deed === D.Mend || silverOf(s, a, x) > 0) ? R.None : R.NoTarget
+    case D.Widows: return c >= AIM.widows || finRevOrd(s, a) <= 0 ? R.None : R.Refused
   }
   return R.NoTarget
 }
@@ -166,6 +172,24 @@ export function causeGive(s: HistoryState, ox: OrdersState, ps: PolityState, k: 
     }
     case D.Tolls: s.bind!.given.push({ share: AIM.tolls, until: s.year + AIM.tollYears }); T.tollsUntil = s.year + AIM.tollYears; for (const id of s.living) if (ps.polity[id] === p) ps.unrest[id] *= AIM.tollCalm; return OrderStatus.Fulfilled
     case D.NewAim: T.dropped = true; shift(s, p, -AIM.drop, BindWhy.Gave); return OrderStatus.Fulfilled
+    case D.Silver: {
+      const y = told ?? { odds: AIM.silverOdds, price: silverOf(s, p, x) }, r = relIdx(ps, p, x), sum = Math.min(s.fin?.treas[x] ?? 0, y.price * R0)
+      if (r >= 0) ps.relR[r] = Math.min(2, ps.relR[r] + AIM.silverAnger)
+      if (T.rng.next() >= y.odds || !finSpend(s, x, sum, 'other')) return no()
+      finCredit(s, p, sum, 'subsidy')
+      return OrderStatus.Fulfilled
+    }
+    case D.Mend: {
+      const r = relIdx(ps, p, x)
+      if (r >= 0) { ps.relR[r] *= AIM.mend; ps.relTruce[r] = Math.max(ps.relTruce[r], s.year) + AIM.mendYears }
+      shift(s, p, -AIM.mendLoss, BindWhy.Soft)
+      return OrderStatus.Fulfilled
+    }
+    case D.Widows:
+      if (!spend(AIM.widows)) return no()
+      shift(s, p, AIM.widowsGain, BindWhy.Gift)
+      for (const id of s.living) if (ps.polity[id] === p) ps.unrest[id] *= AIM.widowsCalm
+      return OrderStatus.Fulfilled
   }
   return no()
 }
@@ -304,5 +328,6 @@ export function aimShown(s: HistoryState, x: SeatTiding): void {
   const T = s.aims
   if (T === null) return
   if (x.deeds) { T.told = new Map(x.deeds.map((d) => [d.target, { odds: d.odds, price: d.price }])); T.toldYear = s.year }
+  if (x.why === TidingWhy.WarOver) T.over = []
   if (x.why === TidingWhy.Aim) { T.asked = s.year; T.shrugs = Math.min(3, T.shrugs + 1) }
 }

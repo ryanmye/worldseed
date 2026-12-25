@@ -15,6 +15,15 @@ export const AIM = {
   fairCost: 1.5, fairYears: 20, fairTrade: 1.35,
   /** The tolls lowered: the share of the revenue the crown gives up, for so many years; what is left of the towns' anger. */
   tolls: 0.25, tollYears: 15, tollCalm: 0.7,
+  // ---- a war's end ----
+  /** At the table the chance to be given a town is so much more for who came out the better (less for who came out the worse), at most. */
+  table: 0.25, tableMax: 0.8,
+  /** The beaten pay: this share of what their chest holds, at most so many years of our revenue; the chance they pay; the anger. */
+  silver: 0.5, silverMax: 1.5, silverOdds: 0.8, silverAnger: 0.3,
+  /** A friendly peace: what is left of the bad blood; the truce is so many years longer; the lords who wanted more (Authority). */
+  mend: 0.3, mendYears: 10, mendLoss: 3,
+  /** The widows: the price, Authority, and what is left of the towns' anger. */
+  widows: 0.5, widowsGain: 5, widowsCalm: 0.8,
   /** A match is worth the asking from this chance on. */
   matchFrom: 0.15,
 } as const

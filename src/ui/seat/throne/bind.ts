@@ -32,7 +32,7 @@ const infoOf = (h: History, d: number) => h.seat!.decisions.info?.[d] ?? -1
 const WHY: Record<Y, string> = {
   [Y.NewRuler]: 'a new ruler', [Y.WarWon]: 'a war won', [Y.WarLost]: 'a war lost', [Y.Default]: 'debts not paid', [Y.Paid]: 'the lords paid again', [Y.Waited]: 'a quarrel waited out',
   [Y.Faced]: 'the lords faced down', [Y.Defied]: 'an order defied', [Y.Tax]: 'heavy taxes', [Y.Purge]: 'arrests', [Y.Law]: 'the law passed over', [Y.Work]: 'a great work finished', [Y.Gift]: 'gifts',
-  [Y.Rights]: 'rights signed away', [Y.Capital]: 'the capital lost', [Y.Bowed]: 'the knee bent', [Y.Unpaid]: 'soldiers unpaid', [Y.Beaten]: 'a march beaten', [Y.Left]: 'an order not carried out', [Y.Snubbed]: 'a demand refused', [Y.Gave]: 'an ambition given up', // lane v11
+  [Y.Rights]: 'rights signed away', [Y.Capital]: 'the capital lost', [Y.Bowed]: 'the knee bent', [Y.Unpaid]: 'soldiers unpaid', [Y.Beaten]: 'a march beaten', [Y.Left]: 'an order not carried out', [Y.Snubbed]: 'a demand refused', [Y.Gave]: 'an ambition given up', [Y.Soft]: 'a soft peace', // lane v11
 }
 /** "a new ruler −12, a war won +9": what moved Authority since the last card ('' nothing). */
 export function movedWords(x: SeatBind): string {

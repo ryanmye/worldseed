@@ -3982,7 +3982,7 @@ export interface SeatBind {
   promise: number[]
 }
 /** lane Z2: what moved Authority. */
-export const BindWhy = { NewRuler: 0, WarWon: 1, WarLost: 2, Default: 3, Paid: 4, Waited: 5, Faced: 6, Defied: 7, Tax: 8, Purge: 9, Law: 10, Work: 11, Gift: 12, Rights: 13, Capital: 14, Bowed: 15, Unpaid: 16, Beaten: 17, Left: 18, /** lane v11 */ Snubbed: 19, Gave: 20 } as const
+export const BindWhy = { NewRuler: 0, WarWon: 1, WarLost: 2, Default: 3, Paid: 4, Waited: 5, Faced: 6, Defied: 7, Tax: 8, Purge: 9, Law: 10, Work: 11, Gift: 12, Rights: 13, Capital: 14, Bowed: 15, Unpaid: 16, Beaten: 17, Left: 18, /** lane v11 */ Snubbed: 19, Gave: 20, Soft: 21 } as const
 export type BindWhy = (typeof BindWhy)[keyof typeof BindWhy]
 /** Merge v7: what moved the chest: the year's taxes less court, garrisons and works; the wars; interest; what the court eats of a full chest; old debts repaid, new ones made without a card; paid out or taken in between; the lenders' loan; a default. */
 export const CoinWhy = { Taxes: 0, War: 1, Interest: 2, Eaten: 3, Repaid: 4, Credit: 5, Paid: 6, Loan: 7 } as const
