@@ -209,7 +209,7 @@ export function wonThisYear(s: HistoryState, st: SeatState, ps: PolityState, p: 
   }
   const ox = s.orders
   if (ox !== null) for (let i = 0; i < ox.n; i++) if (ox.kind[i] === OrderKind.March && ox.actor[i] === p && ox.acted[i] === s.year && ox.status[i] === OrderStatus.Fulfilled && !(s.seatRules >= QUIET_V && st.homeTowns.has(ox.target[i]))) st.wonTowns.add(ox.target[i])
-  if (s.aims !== null) { for (const [v, q] of s.aims.came) if (held(ps, v, p) && !st.homeTowns.has(v)) { st.wonTowns.add(v); s.aims.from.set(v, q) } s.aims.came = [] } // lane v11: towns that came by word or silver
+  if (s.aims) { for (const [v, q] of s.aims.came) if (held(ps, v, p) && !st.homeTowns.has(v)) { st.wonTowns.add(v); s.aims.from.set(v, q) } s.aims.came = [] } // lane v11: towns that came by word or silver
   // lane v8a (link version 8): the realm's own towns, lost to a civil war or a rising and taken back, are no conquest
   if (s.seatRules >= QUIET_V) for (const id of s.living) if (held(ps, id, p) && !st.wonTowns.has(id)) st.homeTowns.add(id)
 }
