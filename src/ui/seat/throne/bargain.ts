@@ -193,7 +193,7 @@ export function bargain(h: History, d: number, option: number): Bargain | null {
       if (cause) return cause
       if (x.aim) {
         if (key === K.OfferMatch) { const q = target(OrderKind.Marry), m = matchAt(h, d, option); return { win: `${Cap(chanceWords(m))} that ${name(q)} agrees, and the two houses are joined.`, price: `A dowry, ${revenueWords(BARGAIN.dowry)}, whether or not they say yes. It gives their line the same claim on ours.` } }
-        if (key === K.MarchOn) return { win: `${townWord(h, target(OrderKind.March), y)}, and its taxes, ours within the year if it falls.`, price: `Men die on both sides. Beaten, the levies come home worn, and Authority −${BIND.beaten}.` }
+        if (key === K.MarchOn) { const f = foes.find((z) => z.role === FoeRole.Town); return { win: `${f ? `${Cap(chanceWords(f.join))} that ` : ''}${townWord(h, target(OrderKind.March), y)} falls: it and its taxes ours within the year.`, price: `Men die on both sides. Beaten, the levies come home worn, and Authority −${BIND.beaten}.` } }
         if (key === K.Embrace) return { win: 'Ruler and people at one altar, and the temples stand open to the crown.', price: 'Those who keep the old gods lose their king to the new one, and their priests lead them.' }
         if (key === K.TakeLoan) return { win: `${Cap(revenueWords(BIND.loan))} in the chest this year.`, price: `${Cap(revenueWords(BIND.owed))} to pay back in ${BIND.loanYears} years, on a day with a date.` }
         if (key === K.Levy) return { win: `Taxes up to ${FIN.taxMax}× the usual, for ten years: the chest fills.`, price: `Authority −${BIND.tax}, and every town is angrier for it.` }

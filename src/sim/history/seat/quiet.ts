@@ -51,6 +51,8 @@ export const QUIET = {
   ask: 0.2, gain: 10, press: 70,
   /** lane v11: a neighbour whose army is this much of ours is no small matter; a new ruler's first council matters below this Authority. */
   equal: 0.8, council: 70,
+  /** lane v11: the years a routine card keeps, those without a card before the court brings anything, and the routine matters the end of a war stands in for. */
+  gap11: 8, idle11: 7, over: 2,
   /** Years a routine card keeps from the last one (SEAT.minGap before link version 8). */
   gap: 7,
   /** After this many, no routine matter is left to the court to make room for another (watch.ts, `owed`). */
@@ -100,6 +102,7 @@ function aimedCard(s: HistoryState, st: SeatState, ps: PolityState, p: number, Q
     Q.ask = { d: -1, year: s.year, why: W.Aim, foe: -1, other: -1, town: cap, n: 0, born: -1, female: false, strength: 0, strength2: 0, match: 0, match2: 0, trouble: tr, ...c.row }
     return { kind: DecisionKind.Tidings, subject: Q.ask.foe >= 0 ? Q.ask.foe : Q.ask.town, place: Q.ask.town >= 0 ? Q.ask.town : cap, info: Q.runs.length, options: [...c.options, { key: c.own, orders: [] }] }
   }
+  if (since < QUIET.idle11) return null
   return (tr === Tr.None ? aim() : null) ?? look(s, st, ps, p, Q, since, false, true) ?? (late ? look(s, st, ps, p, Q, since, true, true) ?? aim() ?? look(s, st, ps, p, Q, since, true) : null)
 }
 function look(s: HistoryState, st: SeatState, ps: PolityState, p: number, Q: QuietState, since: number, late: boolean, dear = false): Card | null {
@@ -285,10 +288,11 @@ export function quietShown(s: HistoryState, st: SeatState, d: number): void {
   Q.ask = null
   Q.owed = QUIET.owed
 }
-/** lane v11: the end of a war was put to the throne as decision d (it stands in for nothing: it is no matter of quiet years). */
+/** lane v11: the end of a war was put to the throne as decision d (it stands in for a routine matter or two, as the others do). */
 export function peaceShown(s: HistoryState, st: SeatState, d: number): void {
   const Q = st.quiet!
   Q.runs.push({ ...Q.over!, d })
   aimShown(s, Q.over!)
   Q.over = null
+  Q.owed = Math.max(Q.owed, QUIET.over)
 }

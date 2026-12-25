@@ -3928,7 +3928,7 @@ export interface SeatTiding {
   aim?: AimMatter
   peace?: PeaceMatter
   /** lane v11: the Cause orders the card offers: their target (a match: the realm), the chance that they come to something, and their price (years of revenue). */
-  deeds?: { target: number; odds: number; price: number }[]
+  deeds?: { target: number; odds: number; price: number; /** Whose the town is that is asked or paid for (-1). */ of: number }[]
 }
 /** lane v11: what a Cause order does (seat/aims.ts). */
 export const CauseDeed = { Ask: 0, Buy: 1, Fair: 2, Tolls: 3, NewAim: 4, Silver: 5, Mend: 6, Widows: 7 } as const

@@ -36,14 +36,14 @@ export const GOAL = {
   // ---- lane v11 (link version 11): measured against the realm and its neighbours, so that a goal takes most of a reign and no single blow does it ----
   /** Endure: as long as the oldest house next door has sat, and `outlast` years more, within these limits. */
   outlast: 10, endureMin: 100, endureMax: 140,
-  /** Unify: half of the towns in reach, within these limits, from `reach11` of them on; the towns of one crown count for this share of it at most. */
-  share11: 0.5, min11: 5, max11: 9, reach11: 8, oneCrown: 0.5,
+  /** Unify: two fifths of the towns in reach, within these limits, from `reach11` of them on; the towns of one crown count for this share of it at most. */
+  share11: 0.4, min11: 5, max11: 8, reach11: 8, oneCrown: 0.5,
   /** Riches: years in all, none of them lost by a break; more for a crown that is the richest already; offered to another from this much of the richest's wealth. */
   richYears: 30, richHeld: 50, richRise11: 0.5,
   /** Union: houses of the neighbours joined to ours: this many at least, `more` than are joined already, at most. */
   houses: 3, housesMore: 2, housesMax: 5,
   /** Monument: the steps of a great work (begun, half built, nearly done, finished), and how many works (one for a realm of fewer towns than `small`). */
-  steps: 4, works: 2, small: 4,
+  steps: 4, works: 2, small: 12,
   /** Faith: the crown kneels 1, the holy city is ours 2, a great temple stands in a town of ours 1. */
   faith: 4,
 } as const

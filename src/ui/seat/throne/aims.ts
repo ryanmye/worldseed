@@ -26,7 +26,7 @@ export function aimTitle(h: History, x: SeatTiding): string {
 function whyWords(h: History, x: SeatTiding, us: number): string {
   const a = x.aim!, q = x.foe >= 0 ? otherWord(h, x.foe, us) : '', t = x.town >= 0 ? townWord(h, x.town, x.year) : ''
   switch (a.why) {
-    case Y.Richer: return a.x >= 1 ? `We are the richest today, by a little; ${q} is next.` : `${cap(q)} is richer: we have ${pc(a.x)} of its wealth.`
+    case Y.Richer: return a.x >= 1 ? `We are the richest today, by a little; ${q} is next.` : `${cap(q)} is richer: we have ${pc(Math.min(0.99, a.x))} of its wealth.`
     case Y.Truce: return a.x > x.year ? `Every neighbour is a friend, or has our word: the first truce ends in ${a.x}, with ${q}.` : 'Every neighbour is a friend, or bound to us.'
     case Y.Strong: return a.kind === Am.Monument ? 'We are at war, and masons do not work in one.' : `Every neighbour is as strong as we are, or stronger. The least of them is ${q}, whose army is ${strengthWords(x.strength)}.`
     case Y.Nobody: return a.kind === Am.Union ? 'No other crown lies on our border.' : 'No realm and no free town lies on our border.'
@@ -36,7 +36,7 @@ function whyWords(h: History, x: SeatTiding, us: number): string {
     case Y.Spent: return `${cap(q)} has given us all of its towns that count; the rest must come from another crown.`
     case Y.OtherFaith: return `The holy city, ${t}, is ours, and the crown prays elsewhere.`
   }
-  return a.kind === Am.Union ? 'There are courts that could be asked, and nobody has asked them.' : a.kind === Am.Monument ? `The chest holds ${a.x.toFixed(1)} years of revenue: enough to begin.` : 'Nothing stands in the way but our own peace and quiet.'
+  return a.kind === Am.Union ? 'There are courts that could be asked, and nobody has asked them.' : a.kind === Am.Monument ? `The chest holds ${a.x.toFixed(1)} years of revenue: enough to begin.` : ['Nothing stands in the way but our own peace and quiet.', 'Nobody has forbidden it. Nobody has begun it, either.', 'It could be begun tomorrow, and has been able to for years.'][nthOf(h, x) % 3]
 }
 export function aimSituation(h: History, d: number, x: SeatTiding): string {
   const a = x.aim!, us = h.seat!.decisions.polity[d]
@@ -56,18 +56,17 @@ export function causeAt(h: History, d: number, option: number): { deed: number; 
   return { deed: t % 16, id: Math.floor(t / 16), odds: y?.odds ?? 0, price: y?.price ?? 0 }
 }
 const peopleAt = (h: History, t: number, y: number): number => h.population[Math.max(0, Math.min(h.snapshotCount - 1, Math.floor(y / h.snapshotInterval))) * h.settlements.length + t] ?? 0
-export const holderAt = (h: History, t: number, y: number): number => h.polity[Math.max(0, Math.min(h.snapshotCount - 1, Math.floor(y / h.snapshotInterval))) * h.settlements.length + t] ?? -1
-export const folk = (h: History, t: number, y: number): string => { const n = peopleAt(h, t, y); return n >= 20 ? `, ${(Math.round(n / 10) * 10).toLocaleString('en-US')} people,` : '' }
-/** Who gives or sells the town: the realm its people lived under at the last count. */
-function giver(h: History, t: number, y: number, us: number): string { const q = holderAt(h, t, y); return q >= 0 && q !== us ? otherWord(h, q, us) : 'its crown' }
+export const folk = (h: History, t: number, y: number): string => { const n = peopleAt(h, t, y); return n >= 20 ? ` (${(Math.round(n / 10) * 10).toLocaleString('en-US')} people)` : '' }
+/** Who gives or sells the town: as the card's row has it. */
+function giver(h: History, x: SeatTiding | undefined, target: number, us: number): string { const q = x?.deeds?.find((z) => z.target === target)?.of ?? -1; return q >= 0 && q !== us ? otherWord(h, q, us) : 'its crown' }
 
 export function causeLabel(h: History, d: number, key: number, target: number): string | null {
   const t = target >= 0 ? Math.floor(target / 16) : -1, D0 = h.seat!.decisions, y = D0.year[d], us = D0.polity[d], n = t > 0 || key === K.AskTown || key === K.BuyTown || key === K.HoldFair ? townWord(h, t, y) : ''
   const P = h.seat!.tidings?.[D0.info?.[d] ?? -1]
   if (P?.peace) { const own = target >= 0 && (key === K.TakeSilver || key === K.MendPeace || key === K.PayWidows) ? peaceLabel(h, d, P, target % 16) : null; if (own) return own }
   switch (key) {
-    case K.AskTown: return `Tell ${giver(h, t, y, us)} to give up ${n}`
-    case K.BuyTown: return `Buy ${n} from ${giver(h, t, y, us)}`
+    case K.AskTown: return `Tell ${giver(h, P, target, us)} to give up ${n}`
+    case K.BuyTown: return `Buy ${n} from ${giver(h, P, target, us)}`
     case K.HoldFair: return `Found a great fair at ${n}`
     case K.LowerTolls: return 'Lower the tolls by law'
     case K.NewAim: return 'Give it up, and choose another'
@@ -79,7 +78,7 @@ export function causeBargain(h: History, d: number, option: number): { win: stri
   if (!c) return null
   const P = h.seat!.tidings![D0.info![d]], end = P.peace ? peaceBargain(h, d, P, c.deed, c.id, c.odds, c.price) : null
   if (end) return end
-  const y = D0.year[d], us = D0.polity[d], n = townWord(h, c.id, y), q = c.deed === D.Ask || c.deed === D.Buy ? giver(h, c.id, y, us) : ''
+  const y = D0.year[d], us = D0.polity[d], n = townWord(h, c.id, y), q = c.deed === D.Ask || c.deed === D.Buy ? giver(h, P, c.id * 16 + c.deed, us) : ''
   switch (c.deed) {
     case D.Ask: return { win: `${cap(chanceWords(c.odds))} that they give it up: ${n}${folk(h, c.id, y)} ours within the year, and nobody buried.`, price: `Refused, Authority −${AIM.askLoss}, and ${q} does not forget the tone. Given, it remembers that too.` }
     case D.Buy: return { win: `${cap(chanceWords(c.odds))} that they sell ${n}${folk(h, c.id, y)}: ours within the year, by a paper with a seal on it.`, price: `${cap(revenueWords(c.price))}, and it goes into their chest. If they will not sell, only the envoys’ gifts are gone: ${revenueWords(AIM.envoys)}.` }
@@ -110,7 +109,7 @@ export function causeCame(h: History, d: number, year: number): string {
   const S = h.seat!, D0 = S.decisions, k = (h.orders ?? []).findIndex((o) => o.kind === OrderKind.Cause && o.year === D0.year[d] + 1), r = k >= 0 ? h.orderOutcomes?.[k] : undefined
   const o = D0.chosen[d], c = o >= 0 ? causeAt(h, d, o) : null
   if (!c || !r || r.year > year) return ''
-  const ok = r.status === OrderStatus.Fulfilled, n = townWord(h, c.id, r.year), q = c.deed <= D.Buy ? giver(h, c.id, D0.year[d], D0.polity[d]) : ''
+  const ok = r.status === OrderStatus.Fulfilled, n = townWord(h, c.id, r.year), q = c.deed <= D.Buy ? giver(h, S.tidings![D0.info![d]], c.id * 16 + c.deed, D0.polity[d]) : ''
   if (c.deed >= D.Silver) return peaceCame(h, S.tidings![D0.info![d]], D0.polity[d], c.deed, ok)
   switch (c.deed) {
     case D.Ask: return ok ? `${q} gave up ${n}, and sent the keys on a very old cushion` : `${q} kept ${n}, and had our letter read aloud at dinner`

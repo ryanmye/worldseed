@@ -219,11 +219,11 @@ export function aimAsk(s: HistoryState, st: SeatState, ps: PolityState, p: numbe
   const xs: { o: Option; v: number }[] = [], deeds: NonNullable<SeatTiding['deeds']> = []
   const war = ps.pWars[p] > 0, can = (x: number, left: number): boolean => (s.fin === null || !(finRevOrd(s, p) > 0) || chest >= x + left)
   const ok = (o: Option): boolean => o.orders.every(([kd, x, t]) => orderCheck(s, kd, x, t) === OrderReason.None)
-  const put = (v: number, key: number, orders: Option['orders'], odds = -1, price = 0): void => {
+  const put = (v: number, key: number, orders: Option['orders'], odds = -1, price = 0, of = -1): void => {
     const o = { key, orders }
     if (!ok(o)) return
     xs.push({ o, v })
-    if (orders[0][0] === OrderKind.Cause || orders[0][0] === OrderKind.Marry) deeds.push({ target: orders[0][2], odds, price })
+    if (orders[0][0] === OrderKind.Cause || orders[0][0] === OrderKind.Marry) deeds.push({ target: orders[0][2], odds, price, of })
   }
   // the neighbours we know
   const near: { q: number; m: number; r: number }[] = []
@@ -238,11 +238,11 @@ export function aimAsk(s: HistoryState, st: SeatState, ps: PolityState, p: numbe
     const v = theirTown(s, ps, p, q, only)
     if (v < 0) return
     const c = askOdds(s, ps, p, q, v), b = buyTerms(s, ps, p, q, v)
-    if (c >= AIM.askFrom) put(worth * c * 3, K.AskTown, [[OrderKind.Cause, p, causeOf(D.Ask, v)]], c, 0)
-    if (b.odds >= AIM.sellFrom && can(b.price, AIM.leave1)) put(worth * b.odds * 2, K.BuyTown, [[OrderKind.Cause, p, causeOf(D.Buy, v)]], b.odds, b.price)
+    if (c >= AIM.askFrom) put(worth * c * 3, K.AskTown, [[OrderKind.Cause, p, causeOf(D.Ask, v)]], c, 0, q)
+    if (b.odds >= AIM.sellFrom && can(b.price, AIM.leave1)) put(worth * b.odds * 2, K.BuyTown, [[OrderKind.Cause, p, causeOf(D.Buy, v)]], b.odds, b.price, q)
   }
   let why: number = Y.Asleep, foe = -1, other = -1, town = cap, x = 0, z = 0
-  const arm = (): void => { if (s.bind !== null && s.bind.armed < y && can(BIND.arm, AIM.leave1)) put(0.3, K.ArmLevies, [[OrderKind.Purse, p, PurseDeed.ArmLevies]]) }
+  const arm = (): void => { if (xs.length === 0 && s.bind !== null && s.bind.armed < y && can(BIND.arm, AIM.leave1)) put(0.3, K.ArmLevies, [[OrderKind.Purse, p, PurseDeed.ArmLevies]]) }
   switch (a) {
     case Am.Unify: {
       const most = oneCrown(g.need), had = (q: number): number => { let n = 0; for (const [v, by] of T.from) if (by === q && ps.polity[v] === p) n++; return n }

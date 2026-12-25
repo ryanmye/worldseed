@@ -70,7 +70,7 @@ export function peaceCard(s: HistoryState, st: SeatState, ps: PolityState, p: nu
   const put = (key: number, orders: Option['orders'], odds = 1, price = 0): void => {
     if (xs.length >= 3 || !orders.every(([kd, a, t]) => orderCheck(s, kd, a, t) === OrderReason.None)) return
     xs.push({ key, orders })
-    deeds.push({ target: orders[0][2], odds, price })
+    deeds.push({ target: orders[0][2], odds, price, of: q })
   }
   const can = (x: number): boolean => finRevOrd(s, p) <= 0 || chest >= x
   if (live && goal >= 0 && holder === q && goal !== ps.pCapital[q]) {
