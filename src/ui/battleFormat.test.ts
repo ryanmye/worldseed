@@ -4,7 +4,7 @@ import { describeEvent, describeEventFor, eventKind } from './format.ts'
 import { CHRONICLE_FILTERS, entryCategory } from './chronicleFilter.ts'
 import { EntryKind } from './historyIndex.ts'
 import { battlesOf, notableBattlesOfWar } from './battlesData.ts'
-import { battleShortLine, describeBattle } from './battleFormat.ts'
+import { battleShortLine, commanderName, describeBattle } from './battleFormat.ts'
 import { generateSaga, sagaText } from './sagas/index.ts'
 
 describe('battles: chronicle text', () => {
@@ -43,6 +43,10 @@ describe('battles: chronicle text', () => {
     }
     for (const t of texts) { expect(t).not.toMatch(/undefined|NaN|\{[a-zA-Z0-9]+\??\}/) }
     // an off history has no battles index
-    expect(battlesOf({ ...h, battles: { ...h.battles, count: 0 } })).toBeNull()
+    const none = { ...h, battles: { ...h.battles, count: 0 } }
+    expect(battlesOf(none)).toBeNull()
+    // merge v9: a captain offered before the world's first battle has his name all the same
+    expect(commanderName(none, top)).toBe(commanderName(h, top))
+    expect(commanderName(none, top)).not.toBe('')
   }, 900000)
 })

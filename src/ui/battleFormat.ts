@@ -53,7 +53,7 @@ export function battleTitle(h: History, b: number): string {
 
 /** A commander's name with his office: "King Ulem II" style is the rulers panel's; here "its ruler Ulem II" or "Tsoro". */
 export function commanderName(h: History, c: number): string {
-  const C = battlesOf(h)?.C
+  const C = (h as Partial<History>).commanders // (merge v9: not battlesOf, which is null until a first battle is fought: "Give the army to  ")
   if (!C || c < 0 || c >= C.count) return ''
   return C.name[c] || 'an unnamed captain'
 }
