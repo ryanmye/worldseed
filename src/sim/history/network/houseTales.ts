@@ -50,8 +50,10 @@ export function castHouse(s: HistoryState, nx: NetworkState, t: NetTale, strange
   if (isDuke(nx) && x !== null) { t.town = x.town; t.house = t.id === T.Rival ? x.rival : x.house }
 }
 
-/** Whom an order would send home: the one who believes least. */
-export function doubter(nx: NetworkState): NetPerson | null {
+/** Whom an order would send home: the one the card named, while they serve us; else the one who believes least. */
+export function doubter(nx: NetworkState, t: NetTale | null = null): NetPerson | null {
+  const named = t !== null && t.who2 >= 0 ? nx.people[t.who2] : null
+  if (named !== null && named.from >= 0 && named.to < 0 && serves(named)) return named
   let y: NetPerson | null = null
   for (const x of ours(nx)) if (serves(x) && (y === null || x.loyal < y.loyal)) y = x
   return y
@@ -82,7 +84,7 @@ export function houseQuote(s: HistoryState, nx: NetworkState, t: NetTale, opt: n
     case T.Rival * 8 + 2: o.odds = C.books; o.exposure = at(-C.xBooks); o.traced = at(C.xBooksBad); break
     case T.Doubt * 8: o.cost = L.bread * m; break
     case T.Doubt * 8 + 1: o.exposure = at(L.xPreach); break
-    case T.Doubt * 8 + 2: o.who = doubter(nx)?.id ?? -1; break
+    case T.Doubt * 8 + 2: o.who = doubter(nx, t)?.id ?? -1; break
     case T.Gold * 8: o.cost = L.give * nx.coin; break
     case T.Gold * 8 + 1: o.cost = L.tenth * nx.coin; o.odds = L.tenthOdds; break
   }

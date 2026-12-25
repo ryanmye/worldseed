@@ -41,7 +41,7 @@ function captainStory(h: History, x: NobleHouse, n: string, t: string): string {
   return `The first of ${n} won ${wins === 1 ? 'a battle' : `${num(wins)} battles`} for this crown, asked for coin, and was given the land about ${t}. It has not been forgotten.`
 }
 export const dukeLabel = (h: History): string => `${cap(nobleName(h))}, dukes at ${seatTown(h, h.seat!.seat.from)}`
-export const dukeNote = (h: History): string => `${nobleStory(h)} Rents, cousins and a chair at court: officials are won by a wedding, a place, or a child brought up in our hall. But everyone watches a duke, the crown can send for us, and a duke who is found out can lose everything in one day.`
+export const dukeNote = (h: History): string => `${nobleStory(h)} Rents, cousins and a chair at court: officials are won by a wedding, a place, or a child brought up in our hall. But everyone watches a duke, the crown can send for us, and one who is found out can lose everything in a day.`
 
 // ---------- the stories ----------
 
@@ -137,7 +137,7 @@ export function houseTaleNote(h: History, t: NetTale, n: number, o: Opt, c0: Net
     case T.Summons * 8 + 1: return j(move, `For ${num(DUKE.heirYears)} years the crown has one of ours at its table, and watches us a third as hard. If it takes our people, or traces a deed to us, the heir answers for it, and nobody will marry us.`)
     case T.Summons * 8 + 2: return j('Nobody asks a question in front of three hundred horses.', `For ${num(OPEN.favourYears)} years officials are ${n0(100 * OPEN.favour)} points likelier to say yes, and three can be asked in a season.`, move)
     case T.Ward * 8: return `Children write home. Reminded of it one day, ${c.x} says yes far more often (${n0(100 * OPEN.paper)} points), for a third of the price, and likes us a little less.`
-    case T.Ward * 8 + 1: return `The frog travels separately. Asked for something one day, ${c.x} says yes more often (${n0(100 * OPEN.owes)} points) and for about half the price.`
+    case T.Ward * 8 + 1: return `It cries at the gate, and then names the pony after us. Asked for something one day, ${c.x} says yes more often (${n0(100 * OPEN.owes)} points) and for about half the price.`
     case T.Ward * 8 + 2: return j(`Coin today. But ${c.x} had meant it for us, and will speak against us as long as they serve.`, move)
     case T.Rival * 8: return j(`One cousin, one dowry, and it is a family matter.`, move, `For ${OPEN.frontYears} years our houses in ${c.q} draw two fifths less notice.`)
     case T.Rival * 8 + 1: return j(`They have wanted it since their grandfather. It costs about ${marks(-o.yearly)} a year for ${num(DUKE.millYears)} years.`, move)
@@ -246,4 +246,4 @@ export function beliefNote(c: NetCard, key: number): string {
   const x = key === K.RemoveRuler ? LAMP.strike : key === K.LeanOn ? LAMP.lean : key === K.CutLoose ? LAMP.cut : key === K.GiveMaster ? LAMP.given : key === K.GoodName ? LAMP.alms : key === K.GreatEvening ? LAMP.evening : key === K.SaveThem ? LAMP.saved : 0
   return x === 0 ? '' : key === K.SaveThem ? `Done, belief +${x}.` : belief(x)
 }
-export const orderNote = 'Nobody is paid, and nobody can be bought. They come for what they want most, or for what we know, and cost us bread and candles. A tenth of the chest goes to the poor every year. But an order lives on belief, and belief grows thin with every office, every house, and every mark in that chest.'
+export const orderNote = 'Nobody is paid, and nobody can be bought: they come for what they want most, or for what we know. A tenth of the chest goes to the poor every year. An order lives on belief, and belief grows thin with every office, every house, and every mark in that chest.'

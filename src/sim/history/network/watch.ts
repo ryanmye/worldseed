@@ -23,6 +23,7 @@ import { courting, isNetOrder } from './acts.ts'
 import { broke } from './system.ts'
 import { doorOptions, evening, foes, hoard, orderFaith, season } from './door.ts' // lane z3
 import { holdAsk } from './hold.ts' // lane v8a
+import { doubter } from './houseTales.ts' // lane v10house
 import { homeOf, knows, lampTo, landed, lit, peersOdds, rents } from './noble.ts' // lane v10house
 import { QUIET_V } from '../presets.ts' // lane v8a
 import type { NetworkState } from './state.ts'
@@ -303,6 +304,7 @@ function record(s: HistoryState, st: SeatState, nx: NetworkState, a: Ask, opts: 
   st.lastKind[a.kind] = year
   if (a.kind === D.NetSuccession) nx.wordAt[q] = year
   if (a.kind === D.NetDoor && (a.info & 1) === 0) nx.open!.tales[a.info >> 1].year = year // lane z3: (told in the year of its card)
+  if (a.kind === D.NetDoor && nx.open!.tales[a.info >> 1].id === NetTaleId.Doubt) nx.open!.tales[a.info >> 1].who2 = doubter(nx)?.id ?? -1 // lane v10house: (the one the card names is the one who goes)
   if (a.kind === D.NetPick && nx.open !== null) nx.open.seasonAt[q] = year // lane z3
   if (a.kind === D.NetAftermath && a.info === NetDeed.HoldWon) st.lastKind[D.NetNudge] = year
   for (const o of opts) {
