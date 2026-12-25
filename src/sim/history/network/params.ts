@@ -136,8 +136,8 @@ export const DUKE = {
   // cousins who could marry: at the founding, one more every kinYears, at most kinMax waiting
   kin0: 1, kinYears: 7, kinMax: 4,
   // a marriage, a place in our gift, a child brought up in our hall: by what they want or where they are weak; prices, yearly costs, loyalty, exposure
-  marry: [0.12, 0.28, 0.08, 0, -0.16] as readonly number[], marryPride: 0.08, marryCost: 1.5, marryYear: 0.35, marryLoyal: 0.25, xMarry: 3,
-  place: [0.2, 0.02, 0.18, 0.02, 0.16] as readonly number[], placeCost: 0.6, placeYear: 1.7, placeLoyal: 0.08,
+  marry: [0.12, 0.28, 0.08, 0, -0.16] as readonly number[], marryPride: 0.08, marryCost: 1.2, marryYear: 0.35, marryLoyal: 0.25, xMarry: 3,
+  place: [0.2, 0.02, 0.18, 0.02, 0.16] as readonly number[], placeCost: 0.7, placeYear: 1.35, placeLoyal: 0.08,
   ward: [0.16, 0.02, -0.24, 0.3, 0.1] as readonly number[], wardCost: 0.45, wardYear: 0.45, wardLoyal: -0.12,
   // a name at court: our own put forward; the first season; the claim moves those who hate the throne, and the throne
   putForward: 0.06, seasonFirst: 5, claimGrudge: 0.14, traced: 0.12, hit: 0.06,

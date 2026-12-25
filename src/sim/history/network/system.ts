@@ -38,6 +38,7 @@ function unpaid(s: HistoryState, nx: NetworkState): void {
   nx.coin = 0
   const all = ours(nx).sort((a, b) => b.from - a.from || b.id - a.id), last = all.find((x) => x.role !== EAR) ?? all[0]
   if (last !== undefined) { nx.exp[last.polity] += last.role === EAR ? NET.xDropped : NET.xUnpaid; losePerson(s, nx, last.id, TieEnd.Unpaid); return }
+  if (landed(nx) !== null && housesIn(s, nx).length === 1) return // (lane v10house: a duke does without fires before the steward shuts the last tavern)
   const mean = worldWealth(s)
   let worst = -1, w = Infinity
   for (const v of housesIn(s, nx)) { const x = takings(s, nx.vTown[v], nx.vKind[v], mean) - NET.keep[nx.vKind[v]]; if (x < w) { w = x; worst = v } }
