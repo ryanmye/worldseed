@@ -5,7 +5,7 @@ The workflow `Simulations` (`.github/workflows/sims.yml`) plays bots' reigns on 
 ## Start
 
 ```sh
-gh workflow run sims.yml -f refs=main -f versions=8 -f seed=6001 -f seeds=16
+gh workflow run sims.yml --ref main -f refs=main -f versions=8 -f seed=6001 -f seeds=16
 ```
 
 | input | meaning | default |
@@ -20,11 +20,11 @@ gh workflow run sims.yml -f refs=main -f versions=8 -f seed=6001 -f seeds=16
 Two versions against each other on the same seeds:
 
 ```sh
-gh workflow run sims.yml -f refs=main,lane/new -f versions=8,9 -f seed=6001 -f seeds=16 -f preset=realistic,dramatic
+gh workflow run sims.yml --ref main -f refs=main,lane/new -f versions=8,9 -f seed=6001 -f seeds=16 -f preset=realistic,dramatic
 ```
 
 Each ref must be pushed, must know its link version, and must have the bots' interface that `scripts/sims/run.ts` uses. The run script is the one of the branch the workflow
-is started on (`--ref`, else `main`). The seeds are cut into jobs, ten at once; a job is stopped after three hours and keeps the reigns it has finished.
+is started on (`--ref`). The seeds are cut into jobs, ten at once; a job is stopped after three hours and keeps the reigns it has finished.
 
 ## Fetch and join
 
@@ -39,10 +39,13 @@ cat sims-out/*/v8-*.jsonl.skipped 2>/dev/null   # seeds with no realm in the yea
 A line is one reign: `seed`, `preset`, `persona`, `v`, `years`, `lost`, `cards` (year, kind, subject, info, words shown), `wars`, `steers`, and `seat` and `o`, which replay it as a link.
 The texts of the cards are in `.jsonl.cards`. Before comparing, check that every job is green and that both files have the same seeds: a job that failed leaves fewer lines.
 
+The download comes from `*.blob.core.windows.net`; a workspace whose network settings do not allow that host gets the logs only.
+
 ## The same here
 
 ```sh
 node --import ./scripts/css-register.mjs --experimental-strip-types --no-warnings scripts/sims/run.ts "$PWD" 8 realistic 6001 2 out.jsonl cautious,greedy:1 300
 ```
 
-The same code, version, preset, seed, player and years give the same line on any machine, `ms` (the time it took) apart.
+The same code, version, preset, seed, player and years give the same line on any machine, `ms` (the time it took) apart. The log ends each reign with
+`row <digest>`, a hash of the line without `ms`: compare it with `gh run view <run id> --log | grep ' row '`.

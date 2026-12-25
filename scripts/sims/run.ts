@@ -3,7 +3,7 @@
 //   node --import ./scripts/css-register.mjs --experimental-strip-types --no-warnings scripts/sims/run.ts <root> <version> <presets> <first seed> <seeds> <out> [players] [years]
 // <root> is the tree whose code plays (this one: "$PWD"). A row depends on the code, version, preset, seed, player and years alone, `ms` apart.
 declare const process: any
-const FS = 'node:fs', FROM = 700
+const FS = 'node:fs', CRYPTO = 'node:crypto', FROM = 700
 export const PLAYERS = 'cautious,greedy:0,greedy:1,greedy:5,aggressive,random,always-defer'
 
 const w = (t: any): number => String(t ?? '').split(/\s+/).filter(Boolean).length
@@ -58,14 +58,16 @@ export async function reigns({ root, version, preset, seed, players = PLAYERS, y
 
 async function main([root, version, presets, first, count, out, players, years]: string[]): Promise<void> {
   if (!out) throw new Error('run.ts <root> <version> <presets> <first seed> <seeds> <out> [players] [years]')
-  const fs: any = await import(/* @vite-ignore */ FS)
+  const fs: any = await import(/* @vite-ignore */ FS), { createHash }: any = await import(/* @vite-ignore */ CRYPTO)
+  // the row without its time: the same digest here and on GitHub means the same row
+  const digest = (row: any): string => createHash('sha256').update(JSON.stringify({ ...row, ms: undefined })).digest('hex').slice(0, 16)
   const done = new Set<string>(!fs.existsSync(out) ? [] : String(fs.readFileSync(out)).split('\n').filter(Boolean).map((l) => { const x = JSON.parse(l); return x.seed + x.preset + x.persona }))
   for (let seed = Number(first); seed < Number(first) + Number(count); seed++) for (const preset of presets.split(',')) {
     try {
       await reigns({ root, version: Number(version), preset, seed, players: players || undefined, years: years ? Number(years) : undefined, done }, (row, cards) => {
         fs.appendFileSync(out, JSON.stringify(row) + '\n')
         fs.appendFileSync(out + '.cards', cards)
-        console.log(seed, preset, row.persona, row.cards.length, 'cards', row.lost ? `lost after ${row.years}` : '', row.ms, 'ms')
+        console.log(seed, preset, row.persona, row.cards.length, 'cards', row.lost ? `lost after ${row.years}` : '', row.ms, 'ms', 'row', digest(row))
       })
     } catch (e) {
       if (!/no realm alive/.test(String(e))) throw e
