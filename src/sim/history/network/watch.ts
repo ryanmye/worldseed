@@ -37,7 +37,7 @@ interface Short extends Opt { why: number }
 /** The realm the network turns to: the player's choice while we have anything there, else the most officials, informer, houses. */
 function focus(s: HistoryState, nx: NetworkState): number {
   const ps = s.pol!
-  const has = (q: number): boolean => livePolity(ps, q) && (housesIn(s, nx, q).length > 0 || ours(nx, q).length > 0)
+  const has = (q: number): boolean => livePolity(ps, q) && (housesIn(s, nx, q).length > 0 || ours(nx, q).length > 0 || homeOf(s, nx) === q)
   if (nx.focus >= 0 && nx.focus < nx.exp.length && has(nx.focus)) return nx.focus
   let best = -1, bs = -Infinity
   for (let q = 0; q < nx.exp.length; q++) {

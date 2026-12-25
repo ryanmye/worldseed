@@ -9,7 +9,7 @@ import { RULERS } from '../rulers/params.ts'
 import { heirEligible, pickHeir } from '../rulers/hazards.ts'
 import { majorityOf } from '../religion/system.ts'
 import { DUKE, LAMP, NET, OPEN } from './params.ts'
-import { knows, lampMore, lampOdds, landed, lit } from './noble.ts' // lane v10house
+import { homeOf, knows, lampMore, lampOdds, landed, lit } from './noble.ts' // lane v10house
 import { doorOptions } from './answers.ts'
 import { castHouse, houseCaller, houseCallers, houseGive, houseOpen, houseQuote, isHouseTale } from './houseTales.ts' // lane v10house
 import type { NetworkState } from './state.ts'
@@ -150,6 +150,7 @@ export const foes = (nx: NetworkState, q: number): number => { let n = 0; for (l
 /** The realm the door is in: the founding town's while a house stands there, else the first open house's. */
 function homeRealm(s: HistoryState, nx: NetworkState): [number, number] {
   const all = housesIn(s, nx), v = all.find((w) => nx.vTown[w] === nx.town) ?? all[0]
+  if (v === undefined && landed(nx) !== null) return [homeOf(s, nx), landed(nx)!.town] // lane v10house: at the castle, when every tavern is shut
   return v === undefined ? [-1, -1] : [realmOf(s, nx.vTown[v]), nx.vTown[v]]
 }
 /** The official of an office who is not ours and has not shut the door (-1). */
@@ -231,9 +232,10 @@ export function doorYear(s: HistoryState, nx: NetworkState, people: number, last
   const [q, town] = homeRealm(s, nx)
   if (o.origin < 0 || !livePolity(s.pol, q) || nx.matters.some((m) => m.kind === DecisionKind.NetDoor)) return
   if (o.deep !== null) { const [own, at] = houseCaller(s, nx, q); if (own >= 0) { tell(s, nx, own, at, town); return } } // lane v10house: what the house itself must answer
+  const bare = housesIn(s, nx).length === 0 // (lane v10house: and nobody knocks at a tavern that is not there)
   // (poverty brings its own callers: no house short of coin is left alone for long)
   const poor = nx.coin < OPEN.poorUnder * tierMul(s.pol, q)
-  if (year - lastCard >= OPEN.quietYears + (poor ? 0 : 1)) {
+  if (!bare && year - lastCard >= OPEN.quietYears + (poor ? 0 : 1)) {
     const last = (id: number): number => o.tales.reduce((a, t) => (t.id === id ? Math.max(a, t.year) : a), -1000)
     const id = (poor ? [T.Creditor, T.Favour, T.Wedding] : [T.Favour, T.Wedding]).filter((k) => year - last(k) >= OPEN.poorAgain).sort((a, b) => last(a) - last(b) || a - b)[0]
     if (id !== undefined) { tell(s, nx, id, q, town); return }
@@ -241,7 +243,7 @@ export function doorYear(s: HistoryState, nx: NetworkState, people: number, last
   if (nx.stage[q] >= NetStage.Watched) return
   const held = nx.held.length > 0
   if (year - o.doorAt < (o.tales.length === 0 ? OPEN.doorFirst : held ? OPEN.doorLater : OPEN.doorEvery)) return
-  const list = callers(s, nx, q, town)
+  const list = bare ? houseCallers(s, nx, q).filter(([id]) => !o.tales.some((t) => t.id === id && s.year - t.year < OPEN.again)) : callers(s, nx, q, town)
   if (list.length === 0) return
   let u = nx.rng.next() * list.reduce((a, [, w]) => a + w, 0), id = list[0][0]
   for (const [k, w] of list) { id = k; u -= w; if (u < 0) break }

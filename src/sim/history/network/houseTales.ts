@@ -7,7 +7,7 @@ import type { HistoryState } from '../state.ts'
 import { DUKE, LAMP, OPEN } from './params.ts'
 import type { NetworkState } from './state.ts'
 import { doorShut, holderOf, ours, serves } from './people.ts'
-import { housesIn, livePolity, officesIn, realmOf, tierMul, type Quote } from './reads.ts'
+import { livePolity, officesIn, realmOf, tierMul, type Quote } from './reads.ts'
 import { losePerson, netLog, remember } from './acts.ts'
 import { heirAtCourt, homeOf, isDuke, knows, lampBy, lampTo, landed, lit, nobleLog, rents } from './noble.ts'
 
@@ -128,7 +128,7 @@ export function houseYear(s: HistoryState, nx: NetworkState): void {
     if (d.hostage >= 0 && d.hostage < year) { d.hostage = -1; nobleLog(s, nx, NobleLog.HeirHome, homeOf(s, nx)) }
     // (a realm we dine in has its season without an informer)
     const q = homeOf(s, nx)
-    if (livePolity(s.pol, q) && knows(s, nx, q) && o.seasonAt[q] < 0 && housesIn(s, nx, q).length > 0) o.seasonAt[q] = year - DUKE.seasonYears + DUKE.seasonFirst
+    if (livePolity(s.pol, q) && knows(s, nx, q) && o.seasonAt[q] < 0) o.seasonAt[q] = year - DUKE.seasonYears + DUKE.seasonFirst
   }
   if (lit(nx)) {
     d.lamp += LAMP.pace * (lampTo(s, nx) - d.lamp)

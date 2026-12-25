@@ -180,7 +180,7 @@ function yearOf(s: HistoryState, nx: NetworkState, people: number, lastCard: num
       nx.open.size[q] = size
     }
     // the season comes round where we have an informer and houses, until every office is ours
-    for (let q = 0; q < nx.exp.length; q++) if (livePolity(ps, q) && knows(s, nx, q) && nx.exile[q] < 0 && housesIn(s, nx, q).length > 0 && !controls(nx, q) && !nx.matters.some((m) => m.kind === DecisionKind.NetPick && m.polity === q)) {
+    for (let q = 0; q < nx.exp.length; q++) if (livePolity(ps, q) && knows(s, nx, q) && nx.exile[q] < 0 && (housesIn(s, nx, q).length > 0 || homeOf(s, nx) === q) && !controls(nx, q) && !nx.matters.some((m) => m.kind === DecisionKind.NetPick && m.polity === q)) {
       const last = nx.open.seasonAt[q] ?? -1
       if (last >= 0 && year - last >= (homeOf(s, nx) === q ? DUKE.seasonYears : OPEN.seasonYears)) matter(s, nx, DecisionKind.NetPick, q, -1, 5)
     }
@@ -316,9 +316,10 @@ export function networkYear(s: HistoryState, st: SeatState): void {
     st.taken = true
   } else yearOf(s, nx, st.people, st.lastCard)
   const open = housesIn(s, nx)
-  if (open.length === 0 || (nx.open?.deep?.noble?.attainted ?? -1) >= 0) { lose(); return } // (lane v10house: a house struck from the roll has nowhere to go)
+  // (lane v10house: a duke needs no tavern to go on, while there is land; one struck from the roll has nowhere to go)
+  if ((open.length === 0 && landed(nx) === null) || (nx.open?.deep?.noble?.attainted ?? -1) >= 0) { lose(); return }
   // (the seat's people, the fog's knower: the founding town's while a house stands there, else the first open house's)
-  const home = open.some((v) => nx.vTown[v] === nx.town) ? nx.town : nx.vTown[open[0]]
+  const home = open.length === 0 ? landed(nx)!.town : open.some((v) => nx.vTown[v] === nx.town) ? nx.town : nx.vTown[open[0]]
   st.people = s.people[home]
   at(st.people)
 }

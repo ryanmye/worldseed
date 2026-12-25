@@ -160,7 +160,7 @@ const LAST = ' It is the last house we have: a raid would be the end of us.'
 /** The hunt, step by step, in the realm of card c. */
 function huntWords(h: History, c: NetCard, d: number, stage: number, y: number): string {
   const q = realm(h, c.polity), who = rulerOf(h, c.reign), w = c.watched >= 0 ? houseName(h, c.watched, y) : 'one of our houses'
-  const last = !c.others.some((o) => o.houses > 0) && c.free === 0
+  const last = !c.others.some((o) => o.houses > 0) && c.free === 0 && c.rents === undefined // (lane v10house: a duke with land goes on without a tavern)
   switch (stage) {
     case NetStage.Questions: return pick(h, d, 5, [`Officers of the crown have been drinking slowly in our houses in ${q} and asking who owns them.`, `A clerk with clean boots has bought three rounds in ${q} this month, and asked the same question each time.`, `Somebody in ${q} is paying for gossip about us, and paying well.`]) + ` The next step is a watch on one of our doors, at exposure ${NET.steps[1]}.`
     case NetStage.Watched: return pick(h, d, 6, [`A man has sold chestnuts across from ${w} for a month, and never lit the coals.`, `The shutters across from ${w} are never quite closed. Regulars have stopped coming.`, `Whoever leaves ${w} after dark is followed as far as the bridge.`]) + ` While it is watched it earns less, and any year it may be raided. If exposure reaches ${NET.steps[2]}, they start taking people.${last && c.houses === 1 ? LAST : ''}`
@@ -494,7 +494,7 @@ export function netRiskWord(h: History, d: number, option: number): string {
   const up = (x: number): void => { if (x > g) g = x }
   if (o.exposure > c.exposure && o.exposure >= NET.steps[2]) up(2)
   if (o.asks && c.stage < NetStage.Known && o.traced >= NET.steps[c.stage] && o.odds < 0.75) up(2) // lane z3
-  const last = c.houses === 1 && c.free === 0 && !c.others.some((v) => v.houses > 0)
+  const last = c.rents === undefined && c.houses === 1 && c.free === 0 && !c.others.some((v) => v.houses > 0)
   if (key === K.GiveMaster) up(1)
   if (key === K.LetOfficeGo && bits(c.offices).length === NET.control - 1) up(2)
   if (key === K.Bide) {
